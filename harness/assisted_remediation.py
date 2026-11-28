@@ -319,7 +319,7 @@ def _assisted_rewrite_command(
     except ValueError:
         return base_cmd, eff_regions, adjustments
 
-    positional_matches: list[tuple[int, int, str, str]] = []
+    positional_matches: list[tuple[int, int, str, str, str]] = []
     for idx, m in enumerate(fidelity.TOKEN.finditer(base_cmd)):
         if idx == 0:
             continue
@@ -333,43 +333,58 @@ def _assisted_rewrite_command(
         if prev in fidelity.OUTPUT_FLAGS or val.startswith("/data/"):
             continue
         if fidelity.READ_PATH.fullmatch(val) and _read_kind(val) == _read_kind(canonical) and val.endswith(".gz") == canonical.endswith(".gz"):
-            positional_matches.append((m.start(), m.end(), raw_tok, val))
+            positional_matches.append((m.start(), m.end(), raw_tok, val, prev))
 
     if len(positional_matches) == 1:
-        start, end, orig_tok, _ = positional_matches[0]
+        start, end, orig_tok, _, prev_tok = positional_matches[0]
         target = f"/data/in/{canonical}"
         repl = orig_tok[0] + target + orig_tok[-1] if orig_tok[0] in "'\"" else target
         rewritten = base_cmd[:start] + repl + base_cmd[end:]
-        adjustments.append({
-            "rule_id": "positional_reads_arg",
-            "category": "cli_invocation",
-            "what_failed_strict": (
-                f"Positional read-file argument `{orig_tok}` has no explicit input flag, "
-                "so the literal profile refused to guess it."
-            ),
-            "adjustment_applied": f"Bound positional read-file token `{orig_tok}` to `{target}`.",
-            "author_fix": (
-                "Document an explicit input flag (e.g. `--bam` / `-i`) if supported, or ship a small "
-                f"example file at `{orig_tok}` in the repository so the documented command runs verbatim."
-            ),
-        })
+        if prev_tok.startswith("-"):
+            adjustments.append({
+                "rule_id": "positional_reads_arg",
+                "category": "cli_invocation",
+                "what_failed_strict": (
+                    f"Read-file argument `{orig_tok}` passed to tool-specific flag `{prev_tok}` "
+                    "is outside the closed literal input-flag table."
+                ),
+                "adjustment_applied": f"Bound `{prev_tok} {orig_tok}` to `{target}`.",
+                "author_fix": (
+                    f"Ship a small example file at `{orig_tok}` in the repository so `{prev_tok} {orig_tok}` "
+                    "runs verbatim, or document a standard input flag (e.g. `--bam` / `-i`) if supported."
+                ),
+            })
+        else:
+            adjustments.append({
+                "rule_id": "positional_reads_arg",
+                "category": "cli_invocation",
+                "what_failed_strict": (
+                    f"Positional read-file argument `{orig_tok}` has no explicit input flag, "
+                    "so the literal profile refused to guess it."
+                ),
+                "adjustment_applied": f"Bound positional read-file token `{orig_tok}` to `{target}`.",
+                "author_fix": (
+                    "Document an explicit input flag (e.g. `--bam` / `-i`) if supported, or ship a small "
+                    f"example file at `{orig_tok}` in the repository so the documented command runs verbatim."
+                ),
+            })
         return rewritten, eff_regions, adjustments
 
     if len(positional_matches) >= 2:
         is_paired_mates = _read_kind(canonical) == "fastq" and any(
             re.search(r"(?:_R?[12])\.(?:f(?:ast)?q)(?:\.gz)?$", v, re.I)
-            for _, _, _, v in positional_matches
+            for _, _, _, v, _ in positional_matches
         )
         if not is_paired_mates:
             target = f"/data/in/{canonical}"
             rewritten = base_cmd
-            for st_i, en_i, _, _ in reversed(positional_matches[1:]):
+            for st_i, en_i, _, _, _ in reversed(positional_matches[1:]):
                 cut_start = st_i - 1 if st_i > 0 and rewritten[st_i - 1] == " " else st_i
                 rewritten = rewritten[:cut_start] + rewritten[en_i:]
-            start0, end0, orig0, _ = positional_matches[0]
+            start0, end0, orig0, _, _ = positional_matches[0]
             repl0 = orig0[0] + target + orig0[-1] if orig0[0] in "'\"" else target
             rewritten = rewritten[:start0] + repl0 + rewritten[end0:]
-            orig_list = " ".join(t for _, _, t, _ in positional_matches)
+            orig_list = " ".join(t for _, _, t, _, _ in positional_matches)
             adjustments.append({
                 "rule_id": "positional_reads_arg",
                 "category": "cli_invocation",

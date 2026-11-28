@@ -678,12 +678,14 @@ def plain_conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
         )
     elif a_attempted:
         t1 = (
-            "Not tested on data yet. In our second automated check with standard setup adjustments "
-            "(Section 2), initial installation still stopped with an error on a clean computer."
+            "Not tested on data in this automated check. Even in our second automated attempt with "
+            "standard setup adjustments (Section 2), initial installation still stopped with an error "
+            "on a clean computer."
         )
         t2 = (
-            "Not yet. Even after adding standard build packages without changing source code, installation "
-            "stopped before finishing (see the terminal error in Section 2)."
+            "Not yet for a direct automated setup: even with standard setup adjustments (without changing "
+            "source code), installation stopped before finishing on a clean computer (see the terminal error "
+            "in Section 2)."
         )
     elif ours:
         t1 = (
@@ -813,6 +815,20 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
 
     if a_attempted or code == "fails":
         shown = str(exit_code) if (exit_code is not None and exit_code != 0) else "1"
+        conda_conflict = bool(
+            _re.search(
+                r"UnsatisfiableError|LibMambaUnsatisfiableError|Could not solve for environment specs|PackagesNotFoundError",
+                term_blob,
+                _re.I,
+            )
+        )
+        dep_conflict = bool(
+            _re.search(
+                r"ResolutionImpossible|No matching distribution found for|Requires-Python",
+                term_blob,
+                _re.I,
+            )
+        )
         m_missing = _re.search(
             r"([^\s:'\"`]+\.(?:fasta|fa|fna|bed|bam|cram|vcf|tsv|csv|json|txt|gz|groovy|py|jar|sh|config|yaml|yml))\s+could not be found",
             term_blob,
@@ -826,15 +842,27 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
         if m_missing and not m_missing.group(1).startswith("/etc/ssl/"):
             missing_file = _re.sub(r"^/(?:opt/tool|app)/", "", m_missing.group(1).strip("'\"`(),.;:"))
 
-        if missing_file:
+        if not eff_installs:
+            if conda_conflict:
+                cause = (
+                    "The stop happened during initial installation: the repository's environment file "
+                    "(`environment.yml` / Conda) requests older package versions that conflict with each other "
+                    "today (`UnsatisfiableError`), so automated setup cannot install them together on a clean computer."
+                )
+            elif dep_conflict:
+                cause = (
+                    "The stop happened during initial installation: the library or Python versions requested by "
+                    "the tool conflict with packages currently available on a clean computer."
+                )
+            else:
+                cause = (
+                    "The stop happened during initial installation: a system package, active download URL, or prerequisite "
+                    "step was missing to finish building on a clean computer."
+                )
+        elif missing_file:
             cause = (
-                f"The software started running, then aborted because it looked for a required file ({missing_file}) "
+                f"The software started running, then aborted because it looked for a required file (`{missing_file}`) "
                 "that automated setup did not leave downloaded or configured."
-            )
-        elif not eff_installs:
-            cause = (
-                "The stop happened during initial installation: a system package, active download URL, or prerequisite "
-                "step was missing to finish building on a clean computer."
             )
         elif eff_runs and not eff_io:
             cause = "Although the command finished running, no valid final result file was written in the expected format."
@@ -851,8 +879,8 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
             )
             if (eff_runs and not eff_io)
             else (
-                f"What does [exit {shown}] at the end of the terminal mean?",
-                f"In console programs, exit 0 means normal completion, whereas exit {shown} means an error occurred and execution stopped early.",
+                f"What does `[exit {shown}]` at the end of the terminal mean?",
+                f"In console programs, `exit 0` means normal completion, whereas `exit {shown}` means an error occurred and execution stopped early.",
             )
         )
         return [

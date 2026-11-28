@@ -1304,12 +1304,14 @@ def build_body(cfg):
     interp_ps = []
     for idx_i, (i_title, i_body) in enumerate(interp_items):
         is_last_i = idx_i == len(interp_items) - 1
+        fmt_title = re.sub(r"`([^`]+)`", r'<font name="Courier">\1</font>', esc(i_title))
+        fmt_body = re.sub(r"`([^`]+)`", r'<font name="Courier">\1</font>', esc(i_body))
         interp_ps.append(Paragraph(
-            f"<b>{esc(i_title)}</b>",
+            f"<b>{fmt_title}</b>",
             S(f"it_{idx_i}", fontSize=8.8, textColor=INK, leading=13, fontName="Helvetica-Bold", spaceAfter=1),
         ))
         interp_ps.append(Paragraph(
-            esc(i_body),
+            fmt_body,
             S(f"ib_{idx_i}", fontSize=8.4, textColor=GRAY, leading=13, spaceAfter=0 if is_last_i else 5.5),
         ))
     els.append(KeepTogether([interp_hdr, boxed(interp_ps)]))
@@ -1420,10 +1422,17 @@ def build_technical_annex(cfg: dict) -> list:
     assisted = cfg.get("assisted_run") or {}
     if assisted.get("attempted"):
         vc = assisted.get("verified_commands") or {}
+        a_inst_ok = bool((assisted.get("gates") or {}).get("installs"))
         if vc.get("run"):
-            els.append(_subsection("Run 2 (With Suggested Adjustments): Exact Container Command Executed"))
+            els.append(_subsection(
+                "Run 2 (With Suggested Adjustments): Exact Container Command Executed"
+                if a_inst_ok
+                else "Run 2 (With Suggested Adjustments): Planned Container Command (not executed because installation stopped)"
+            ))
             els.append(Paragraph(
-                "Executed inside the isolated container with the verified commit mounted read-only.",
+                "Executed inside the isolated container with the verified commit mounted read-only."
+                if a_inst_ok
+                else "Prepared for the isolated read-only container; not executed because installation stopped before runtime.",
                 ST["body"],
             ))
             els.append(vspace(2))

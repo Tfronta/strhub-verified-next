@@ -498,3 +498,44 @@ def test_unassisted_evaluation_emits_diagnostic_record_and_fixes_pdf_conclusion(
     assert "basic setup steps are missing from the public instructions" in items[0][1]
     assert "Essential steps are missing" in items[1][1]
 
+
+def test_tool_specific_flag_wording_and_conda_conflict_interpretation():
+    """Verify `--Onebamfile XXX.bam` is described as a tool-specific flag rather than a bare
+    positional argument, and Conda `LibMambaUnsatisfiableError` gets a clear plain-language cause."""
+    rewritten, _, adjs = ar._assisted_rewrite_command(
+        "python repeatHMM.py BAMinput --Onebamfile XXX.bam --repeatName HTT;",
+        input_type="ont-bam-hg38",
+        regions=None,
+        tree_paths=["README.md", "repeatHMM.py", "environment.yml"],
+        repo_url="https://github.com/WGLab/RepeatHMM",
+    )
+    assert "/data/in/input.bam" in rewritten
+    assert len(adjs) == 1
+    assert "--Onebamfile" in adjs[0]["what_failed_strict"]
+    assert "Positional" not in adjs[0]["what_failed_strict"]
+    assert "--Onebamfile XXX.bam" in adjs[0]["adjustment_applied"]
+
+    cfg_conda_fail = {
+        "gates": {"available": True, "installs": False, "runs": False, "io": False, "content": False},
+        "verdict": {"code": "undetermined", "basis": "documentation"},
+        "step1": {"code": "cannot_tell"},
+        "assisted_run": {
+            "attempted": True,
+            "evaluated": True,
+            "passed": False,
+            "gates": {"available": True, "installs": False, "runs": False, "io": False, "content": False},
+        },
+    }
+    interp = ct.interpret_result_items_for(
+        cfg_conda_fail,
+        [
+            "LibMambaUnsatisfiableError: Encountered problems while solving:",
+            "  - nothing provides openssl >=1.1.1,<1.1.2.0a0",
+            "[exit 1]",
+        ],
+    )
+    assert "`[exit 1]`" in interp[0][0]
+    assert "environment.yml" in interp[1][1]
+    assert "UnsatisfiableError" in interp[1][1]
+
+
