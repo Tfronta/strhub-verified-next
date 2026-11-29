@@ -265,14 +265,14 @@ STEP1_RUNS = (
     "or about concordance on any reference panel."
 )
 STEP1_DOES_NOT_RUN = (
-    "That does not mean the tool does not work. It means a third party following the README at "
+    "That does not mean the tool does not work. It means a third party following the repository documentation at "
     "this commit cannot run it from start to finish. We suggest updating the documentation, or "
     "the step where it broke, so you can try the link again on the new commit."
 )
 STEP1_CANNOT_TELL = (
     "Nothing was executed. That does not mean the tool does not work: what the guide asks for is "
-    "missing from the README at this commit. We suggest adding it so you can try the link again "
-    "on the new commit."
+    "missing from the repository documentation (README, linked docs, and build files) at this commit. "
+    "We suggest adding it so you can try the link again on the new commit."
 )
 STEP1_OURS = "The limitation is ours. Nothing here is a finding about the tool."
 

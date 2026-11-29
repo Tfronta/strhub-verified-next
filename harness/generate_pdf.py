@@ -824,7 +824,7 @@ def build_body(cfg):
         run1_exec_txt = (
             "Installed · Could not start execution (incomplete command)"
             if gates_dict.get("installs")
-            else "Could not start · Missing copyable steps in README"
+            else "Could not start · Missing copyable steps in repository docs"
         )
     elif gates_dict.get("runs") and not gates_dict.get("io"):
         run1_exec_txt = "Ran · No valid output file"

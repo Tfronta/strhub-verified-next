@@ -274,8 +274,8 @@ def _decide(gates: dict, diagnostics: dict[str, list[dict]] | None = None,
     if auto and not (proposal.get("readme") or {}).get("sufficient_to_attempt", True):
         return {"code": "undetermined", "title": TITLES["undetermined"], "basis": "readme",
                 "reason": "STRhub could not work out how to install or run this tool from "
-                          "its repository. The README does not say enough for a stranger to "
-                          "run it; each missing item is listed below.",
+                          "its repository. The repository documentation (README, linked docs, and build files) "
+                          "does not say enough for a stranger to run it; each missing item is listed below.",
                 "readme_gaps": gaps}
 
     # When the documented installation was authorized (`install_ready` is True)

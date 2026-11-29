@@ -55,8 +55,8 @@ REGISTER: dict[str, tuple[str, str]] = {
     # The two sentences of step 1 that speak about somebody's repository. Both
     # deny the reading they are most likely to get: neither says the tool does
     # not work, because neither run established that (docs/PLAN-Paso-1.md).
-    "9eca82f04a7e": ("certificate_text", "gates"),  # That does not mean the tool does not work. It means a third party following the README at this co
-    "e01325a71a5a": ("certificate_text", "readme"),  # Nothing was executed. That does not mean the tool does not work: what the guide asks for is miss
+    "ccff4373961a": ("certificate_text", "gates"),  # That does not mean the tool does not work. It means a third party following the repository docum
+    "f43f5b8909df": ("certificate_text", "readme"),  # Nothing was executed. That does not mean the tool does not work: what the guide asks for is miss
     "ef1d9f98ef6e": ("verdict", "run"),  # The tool did not finish within the run's time limit, so it was stopped.
     "06e75c4bbbd2": ("verdict", "tree"),  # The documented command reads a file that is not in the repository at this commit and that STRhub doe
     # The one diagnostic sentence that still speaks about the author's side: a
@@ -81,7 +81,7 @@ REGISTER: dict[str, tuple[str, str]] = {
     "6fbca0b9cb26": ("verdict", "run"),  # STRhub Verified could not run the tool: it holds no public reference sample of the input type t
     "570d333e2c0e": ("verdict", "gates"),  # STRhub Verified installed the tool from a clean checkout at the pinned commit and ran the comma
     "e134d3bb2a39": ("verdict", "gates"),  # STRhub Verified ran the tool to completion in a clean environment, but no output file in the do
-    "f3ce2c9fe046": ("verdict", "readme"),  # STRhub could not work out how to install or run this tool from its repository. The README does 
+    "41769920da25": ("verdict", "readme"),  # STRhub could not work out how to install or run this tool from its repository. The repository do
     "936deb76fffd": ("verdict", "run"),  # STRhub has no reference sample of the kind this tool reads, and the repository ships no example
     "ae2a210ac6f3": ("verdict", "run"),  # STRhub holds no reference sample of the kind this tool reads and the repository ships no exampl
     "4b044277e315": ("verdict", "manifest"),  # The tool needs something the automated runner cannot provide:
