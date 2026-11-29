@@ -817,7 +817,7 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
         shown = str(exit_code) if (exit_code is not None and exit_code != 0) else "1"
         conda_conflict = bool(
             _re.search(
-                r"UnsatisfiableError|LibMambaUnsatisfiableError|Could not solve for environment specs|PackagesNotFoundError",
+                r"UnsatisfiableError|LibMambaUnsatisfiableError|Could not solve for environment specs|PackagesNotFoundError|conflicts with any installable versions",
                 term_blob,
                 _re.I,
             )

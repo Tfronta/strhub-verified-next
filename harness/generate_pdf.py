@@ -544,7 +544,8 @@ def _to_local_user_cmd(raw_cmd: str) -> str:
 
 
 _TERM_ERR_RE = re.compile(
-    r"(?:\berror\b|traceback \(most recent|exception:|valueerror:|typeerror:|keyerror:|"
+    r"(?:\berror\b|unsatisfiableerror|could not solve for environment specs|"
+    r"packagesnotfounderror|traceback \(most recent|exception:|valueerror:|typeerror:|keyerror:|"
     r"runtimeerror:|filenotfounderror:|segmentation fault|not found|failed to|cannot open|"
     r"no such file|permission denied|killed)",
     re.I,
@@ -791,6 +792,353 @@ def _output_evidence_elements(cfg: dict, stats: dict, io_detail: dict, content_d
         out_els.append(vspace(1.5))
         out_els.append(_mono_rows_table(shown, dark=False))
     return out_els
+
+
+def build_executive_summary_pdf(cfg: dict) -> list:
+    """Concise 1.5-to-2 page Reviewer-Focused Executive PDF.
+
+    Explains in plain human language:
+      1. Tool, commit, dataset, and official repository status + direct link to full web report.
+      2. Which verification levels were executed (Level 1 literal, Level 2 standard adjustments,
+         and Level 3 STRhub manual verification when available), why each ran, and where it stopped.
+      3. Plain-language guide to interpreting the result (exit codes, dependency conflicts, etc.).
+      4. Executive 4-question conclusion + prominent link to full technical details on the web.
+    """
+    els: list = []
+    els.append(build_header_cover())
+    els.append(HR(TEAL, thickness=1.5, spaceB=6, spaceA=8))
+
+    els.append(Paragraph("Executive Reproducibility Summary (for Peer Review &amp; Users)", ST["report_title"]))
+    els.append(vspace(1.5))
+    els.append(Paragraph(
+        f'<b>{esc(cfg["tool_name"])}</b> &nbsp; <font size="11" color="#6b7280">Version {esc(cfg["tool_version"])}</font>',
+        S("ex_tn", fontName="Helvetica-Bold", fontSize=18, textColor=INK, leading=22, spaceAfter=2),
+    ))
+
+    result_label = cfg.get("headline") or LEVEL_LABEL.get(cfg["level"], "Not verified")
+    verdict = cfg.get("verdict") or {}
+    assisted = cfg.get("assisted_run") or {}
+    manual_rep = cfg.get("manual_report") or {}
+    gates_dict = dict(cfg.get("gates") or {})
+
+    if assisted.get("passed"):
+        res_color = "#b45309"
+    elif verdict.get("code") == "fails":
+        res_color = "#ef4444"
+    else:
+        res_color = "#00909c"
+
+    commit_short = (cfg.get("commit") or "")[:12]
+    commit_link = link(cfg["commit_url"], esc(cfg.get("commit") or "-")) if cfg.get("commit_url") else esc(commit_short)
+    ds_name = (cfg.get("dataset") or {}).get("name") or cfg.get("panel") or "-"
+    web_url = cfg.get("web_url") or "https://strhub.app/verified"
+
+    meta_rows = [
+        ("Verification date", esc((cfg["ver_date"] + ("  " + cfg.get("ver_time", "") if cfg.get("ver_time") else "")).strip())),
+        ("Repository", link(cfg["repo_url"]) if cfg.get("repo_url") else "-"),
+        ("Pinned commit", commit_link),
+        ("Test environment &amp; data", f'{esc(cfg.get("container_os", "ubuntu-22.04"))}  ·  {esc(ds_name)}'),
+        ("As-documented status", f'<font color="{res_color}"><b>{esc(result_label)}</b></font>'),
+    ]
+    mt = Table(
+        [[Paragraph(k, ST["meta_label"]), Paragraph(v, ST["tbl_cell"])] for k, v in meta_rows],
+        colWidths=[42*mm, CW - 42*mm],
+    )
+    mt.setStyle(TableStyle([
+        ("VALIGN",        (0,0),(-1,-1), "TOP"),
+        ("LEFTPADDING",   (0,0),(-1,-1), 8),
+        ("RIGHTPADDING",  (0,0),(-1,-1), 8),
+        ("TOPPADDING",    (0,0),(-1,-1), 3.5),
+        ("BOTTOMPADDING", (0,0),(-1,-1), 3.5),
+        ("ROWBACKGROUNDS",(0,0),(-1,-1), [WHITE, GRAY_LIGHT]),
+        ("LINEBELOW",     (0,0),(-1,-2), 0.3, BORDER),
+        ("BOX",           (0,0),(-1,-1), 0.5, BORDER),
+    ]))
+    els.append(vspace(3))
+    els.append(mt)
+    els.append(vspace(3))
+
+    # Top prominent link banner to interactive web report
+    els.append(boxed(
+        [
+            Paragraph(
+                f'<b>View technical details here (full interactive web report):</b>  {link(web_url, esc(web_url))}',
+                S("wtop1", fontSize=8.6, textColor=INK, leading=12.5),
+            ),
+            Paragraph(
+                "Includes full recorded console terminals, container Dockerfiles, copyable step-by-step commands, and cited source lines.",
+                S("wtop2", fontSize=7.8, textColor=GRAY, leading=11.5),
+            ),
+        ],
+        bg=TEAL_LIGHT,
+        border_color=TEAL_MID,
+        pad=7,
+    ))
+
+    # ── Section 1: Verification Levels Executed, Why, and Where Each Stopped ──
+    els.append(section_num("1", "Verification Levels Executed, Why, and Where Each Stopped"))
+
+    def _fmt_inline(txt: str) -> str:
+        return re.sub(r"`([^`]+)`", r'<font name="Courier">\1</font>', esc(txt or "-"))
+
+    v_code = verdict.get("code")
+    s1 = cfg.get("step1") or {}
+    s1_code = s1.get("code")
+    strict_passed = v_code == "runs" or bool(gates_dict.get("runs") and gates_dict.get("io"))
+
+    if strict_passed:
+        l1_status = '<font color="#059669"><b>Passed end-to-end</b></font>'
+        n_loci_1 = (cfg.get("stats") or {}).get("distinct_str_loci") or 0
+        l1_detail = (
+            "Executed literally from the published instructions with zero adjustments; installed, ran on the "
+            f"public reference sample, and produced valid output ({n_loci_1} STR loci verified)."
+            if n_loci_1
+            else "Executed literally from the published instructions with zero adjustments; installed, ran end-to-end, and produced valid output."
+        )
+    elif v_code == "out_of_scope" or s1_code == "ours" or verdict.get("basis") in ("strhub_infra", "scope", "strhub"):
+        l1_status = '<font color="#6b7280"><b>Could not start</b></font><br/><font size="7" color="#6b7280">Runner boundary</font>'
+        l1_detail = _fmt_inline(verdict.get("reason") or "Stopped at an automated runner resource boundary (not a fault in the software).")
+    elif v_code == "undetermined" or s1_code == "cannot_tell":
+        l1_status = (
+            '<font color="#6b7280"><b>Stopped before run</b></font>'
+            if gates_dict.get("installs")
+            else '<font color="#6b7280"><b>Could not start</b></font>'
+        )
+        missing_list = ", ".join(s1.get("missing_text") or [])
+        why_s1 = verdict.get("reason") or s1.get("body") or "Copyable steps were incomplete."
+        l1_detail = _fmt_inline(why_s1) + (
+            f'<br/><font color="#6b7280" size="7.5">Missing block(s): {esc(missing_list)}.</font>'
+            if missing_list else ""
+        )
+    else:
+        stop_1 = (
+            "Expected Output" if gates_dict.get("runs") and not gates_dict.get("io")
+            else "End-to-End Execution" if gates_dict.get("installs") and not gates_dict.get("runs")
+            else "Installation"
+        )
+        l1_status = f'<font color="#dc2626"><b>Stopped at {stop_1}</b></font>'
+        l1_detail = _fmt_inline(verdict.get("reason") or f"Literal run stopped during {stop_1}.")
+
+    lvl_rows = [
+        [
+            Paragraph("<b>Level &amp; Scope</b>", ST["tbl_cell"]),
+            Paragraph("<b>Outcome</b>", ST["tbl_cell"]),
+            Paragraph("<b>Why it ran &amp; what happened</b>", ST["tbl_cell"]),
+        ],
+        [
+            Paragraph("<b>1. Strictly as documented</b><br/><font size=\"7\" color=\"#6b7280\">Automated · Literal</font>", ST["tbl_cell"]),
+            Paragraph(l1_status, ST["tbl_cell"]),
+            Paragraph(l1_detail, S("l1d", fontSize=7.9, textColor=INK, leading=11.5)),
+        ],
+    ]
+
+    active_term = (
+        cfg.get("assisted_raw_lines") or cfg.get("assisted_terminal_lines")
+        if assisted.get("attempted")
+        else cfg.get("strict_raw_lines") or cfg.get("strict_terminal_lines")
+    ) or []
+    interp_items = [
+        (
+            t_i,
+            b_i.replace("in Section 2", "in Level 2 on the web report"),
+        )
+        for t_i, b_i in interpret_result_items_for(cfg, active_term)
+    ]
+
+    if assisted.get("attempted"):
+        adjs = assisted.get("adjustments") or []
+        n_adj = len(adjs) or 1
+        adj_brief = "; ".join(a.get("adjustment_applied", "").rstrip(".") for a in adjs[:3] if a.get("adjustment_applied"))
+        a_gates = assisted.get("gates") or {}
+        if assisted.get("passed"):
+            l2_status = f'<font color="#b45309"><b>Passed ({n_adj} adjustment(s))</b></font>'
+            n_loci_2 = (cfg.get("effective_stats") or {}).get("distinct_str_loci") or 0
+            loci_note = f" ({n_loci_2} STR loci verified)" if n_loci_2 else ""
+            l2_detail = (
+                f"Because Level 1 stopped, STRhub ran an isolated second pass without modifying repo files "
+                f"({_fmt_inline(adj_brief)}). Built, ran end-to-end, and produced valid output{esc(loci_note)}."
+            )
+        else:
+            stop_2 = (
+                "Expected Output" if a_gates.get("runs") and not a_gates.get("io")
+                else "Execution" if a_gates.get("installs") and not a_gates.get("runs")
+                else "Installation"
+            )
+            l2_status = f'<font color="#dc2626"><b>Stopped at {stop_2}</b></font><br/><font size="7" color="#6b7280">{n_adj} adjustment(s) tried</font>'
+            cause_2 = next((b for t_i, b in interp_items if "caused it to stop" in t_i.lower()), "")
+            l2_detail = (
+                f"Because Level 1 did not finish, STRhub tried {n_adj} standard setup adjustment(s) without touching "
+                f"repo files ({_fmt_inline(adj_brief)}). "
+                + (_fmt_inline(cause_2) if cause_2 else f"Still stopped during {stop_2}.")
+            )
+        lvl_rows.append([
+            Paragraph("<b>2. Standard adjustments</b><br/><font size=\"7\" color=\"#6b7280\">Automated · Repo untouched</font>", ST["tbl_cell"]),
+            Paragraph(l2_status, ST["tbl_cell"]),
+            Paragraph(l2_detail, S("l2d", fontSize=7.9, textColor=INK, leading=11.5)),
+        ])
+    elif assisted.get("evaluated"):
+        lvl_rows.append([
+            Paragraph("<b>2. Standard adjustments</b><br/><font size=\"7\" color=\"#6b7280\">Automated · Repo untouched</font>", ST["tbl_cell"]),
+            Paragraph('<font color="#6b7280"><b>Could not start</b></font>', ST["tbl_cell"]),
+            Paragraph(
+                _fmt_inline(assisted.get("skip_reason") or "Requires manual configuration beyond standard setup adjustments."),
+                S("l2s", fontSize=7.9, textColor=INK, leading=11.5),
+            ),
+        ])
+
+    # Level 3 row (Manual Verification by STRhub Team, when present or applicable)
+    def _manual_passed(m_doc: dict) -> bool:
+        if not m_doc:
+            return False
+        mv = (m_doc.get("verdict") or {}).get("code")
+        if mv:
+            return mv == "runs"
+        ml = m_doc.get("level")
+        mg = m_doc.get("gates") or {}
+        return ml in ("io", "content") or bool(mg.get("runs") and mg.get("io"))
+
+    manual_ok = _manual_passed(manual_rep)
+    if manual_rep:
+        m_outs = ((manual_rep.get("content_detail") or {}).get("outputs") or [])
+        m_stats = m_outs[0].get("stats") or {} if m_outs and isinstance(m_outs[0], dict) else {}
+        m_loci = m_stats.get("distinct_str_loci") or m_stats.get("distinct_loci") or 0
+        if manual_ok:
+            l3_status = '<font color="#00909c"><b>Works end-to-end</b></font><br/><font size="7" color="#00909c">Guide ready</font>'
+            loci_bit = f" ({m_loci} STR loci verified)" if m_loci else ""
+            l3_detail = (
+                "STRhub team prepared a compatible environment/recipe and confirmed the software runs from start "
+                f"to finish on the public reference sample{esc(loci_bit)}. Step-by-step copyable commands are "
+                f'published at {link(f"{web_url}#verified-manual-run", "Level 3 on the web report")}.'
+            )
+        else:
+            l3_status = '<font color="#b45309"><b>Workaround documented</b></font>'
+            l3_detail = (
+                "STRhub team evaluated the commit manually and documented the required fix and reproduction steps "
+                f'at {link(f"{web_url}#verified-manual-run", "Level 3 on the web report")}.'
+            )
+        lvl_rows.append([
+            Paragraph("<b>3. STRhub manual review</b><br/><font size=\"7\" color=\"#6b7280\">STRhub team · Custom recipe</font>", ST["tbl_cell"]),
+            Paragraph(l3_status, ST["tbl_cell"]),
+            Paragraph(l3_detail, S("l3d", fontSize=7.9, textColor=INK, leading=11.5)),
+        ])
+    elif not strict_passed and not assisted.get("passed"):
+        lvl_rows.append([
+            Paragraph("<b>3. STRhub manual review</b><br/><font size=\"7\" color=\"#6b7280\">STRhub team · Custom recipe</font>", ST["tbl_cell"]),
+            Paragraph('<font color="#6b7280"><i>Available on request</i></font>', ST["tbl_cell"]),
+            Paragraph(
+                "If needed for manuscript review or practical use, the STRhub team can prepare a custom environment "
+                "or targeted patch manually via the web report link.",
+                S("l3p", fontSize=7.9, textColor=GRAY, leading=11.5),
+            ),
+        ])
+
+    ltbl = Table(lvl_rows, colWidths=[43*mm, 35*mm, CW - 78*mm], repeatRows=1)
+    ltbl.setStyle(TableStyle([
+        ("VALIGN",        (0,0),(-1,-1), "TOP"),
+        ("LEFTPADDING",   (0,0),(-1,-1), 7),
+        ("RIGHTPADDING",  (0,0),(-1,-1), 7),
+        ("TOPPADDING",    (0,0),(-1,-1), 5),
+        ("BOTTOMPADDING", (0,0),(-1,-1), 5),
+        ("BACKGROUND",    (0,0),(-1,0),  GRAY_LIGHT),
+        ("ROWBACKGROUNDS",(0,1),(-1,-1), [WHITE, GRAY_LIGHT]),
+        ("LINEBELOW",     (0,0),(-1,0),  0.6, TEAL),
+        ("LINEBELOW",     (0,1),(-1,-2), 0.3, BORDER),
+        ("BOX",           (0,0),(-1,-1), 0.5, BORDER),
+    ]))
+    els.append(ltbl)
+
+    # ── Section 2: How to Interpret This Result (Plain-Language Guide) ────────
+    interp_hdr = section_num("2", "How to Interpret This Result")
+    eff_interp = list(interp_items)
+    if manual_ok:
+        eff_interp.append((
+            "What did Level 3 manual verification establish?",
+            "Once an updated compatible environment was prepared manually by the STRhub team (Level 3), "
+            "the software ran from start to finish and produced valid output.",
+        ))
+    interp_ps = []
+    for idx_i, (i_title, i_body) in enumerate(eff_interp):
+        is_last_i = idx_i == len(eff_interp) - 1
+        fmt_title = re.sub(r"`([^`]+)`", r'<font name="Courier">\1</font>', esc(i_title))
+        fmt_body = re.sub(r"`([^`]+)`", r'<font name="Courier">\1</font>', esc(i_body))
+        interp_ps.append(Paragraph(
+            f"<b>{fmt_title}</b>",
+            S(f"ex_it_{idx_i}", fontSize=8.5, textColor=INK, leading=12.5, fontName="Helvetica-Bold", spaceAfter=1),
+        ))
+        interp_ps.append(Paragraph(
+            fmt_body,
+            S(f"ex_ib_{idx_i}", fontSize=8.1, textColor=GRAY, leading=12, spaceAfter=0 if is_last_i else 4.5),
+        ))
+    els.append(KeepTogether([interp_hdr, boxed(interp_ps, pad=8)]))
+
+    # ── Section 3: Plain-Language Conclusion ──────────────────────────────────
+    con_hdr = section_num("3", "Conclusion")
+    plain_items = [
+        (
+            t_p,
+            b_p.replace("(see the terminal error in Section 2)", "(see the full terminal log on the web report)")
+            .replace("(Section 2)", "(Level 2)")
+            .replace("in Section 2", "in Level 2 on the web report"),
+        )
+        for t_p, b_p in plain_conclusion_items_for(cfg)
+    ]
+    if manual_ok and not strict_passed and not assisted.get("passed"):
+        plain_items[0] = (
+            plain_items[0][0],
+            "Yes, with manual environment setup (Level 3). Automated installation stops on a clean computer "
+            "(Levels 1 and 2), and the STRhub team manually confirmed the software runs end-to-end using the "
+            "step-by-step guide on the web report.",
+        )
+        plain_items[1] = (
+            plain_items[1][0],
+            "Not yet unassisted as published, and anyone can install and run it today by following the "
+            "Level 3 step-by-step guide on the web report.",
+        )
+        plain_items[2] = (
+            plain_items[2][0],
+            "In Level 3 manual verification, tested on an independent public reference sample.",
+        )
+
+    con_content = []
+    for idx_item, (title, body) in enumerate(plain_items):
+        is_last = idx_item == len(plain_items) - 1
+        con_content.append(Paragraph(
+            f'<font color="#00909c">◆</font>  <b>{esc(title)}</b>',
+            S(f"ex_ct_{idx_item}", fontSize=8.7, textColor=INK, leading=12.5,
+              fontName="Helvetica-Bold", spaceAfter=1)))
+        con_content.append(Paragraph(
+            esc(body),
+            S(f"ex_cb_{idx_item}", fontSize=8.2, textColor=INK, leading=12,
+              leftIndent=12, spaceAfter=0 if is_last else 5),
+        ))
+    con_box = Table([[con_content]], colWidths=[CW])
+    con_box.setStyle(TableStyle([
+        ("BACKGROUND",    (0,0),(-1,-1), TEAL_LIGHT),
+        ("BOX",           (0,0),(-1,-1), 0.8, TEAL_MID),
+        ("TOPPADDING",    (0,0),(-1,-1), 9),
+        ("BOTTOMPADDING", (0,0),(-1,-1), 9),
+        ("LEFTPADDING",   (0,0),(-1,-1), 12),
+        ("RIGHTPADDING",  (0,0),(-1,-1), 12),
+    ]))
+    els.append(KeepTogether([con_hdr, con_box]))
+    els.append(vspace(3))
+
+    # Bottom technical-details link + compact scope disclaimer
+    els.append(KeepTogether([
+        boxed([
+            Paragraph(
+                f'<b>View technical details, full console logs, and copyable commands here:</b>  {link(web_url, esc(web_url))}',
+                S("wbot", fontSize=8.4, textColor=INK, leading=12),
+            ),
+            vspace(1.5),
+            Paragraph(
+                f'<font color="#6b7280" size="7.6"><b>Methodological scope:</b> {esc(SCOPE_STATEMENT)} '
+                f'{esc(SCOPE_NOT)} {esc(DISCLAIMER)}</font>',
+                S("wdisc", fontSize=7.6, textColor=GRAY, leading=11),
+            ),
+        ], pad=7),
+    ]))
+    return els
 
 
 # ── Body ──────────────────────────────────────────────────────────────────────
@@ -1319,11 +1667,17 @@ def build_body(cfg):
     interp_hdr = section_num(str(sec), "How to Interpret This Result")
     sec += 1
     active_term = (
-        cfg.get("assisted_terminal_lines")
+        cfg.get("assisted_raw_lines") or cfg.get("assisted_terminal_lines")
         if assisted.get("attempted")
-        else cfg.get("strict_terminal_lines")
+        else cfg.get("strict_raw_lines") or cfg.get("strict_terminal_lines")
     ) or []
-    interp_items = interpret_result_items_for(cfg, active_term)
+    interp_items = [
+        (
+            t_i,
+            b_i.replace("in Section 2", "in Level 2 on the web report"),
+        )
+        for t_i, b_i in interpret_result_items_for(cfg, active_term)
+    ]
     interp_ps = []
     for idx_i, (i_title, i_body) in enumerate(interp_items):
         is_last_i = idx_i == len(interp_items) - 1
@@ -1682,7 +2036,8 @@ def _format_cmd(raw_cmd: str) -> list[str]:
 
 
 def load_config(manifest_path: str, datasets_path: str | None = None,
-                publishable: bool | None = None, dispatch_id: str = "") -> dict:
+                publishable: bool | None = None, dispatch_id: str = "",
+                manual_report_path: str = "") -> dict:
     mpath = pathlib.Path(manifest_path)
     m = yaml.safe_load(mpath.read_text())
 
@@ -1922,6 +2277,13 @@ def load_config(manifest_path: str, datasets_path: str | None = None,
     )
     web_url = permalink or trial_url
 
+    manual_report: dict = {}
+    if manual_report_path and pathlib.Path(manual_report_path).is_file():
+        try:
+            manual_report = json.loads(pathlib.Path(manual_report_path).read_text())
+        except Exception:
+            manual_report = {}
+
     return {
         "slug":           slug,
         "tool_name":      tool_name,
@@ -1974,13 +2336,16 @@ def load_config(manifest_path: str, datasets_path: str | None = None,
         "recommendations": report.get("recommendations") or [],
         "evidence":       report.get("evidence") or [],
         "strict_dockerfile": strict_dockerfile,
+        "strict_raw_lines": strict_raw.splitlines() if strict_raw else [],
         "strict_terminal_lines": strict_terminal_lines,
         "strict_terminal_label": "execution" if strict_leg == "external" else "installation",
+        "assisted_raw_lines": ass_raw.splitlines() if ass_raw else [],
         "assisted_terminal_lines": assisted_terminal_lines,
         "assisted_terminal_label": "execution" if ass_leg == "assisted-external" else "installation",
         "headline":       headline(report)[0] if report else "",
         "certificate":    report.get("certificate") or {},
         "assisted_run":   assisted_doc,
+        "manual_report":  manual_report,
         "log_filename":   (report.get("logs") or {}).get("external", ""),
         "failure_excerpt": failure_excerpt,
     }
@@ -2000,10 +2365,20 @@ def main() -> int:
                          "sets the permalink and the not-published mark")
     ap.add_argument("--dispatch-id", default="",
                     help="trial dispatch id (tr_...) to build the interactive web report URL")
+    ap.add_argument("--manual-report", default="",
+                    help="Optional path to companion curated manual report JSON for Level 3 summary")
+    ap.add_argument("--full-annex", action="store_true",
+                    help="Include full multi-page Technical Annex and per-locus depth appendix")
     args = ap.parse_args()
 
     publishable = None if args.publishable is None else args.publishable == "true"
-    cfg = load_config(args.manifest, args.datasets, publishable, dispatch_id=args.dispatch_id)
+    cfg = load_config(
+        args.manifest,
+        args.datasets,
+        publishable,
+        dispatch_id=args.dispatch_id,
+        manual_report_path=args.manual_report,
+    )
 
     out_path = args.out or f"reports/{cfg['slug']}.pdf"
     pathlib.Path(out_path).parent.mkdir(parents=True, exist_ok=True)
@@ -2014,16 +2389,19 @@ def main() -> int:
         topMargin=MT, bottomMargin=MB + 8*mm,
         title=f"STRhub Verified: {cfg['tool_display']}",
         author="STRhub · strhub.app",
-        subject="Technical Reproducibility Validation Report",
+        subject="Executive Reproducibility Summary",
     )
     story: list = []
-    story += build_cover(cfg)
-    story.append(PageBreak())
-    story += build_body(cfg)
-    story += build_technical_annex(cfg)
-    if cfg.get("loci_with_depth"):
+    if args.full_annex:
+        story += build_cover(cfg)
         story.append(PageBreak())
-        story += build_appendix(cfg)
+        story += build_body(cfg)
+        story += build_technical_annex(cfg)
+        if cfg.get("loci_with_depth"):
+            story.append(PageBreak())
+            story += build_appendix(cfg)
+    else:
+        story += build_executive_summary_pdf(cfg)
 
     doc.build(story, canvasmaker=_make_canvas_class(cfg))
     print(f"✓ {out_path}")

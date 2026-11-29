@@ -385,16 +385,33 @@ def test_end_to_end_assisted_report_preserves_authorization_and_renders_pdf(tmp_
         assert any("[exit 1]" in ln for ln in extracted)
         assert pdf_cfg["effective_stats"].get("distinct_str_loci", 0) >= 1
         assert pdf_cfg["loci_with_depth"], "Expected loci_with_depth populated from assisted_run"
+        exec_els = generate_pdf.build_executive_summary_pdf(pdf_cfg)
+        assert exec_els, "Expected non-empty Executive Summary story in PDF"
         annex_els = generate_pdf.build_technical_annex(pdf_cfg)
         assert annex_els, "Expected non-empty Technical Annex in PDF"
+        manual_json = tmp_path / "manual_companion.json"
+        manual_json.write_text(json.dumps({
+            "level": "content",
+            "verdict": {"code": "runs"},
+            "content_detail": {"outputs": [{"stats": {"distinct_str_loci": 24}}]},
+        }))
         pdf_out = tmp_path / "report.pdf"
         subprocess.run(
             [sys.executable, str(ROOT / "harness" / "generate_pdf.py"),
              "--manifest", str(mf_path), "--datasets", str(ROOT / "datasets" / "index.json"),
-             "--publishable", "false", "--out", str(pdf_out)],
+             "--publishable", "false", "--dispatch-id", "tr_mwxpxk5x_qesyod",
+             "--manual-report", str(manual_json), "--out", str(pdf_out)],
             cwd=str(ROOT), check=True, capture_output=True, text=True,
         )
         assert pdf_out.is_file() and pdf_out.read_bytes().startswith(b"%PDF-")
+        pdf_full = tmp_path / "report_full.pdf"
+        subprocess.run(
+            [sys.executable, str(ROOT / "harness" / "generate_pdf.py"),
+             "--manifest", str(mf_path), "--datasets", str(ROOT / "datasets" / "index.json"),
+             "--publishable", "false", "--full-annex", "--out", str(pdf_full)],
+            cwd=str(ROOT), check=True, capture_output=True, text=True,
+        )
+        assert pdf_full.is_file() and pdf_full.read_bytes().startswith(b"%PDF-")
     finally:
         for f in reports_dir.glob("trial-straglr-e2e*"):
             f.unlink(missing_ok=True)
