@@ -815,18 +815,43 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         S("ex_tn", fontName="Helvetica-Bold", fontSize=18, textColor=INK, leading=22, spaceAfter=2),
     ))
 
-    result_label = cfg.get("headline") or LEVEL_LABEL.get(cfg["level"], "Not verified")
     verdict = cfg.get("verdict") or {}
     assisted = cfg.get("assisted_run") or {}
     manual_rep = cfg.get("manual_report") or {}
     gates_dict = dict(cfg.get("gates") or {})
+    v_code = verdict.get("code")
+    s1 = cfg.get("step1") or {}
+    s1_code = s1.get("code")
+    strict_passed = v_code == "runs" or bool(gates_dict.get("runs") and gates_dict.get("io"))
 
-    if assisted.get("passed"):
-        res_color = "#b45309"
-    elif verdict.get("code") == "fails":
-        res_color = "#ef4444"
+    def _manual_passed(m_doc: dict) -> bool:
+        if not m_doc:
+            return False
+        mv = (m_doc.get("verdict") or {}).get("code")
+        if mv:
+            return mv == "runs"
+        ml = m_doc.get("level")
+        mg = m_doc.get("gates") or {}
+        return ml in ("io", "content") or bool(mg.get("runs") and mg.get("io"))
+
+    manual_ok = _manual_passed(manual_rep)
+
+    if strict_passed:
+        exec_outcome_label, exec_outcome_color = "Runs as documented", "#059669"
+    elif assisted.get("passed"):
+        exec_outcome_label, exec_outcome_color = "Runs with standard adjustments (Level 2)", "#b45309"
+    elif manual_ok:
+        exec_outcome_label, exec_outcome_color = "Runs with manual setup (Level 3)", "#00909c"
+    elif manual_rep:
+        exec_outcome_label, exec_outcome_color = "Requires code fix (Level 3)", "#dc2626"
+    elif assisted.get("attempted") or v_code == "fails":
+        eff_g = (assisted.get("gates") or {}) if assisted.get("attempted") else gates_dict
+        exec_outcome_label = "Automated execution failed" if eff_g.get("installs") else "Automated setup failed"
+        exec_outcome_color = "#dc2626"
+    elif v_code == "out_of_scope" or s1_code == "ours" or verdict.get("basis") in ("strhub_infra", "scope", "strhub"):
+        exec_outcome_label, exec_outcome_color = "Outside automated scope", "#6b7280"
     else:
-        res_color = "#00909c"
+        exec_outcome_label, exec_outcome_color = "Incomplete documentation", "#6b7280"
 
     commit_short = (cfg.get("commit") or "")[:12]
     commit_link = link(cfg["commit_url"], esc(cfg.get("commit") or "-")) if cfg.get("commit_url") else esc(commit_short)
@@ -838,7 +863,7 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         ("Repository", link(cfg["repo_url"]) if cfg.get("repo_url") else "-"),
         ("Pinned commit", commit_link),
         ("Test environment &amp; data", f'{esc(cfg.get("container_os", "ubuntu-22.04"))}  ·  {esc(ds_name)}'),
-        ("As-documented status", f'<font color="{res_color}"><b>{esc(result_label)}</b></font>'),
+        ("Verification outcome", f'<font color="{exec_outcome_color}"><b>{esc(exec_outcome_label)}</b></font>'),
     ]
     mt = Table(
         [[Paragraph(k, ST["meta_label"]), Paragraph(v, ST["tbl_cell"])] for k, v in meta_rows],
@@ -880,11 +905,6 @@ def build_executive_summary_pdf(cfg: dict) -> list:
 
     def _fmt_inline(txt: str) -> str:
         return re.sub(r"`([^`]+)`", r'<font name="Courier">\1</font>', esc(txt or "-"))
-
-    v_code = verdict.get("code")
-    s1 = cfg.get("step1") or {}
-    s1_code = s1.get("code")
-    strict_passed = v_code == "runs" or bool(gates_dict.get("runs") and gates_dict.get("io"))
 
     if strict_passed:
         l1_status = '<font color="#059669"><b>Passed end-to-end</b></font>'
@@ -955,7 +975,7 @@ def build_executive_summary_pdf(cfg: dict) -> list:
             n_loci_2 = (cfg.get("effective_stats") or {}).get("distinct_str_loci") or 0
             loci_note = f" ({n_loci_2} STR loci verified)" if n_loci_2 else ""
             l2_detail = (
-                f"Because Level 1 stopped, STRhub ran an isolated second pass without modifying repo files "
+                f"Because Level 1 stopped, STRhub ran an isolated second pass without modifying repository files "
                 f"({_fmt_inline(adj_brief)}). Built, ran end-to-end, and produced valid output{esc(loci_note)}."
             )
         else:
@@ -967,18 +987,18 @@ def build_executive_summary_pdf(cfg: dict) -> list:
             l2_status = f'<font color="#dc2626"><b>Stopped at {stop_2}</b></font><br/><font size="7" color="#6b7280">{n_adj} adjustment(s) tried</font>'
             cause_2 = next((b for t_i, b in interp_items if "caused it to stop" in t_i.lower()), "")
             l2_detail = (
-                f"Because Level 1 did not finish, STRhub tried {n_adj} standard setup adjustment(s) without touching "
-                f"repo files ({_fmt_inline(adj_brief)}). "
+                f"Because Level 1 did not finish, STRhub tried {n_adj} standard setup adjustment(s) without modifying "
+                f"repository files ({_fmt_inline(adj_brief)}). "
                 + (_fmt_inline(cause_2) if cause_2 else f"Still stopped during {stop_2}.")
             )
         lvl_rows.append([
-            Paragraph("<b>2. Standard adjustments</b><br/><font size=\"7\" color=\"#6b7280\">Automated · Repo untouched</font>", ST["tbl_cell"]),
+            Paragraph("<b>2. Standard adjustments</b><br/><font size=\"7\" color=\"#6b7280\">Automated · Unmodified repository</font>", ST["tbl_cell"]),
             Paragraph(l2_status, ST["tbl_cell"]),
             Paragraph(l2_detail, S("l2d", fontSize=7.9, textColor=INK, leading=11.5)),
         ])
     elif assisted.get("evaluated"):
         lvl_rows.append([
-            Paragraph("<b>2. Standard adjustments</b><br/><font size=\"7\" color=\"#6b7280\">Automated · Repo untouched</font>", ST["tbl_cell"]),
+            Paragraph("<b>2. Standard adjustments</b><br/><font size=\"7\" color=\"#6b7280\">Automated · Unmodified repository</font>", ST["tbl_cell"]),
             Paragraph('<font color="#6b7280"><b>Could not start</b></font>', ST["tbl_cell"]),
             Paragraph(
                 _fmt_inline(assisted.get("skip_reason") or "Requires manual configuration beyond standard setup adjustments."),
@@ -987,17 +1007,6 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         ])
 
     # Level 3 row (Manual Verification by STRhub Team, when present or applicable)
-    def _manual_passed(m_doc: dict) -> bool:
-        if not m_doc:
-            return False
-        mv = (m_doc.get("verdict") or {}).get("code")
-        if mv:
-            return mv == "runs"
-        ml = m_doc.get("level")
-        mg = m_doc.get("gates") or {}
-        return ml in ("io", "content") or bool(mg.get("runs") and mg.get("io"))
-
-    manual_ok = _manual_passed(manual_rep)
     if manual_rep:
         m_outs = ((manual_rep.get("content_detail") or {}).get("outputs") or [])
         m_stats = m_outs[0].get("stats") or {} if m_outs and isinstance(m_outs[0], dict) else {}
@@ -1011,10 +1020,10 @@ def build_executive_summary_pdf(cfg: dict) -> list:
                 f'published at {link(f"{web_url}#verified-manual-run", "Level 3 on the web report")}.'
             )
         else:
-            l3_status = '<font color="#b45309"><b>Workaround documented</b></font>'
+            l3_status = '<font color="#dc2626"><b>Requires code fix</b></font>'
             l3_detail = (
-                "STRhub team evaluated the commit manually and documented the required fix and reproduction steps "
-                f'at {link(f"{web_url}#verified-manual-run", "Level 3 on the web report")}.'
+                "STRhub team evaluated the commit manually, confirmed an upstream code defect prevents completion, "
+                f'and documented the required fix at {link(f"{web_url}#verified-manual-run", "Level 3 on the web report")}.'
             )
         lvl_rows.append([
             Paragraph("<b>3. STRhub manual review</b><br/><font size=\"7\" color=\"#6b7280\">STRhub team · Custom recipe</font>", ST["tbl_cell"]),
@@ -1055,6 +1064,12 @@ def build_executive_summary_pdf(cfg: dict) -> list:
             "What did Level 3 manual verification establish?",
             "Once an updated compatible environment was prepared manually by the STRhub team (Level 3), "
             "the software ran from start to finish and produced valid output.",
+        ))
+    elif manual_rep:
+        eff_interp.append((
+            "What did Level 3 manual verification establish?",
+            "Even after preparing a compatible environment manually in Level 3, the original code stopped before "
+            "producing valid output without the code fix documented on the web report.",
         ))
     interp_ps = []
     for idx_i, (i_title, i_body) in enumerate(eff_interp):
@@ -1097,6 +1112,17 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         plain_items[2] = (
             plain_items[2][0],
             "In Level 3 manual verification, tested on an independent public reference sample.",
+        )
+    elif manual_rep and not manual_ok and not strict_passed and not assisted.get("passed"):
+        plain_items[0] = (
+            plain_items[0][0],
+            "Not without a code fix. Even after manual environment setup by the STRhub team (Level 3), "
+            "the original software stopped before producing valid output; the required fix is documented on the web report.",
+        )
+        plain_items[1] = (
+            plain_items[1][0],
+            "Not as published; running it end-to-end requires applying the code fix and step-by-step commands "
+            "documented in Level 3 on the web report.",
         )
 
     con_content = []
@@ -1172,7 +1198,7 @@ def build_body(cfg):
         run1_exec_txt = (
             "Installed · Could not start execution (incomplete command)"
             if gates_dict.get("installs")
-            else "Could not start · Missing copyable steps in repository docs"
+            else "Could not start · Missing copyable steps in documentation"
         )
     elif gates_dict.get("runs") and not gates_dict.get("io"):
         run1_exec_txt = "Ran · No valid output file"
