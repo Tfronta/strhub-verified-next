@@ -814,27 +814,50 @@ def build_body(cfg):
     else:
         res_color = "#00909c"
 
+    v_code = verdict.get("code")
+    s1_code = (cfg.get("step1") or {}).get("code")
+    if v_code == "runs" or (gates_dict.get("runs") and gates_dict.get("io")):
+        run1_exec_txt = "Runs end-to-end and produces valid output"
+    elif v_code == "out_of_scope" or s1_code == "ours" or verdict.get("basis") in ("strhub_infra", "scope", "strhub"):
+        run1_exec_txt = "Could not start · Outside standard automated runner"
+    elif v_code == "undetermined" or s1_code == "cannot_tell":
+        run1_exec_txt = (
+            "Installed · Could not start execution (incomplete command)"
+            if gates_dict.get("installs")
+            else "Could not start · Missing copyable steps in README"
+        )
+    elif gates_dict.get("runs") and not gates_dict.get("io"):
+        run1_exec_txt = "Ran · No valid output file"
+    elif gates_dict.get("installs") and not gates_dict.get("runs"):
+        run1_exec_txt = "Installed · Stopped with an error while running"
+    else:
+        run1_exec_txt = "Stopped during installation"
+
     els.append(section_title("EXECUTIVE SUMMARY"))
     exec_rows = [
         ("PURPOSE",           PURPOSE),
         ("RESULT",            f'<font color="{res_color}"><b>{esc(result_label)}</b></font>'),
-        ("1. AS DOCUMENTED",  f'{esc(attest_label)}, {n_pass}/{n_total} gates passed'),
+        ("1. AS DOCUMENTED",  esc(run1_exec_txt)),
     ]
     if assisted.get("attempted"):
-        a_lvl = LEVEL_LABEL.get(assisted.get("level", "none"), "Not run")
         a_gates = assisted.get("gates") or {}
-        a_n = sum(1 for k, _, _ in GATE_DISPLAY if a_gates.get(k))
-        a_txt = (
-            f'<font color="#b45309"><b>PASS: Runs with adjustments · {esc(a_lvl)}</b></font> '
-            f'({a_n}/5 gates; 0 source-code files modified)'
-            if assisted.get("passed")
-            else f'Stopped at {esc(a_lvl)} ({a_n}/5 gates; 0 source-code files modified)'
-        )
+        n_adj_exec = len(assisted.get("adjustments") or []) or 1
+        if assisted.get("passed"):
+            a_txt = (
+                f'<font color="#b45309"><b>Runs end-to-end and produces valid output '
+                f'({n_adj_exec} adjustment(s); 0 source-code files modified)</b></font>'
+            )
+        elif a_gates.get("runs"):
+            a_txt = f"Ran · No valid output file ({n_adj_exec} adjustment(s) tried; 0 source-code files modified)"
+        elif a_gates.get("installs"):
+            a_txt = f"Installed · Stopped with an error while running ({n_adj_exec} adjustment(s) tried; 0 source-code files modified)"
+        else:
+            a_txt = f"Stopped during installation ({n_adj_exec} adjustment(s) tried; 0 source-code files modified)"
         exec_rows.append(("2. WITH ADJUSTMENTS", a_txt))
     elif assisted.get("evaluated"):
         exec_rows.append((
             "2. WITH ADJUSTMENTS",
-            "Evaluated automatically (not executable without manual setup; 0 source-code files modified)",
+            "Could not start · Requires manual setup (0 source-code files modified)",
         ))
     if verdict.get("reason"):
         exec_rows.append(("WHY (RUN 1)", esc(verdict["reason"])))
