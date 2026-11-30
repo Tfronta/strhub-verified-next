@@ -308,7 +308,7 @@ def build_local_trial(repo_url: str, ref: str, ref_label: str, out_dir: pathlib.
             may_run or preflight.get("example_ready") == "1"
         )
         can_run_track2 = False
-        if run_docker and not can_run_track1 and not infra_failure:
+        if run_docker and not prefer_offline and not can_run_track1 and not infra_failure:
             import assisted_remediation
             can_run_track2 = (
                 assisted_remediation.plan_assisted_run(

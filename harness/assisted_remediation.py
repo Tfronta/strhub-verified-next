@@ -643,6 +643,15 @@ def plan_assisted_run(
 
     # --- Installation remediation (Rules 1, 2, 3, 4) -------------------------
     if not review.get("install_ready"):
+        build_info = (proposal.get("build") or {}) if isinstance(proposal.get("build"), dict) else {}
+        proposed_conda_file = (
+            str(build_info.get("file"))
+            if build_info.get("method") == "conda"
+            and isinstance(build_info.get("file"), str)
+            and build_info.get("file") in tree_paths
+            and str(build_info.get("file")).endswith((".yml", ".yaml"))
+            else None
+        )
         other_root_manifests = {
             "environment.yml", "environment.yaml", "pyproject.toml",
             "setup.py", "Makefile", "CMakeLists.txt",
@@ -686,8 +695,15 @@ def plan_assisted_run(
                         "so clean checkouts build without SSH keys."
                     ),
                 })
-        elif "environment.yml" in tree_paths or "environment.yaml" in tree_paths:
-            env_file = "environment.yml" if "environment.yml" in tree_paths else "environment.yaml"
+        elif "environment.yml" in tree_paths or "environment.yaml" in tree_paths or proposed_conda_file:
+            env_file = (
+                "environment.yml"
+                if "environment.yml" in tree_paths
+                else "environment.yaml"
+                if "environment.yaml" in tree_paths
+                else str(proposed_conda_file)
+            )
+            loc_prefix = "root " if "/" not in env_file else ""
             install_commands = [
                 f"conda env create --name strhub_assisted --file={env_file}",
                 "conda activate strhub_assisted",
@@ -698,7 +714,7 @@ def plan_assisted_run(
                 "rule_id": "standard_manifest_in_root",
                 "category": "environment",
                 "what_failed_strict": "No literally copyable installation code block was admitted from README.md.",
-                "adjustment_applied": f"Built Conda environment directly from root `{env_file}` shipped in the commit.",
+                "adjustment_applied": f"Built Conda environment directly from {loc_prefix}`{env_file}` shipped in the commit.",
                 "author_fix": f"Add a copyable installation block to README.md:\n`conda env create -n tool -f {env_file} && conda activate tool`.",
             })
         elif "pyproject.toml" in tree_paths or "setup.py" in tree_paths:
@@ -899,15 +915,37 @@ def plan_assisted_run(
 
     ds = datasets_lib.resolve(input_type) or {}
     canonical = ds.get("canonical_input") or ""
-    if not canonical or f"/data/in/{canonical}" not in assisted_cmd:
-        # Even after Rule 5, the command still does not read the staged dataset
-        # (e.g. it points to a custom missing config or hg19 path): abort cleanly.
+    if not canonical:
         return None
-    # Check remaining unresolvable placeholders or wrong assembly
+    # Check remaining unresolvable placeholders or wrong assembly before deciding execution
     if re.search(r"(?:hg19|grch37|b37|hs37d5)(?![a-z0-9])", assisted_cmd, re.I) and ds.get("reference") == "hg38":
         return None
-    if re.search(r"\bpath/to/", assisted_cmd, re.I):
+    if re.search(r"(?:^|[\s=/'\"])path/to/", assisted_cmd, re.I) or re.search(r"<[^<>]+>", assisted_cmd):
         return None
+
+    input_bound = f"/data/in/{canonical}" in assisted_cmd
+    if not input_bound:
+        # Only run an unbound documented command when an environment adjustment was already
+        # planned (e.g. building Conda from `setup/environment.yml`) so Step 2 surfaces the
+        # real installation or missing-path runtime terminal without modifying repo files.
+        if not adjustments:
+            return None
+        adjustments.append({
+            "rule_id": "custom_config_diagnostic_run",
+            "category": "cli_invocation",
+            "what_failed_strict": (
+                "The documented command reads paths from internal configuration files or custom arguments "
+                "rather than a standard single-sample CLI flag."
+            ),
+            "adjustment_applied": (
+                "Executed the documented command as written in a read-only checkout to surface the exact "
+                "installation or runtime error without modifying repository files."
+            ),
+            "author_fix": (
+                "Accept direct CLI file flags (e.g. `--bam sample.bam --out results/`) or ship working relative "
+                "example paths in the repository configuration."
+            ),
+        })
 
     mkdir_dirs = _output_parent_dirs(assisted_cmd)
     if mkdir_dirs and (not runs_passed or not io_passed):
@@ -967,6 +1005,7 @@ def plan_assisted_run(
         "mkdir_dirs": mkdir_dirs,
         "cwd": cwd,
         "input_type": input_type,
+        "input_bound": input_bound,
         "regions": regions,
         "needs_reference": bool(ref_genome),
         "readme_suggestion": _build_readme_suggestion(
@@ -1303,12 +1342,13 @@ def _assemble_record(
     log_ext: str,
     out_ext: str,
 ) -> dict:
-    io_ok = bool(runs_ok and io_doc and io_doc.get("passed"))
+    ext_runs_ok = bool(runs_ok and plan.get("input_bound", True))
+    io_ok = bool(ext_runs_ok and io_doc and io_doc.get("passed"))
     ct_ok = bool(io_ok and ct_doc and ct_doc.get("passed"))
     gates = {
         "available": True,
         "installs": bool(installs_ok),
-        "runs": bool(runs_ok),
+        "runs": ext_runs_ok,
         "io": io_ok,
         "content": ct_ok,
     }
@@ -1323,7 +1363,7 @@ def _assemble_record(
         "schema": SCHEMA,
         "attempted": True,
         "evaluated": True,
-        "passed": bool(runs_ok and io_ok),
+        "passed": bool(ext_runs_ok and io_ok),
         "level": level,
         "content_verified": ct_ok,
         "gates": gates,

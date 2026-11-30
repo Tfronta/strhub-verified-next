@@ -183,7 +183,9 @@ def test_fdstools_root_packaging_manifest_and_strspy_manual_routing():
         if plan_fds is not None:
             assert any(a["rule_id"] == "standard_manifest_in_root" for a in plan_fds["adjustments"])
 
-    # STRspy requires custom internal config files / code edits -> NEVER forced in Track 2 (goes to Manual)
+    # STRspy has Conda in `setup/STRspy_2.0_env.yml` and a config-driven command ->
+    # Track 2 builds the Conda env and runs the documented command read-only (`input_bound=False`)
+    # to capture the real missing-path / directory error in the terminal, while NEVER marking `passed=True`!
     proposal_spy, manifest_spy, review_spy = _eval_snapshot("strspy")
     plan_spy = ar.plan_assisted_run(
         proposal_spy,
@@ -194,7 +196,17 @@ def test_fdstools_root_packaging_manifest_and_strspy_manual_routing():
         runs_passed=False,
         io_passed=False,
     )
-    assert plan_spy is None
+    assert plan_spy is not None
+    assert plan_spy["uses_conda"] is True
+    assert "setup/STRspy_2.0_env.yml" in plan_spy["install_commands"][0]
+    assert plan_spy["input_bound"] is False
+    rec_spy = ar._assemble_record(
+        plan_spy, installs_ok=True, runs_ok=True, io_doc={"passed": True}, ct_doc={"passed": True},
+        log_build="b.log", log_ext="e.log", out_ext="out",
+    )
+    assert rec_spy["gates"]["installs"] is True
+    assert rec_spy["gates"]["runs"] is False
+    assert rec_spy["passed"] is False
 
 
 def test_end_to_end_assisted_report_preserves_authorization_and_renders_pdf(tmp_path, monkeypatch):

@@ -830,7 +830,11 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
             )
         )
         m_missing = _re.search(
-            r"([^\s:'\"`]+\.(?:fasta|fa|fna|bed|bam|cram|vcf|tsv|csv|json|txt|gz|groovy|py|jar|sh|config|yaml|yml))\s+could not be found",
+            r"([^\s:'\"`]+\.(?:fasta|fa|fna|bed|bam|cram|vcf|tsv|csv|json|txt|gz|groovy|py|jar|sh|config|yaml|yml))\s+(?:could not be found|does not exist)",
+            term_blob,
+            _re.I,
+        ) or _re.search(
+            r"(?:Output directory|Input directory|Directory|File)\s+['\"`]?([^\s'\"`!]+)['\"`]?\s+does not exist",
             term_blob,
             _re.I,
         ) or _re.search(
