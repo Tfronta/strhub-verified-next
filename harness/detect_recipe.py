@@ -2392,10 +2392,29 @@ def detect(slug: str, ref: str, tree_resp: dict, readme: str, readme_name: str |
     }
 
 
+def resolve_commit_sha(slug: str, ref: str | None, token: str | None = None) -> str:
+    """Resolve `ref` (or the repository's default branch HEAD when empty) to a 40-hex SHA."""
+    target = (ref or "").strip()
+    if re.fullmatch(r"[0-9a-fA-F]{40}", target):
+        return target.lower()
+    if not target:
+        raw_repo = _get(f"{API}/repos/{slug}", token)
+        if not raw_repo:
+            raise SystemExit(f"::error::{slug}: repository not found")
+        target = json.loads(raw_repo).get("default_branch") or "HEAD"
+    raw_commit = _get(f"{API}/repos/{slug}/commits/{urllib.parse.quote(target)}", token)
+    if not raw_commit:
+        raise SystemExit(f"::error::{slug}@{target}: ref not found")
+    sha = json.loads(raw_commit).get("sha") or ""
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", sha):
+        raise SystemExit(f"::error::{slug}@{target}: could not resolve commit SHA")
+    return sha.lower()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("repo", nargs="?", help="public GitHub repository URL")
-    ap.add_argument("ref", nargs="?", help="commit SHA or tag")
+    ap.add_argument("ref", nargs="?", default="", help="commit SHA, branch or tag (empty = default branch HEAD)")
     ap.add_argument("--offline", help="directory with tree.json + README.md (tests)")
     ap.add_argument("--json", help="write the proposal here")
     ap.add_argument("--tag", default="", help="the release tag the ref was resolved from, if any")
@@ -2405,10 +2424,11 @@ def main() -> int:
         src = load_snapshot(pathlib.Path(args.offline))
         slug, ref = repo_slug(src["tree_resp"]["repo"]), src["tree_resp"].get("ref", "HEAD")
     else:
-        if not (args.repo and args.ref):
-            ap.error("repo and ref are required unless --offline is given")
-        slug, ref = repo_slug(args.repo), args.ref
+        if not args.repo:
+            ap.error("repo is required unless --offline is given")
+        slug = repo_slug(args.repo)
         token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+        ref = resolve_commit_sha(slug, args.ref, token)
         src = gather(slug, ref, args.tag, token)
 
     result = detect(slug, ref, src["tree_resp"], src["readme"], src["readme_name"], extras=src)

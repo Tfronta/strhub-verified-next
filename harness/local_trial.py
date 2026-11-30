@@ -79,12 +79,12 @@ def resolve_ref_git(slug: str, ref: str = "") -> tuple[str, str, str]:
                 return sha, want[:7], "given"
         return want, want[:7], "given"
 
-    if tags:
-        tname, sha = tags[-1]
-        return sha, tname, "tag"
     if head_sha:
         branch = next((b for b, s in heads.items() if s == head_sha), "HEAD")
         return head_sha, branch, "head"
+    if tags:
+        tname, sha = tags[-1]
+        return sha, tname, "tag"
     raise RuntimeError(f"Could not resolve a commit for {slug}")
 
 
