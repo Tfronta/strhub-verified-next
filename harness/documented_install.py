@@ -178,7 +178,60 @@ def _plain(row: str) -> str:
 _GITHUB_URL_RE = re.compile(
     r"^(?:https?://(?:www\.)?github\.com/|git@github\.com:)[\w.-]+/([\w.-]+?)(?:\.git)?/?$"
 )
+_GITHUB_SELF_ARCHIVE_RE = re.compile(
+    r"^https?://(?:www\.)?github\.com/[\w.-]+/([\w.-]+?)/(?:archive|zipball|tarball)/([\w./-]+)$"
+)
 _TOK_RE = re.compile(rf"^{TOK}$")
+
+
+def _self_archive_saved_name(command: str, name: str) -> str | None:
+    """Return the downloaded archive filename when `command` fetches this
+    repository's own GitHub source snapshot (`archive/`, `zipball/`, `tarball/`),
+    or `None` otherwise."""
+    tokens = command.split()
+    if not tokens or tokens[0] not in ("wget", "curl"):
+        return None
+    prog = tokens[0]
+    out_name: str | None = None
+    urls: list[str] = []
+    i = 1
+    while i < len(tokens):
+        tok = tokens[i]
+        if prog == "wget":
+            if tok in ("-q", "--quiet", "-nv", "--no-verbose", "-c", "--continue"):
+                i += 1
+            elif tok in ("-O", "--output-document"):
+                if i + 1 >= len(tokens) or not _TOK_RE.fullmatch(tokens[i + 1]):
+                    return None
+                out_name = pathlib.PurePosixPath(tokens[i + 1]).name
+                i += 2
+            elif tok.startswith("-O") and len(tok) > 2 and _TOK_RE.fullmatch(tok[2:]):
+                out_name = pathlib.PurePosixPath(tok[2:]).name
+                i += 1
+            elif tok.startswith("-"):
+                return None
+            else:
+                urls.append(tok)
+                i += 1
+        else:
+            if tok in ("-L", "-O", "-J", "-s", "-S", "-f", "--location", "--remote-name", "--silent", "--show-error", "--fail") or re.fullmatch(r"-[LOJsSf]+", tok):
+                i += 1
+            elif tok in ("-o", "--output"):
+                if i + 1 >= len(tokens) or not _TOK_RE.fullmatch(tokens[i + 1]):
+                    return None
+                out_name = pathlib.PurePosixPath(tokens[i + 1]).name
+                i += 2
+            elif tok.startswith("-"):
+                return None
+            else:
+                urls.append(tok)
+                i += 1
+    if len(urls) != 1:
+        return None
+    m = _GITHUB_SELF_ARCHIVE_RE.fullmatch(urls[0])
+    if not m or m.group(1).lower() != name:
+        return None
+    return out_name or pathlib.PurePosixPath(m.group(2)).name
 
 
 def _classify_git_clone(command: str, name: str) -> str | None:
@@ -246,6 +299,8 @@ def _kind(command: str, repo_slug: str) -> str:
     clone_kind = _classify_git_clone(command, name)
     if clone_kind is not None:
         return clone_kind
+    if _self_archive_saved_name(command, name) is not None:
+        return "given"
     if re.fullmatch(rf"cd {re.escape(name)}/?", lowered):
         return "given"
     # Non-Ubuntu OS package managers (CentOS yum/dnf, macOS brew) are never
@@ -309,7 +364,27 @@ def _scan_docs(docs: list[dict], slug: str) -> tuple[list[dict], list[dict], lis
             matcher = _LEADING_INSTALL.match if block.get("indented") else LOOKS_LIKE_INSTALL.search
             if not any(matcher(c) for _, c in rows):
                 continue
-            kinds = [_kind(c, slug) for _, c in rows]
+            kinds: list[str] = []
+            self_archives: set[str] = set()
+            for _, c in rows:
+                saved_arc = _self_archive_saved_name(c, slug.lower().split("/")[1])
+                if saved_arc is not None:
+                    self_archives.add(saved_arc.lower())
+                    kinds.append("given")
+                    continue
+                if self_archives:
+                    repo_name = slug.lower().split("/")[1]
+                    m_unpack = re.fullmatch(
+                        r"(?:unzip(?: -q)?|tar (?:-[xzvf]+|--extract[\w -]*)) (\S+)",
+                        c,
+                    )
+                    if m_unpack and pathlib.PurePosixPath(m_unpack.group(1)).name.lower() in self_archives:
+                        kinds.append("given")
+                        continue
+                    if re.fullmatch(rf"cd {re.escape(repo_name)}-[\w.-]+/?", c.lower()):
+                        kinds.append("given")
+                        continue
+                kinds.append(_kind(c, slug))
             if "published" in kinds:
                 # An alternative to building this commit: named, never run.
                 published += [{"file": doc["file"], "line": n, "text": c}

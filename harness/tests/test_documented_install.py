@@ -72,6 +72,31 @@ def test_cloning_this_repository_is_already_done_and_blocks_are_read_in_order():
     assert [c["text"] for c in plan["commands"]] == ["apt install make g++", "mkdir build", "cd build", "cmake ..", "make"]
 
 
+def test_self_archive_download_of_this_repository_is_treated_as_given():
+    # Standalone self-archive alternative (`git clone` or `wget .../archive/master.zip`)
+    # does not trigger a false `outside this profile` error on the zip URL.
+    only_get_source = (
+        block("git clone https://github.com/example/tool.git")
+        + "\n\nor\n\n"
+        + block("wget https://github.com/example/tool/archive/master.zip")
+    )
+    plan_empty = di.discover(proposal(only_get_source))
+    assert not plan_empty["ready"]
+    assert "outside this profile" not in plan_empty["reason"]
+    assert "No repository document shows an installation" in plan_empty["reason"]
+
+    # Self-archive download + unpack + cd into `<repo>-<branch>` followed by real build steps runs cleanly.
+    with_build = block(
+        "wget https://github.com/example/tool/archive/refs/heads/main.zip",
+        "unzip main.zip",
+        "cd tool-main",
+        "make",
+    )
+    plan_build = di.discover(proposal(with_build))
+    assert plan_build["ready"]
+    assert [c["text"] for c in plan_build["commands"]] == ["make"]
+
+
 def test_a_published_copy_is_an_alternative_that_is_named_and_never_run():
     install = CONDA + "\n\nOr from PyPI:\n\n" + block("pip install tool") + "\n\nOr Docker:\n\n" + block("docker pull example/tool:latest")
     plan = di.discover(proposal(install))

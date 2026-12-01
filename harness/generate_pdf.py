@@ -846,12 +846,15 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         exec_outcome_label, exec_outcome_color = "Requires code fix (Level 3)", "#dc2626"
     elif assisted.get("attempted") or v_code == "fails":
         eff_g = (assisted.get("gates") or {}) if assisted.get("attempted") else gates_dict
-        exec_outcome_label = "Automated execution failed" if eff_g.get("installs") else "Automated setup failed"
+        if eff_g.get("runs") and not eff_g.get("io"):
+            exec_outcome_label = "No valid output"
+        else:
+            exec_outcome_label = "Stopped while running" if eff_g.get("installs") else "Stopped during setup"
         exec_outcome_color = "#dc2626"
     elif v_code == "out_of_scope" or s1_code == "ours" or verdict.get("basis") in ("strhub_infra", "scope", "strhub"):
         exec_outcome_label, exec_outcome_color = "Outside automated scope", "#6b7280"
     else:
-        exec_outcome_label, exec_outcome_color = "Incomplete documentation", "#6b7280"
+        exec_outcome_label, exec_outcome_color = "Could not start (missing steps)", "#dc2626"
 
     commit_short = (cfg.get("commit") or "")[:12]
     commit_link = link(cfg["commit_url"], esc(cfg.get("commit") or "-")) if cfg.get("commit_url") else esc(commit_short)
