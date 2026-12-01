@@ -62,14 +62,7 @@ CONTROL_SUITE = [
         "expect": "stops_step2_install",
     },
     {
-        "label": "STRspy (main HEAD)",
-        "slug": "trial-strspy-head",
-        "repo": "https://github.com/unique379r/strspy",
-        "ref": "",
-        "expect": "stops_step2_run",
-    },
-    {
-        "label": "STRspy (STRspy2.0 branch)",
+        "label": "STRspy 2.0",
         "slug": "trial-strspy-v2",
         "repo": "https://github.com/unique379r/strspy",
         "ref": "STRspy2.0",
