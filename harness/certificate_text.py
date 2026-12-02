@@ -768,23 +768,23 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
     if strict_runs or a_passed:
         return [
             (
-                "What does a clean terminal finish (exit 0) mean?",
-                "In console programs, exit 0 is the standard signal that the analysis ran from start to finish without crashing.",
+                "Execution return code (`exit 0`)",
+                "Return code `exit 0` confirms that the command-line process completed from start to finish without execution errors.",
             ),
             (
-                "What specifically happened in this check?",
+                "Observed verification outcome",
                 (
-                    "The software installed from its published instructions, processed the reference sample, and wrote a valid result file."
+                    "The software installed directly from its repository documentation, processed the reference sample, and generated a valid output file."
                     if strict_runs
-                    else "Minor setup details were missing from the literal guide; once the standard adjustments in Section 2 were applied without changing source code, the software installed, ran end to end, and wrote a valid result file."
+                    else "Literal repository instructions omitted minor environment or invocation details; after applying the standard adjustments in Section 2 (with zero source-code edits), the software installed, executed end-to-end, and generated valid output."
                 ),
             ),
             (
-                "What does this mean for a reviewer or new user?",
+                "Implications for reproducibility and technical review",
                 (
-                    "An independent person can install and run the software today by following its public guide."
+                    "An independent third party can install and execute the software directly on a clean system by following the published repository documentation."
                     if strict_runs
-                    else "The software works properly on real data today using the step-by-step commands in Section 2."
+                    else "The upstream source code executes end-to-end on independent data using the environment and invocation steps documented in Section 2."
                 ),
             ),
         ]
@@ -792,24 +792,24 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
     if exit_code == 137:
         return [
             (
-                "What does [exit 137] at the end of the terminal mean?",
-                "Code exit 137 means the program requested more RAM than the automated test machine provides (6 GB), so the operating system stopped it.",
+                "Terminal return code (`[exit 137]`)",
+                "Return code `exit 137` indicates that the process exceeded the memory allocation of the standardized automated runner (6 GB RAM) and was terminated by the operating system.",
             ),
             (
-                "What does this mean for a reviewer?",
-                "This is a physical memory limit of the free automated test runner rather than a defect in the software; manual verification can test it on a larger machine.",
+                "Implications for reproducibility and technical review",
+                "This outcome reflects an infrastructure boundary of the standardized automated runner rather than a defect in the software; Manual Verification (Level 3) can evaluate it in an appropriate environment.",
             ),
         ]
 
     if exit_code == 124:
         return [
             (
-                "What does [exit 124] at the end of the terminal mean?",
-                "Code exit 124 means the analysis exceeded the maximum allowed run time, so the automated system stopped it.",
+                "Terminal return code (`[exit 124]`)",
+                "Return code `exit 124` indicates that execution exceeded the maximum time allocation of the automated runner and was terminated.",
             ),
             (
-                "What does this mean for a reviewer?",
-                "This reflects a run-time ceiling on the test runner rather than proof of a scientific flaw.",
+                "Implications for reproducibility and technical review",
+                "This outcome reflects a run-time ceiling on the automated runner rather than a defect in the scientific method.",
             ),
         ]
 
@@ -849,51 +849,51 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
         if not eff_installs:
             if conda_conflict:
                 cause = (
-                    "The stop happened during initial installation: the repository's environment file "
-                    "(`environment.yml` / Conda) requests older package versions that conflict with each other "
-                    "today (`UnsatisfiableError`), so automated setup cannot install them together on a clean computer."
+                    "Installation stopped during environment resolution: the repository's Conda specification "
+                    "(`environment.yml`) declares version constraints that currently conflict (`UnsatisfiableError`) "
+                    "and cannot be installed automatically on a clean system."
                 )
             elif dep_conflict:
                 cause = (
-                    "The stop happened during initial installation: the library or Python versions requested by "
-                    "the tool conflict with packages currently available on a clean computer."
+                    "Installation stopped during dependency resolution: the declared library or Python version "
+                    "constraints conflict with packages currently available on a clean system."
                 )
             else:
                 cause = (
-                    "The stop happened during initial installation: a system package, active download URL, or prerequisite "
-                    "step was missing to finish building on a clean computer."
+                    "Installation stopped during environment construction due to an undeclared system library, "
+                    "unavailable download URL, or missing prerequisite build step on a clean system."
                 )
         elif missing_file:
             cause = (
-                f"The software started running, then aborted because it looked for a required file (`{missing_file}`) "
-                "that automated setup did not leave downloaded or configured."
+                f"Execution aborted because a required resource (`{missing_file}`) was neither provisioned "
+                "by the setup procedure nor present after installation."
             )
         elif eff_runs and not eff_io:
-            cause = "Although the command finished running, no valid final result file was written in the expected format."
+            cause = "Although the command exited cleanly, no valid output records were written in the expected format."
         else:
             cause = (
-                "The software installed and started running, then reported an error in the console before completing "
+                "The software installed and initiated execution, then terminated with a console error before completing "
                 "the analysis (shown in the recorded terminal)."
             )
 
         first = (
             (
-                "Why did validation stop after the command ran?",
-                "The process finished in the console without producing a valid result file.",
+                "Output validation after process completion",
+                "The process completed without a runtime error code, without generating a non-empty output file in the declared format.",
             )
             if (eff_runs and not eff_io)
             else (
-                f"What does `[exit {shown}]` at the end of the terminal mean?",
-                f"In console programs, `exit 0` means normal completion, whereas `exit {shown}` means an error occurred and execution stopped early.",
+                f"Terminal return code (`[exit {shown}]`)",
+                f"While `exit 0` denotes normal completion, `exit {shown}` indicates that an error occurred and execution terminated early.",
             )
         )
         return [
             first,
-            ("What specifically caused it to stop here?", cause),
+            ("Identified technical cause", cause),
             (
-                "What does this mean if you are reviewing a paper or planning to use it?",
-                "This does NOT prove the scientific method in the paper is wrong. It confirms that on a clean computer "
-                "today, an outside user hits that stop and needs manual setup or updated instructions to reach final results.",
+                "Implications for reproducibility and technical review",
+                "This result does not evaluate the scientific validity of the underlying method; it documents that "
+                "an independent execution on a clean environment halts at this stage and requires manual environment preparation or updated documentation.",
             ),
         ]
 
@@ -905,26 +905,26 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
     if ours:
         return [
             (
-                "Why is there no execution error terminal?",
-                "Our automated system did not run the software because special resources outside this standard server "
-                "(such as a GPU, graphical interface, license, or distinct sample format) are needed.",
+                "Absence of execution terminal transcript",
+                "Automated execution was not initiated because the procedure requires resources outside the standardized CPU "
+                "evaluation environment (such as GPU hardware, a graphical interface, a proprietary license, or an unsupported input modality).",
             ),
             (
-                "What does this mean for a reviewer?",
-                "This is a technical boundary of the automated runner, not a fault in the software.",
+                "Implications for reproducibility and technical review",
+                "This outcome reflects an infrastructure boundary of the automated runner rather than a defect in the software.",
             ),
         ]
 
     return [
         (
-            "Why was no full execution terminal recorded?",
-            "Concrete commands or custom folder configurations are missing from the current public instructions, "
-            "and the automated runner never invents parameters.",
+            "Absence of execution terminal transcript",
+            "Container execution was not initiated because the repository documentation at this commit omits reproducible "
+            "installation commands or requires manual editing of internal configuration files and custom directory layouts.",
         ),
         (
-            "What does this mean for a reviewer?",
-            "This does not mean the software is broken; it means the current public guide needs additional setup steps "
-            "before an independent person can run it from start to finish.",
+            "Implications for reproducibility and technical review",
+            "This outcome does not indicate a defect in the source code; it records that the public documentation at this commit "
+            "does not yet provide sufficient self-contained steps for direct third-party execution.",
         ),
     ]
 
