@@ -299,7 +299,19 @@ def recommendations_for(report: dict, proposal: dict | None) -> list[dict]:
                     "which assembly it expects. STRhub mounted hg38; stating the assembly would "
                     "remove the guess."})
     regions_layout = (report.get("input_contract") or {}).get("regions")
-    if regions_layout and not report.get("preparation"):
+    tree_set = set((proposal or {}).get("tree_paths") or [])
+    evidence_paths = {
+        str(ev.get("path") or "")
+        for ev in (report.get("evidence") or [])
+        if isinstance(ev, dict) and ev.get("claim") == "example_data"
+    }
+    has_shipped_regions = any(
+        p.lower().endswith((".bed", ".bed.gz", ".config"))
+        or ("catalog" in p.lower() and p.lower().endswith(".json"))
+        for p in (tree_set | evidence_paths)
+        if p
+    )
+    if regions_layout and not report.get("preparation") and not has_shipped_regions:
         out.append({
             "code": "ship_regions_catalog",
             "text": (

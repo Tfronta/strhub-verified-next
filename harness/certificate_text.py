@@ -919,7 +919,7 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
         (
             "Absence of execution terminal transcript",
             "Container execution was not initiated because the repository documentation at this commit omits reproducible "
-            "installation commands or requires manual editing of internal configuration files and custom directory layouts.",
+            "installation commands or expects the user to manually edit paths inside scripts shipped in the repository.",
         ),
         (
             "Implications for reproducibility and technical review",

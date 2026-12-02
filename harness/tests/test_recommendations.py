@@ -63,6 +63,11 @@ def test_shared_regions_catalog_triggers_recommendation_and_output_preview_sanit
     cat_rec = next(x for x in recs if x["code"] == "ship_regions_catalog")
     assert "hipstr schema" in cat_rec["text"]
 
+    # Never tell an author to ship an example regions file when the repository already ships one.
+    prop_with_bed = {**_proposal(), "tree_paths": ["README.md", "example/ref_test.bed"]}
+    recs_with_bed = report.recommendations_for(r, prop_with_bed)
+    assert "ship_regions_catalog" not in [x["code"] for x in recs_with_bed]
+
     # Bounded, sanitized output preview: strips ANSI codes, caps lines, handles .gz, rejects binary.
     out_dir = tmp_path / "out_external"
     out_dir.mkdir()
