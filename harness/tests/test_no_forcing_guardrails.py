@@ -21,11 +21,16 @@ HARNESS = ROOT / "harness"
 #: None of these may branch on a tool's name, repository owner, or hand-written recipe.
 AUTOMATIC_MODULES = (
     "harness/propose_manifest.py",
+    "harness/detect_recipe.py",
     "harness/documented_install.py",
     "harness/source_install.py",
     "harness/procedure.py",
     "harness/fidelity.py",
     "harness/verdict.py",
+    "harness/diagnose_log.py",
+    "harness/report.py",
+    "harness/certificate_text.py",
+    "harness/content_auto.py",
     "harness/assisted_remediation.py",
     "harness/engine/runner.py",
     "harness/engine/stages.py",
@@ -41,6 +46,7 @@ FORBIDDEN_TOOL_TOKENS = frozenset({
     "longtr",
     "expansionhunter",
     "expansionhunterdenovo",
+    "eh_catalog",
     "strspy",
     "straitrazor",
     "str8rzr",
@@ -64,6 +70,25 @@ FORBIDDEN_TOOL_TOKENS = frozenset({
     "popstr",
     "ensembletr",
 })
+
+#: Ad-hoc tokens, CLI flags, and literal README phrases copied from individual tools
+#: that must never be hardcoded into the generic automatic engine.
+FORBIDDEN_ADHOC_PATTERNS = (
+    "configFile",
+    "fastqfile",
+    "--bam-samps",
+    "bam-samps",
+    "--bam-libs",
+    "bam-libs",
+    "--samp-sex",
+    "samp-sex",
+    "bam-(?:samps|libs)",
+    "inferEvidence",
+    "downstream of genotyping",
+    "STRs are not genotyped",
+    "--incorporate-snvs",
+    "incorporate-snvs",
+)
 
 
 def _docstring_node_ids(tree: ast.AST) -> set[int]:
@@ -89,13 +114,19 @@ def test_no_tool_specific_identifiers_in_automatic_engine_ast():
         doc_ids = _docstring_node_ids(tree)
         for node in ast.walk(tree):
             if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in doc_ids:
-                lowered = node.value.lower()
-                for token in FORBIDDEN_TOOL_TOKENS:
+                # Strip regex word-boundary escapes (\b, \B) before boundary-matching
+                # so patterns like r"\bdownstream of genotyping\b" do not glue 'b' onto the word.
+                lowered = re.sub(r"\\[bB]", " ", node.value).lower()
+                for token in sorted(FORBIDDEN_TOOL_TOKENS):
                     if re.search(rf"(?<![a-z0-9]){re.escape(token)}(?![a-z0-9])", lowered):
                         violations.append(f"{rel}:{node.lineno} contains tool-specific literal '{token}' in {node.value!r}")
+                for pat in FORBIDDEN_ADHOC_PATTERNS:
+                    p_low = pat.lower()
+                    if re.search(rf"(?<![a-z0-9]){re.escape(p_low)}(?![a-z0-9])", lowered):
+                        violations.append(f"{rel}:{node.lineno} contains ad-hoc tool pattern '{pat}' in {node.value!r}")
             elif isinstance(node, ast.Name):
                 lowered = node.id.lower()
-                for token in FORBIDDEN_TOOL_TOKENS:
+                for token in sorted(FORBIDDEN_TOOL_TOKENS):
                     norm = token.replace("-", "_")
                     if norm in lowered:
                         violations.append(f"{rel}:{node.lineno} contains tool-specific identifier '{node.id}'")

@@ -14,9 +14,39 @@ import shlex
 import datasets as datasets_lib
 
 PROFILE = "strhub-upstream-procedure/1"
-TOKEN = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"|<[^<>\n]+>|[^\s'\";&|<>()]+|[;&|<>()]+")
+TOKEN = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"|<[^<>\n]+>|\[[^\[\]\n]+\]|[^\s'\";&|<>()\[\]]+|[;&|<>()]+")
 INPUT_FLAGS = {"--in", "--input", "--bam", "--bams", "--reads", "--fastq", "-i", "-b"}
-OUTPUT_FLAGS = {"--out", "--output", "--output-prefix", "--out-dir", "-o"}
+OUTPUT_FLAGS = {"--out", "--output", "--output-prefix", "--out-dir", "--outdir", "-o",
+                "--str-vcf", "--tr-vcf", "--vcf-out", "--out-vcf", "--output-vcf"}
+CONFIG_FLAGS = {"-c", "--config", "--cfg", "--conf"}
+_SYMBOLIC_PLACEHOLDER = re.compile(
+    r"(?:[a-z][A-Za-z0-9]*(?:File|Path|Dir)"
+    r"|(?:in(?:put)?|reads?|seq|bam|cram|f(?:ast)?q|vcf|bed|cfg|conf(?:ig)?|data)[_-]?(?:file|path|dir))\Z"
+)
+_EXCLUDED_INPUT_FLAG_SUFFIX = re.compile(
+    r"(?:^|[-_])(?:samps?|samples?|libs?|libraries|sex|cohorts?|groups?|labels?|out(?:put)?|dir|prefix|"
+    r"vcf|json|bed|loci|regions?|repeats?|catalog|ref(?:erence)?|fasta|genome|exclude|chroms?|"
+    r"threads?|procs?|nprocs|cores?|jobs?|seed|threshold|min|max|no)$",
+    re.I,
+)
+_NON_READ_EXT = re.compile(
+    r"\.(?:py|sh|pl|r|rmd|jl|groovy|jar|bed|vcf|bcf|json|tsv|csv|txt|fa|fasta|fna|2bit|"
+    r"ini|cfg|conf|config|ya?ml|toml|maf|bin|model|pkl|pa)(?:\.gz)?\Z",
+    re.I,
+)
+_GENERIC_USER_POS_PLACEHOLDER = re.compile(
+    r"(?:"
+    r"(?:tu|tus|su|sus|mi|mis|your|my|our|input|in|sample|example|demo|test|user|file|reads?|data|seq|bam|cram|f(?:ast)?q)"
+    r"[_-][A-Za-z0-9_.-]+"
+    r"|(?:bam|cram|f(?:ast)?q|reads?|samples?|inputs?|files?|data)s?\d+"
+    r"|(?:in(?:put)?|reads?|seq|bam|cram|f(?:ast)?q|sample|example|data)s?[_-]?(?:file|path)s?\d*"
+    r")\Z",
+    re.I,
+)
+_NON_READ_POS_TAIL = re.compile(
+    r"(?:^|[_-])(?:out(?:put)?|dir|prefix|ref(?:erence)?|fasta|genome|bed|loci|catalog|vcf|cfg|conf(?:ig)?)\d*\Z",
+    re.I,
+)
 READ_PATH = re.compile(r"[\w./-]+\.(?:bam|cram|f(?:ast)?q)(?:\.gz)?\Z", re.I)
 #: A reference genome is a public, standard file the documentation names and no
 #: repository ships. When the registered dataset is aligned to one, the token
@@ -103,7 +133,144 @@ REGION_FLAGS = {"--regions", "--region", "--loci", "--repeats", "--variant-catal
 REGION_PATH = re.compile(r"[\w./-]+\.(?:bed|json|tsv|txt)(?:\.gz)?\Z", re.I)
 
 
-def rewrite(command: str, input_type: str | None, regions: str | None = None, one_sample: bool = False) -> dict:
+def _is_wrapped_placeholder(val: str) -> tuple[bool, str]:
+    if val.startswith("<") and val.endswith(">") and len(val) > 2:
+        return True, val[1:-1].strip()
+    if val.startswith("[") and val.endswith("]") and len(val) > 2 and not val[1:].lstrip().startswith("-"):
+        return True, val[1:-1].strip()
+    return False, val
+
+
+def _input_flag_kind(flag: str, *, strict_only: bool = False) -> str | None:
+    if not flag.startswith("-"):
+        return None
+    low = flag.lower()
+    if strict_only:
+        if low in {"--bam", "--bams", "-b"}:
+            return "bam"
+        if low == "--fastq":
+            return "fastq"
+        if low in {"--in", "--input", "--reads", "-i"}:
+            return "any"
+        return None
+    if len(low) == 2 and low[0] == "-" and low[1] != "-":
+        if low == "-b":
+            return "bam"
+        if low == "-i":
+            return "any"
+        return None
+    if low in (OUTPUT_FLAGS | REFERENCE_FLAGS | REGION_FLAGS | CONFIG_FLAGS):
+        return None
+    body = low.lstrip("-")
+    if _EXCLUDED_INPUT_FLAG_SUFFIX.search(body) and body not in ("in", "input", "inputs", "read", "reads"):
+        return None
+    if re.search(r"(?:^|[-_])bams?(?:[-_]?(?:files?|paths?|inputs?|lists?|\d+))?$", body, re.I) or re.search(r"bam[-_]?file$", body, re.I):
+        return "bam"
+    if re.search(r"(?:^|[-_])crams?(?:[-_]?(?:files?|paths?|inputs?))?$", body, re.I):
+        return "cram"
+    if re.search(r"(?:^|[-_])f(?:ast)?qs?\d?(?:[-_]?(?:files?|paths?|inputs?))?$", body, re.I) or re.search(r"f(?:ast)?q[-_]?file$", body, re.I):
+        return "fastq"
+    if re.search(r"(?:^|[-_])(?:in(?:put)?s?|reads?\d?|archivos?|muestras?)(?:[-_]?(?:files?|paths?))?$", body, re.I):
+        return "any"
+    return None
+
+
+def _read_kind(path: str) -> str:
+    if re.search(r"\.f(?:ast)?q(?:\.gz)?$", path, re.I):
+        return "fastq"
+    if re.search(r"\.cram(?:\.gz)?$", path, re.I):
+        return "cram"
+    return "bam"
+
+
+def _implied_item_kind(item: str, ds_kind: str | None) -> tuple[str | None, bool | None]:
+    """Return `(implied_kind, is_gz)` when `item` names a specific read format, else `(None, None)`."""
+    _, inner = _is_wrapped_placeholder(item)
+    if READ_PATH.fullmatch(inner):
+        return _read_kind(inner), inner.lower().endswith(".gz")
+    kinds: list[str] = []
+    if re.search(r"(?:^|[^a-z])bams?(?:\d+|[_-]|\b|file|path)", inner, re.I):
+        kinds.append("bam")
+    if re.search(r"(?:^|[^a-z])crams?(?:\d+|[_-]|\b|file|path)", inner, re.I):
+        kinds.append("cram")
+    if re.search(r"(?:^|[^a-z])f(?:ast)?q(?:\d+|[_-]|\b|file|path)", inner, re.I):
+        kinds.append("fastq")
+    if kinds:
+        if ds_kind and ds_kind in kinds:
+            return ds_kind, False
+        return kinds[0], False
+    return None, None
+
+
+def _is_user_read_slot_item(item: str, tree_set: set[str], *, after_input_flag: bool, strict_only: bool = False) -> bool:
+    if not item or item.startswith(("-", "/data/")) or item in (">", ">>", "2>", "|", "&&", ";"):
+        return False
+    if re.fullmatch(r"\d+(?:\.\d+)?", item):
+        return False
+    wrapped, inner = _is_wrapped_placeholder(item)
+    clean = inner.lstrip("./")
+    if strict_only:
+        if not after_input_flag:
+            return False
+        if item.startswith("["):
+            return False
+        return bool(READ_PATH.fullmatch(item) or (item.startswith("<") and item.endswith(">") and re.search(r"bam|cram|fastq|reads|input", item, re.I)))
+    if after_input_flag:
+        if READ_PATH.fullmatch(inner):
+            return True
+        if wrapped:
+            return not re.search(r"ref(?:erence)?|fasta|genome|out(?:put)?|bed|loci|catalog", inner, re.I)
+        if clean in tree_set or _NON_READ_EXT.search(inner):
+            return False
+        return bool(re.fullmatch(r"[\w./-]+", inner))
+    # Positional slot: must NOT exist in `tree_paths` of the commit.
+    if clean in tree_set or _NON_READ_EXT.search(inner):
+        return False
+    if READ_PATH.fullmatch(inner):
+        return True
+    if wrapped:
+        return bool(
+            re.search(r"bam|cram|f(?:ast)?q|reads?|in(?:put)?|samples?|archivos?|muestras?", inner, re.I)
+            and not re.search(r"ref(?:erence)?|fasta|genome|out(?:put)?|prefix|bed|loci|catalog", inner, re.I)
+        )
+    if "." not in pathlib.PurePosixPath(inner).name and not _NON_READ_POS_TAIL.search(inner):
+        return bool(_GENERIC_USER_POS_PLACEHOLDER.fullmatch(inner))
+    return False
+
+
+def _has_unresolved_placeholder(rewritten: str, tree_paths=None) -> bool:
+    if re.search(r"<[^<>]+>|(?<!\w)path/to/\S+", rewritten, re.I):
+        return True
+    if re.search(r"\[[^\[\]\n]+\]", rewritten):
+        return True
+    tree_set = {p.lstrip("./") for p in (tree_paths or ())}
+    try:
+        rew_toks = tokens(rewritten)
+    except ValueError:
+        return True
+    for idx, raw_tok in enumerate(rew_toks):
+        if idx == 0:
+            continue
+        if idx == 1 and not raw_tok.startswith("-") and idx + 1 < len(rew_toks) and rew_toks[idx + 1].startswith("-"):
+            continue
+        val = raw_tok[1:-1] if len(raw_tok) > 1 and raw_tok[0] == raw_tok[-1] and raw_tok[0] in "'\"" else raw_tok
+        prev = rew_toks[idx - 1]
+        if (prev in OUTPUT_FLAGS or prev in (">", ">>", "2>", "|", "&&", ";")
+                or val in (">", ">>", "2>", "|", "&&", ";")
+                or val.startswith(("-", "/data/"))
+                or re.fullmatch(r"\d+(?:\.\d+)?", val)):
+            continue
+        if val.lstrip("./") in tree_set:
+            continue
+        if "." not in pathlib.PurePosixPath(val).name:
+            if prev in CONFIG_FLAGS or _SYMBOLIC_PLACEHOLDER.fullmatch(val):
+                return True
+    return False
+
+
+def rewrite(command: str, input_type: str | None, regions: str | None = None, one_sample: bool = True,
+            *, tree_paths=None, paired_roles: dict[str, str] | None = None,
+            strict_only: bool = False) -> dict:
     """Only standalone read paths, the reference genome the registered dataset
     is aligned to, and explicit output placeholders.
 
@@ -128,82 +295,250 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
     reference_used = False
     # The regions file a preparation named: the dataset's own loci, in the
     # layout the tool reads, mounted beside the sample. Never without one.
-    regions_source = ((ds or {}).get("regions") or {}).get(regions or "")
+    norm_regions = datasets_lib.normalize_region_layout(regions)
+    regions_source = datasets_lib.resolve_region_source((ds or {}).get("regions"), norm_regions)
     regions_mount = ("/data/in/regions" + pathlib.PurePosixPath(regions_source).suffix) if regions_source else None
     regions_used = False
     if ((ds or {}).get("reference") == "hg38"
             and re.search(r"(?:hg19|grch37|b37|hs37d5|ncbi37|hg18|ncbi36|t2t|chm13)(?![a-z0-9])", command, re.I)):
         result["limitations"].append("the command names a different assembly from the registered hg38 dataset")
         return result
-    def _read_kind(path: str) -> str:
-        if re.search(r"\.f(?:ast)?q(?:\.gz)?$", path, re.I):
-            return "fastq"
-        if re.search(r"\.cram(?:\.gz)?$", path, re.I):
-            return "cram"
-        return "bam"
+    ds_kind = _read_kind(canonical) if canonical else None
+    ds_gz = canonical.endswith(".gz") if canonical else False
+    tree_set = {p.lstrip("./") for p in (tree_paths or ())}
+    eff_one_sample = one_sample
 
-    collapsed_list_len = None
-    if one_sample and canonical:
-        list_lens = []
-        for idx in range(1, len(toks)):
-            if toks[idx - 1] in INPUT_FLAGS:
-                raw_tok = toks[idx]
-                val_tok = raw_tok[1:-1] if len(raw_tok) > 1 and raw_tok[0] == raw_tok[-1] and raw_tok[0] in "'\"" else raw_tok
-                if "," in val_tok:
-                    parts = val_tok.split(",")
-                    if (all(READ_PATH.fullmatch(part) for part in parts)
-                            and _read_kind(parts[0]) == _read_kind(canonical)
-                            and parts[0].endswith(".gz") == canonical.endswith(".gz")):
-                        list_lens.append(len(parts))
-        if len(list_lens) == 1 and list_lens[0] >= 2:
-            collapsed_list_len = list_lens[0]
+    def _item_compatible(item: str, flag_kind: str | None = None) -> bool:
+        if not canonical or not ds_kind:
+            return False
+        if flag_kind in ("bam", "cram", "fastq") and flag_kind != ds_kind:
+            return False
+        imp_kind, imp_gz = _implied_item_kind(item, ds_kind)
+        if imp_kind is not None and imp_kind != ds_kind:
+            return False
+        if imp_gz is not None and imp_gz != ds_gz:
+            return False
+        return True
+
+    tok_matches = list(TOKEN.finditer(command))
+
+    def _whole_arg(m: re.Match[str]) -> bool:
+        return not (
+            (m.start() and not command[m.start() - 1].isspace())
+            or (m.end() < len(command) and not command[m.end()].isspace())
+        )
+
+    def _strip_quotes(raw_s: str) -> str:
+        return raw_s[1:-1] if len(raw_s) > 1 and raw_s[0] == raw_s[-1] and raw_s[0] in "'\"" else raw_s
+
+    def _slot_flag_info(idx: int, val: str) -> tuple[bool, str | None, bool]:
+        """Return `(after_input_flag, flag_kind, is_positional_slot)` for token `idx`."""
+        if idx == 0:
+            return False, None, False
+        prev = toks[idx - 1]
+        fk = _input_flag_kind(prev, strict_only=strict_only)
+        if fk is not None and not (prev == "-b" and val.lower().endswith(".bed")):
+            return True, fk, False
+        if prev.startswith("-") or prev in (">", ">>", "2>"):
+            return False, None, False
+        if strict_only:
+            return False, None, False
+        if not val.startswith(("<", "[")) and idx + 1 < len(toks) and toks[idx + 1].startswith("-"):
+            is_subcmd_pos = idx == 1 or (
+                idx == 2 and re.search(r"\.(?:py|sh|pl|r|jar)\Z", _strip_quotes(toks[1]), re.I)
+            )
+            if is_subcmd_pos and not READ_PATH.fullmatch(val) and not _GENERIC_USER_POS_PLACEHOLDER.fullmatch(val):
+                return False, None, False
+        return False, None, True
+
+    # Pre-detect multi-sample read cardinality N >= 2 (comma-separated OR contiguous space-separated).
+    collapsed_list_len: int | None = None
+    space_multi_span: tuple[int, int] | None = None  # (start_idx, end_idx_inclusive)
+    if eff_one_sample and canonical:
+        # 1) Comma-separated read list (`bam1,bam2` or `--bams=s1.bam,s2.bam`)
+        comma_lens: list[int] = []
+        for idx, m in enumerate(tok_matches):
+            if idx == 0 or not _whole_arg(m):
+                continue
+            val_tok = _strip_quotes(m.group())
+            eq_fk = None
+            rhs_val = val_tok
+            if val_tok.startswith("-") and "=" in val_tok and not strict_only:
+                lhs, rhs = val_tok.split("=", 1)
+                eq_fk = _input_flag_kind(lhs, strict_only=False)
+                rhs_val = _strip_quotes(rhs)
+            after_in, fk, is_pos = _slot_flag_info(idx, val_tok)
+            if eq_fk is not None:
+                after_in, fk = True, eq_fk
+            if (after_in or is_pos) and "," in rhs_val:
+                parts = rhs_val.split(",")
+                if (len(parts) >= 2
+                        and all(_is_user_read_slot_item(p, tree_set, after_input_flag=after_in, strict_only=strict_only) for p in parts)
+                        and _item_compatible(parts[0], fk)):
+                    comma_lens.append(len(parts))
+        if len(comma_lens) == 1:
+            collapsed_list_len = comma_lens[0]
+        elif not comma_lens:
+            # 2) Contiguous space-separated read arguments (`s1.bam s2.bam [s3.bam]`)
+            cand_indices: list[int] = []
+            for idx, m in enumerate(tok_matches):
+                if idx == 0 or not _whole_arg(m):
+                    continue
+                val_tok = _strip_quotes(m.group())
+                if "," in val_tok or val_tok.startswith(("-", "/data/")):
+                    continue
+                after_in, fk, is_pos = _slot_flag_info(idx, val_tok)
+                if (after_in or is_pos) and _is_user_read_slot_item(
+                    val_tok, tree_set, after_input_flag=after_in, strict_only=strict_only
+                ) and _item_compatible(val_tok, fk):
+                    if val_tok.lstrip("./") not in tree_set:
+                        cand_indices.append(idx)
+            if len(cand_indices) >= 2 and cand_indices == list(range(cand_indices[0], cand_indices[0] + len(cand_indices))):
+                space_multi_span = (cand_indices[0], cand_indices[-1])
+                collapsed_list_len = len(cand_indices)
 
     changes = []
-    for i, m in enumerate(TOKEN.finditer(command)):
+    i = 0
+    while i < len(tok_matches):
+        m = tok_matches[i]
         raw = m.group()
-        # Only whole arguments, never a substring of another value or assignment.
-        if (m.start() and not command[m.start() - 1].isspace()) or (m.end() < len(command) and not command[m.end()].isspace()):
+        if not _whole_arg(m):
+            i += 1
             continue
-        value = raw[1:-1] if len(raw) > 1 and raw[0] == raw[-1] and raw[0] in "'\"" else raw
+        if space_multi_span and i == space_multi_span[0]:
+            end_i = space_multi_span[1]
+            end_m = tok_matches[end_i]
+            orig_span = command[m.start():end_m.end()]
+            target = f"/data/in/{canonical}"
+            changes.append((m.start(), end_m.end(), target))
+            result["read_bindings"].append({"token": i, "original": orig_span, "target": target})
+            result["substitutions"].append({
+                "token": i,
+                "original": orig_span,
+                "replacement": target,
+                "role": "read_path",
+                "basis": "declared dataset mount",
+                "cardinality": {"from": end_i - i + 1, "to": 1},
+            })
+            i = end_i + 1
+            continue
+
+        value = _strip_quotes(raw)
         previous = toks[i - 1] if i else ""
-        target, role = None, None
-        angle = value.startswith("<") and value.endswith(">")
-        read_placeholder = angle and bool(re.search(r"bam|cram|fastq|reads|input", value, re.I))
-        if previous in INPUT_FLAGS and canonical and (READ_PATH.fullmatch(value) or read_placeholder):
-            compatible = (not READ_PATH.fullmatch(value) or
-                          (_read_kind(value) == _read_kind(canonical) and value.endswith(".gz") == canonical.endswith(".gz")))
-            if angle:
-                names = re.findall(r"bam|cram|fastq", value, re.I)
-                compatible = not names or _read_kind(canonical) in [n.lower() for n in names]
-            if compatible:
+        target, role, card = None, None, None
+        wrapped, inner = _is_wrapped_placeholder(value)
+        after_in, fk, is_pos = _slot_flag_info(i, value)
+
+        # Support `--flag=value` syntax in universal mode
+        if i and value.startswith("-") and "=" in value and not strict_only:
+            lhs, rhs = value.split("=", 1)
+            rq = rhs[0] if len(rhs) > 1 and rhs[0] == rhs[-1] and rhs[0] in "'\"" else ""
+            rval = rhs[1:-1] if rq else rhs
+            eq_fk = _input_flag_kind(lhs, strict_only=False)
+            if eq_fk is not None and canonical:
+                if "," in rval:
+                    parts = rval.split(",")
+                    if eff_one_sample and len(parts) >= 2 and all(
+                        _is_user_read_slot_item(p, tree_set, after_input_flag=True) for p in parts
+                    ):
+                        if _item_compatible(parts[0], eq_fk):
+                            new_r = f"/data/in/{canonical}"
+                            rebuilt = f"{lhs}={rq}{new_r}{rq}" if rq else f"{lhs}={new_r}"
+                            repl_eq = raw[0] + rebuilt + raw[-1] if raw[0] in "'\"" else rebuilt
+                            changes.append((m.start(), m.end(), repl_eq))
+                            result["read_bindings"].append({"token": i, "original": raw, "target": new_r})
+                            result["substitutions"].append({
+                                "token": i,
+                                "original": rval,
+                                "replacement": new_r,
+                                "role": "read_path",
+                                "basis": "declared dataset mount",
+                                "cardinality": {"from": len(parts), "to": 1},
+                            })
+                        else:
+                            result["limitations"].append("the declared sample does not have the documented read-file kind")
+                    else:
+                        result["limitations"].append("input list cardinality is not changed to fit one available sample")
+                elif _is_user_read_slot_item(rval, tree_set, after_input_flag=True):
+                    if _item_compatible(rval, eq_fk):
+                        new_r = f"/data/in/{canonical}"
+                        rebuilt = f"{lhs}={rq}{new_r}{rq}" if rq else f"{lhs}={new_r}"
+                        repl_eq = raw[0] + rebuilt + raw[-1] if raw[0] in "'\"" else rebuilt
+                        changes.append((m.start(), m.end(), repl_eq))
+                        result["read_bindings"].append({"token": i, "original": raw, "target": new_r})
+                        result["substitutions"].append({
+                            "token": i,
+                            "original": rval,
+                            "replacement": new_r,
+                            "role": "read_path",
+                            "basis": "declared dataset mount",
+                        })
+                    else:
+                        result["limitations"].append("the declared sample does not have the documented read-file kind")
+                i += 1
+                continue
+            elif eff_one_sample and collapsed_list_len and "," in rval and lhs.lower() not in (OUTPUT_FLAGS | REGION_FLAGS | REFERENCE_FLAGS):
+                parts = rval.split(",")
+                if len(parts) == collapsed_list_len and all(re.fullmatch(r"[\w.-]+", p) for p in parts):
+                    p_role = (paired_roles or {}).get(lhs.lower()) or ("library_list" if "lib" in lhs.lower() else "sample_list")
+                    rebuilt = f"{lhs}={rq}{parts[0]}{rq}" if rq else f"{lhs}={parts[0]}"
+                    repl_eq = raw[0] + rebuilt + raw[-1] if raw[0] in "'\"" else rebuilt
+                    changes.append((m.start(), m.end(), repl_eq))
+                    result["substitutions"].append({
+                        "token": i,
+                        "original": rval,
+                        "replacement": parts[0],
+                        "role": p_role,
+                        "basis": "positional sample list aligned with single-sample BAM" if p_role == "sample_list" else "positional library list aligned with single-sample BAM",
+                        "cardinality": {"from": len(parts), "to": 1},
+                    })
+                elif len(parts) >= 2:
+                    result["limitations"].append("parallel comma-separated list cardinality does not match the input sample list")
+                i += 1
+                continue
+
+        if (after_in or is_pos) and canonical and "," not in value and _is_user_read_slot_item(
+            value, tree_set, after_input_flag=after_in, strict_only=strict_only
+        ):
+            if _item_compatible(value, fk):
                 target, role = f"/data/in/{canonical}", "read_path"
             else:
                 result["limitations"].append("the declared sample does not have the documented read-file kind")
-        elif previous in INPUT_FLAGS and "," in value and one_sample and canonical \
-                and all(READ_PATH.fullmatch(part) for part in value.split(",")):
+        elif (after_in or is_pos) and "," in value and canonical:
             parts = value.split(",")
-            if _read_kind(parts[0]) == _read_kind(canonical) and parts[0].endswith(".gz") == canonical.endswith(".gz"):
-                # A documented list of the reader's own files, in a run STRhub
-                # prepared: the one registered sample stands in for it, and says so.
-                target, role = f"/data/in/{canonical}", "read_path"
-            else:
-                result["limitations"].append("the declared sample does not have the documented read-file kind")
-        elif previous in INPUT_FLAGS and "," in value:
-            result["limitations"].append("input list cardinality is not changed to fit one available sample")
-        elif one_sample and collapsed_list_len and previous in ("--bam-samps", "--bam-libs") and "," in value:
+            if eff_one_sample and len(parts) >= 2 and all(
+                _is_user_read_slot_item(part, tree_set, after_input_flag=after_in, strict_only=strict_only)
+                for part in parts
+            ):
+                if _item_compatible(parts[0], fk):
+                    target, role = f"/data/in/{canonical}", "read_path"
+                    card = {"from": len(parts), "to": 1}
+                else:
+                    result["limitations"].append("the declared sample does not have the documented read-file kind")
+            elif after_in:
+                result["limitations"].append("input list cardinality is not changed to fit one available sample")
+        elif (eff_one_sample and collapsed_list_len and previous.startswith("-")
+              and _input_flag_kind(previous, strict_only=strict_only) is None
+              and previous.lower() not in (OUTPUT_FLAGS | REGION_FLAGS | REFERENCE_FLAGS)
+              and "," in value):
             parts = value.split(",")
             if len(parts) == collapsed_list_len and all(re.fullmatch(r"[\w.-]+", part) for part in parts):
                 target = parts[0]
-                role = "sample_list" if previous == "--bam-samps" else "library_list"
-        elif regions_mount and previous in REGION_FLAGS and (REGION_PATH.fullmatch(value) or angle) \
-                and not value.startswith("/data/"):
+                role = (paired_roles or {}).get(previous.lower()) or (
+                    "library_list" if "lib" in previous.lower() else "sample_list"
+                )
+                card = {"from": len(parts), "to": 1}
+            elif len(parts) >= 2:
+                result["limitations"].append("parallel comma-separated list cardinality does not match the input sample list")
+        elif regions_mount and previous in REGION_FLAGS and (REGION_PATH.fullmatch(value) or wrapped) \
+                and value.lstrip("./") not in tree_set and not value.startswith("/data/"):
             target, role = regions_mount, "regions_path"
             regions_used = True
-        elif previous in OUTPUT_FLAGS and angle and re.search(r"output|prefix|directory", value, re.I):
+        elif previous in OUTPUT_FLAGS and wrapped and re.search(r"output|out|prefix|directory|dir|file|archivo|salida", inner, re.I):
             target, role = "sample", "output_placeholder"
         elif ds and i and previous not in OUTPUT_FLAGS and not value.startswith("/data/") and (
                 (previous in REFERENCE_FLAGS and (REFERENCE_PATH.fullmatch(value) or REFERENCE_OTHER_FORM.fullmatch(value)
-                                                  or (angle and re.search(r"reference|genome|fasta|\.fa\b", value, re.I))))
+                                                  or (wrapped and re.search(r"reference|ref|genome|fasta|\.fa\b", inner, re.I))))
                 or ((REFERENCE_PATH.fullmatch(value) or REFERENCE_OTHER_FORM.fullmatch(value))
                     and HG38_NAME.search(value.rsplit("/", 1)[-1]))):
             if not reference_mount:
@@ -214,16 +549,18 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
                 target, role = reference_mount, "reference_path"
                 reference_used = True
         elif ds and i and previous not in OUTPUT_FLAGS and READ_PATH.fullmatch(value) and value != f"/data/in/{canonical}":
-            # Only when a dataset is being substituted. With none (the
-            # repository's own example) a read file the command names is the
-            # repository's own, at its own path, and is left exactly there.
-            result["limitations"].append("a read-file argument is outside the closed input substitution table")
+            # Reached when `strict_only=True` or when a read path sits after a non-input flag
+            # or uses a different format from the mounted sample.
+            if not strict_only and _read_kind(value) != ds_kind:
+                result["limitations"].append("the declared sample does not have the documented read-file kind")
+            else:
+                result["limitations"].append("a read-file argument is outside the closed input substitution table")
         if target and role == "read_path":
             result["read_bindings"].append({"token": i, "original": raw, "target": target})
         if target and target != value:
             replacement = raw[0] + target + raw[-1] if raw[0] in "'\"" else target
             changes.append((m.start(), m.end(), replacement))
-            result["substitutions"].append({
+            sub_entry = {
                 "token": i,
                 "original": raw,
                 "replacement": replacement,
@@ -231,13 +568,19 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
                 "basis": {
                     "output_placeholder": "explicit output-path placeholder",
                     "reference_path": "registered reference genome mount",
-                    "regions_path": f"registered regions file ({regions})",
+                    "regions_path": f"registered regions file ({norm_regions})",
                     "sample_list": "positional sample list aligned with single-sample BAM",
                     "library_list": "positional library list aligned with single-sample BAM",
                 }.get(role, "declared dataset mount"),
-            })
+            }
+            if card:
+                sub_entry["cardinality"] = card
+            result["substitutions"].append(sub_entry)
+        i += 1
     if len(result["read_bindings"]) > 1:
         result["limitations"].append("multiple read inputs cannot be mapped to a single shared sample")
+        return result
+    if any("cardinality does not match" in lim or "read-file kind" in lim for lim in result["limitations"]):
         return result
     rewritten = command
     for start, end, value in reversed(changes):
@@ -253,7 +596,7 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
     mounted_paths = set(re.findall(r"/data/(?:in|ref)(?:/[\w./-]+)?", rewritten))
     if mounted_paths - declared_paths:
         result["limitations"].append("the command requires a runner input outside the shared dataset; no catalog, regions file or configuration is supplied to fill that path")
-    if re.search(r"<[^<>]+>|\b(?:configFile|fastqfile)\b", rewritten, re.I):
+    if _has_unresolved_placeholder(rewritten, tree_paths=tree_paths):
         result["limitations"].append("unresolved placeholder; no value was invented")
     return result
 
@@ -289,7 +632,7 @@ def example_citation(proposal: dict, manifest: dict) -> dict | None:
     """An example uses the literal command and the files in the upstream image."""
     example = manifest.get("example") or {}
     cmd = example.get("cmd")
-    if not cmd or example.get("cwd") != "." or rewrite(cmd, None)["limitations"]:
+    if not cmd or example.get("cwd") != "." or rewrite(cmd, None, tree_paths=proposal.get("tree_paths"))["limitations"]:
         return None
     for candidate in proposal.get("commands", []):
         if candidate.get("cmd") == cmd:
@@ -365,71 +708,55 @@ def documented_regions(proposal: dict | None) -> str | None:
     reg = proposal.get("regions") or {}
     if reg.get("ambiguous"):
         return None
-    fmt = reg.get("format")
+    fmt = datasets_lib.normalize_region_layout(reg.get("format"))
     if not fmt:
         return None
     check = verify_evidence_source(proposal, reg.get("evidence_source"), reg.get("text"))
     return fmt if check["verified"] else None
 
 
-def _command_comma_flags(command: str) -> dict[str, list[str]]:
+def _all_comma_flags(command: str) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
+    """Return `(input_comma_flags, aux_comma_flags)` for option flags with comma-separated values."""
     if not command:
-        return {}
+        return {}, {}
     toks = command.split()
-    out: dict[str, list[str]] = {}
-    targets = INPUT_FLAGS | {"--bam-samps", "--bam-libs", "--samp-sex"}
+    in_out: dict[str, list[str]] = {}
+    aux_out: dict[str, list[str]] = {}
+    non_aux = INPUT_FLAGS | OUTPUT_FLAGS | REGION_FLAGS | REFERENCE_FLAGS
     i = 0
     while i < len(toks):
         tok = toks[i]
         flag, val = None, None
-        if "=" in tok:
+        if tok.startswith("-") and "=" in tok:
             k, v = tok.split("=", 1)
-            if k.lower() in targets:
-                flag, val = k.lower(), v
-        elif tok.lower() in targets and i + 1 < len(toks):
+            flag, val = k.lower(), v
+        elif tok.startswith("-") and i + 1 < len(toks) and not toks[i + 1].startswith("-"):
             flag, val = tok.lower(), toks[i + 1]
             i += 1
         if flag and val and "," in val:
-            out[flag] = val.strip("'\"").split(",")
+            items = val.strip("'\"").split(",")
+            if flag in INPUT_FLAGS:
+                in_out[flag] = items
+            elif flag not in non_aux:
+                aux_out[flag] = items
         i += 1
-    return out
+    return in_out, aux_out
+
+
+def aux_comma_flags(command: str) -> dict[str, list[str]]:
+    """Auxiliary option flags in `command` whose value is a comma-separated list."""
+    return _all_comma_flags(command)[1]
 
 
 def documented_single_sample(proposal: dict | None, command: str = "") -> bool:
-    """Whether the repository's documentation explicitly establishes that
-    `--bams`/`--bam` is a comma-separated list of sample BAMs and, when
-    positional `--bam-samps`/`--bam-libs` lists appear, every such flag has
-    verified 1-to-1 documentary backing and matching cardinality."""
-    if not proposal:
-        return False
-    ss = proposal.get("single_sample_bams") or {}
-    if not ss.get("allowed"):
-        return False
-    check = verify_evidence_source(proposal, ss.get("evidence_source"), ss.get("text"))
-    if not check["verified"]:
-        return False
-    if command and re.search(r"(?:^|\s)--(?:bam-(?:samps|libs)|samp-sex)(?:\s+|=)\S*,\S*", command, re.I):
-        flag_vals = _command_comma_flags(command)
-        if "--samp-sex" in flag_vals:
-            return False
-        bam_items = next((flag_vals[f] for f in ("--bams", "--bam", "-b") if f in flag_vals), None)
-        if not bam_items or len(bam_items) < 2:
-            return False
-        paired = ss.get("paired_flags") or []
-        seen_paired = 0
-        for req_flag in ("--bam-samps", "--bam-libs"):
-            if req_flag not in flag_vals:
-                continue
-            if len(flag_vals[req_flag]) != len(bam_items):
-                return False
-            entry = next((p for p in paired if p.get("flag") == req_flag), None)
-            if not entry:
-                return False
-            pcheck = verify_evidence_source(proposal, entry.get("evidence_source"), entry.get("text"))
-            if not pcheck["verified"]:
-                return False
-            seen_paired += 1
-        if not seen_paired:
+    """Whether `command` can map its input read slot (single or multi-sample)
+    onto one reference sample without parallel-list cardinality mismatches."""
+    if not command:
+        return bool(proposal and (proposal.get("single_sample_bams") or {}).get("allowed"))
+    in_flags, aux_flags = _all_comma_flags(command)
+    if aux_flags:
+        read_items = next((vals for vals in in_flags.values()), None)
+        if read_items and any(len(vals) != len(read_items) for vals in aux_flags.values()):
             return False
     return True
 
@@ -437,16 +764,27 @@ def documented_single_sample(proposal: dict | None, command: str = "") -> bool:
 def rewrite_for(manifest: dict, command: str, proposal: dict | None = None) -> dict:
     """`rewrite` with what the effective manifest says about the run: its
     dataset, the regions layout a preparation or verified repository
-    documentation named, and whether one sample stands in for a documented
-    list."""
+    documentation named, and universal single-sample input binding."""
     inputs = manifest.get("inputs") or {}
     env_source = (manifest.get("environment") or {}).get("source")
     prepared = env_source == "prepared"
     doc_ok = env_source in ("documented", "generated") and proposal is not None
-    req_regions = inputs.get("regions")
+    req_regions = datasets_lib.normalize_region_layout(inputs.get("regions"))
     regions = req_regions if (prepared or (doc_ok and req_regions and req_regions == documented_regions(proposal))) else None
-    one_sample = prepared or (doc_ok and documented_single_sample(proposal, command))
-    return rewrite(command, inputs.get("type"), regions=regions, one_sample=one_sample)
+    one_sample = prepared or (doc_ok and documented_single_sample(proposal, command)) or (proposal is None)
+    paired_roles = {
+        p["flag"].lower(): p.get("role", "sample_list")
+        for p in (((proposal or {}).get("single_sample_bams") or {}).get("paired_flags") or [])
+        if p.get("flag")
+    } if proposal else None
+    return rewrite(
+        command,
+        inputs.get("type"),
+        regions=regions,
+        one_sample=one_sample,
+        tree_paths=(proposal or {}).get("tree_paths") if proposal else None,
+        paired_roles=paired_roles,
+    )
 
 
 def install_plan(proposal: dict) -> dict:

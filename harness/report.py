@@ -23,6 +23,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import _manifest  # noqa: E402
+import datasets as datasets_lib  # noqa: E402
 import diagnose_log  # noqa: E402
 from command_record import presentation as command_presentation  # noqa: E402
 from prepare import unwrap_example  # noqa: E402
@@ -298,7 +299,7 @@ def recommendations_for(report: dict, proposal: dict | None) -> list[dict]:
                     "The documented command reads a reference genome and the README does not say "
                     "which assembly it expects. STRhub mounted hg38; stating the assembly would "
                     "remove the guess."})
-    regions_layout = (report.get("input_contract") or {}).get("regions")
+    regions_layout = datasets_lib.normalize_region_layout((report.get("input_contract") or {}).get("regions"))
     tree_set = set((proposal or {}).get("tree_paths") or [])
     evidence_paths = {
         str(ev.get("path") or "")
@@ -344,8 +345,9 @@ def _preparation_lines(prep: dict) -> list[str]:
     else:
         lines += [f"Step: {step}" for step in prep.get("steps") or []]
     lines += [f"File {'replaced' if f.get('replaces') else 'added'}: {f['path']}" for f in prep.get("files") or []]
+    prep_regions = datasets_lib.normalize_region_layout(prep.get("regions"))
     lines.append(f"Sample: STRhub's {prep.get('dataset')} reference data"
-                 + (f", with its loci in the {prep['regions']} layout." if prep.get("regions") else "."))
+                 + (f", with its loci in the {prep_regions} layout." if prep_regions else "."))
     lines.append(f"Recorded in {prep.get('file')}.")
     return lines
 
@@ -401,9 +403,11 @@ def _provenance_groups(prov: dict | None) -> tuple[list[str], list[str], list[st
         )
         cites = [ssa.get("evidence_source"), *(ssa.get("paired_evidence_sources") or [])]
         cite_str = ", ".join(f"`{c}`" for c in cites if c)
+        card = ssa.get("cardinality") or {}
+        card_txt = f" ({card['from']} -> {card['to']})" if card.get("from") and card.get("to") else ""
         der_lines.append(
-            f"Single-sample trial mount: `{ssa.get('original')}` -> `{ssa.get('replacement')}`"
-            f"{paired_txt} ({cite_str})"
+            f"Single-sample trial mount{card_txt}: `{ssa.get('original')}` -> `{ssa.get('replacement')}`"
+            f"{paired_txt}" + (f" ({cite_str})" if cite_str else "")
         )
 
     hc_lines: list[str] = []
@@ -1715,7 +1719,7 @@ def main() -> int:
         report.setdefault("needed_beyond_repo", []).append(
             f"A reference genome ({mounted_reference.get('assembly') or 'as documented'}): the command "
             "names one, and STRhub supplied the public reference copy.")
-    regions_layout = (m.get("inputs") or {}).get("regions")
+    regions_layout = datasets_lib.normalize_region_layout((m.get("inputs") or {}).get("regions"))
     if regions_layout and env_source != "prepared":
         report.setdefault("needed_beyond_repo", []).append(
             f"A target-regions catalog ({regions_layout} layout): the documented command "
@@ -1838,7 +1842,6 @@ def main() -> int:
         }
 
         if report["assisted_run"]["passed"]:
-            import datasets as datasets_lib
             vc = report["assisted_run"].get("verified_commands") or {}
             cur_needed = list(report.get("needed_beyond_repo") or [])
             updated_needed: list[str] = []

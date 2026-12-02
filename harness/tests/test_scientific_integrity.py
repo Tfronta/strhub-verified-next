@@ -118,23 +118,39 @@ def test_hard_rule_2_unbacked_or_ambiguous_parameters_fail_cleanly_with_status_c
 
     # 2. Forged regions format in manifest without verified evidence_source -> rejected.
     forged_manifest = copy.deepcopy(built_no_reg["manifest"])
-    forged_manifest["inputs"]["regions"] = "hipstr"
+    forged_manifest["inputs"]["regions"] = "bed6_period_copynum"
     forged_review = procedure.classify(prop_no_regions, forged_manifest, [], [])
     assert forged_review["may_say_runs"] is False
     assert "regions" in forged_review["unbacked_inferences"]
     assert any(a["code"] == "unbacked_inference" for a in forged_review["amendments"])
 
-    # 3. Remove documentary backing for single-sample BAM list -> cannot reduce
-    #    run1.bam,run2.bam,run3.bam,run4.bam, blocked as FAILED_AMBIGUOUS_CLI.
+    # 3. Universal multi-BAM collapse resolves homogeneous `run1.bam,...,run4.bam`
+    #    from the command citation itself (`N=4 -> 1`), whereas mismatched parallel
+    #    cardinality (`--bam-samps S1,S2` against 4 BAMs) blocks as FAILED_AMBIGUOUS_CLI.
     prop_no_ss = copy.deepcopy(prop)
     prop_no_ss["single_sample_bams"] = {"allowed": False, "file": None, "line": None,
                                         "text": None, "evidence_source": None}
     built_no_ss = pm.build(prop_no_ss, "hipstr-no-single-sample")
-    assert built_no_ss["procedure"]["may_say_runs"] is False
-    assert built_no_ss["procedure"]["status_code"] == "FAILED_AMBIGUOUS_CLI"
+    assert built_no_ss["procedure"]["may_say_runs"] is True
+    assert built_no_ss["procedure"]["provenance"]["derived"]["single_sample_adaptation"]["cardinality"] == {
+        "from": 4,
+        "to": 1,
+    }
+
+    prop_arity_mismatch = copy.deepcopy(prop_no_ss)
+    orig_cmd = prop_arity_mismatch["commands"][0]["cmd"]
+    bad_cmd = orig_cmd.replace("--str-vcf", "--bam-samps S1,S2 --str-vcf")
+    prop_arity_mismatch["commands"][0]["cmd"] = bad_cmd
+    prop_arity_mismatch["readme_text"] = prop_arity_mismatch["readme_text"].replace(orig_cmd, bad_cmd)
+    prop_arity_mismatch["source_documents"][0]["text"] = prop_arity_mismatch["source_documents"][0]["text"].replace(
+        orig_cmd, bad_cmd
+    )
+    built_mismatch_cli = pm.build(prop_arity_mismatch, "hipstr-mismatch-cli")
+    assert built_mismatch_cli["procedure"]["may_say_runs"] is False
+    assert built_mismatch_cli["procedure"]["status_code"] == "FAILED_AMBIGUOUS_CLI"
     v_no_ss = verdict.decide(
         dict.fromkeys(["available", "installs", "runs", "io", "content"], True),
-        procedure=built_no_ss["procedure"], manifest=built_no_ss["manifest"],
+        procedure=built_mismatch_cli["procedure"], manifest=built_mismatch_cli["manifest"],
     )
     assert v_no_ss["code"] == "undetermined"
     assert v_no_ss["status_code"] == "FAILED_AMBIGUOUS_CLI"

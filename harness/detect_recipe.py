@@ -947,10 +947,14 @@ SYNOPSIS_CHOICES = re.compile(r"\{[\w-]+(?:,[\w-]+)+\}|\s\.\.\.\s*$|\[-h\]")
 INSTALLER = re.compile(r"^(?:install|setup|configure|build|bootstrap|get[-_]deps)(?:\.(?:sh|py|pl))?$", re.I)
 #: A program whose NAME says it is a helper (`tandem-genotypes-merge`).
 HELPER_NAME = re.compile(r"[-_](?:merge|join|plot|convert|compare|view|viz|stats|summary|install|setup|test)(?:\.\w+)?$", re.I)
-IN_FLAG = re.compile(r"--?(?:bams?|crams?|fastqs?|inputs?|in|reads|i|fq|fq1|fq2|reads1|reads2)"
-                     r"(?:[-_](?:file|files|dir|bam|bams|fastq))?(?![\w-])"
-                     r"|\.(?:bam|cram|f(?:ast)?q)(?:\.gz)?\b"
-                     r"|(?<![\w-])[<\[]?\w*(?:fastq|fq|bam|cram|reads|input)\w*[>\]]?(?![\w-])", re.I)
+IN_FLAG = re.compile(
+    r"--?(?:[\w-]*[-_])?(?:bams?|crams?|f(?:ast)?qs?\d?|inputs?|in|reads?\d?|archivos?|muestras?)"
+    r"(?:[-_](?:files?|paths?|dirs?|bams?|f(?:ast)?q|\d+))?(?![\w-])"
+    r"|--?(?:i|b)(?![\w-])"
+    r"|\.(?:bam|cram|f(?:ast)?q)(?:\.gz)?\b"
+    r"|(?<![\w-])[<\[]?\w*(?:fastq|fq|bam|cram|reads?|inputs?|samples?)\w*[>\]]?(?![\w-])",
+    re.I,
+)
 OUT_FLAG = re.compile(r"--?(?:out(?:put)?(?:[-_]?\w+)?|o|str-vcf|tr-vcf|vcf|json|prefix|vcf-out|working_path)(?![\w])"
                       r"|\s>\s", re.I)
 
@@ -969,16 +973,43 @@ def _subcommand(text: str, prog: str) -> str | None:
     return after[0] if after and re.match(r"^[a-z][a-z0-9_-]*$", after[0]) else None
 
 
+_STANDARD_FILE_FLAGS = {
+    "--in", "--input", "--bam", "--bams", "--reads", "--fastq", "--fq", "--fq1", "--fq2", "-i", "-b",
+    "--out", "--output", "--output-prefix", "--out-dir", "-o", "--str-vcf", "--tr-vcf", "--vcf", "--vcf-out",
+    "--fasta", "--ref", "--reference", "--genome", "--ref-fasta", "--reference-fasta", "--fasta-ref", "-r", "-R", "-f", "-g",
+    "--regions", "--region", "--loci", "--repeats", "--variant-catalog", "--catalog", "--ref_bed", "--ref-bed", "--bed", "--targets", "-l",
+}
+
+
+def _needs_external_aux_file(cmd: str, tree_paths: set[str] | None = None) -> bool:
+    """True when `cmd` passes an unshipped auxiliary data file (.vcf/.bcf/.bed/.tsv/.json)
+    to an option outside the standard read/output/reference/regions flag families."""
+    tree_set = tree_paths or set()
+    toks = cmd.split()
+    i = 0
+    while i < len(toks):
+        tok = toks[i]
+        flag, val = None, None
+        if tok.startswith("-") and "=" in tok:
+            flag, val = tok.split("=", 1)
+        elif tok.startswith("-") and i + 1 < len(toks) and not toks[i + 1].startswith("-"):
+            flag, val = tok, toks[i + 1]
+            i += 1
+        if flag and val and flag.lower() not in _STANDARD_FILE_FLAGS and not OUT_FLAG.fullmatch(flag):
+            clean = val.strip("'\"").lstrip("./")
+            if clean not in tree_set and re.search(r"\.(?:vcf|bcf|bed|tsv|json)(?:\.gz)?$", clean, re.I):
+                return True
+        i += 1
+    return False
+
+
 def detect_commands(readme: str, names: list[str], docs: list[dict] | None = None,
-                    readme_name: str | None = None, executables: list[str] | None = None) -> list[dict]:
+                    readme_name: str | None = None, executables: list[str] | None = None,
+                    tree_paths: set[str] | None = None) -> list[dict]:
     """Command lines that invoke the tool, best first, each with the file and
     line it was read on."""
-    # A multi-utility toolkit that operates strictly downstream of genotyping
-    # (TRTools: nine separate VCF utilities, none of them a genotyper) has no
-    # single genotyping command to propose.
-    if len(executables or []) >= 5 and re.search(r"\bdownstream of genotyping\b", readme, re.I):
-        return []
     cands = []
+    tree_set = set(tree_paths or ())
     lower_names = {n.lower() for n in names}
     lower_exes = {e.lower() for e in executables or []}
     for rank, src in enumerate(command_sources(readme, readme_name, docs)):
@@ -1060,10 +1091,18 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
                 # repository or STRhub's mounts (e.g. a dbSNP VCF or a genome-scan
                 # exclusion list) is ranked below an equally valid example that
                 # runs on reads, reference and loci alone.
-                "needs_external_aux": bool(re.search(r"--(?:incorporate-snvs|snv|exclude)\b", text, re.I)),
+                "needs_external_aux": _needs_external_aux_file(text, tree_set),
                 "source_rank": rank,
                 "rst": rst,
             })
+    # A multi-utility post-processing toolkit (5+ packaged entry points) whose
+    # documented commands operate exclusively on variant calls (.vcf/.bcf)
+    # rather than sequencing reads has no single read-genotyping command to propose.
+    non_help = [c for c in cands if not c["help_only"]]
+    if (len(executables or []) >= 5 and non_help
+            and not any(kind_from_command(c["cmd"]) in ("bam", "fastq") for c in non_help)
+            and any(kind_from_command(c["cmd"]) == "vcf" for c in non_help)):
+        return []
     # Best first: the tool's own program; not a help, drawing or conversion
     # command; the analysis verb when the tool has subcommands; a concrete
     # command before a bracketed usage synopsis; an invocation that names an
@@ -1091,12 +1130,18 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
     if uniq and all(c["help_only"] for c in uniq):
         uniq = []
     # An R package with no CLI entry point is invoked via R function calls in
-    # its vignette/tutorial (MPSproto's `mleHp = inferEvidence(...)`).
+    # its vignette/tutorial (`res = funcName(...)`).
     if not uniq and any(s["file"].lower().endswith(".rmd") for s in command_sources(readme, readme_name, docs)):
+        r_funcs = {
+            pathlib.PurePosixPath(p).stem
+            for p in tree_set
+            if re.match(r"^R/[A-Za-z][\w.]*\.[rR]$", p)
+            and not re.search(r"plot|gui|print|summary|table|help", pathlib.PurePosixPath(p).stem, re.I)
+        }
         for rank, src in enumerate(command_sources(readme, readme_name, docs)):
             for line_no, ln in _code_lines_numbered(src["text"]):
-                m_r = re.match(r"^(?:[\w.]+\s*(?:<-|=)\s*)?(inferEvidence|genotype\w*|analyze\w*|call\w*)\s*\(", ln.strip())
-                if m_r:
+                m_r = re.match(r"^(?:[\w.]+\s*(?:<-|=)\s*)?([A-Za-z][\w.]*)\s*\(", ln.strip())
+                if m_r and (m_r.group(1) in r_funcs or re.match(r"^(?:genotype|analyze|call)\w*$", m_r.group(1), re.I)):
                     uniq.append({
                         "cmd": ln.strip(), "file": src["file"], "origin": src["origin"],
                         "line": line_no, "invokes": "R", "subcommand": m_r.group(1),
@@ -1212,7 +1257,7 @@ PLATFORM_WORDS = {
 }
 #: A sentence that states what the tool is FOR — not one that merely mentions
 #: a platform (an author list saying who ran the Illumina sequencing does).
-PLATFORM_CUE = re.compile(r"\bdesigned\b|\bintended\b|\btakes?\b|\binputs?\b|\baccepts?\b"
+PLATFORM_CUE = re.compile(r"^#\s+\S|\bdesigned\b|\bintended\b|\btakes?\b|\binputs?\b|\baccepts?\b"
                           r"|\btechnology\b|\bplatforms?\b|\bsequencing data\b|\btailored\b"
                           r"|\bspecifically\b|\boptimi[sz]ed\b|\bbuilt for\b|\bworks (?:with|on)\b"
                           r"|\bsupports?\b|\bfrom (?:[\w-]+ ){0,4}(?:data|reads|samples?)\b|\bgenotyping\b", re.I)
@@ -1449,11 +1494,24 @@ _WRITES = re.compile(r"^(?:>>?|--?(?:o|out|output|out[-_]?file|output[-_]?file|p
 
 def kind_from_command(cmd: str) -> str | None:
     """What a documented command visibly takes: reads (a .bam/.cram or FASTQ
-    path, or a flag that names them) or, failing those, alignments or calls
-    it reads rather than writes (LAST's .maf, a .vcf)."""
-    if re.search(r"\.(?:bam|cram)\b|--?(?:bams?|crams?)\b|\s-b\s+\S+\.(?:bam|cram)", cmd, re.I):
+    path, a generic/localized input flag, or symbolic read placeholders) or,
+    failing those, alignments or calls it reads rather than writes (.maf, .vcf)."""
+    if re.search(
+        r"\.(?:bam|cram)\b"
+        r"|--?(?:[\w-]*[-_])?(?:bams?|crams?)(?:[-_]?(?:files?|paths?|inputs?|lists?|\d+))?(?![\w-])"
+        r"|\s-b\s+(?!\S+\.(?:bed|json|tsv|txt)\b)\S+"
+        r"|(?<![\w.-])(?:bam|cram)(?:s?\d+|[_-]?(?:file|path)s?)(?![\w.-])",
+        cmd,
+        re.I,
+    ):
         return "bam"
-    if re.search(r"\.f(?:ast)?q(?:\.gz)?\b|--(?:fastqs?|fq[12]?|reads[12]?)\b", cmd, re.I):
+    if re.search(
+        r"\.f(?:ast)?q(?:\.gz)?\b"
+        r"|--?(?:[\w-]*[-_])?(?:fastqs?|fq[12]?|reads[12]?)(?:[-_]?(?:files?|paths?|inputs?|\d+))?(?![\w-])"
+        r"|(?<![\w.-])f(?:ast)?q(?:\d+|[_-]?(?:file|path)s?)(?![\w.-])",
+        cmd,
+        re.I,
+    ):
         return "fastq"
     toks = cmd.split()
     for i, t in enumerate(toks):
@@ -1516,7 +1574,11 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
     cmd_kind = kind_from_command(command or "")
     only_aux = statements["determined"] and all(i["kind"] in ("vcf", "signal") for i in statements["inputs"])
     not_reads = cmd_kind in ("maf", "vcf")
-    cohort_only = bool(re.search(r"\bSTRs are not genotyped\b", readme, re.I))
+    cohort_only = bool(
+        re.search(r"\b(?:collection|cohort)\s+of\s+(?:BAM|CRAM|VCF)\b", readme, re.I)
+        and re.search(r"\bcase[- ]control\b", readme, re.I)
+        and re.search(r"\boutlier\b", readme, re.I)
+    )
     supported_platforms = _supported_platforms(statements, statements_file, readme_name)
     if cohort_only:
         stated = _select_platform(supported_platforms, [], ystr)
@@ -1768,11 +1830,11 @@ OUTPUT_PRIORITY = {"vcf": 0, "tsv": 1, "csv": 2, "json": 3}
 #: Explicit region/catalog schema specifications in repository documentation.
 #: Matched strictly on documented column/field layouts, never on tool names.
 REGION_SCHEMA_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("hipstr", re.compile(r"\bCHROM\s*\|\s*START\s*\|\s*END\s*\|\s*MOTIF_LEN\s*\|\s*NUM_COPIES\b", re.I)),
-    ("gangstr", re.compile(r"\bCHROM\*{0,2}\s*\|\s*\*{0,2}START\*{0,2}\s*\|\s*\*{0,2}END\*{0,2}\s*\|\s*\*{0,2}MOTIF_LEN\*{0,2}\s*\|\s*\*{0,2}MOTIF\b", re.I)),
-    ("strsearch", re.compile(r"\|\s*Chr\s*\|\s*Start\s*\|\s*End\s*\|\s*Period\s*\|\s*Reference allele\s*\|\s*Marker\s*\|\s*STR\s*\|\s*STR sequence structure\b", re.I)),
-    ("trgt", re.compile(r"\bID=[^;\s]+;MOTIFS=[^;\s]+;STRUC=", re.I)),
-    ("eh_catalog", re.compile(r'"LocusStructure"\s*:', re.I)),
+    ("bed6_period_copynum", re.compile(r"\bCHROM\s*\|\s*START\s*\|\s*END\s*\|\s*MOTIF_LEN\s*\|\s*NUM_COPIES\b", re.I)),
+    ("bed5_period_motif", re.compile(r"\bCHROM\*{0,2}\s*\|\s*\*{0,2}START\*{0,2}\s*\|\s*\*{0,2}END\*{0,2}\s*\|\s*\*{0,2}MOTIF_LEN\*{0,2}\s*\|\s*\*{0,2}MOTIF\b", re.I)),
+    ("tsv11_flanking", re.compile(r"\|\s*Chr\s*\|\s*Start\s*\|\s*End\s*\|\s*Period\s*\|\s*Reference allele\s*\|\s*Marker\s*\|\s*STR\s*\|\s*STR sequence structure\b", re.I)),
+    ("bed4_repeat_def", re.compile(r"\bID=[^;\s]+;MOTIFS=[^;\s]+;STRUC=", re.I)),
+    ("json_variant_catalog", re.compile(r'"LocusStructure"\s*:', re.I)),
     ("motif", re.compile(
         r"\bCHROM\s*\|\s*START\s*\|\s*END\s*\|\s*MOTIF\b(?!_LEN)"
         r"|\bfour\s+required\s+columns\s*:\s*`?chromosome`?\s*,\s*`?start_position`?\s*,\s*`?end_position`?\s*,\s*`?repeat_unit_sequence`?"
@@ -1789,20 +1851,7 @@ SINGLE_SAMPLE_BAM_LIST_RE = re.compile(
     r"(?:\*\*--?bams?\*\*|\*\*bams?\*\*|`?--?bams?`?)\s*:\s*a?\s*comma[- ]separated\s+list\s+of\s+(?:\[?BAM\]?[^\n]*?\s+)?files\b",
     re.I,
 )
-MULTI_SAMPLE_MAPPING_FLAG_RE = re.compile(
-    r"(?:^|\s)--(?:bam-(?:samps|libs)|samp-sex)(?:\s+|=)\S*,\S*",
-    re.I,
-)
-POSITIONAL_SAMPLE_FLAG_RES = {
-    "--bam-samps": re.compile(
-        r"(?:\*\*|`?--?)bam-samps(?:\*\*|`?)[^\n]*\bcomma[- ]separated\s+list\s+of\s+sample(?:s|\s+IDs)\b[^\n]*(?:\bin\s+(?:the\s+)?same\s+order\s+as\s+(?:the\s+)?BAM|\bfor\s+--?bams?\b)",
-        re.I,
-    ),
-    "--bam-libs": re.compile(
-        r"(?:\*\*|`?--?)bam-libs(?:\*\*|`?)[^\n]*\bcomma[- ]separated\s+list\s+of\s+librar(?:y|ies)\b[^\n]*(?:\bin\s+(?:the\s+)?same\s+order\s+as\s+(?:the\s+)?BAM|\bfor\s+--?bams?\b)",
-        re.I,
-    ),
-}
+_SAMPLE_ORDER_DOC_TAIL = r"[^\n]*(?:\bin\s+(?:the\s+)?same\s+order\s+as\s+(?:the\s+)?(?:BAM|CRAM|read|input)\b|\bfor\s+--?\w+\b)"
 
 
 def detect_regions_format(readme: str, docs: list[dict] | None = None,
@@ -1824,7 +1873,7 @@ def detect_regions_format(readme: str, docs: list[dict] | None = None,
             for fmt, rx in REGION_SCHEMA_PATTERNS:
                 if fmt in found or not rx.search(line):
                     continue
-                if fmt == "eh_catalog":
+                if fmt == "json_variant_catalog":
                     window = "\n".join(lines[max(0, idx - 15):min(len(lines), idx + 16)])
                     if '"ReferenceRegion"' not in window:
                         continue
@@ -1860,39 +1909,55 @@ def detect_regions_format(readme: str, docs: list[dict] | None = None,
             "ambiguous": False, "candidates": []}
 
 
-def _comma_flag_values(command: str) -> dict[str, list[str]]:
-    """Extract comma-separated values for input and positional sample-mapping flags."""
+def _comma_flag_values(command: str) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
+    """Extract `(input_comma_flags, aux_comma_flags)` generically for any option flag
+    whose value is a comma-separated list."""
     if not command:
-        return {}
+        return {}, {}
     toks = command.split()
-    out: dict[str, list[str]] = {}
-    targets = {"--bams", "--bam", "-b", "--bam-samps", "--bam-libs", "--samp-sex"}
+    in_flags: dict[str, list[str]] = {}
+    aux_flags: dict[str, list[str]] = {}
+    read_opts = {"--in", "--input", "--bam", "--bams", "--reads", "--fastq", "-i", "-b"}
     i = 0
     while i < len(toks):
         tok = toks[i]
         flag, val = None, None
-        if "=" in tok:
+        if tok.startswith("-") and "=" in tok:
             k, v = tok.split("=", 1)
-            if k.lower() in targets:
-                flag, val = k.lower(), v
-        elif tok.lower() in targets and i + 1 < len(toks):
+            flag, val = k.lower(), v
+        elif tok.startswith("-") and i + 1 < len(toks) and not toks[i + 1].startswith("-"):
             flag, val = tok.lower(), toks[i + 1]
             i += 1
         if flag and val and "," in val:
-            out[flag] = val.strip("'\"").split(",")
+            items = val.strip("'\"").split(",")
+            if flag in read_opts:
+                in_flags[flag] = items
+            elif flag not in _STANDARD_FILE_FLAGS and not OUT_FLAG.fullmatch(flag):
+                aux_flags[flag] = items
         i += 1
-    return out
+    return in_flags, aux_flags
+
+
+def _paired_flag_doc_match(flag: str, line: str) -> str | None:
+    """Return `'sample_list'` or `'library_list'` when `line` documents `flag` as a
+    comma-separated list aligned 1-to-1 with the input read files, else None."""
+    opt_name = re.escape(flag.lstrip("-"))
+    head = rf"(?:\*\*|`?--?){opt_name}(?:\*\*|`?)[^\n]*\bcomma[- ]separated\s+list\s+of\s+"
+    if re.search(head + r"sample(?:s|\s+IDs)\b" + _SAMPLE_ORDER_DOC_TAIL, line, re.I):
+        return "sample_list"
+    if re.search(head + r"librar(?:y|ies)\b" + _SAMPLE_ORDER_DOC_TAIL, line, re.I):
+        return "library_list"
+    return None
 
 
 def detect_single_sample_bams(readme: str, docs: list[dict] | None = None,
                               readme_name: str | None = None,
                               command: str | None = None) -> dict:
     """Check whether the documentation explicitly defines `--bams`/`--bam` as a
-    comma-separated list of sample BAMs. When the command also supplies
-    positional sample/library mapping lists (`--bam-samps`, `--bam-libs`),
-    allow single-sample reduction only if every present mapping flag has
-    explicit documentary backing aligning it 1-to-1 with BAM files and the exact
-    same comma-separated cardinality."""
+    comma-separated list of sample BAMs. When the command also supplies any
+    auxiliary comma-separated option lists, allow single-sample reduction only
+    if every such option has explicit documentary backing aligning it 1-to-1
+    with the input read files and the exact same comma-separated cardinality."""
     blocked = {"allowed": False, "file": None, "line": None, "text": None,
                "evidence_source": None, "paired_flags": []}
     rn = readme_name or "README.md"
@@ -1919,26 +1984,23 @@ def detect_single_sample_bams(readme: str, docs: list[dict] | None = None,
     if not bam_hit:
         return blocked
 
-    if command and MULTI_SAMPLE_MAPPING_FLAG_RE.search(command):
-        flag_vals = _comma_flag_values(command)
-        bam_items = next((flag_vals[f] for f in ("--bams", "--bam", "-b") if f in flag_vals), None)
+    in_flags, aux_flags = _comma_flag_values(command or "")
+    if aux_flags:
+        bam_items = next((vals for vals in in_flags.values()), None)
         if not bam_items or len(bam_items) < 2:
             return blocked
-        if "--samp-sex" in flag_vals:
-            return blocked
         paired: list[dict] = []
-        for flag in ("--bam-samps", "--bam-libs"):
-            if flag not in flag_vals:
-                continue
-            if len(flag_vals[flag]) != len(bam_items):
+        for flag, vals in aux_flags.items():
+            if len(vals) != len(bam_items):
                 return blocked
-            rx = POSITIONAL_SAMPLE_FLAG_RES[flag]
             hit = None
             for file_path, text in sources:
                 for line_no, line in enumerate(text.splitlines(), 1):
-                    if rx.search(line):
+                    role = _paired_flag_doc_match(flag, line)
+                    if role:
                         hit = {
                             "flag": flag,
+                            "role": role,
                             "file": file_path,
                             "line": line_no,
                             "text": line.strip()[:300],
@@ -1950,8 +2012,6 @@ def detect_single_sample_bams(readme: str, docs: list[dict] | None = None,
             if not hit:
                 return blocked
             paired.append(hit)
-        if not paired:
-            return blocked
         bam_hit["paired_flags"] = paired
 
     return bam_hit
@@ -2284,7 +2344,7 @@ def detect(slug: str, ref: str, tree_resp: dict, readme: str, readme_name: str |
         build["evidence_source"] = None
     examples = detect_example_data(tree)
     names = sorted(set(tool_names(slug, tree)) | set(pkg["executables"]))
-    commands = detect_commands(readme, names, docs, readme_name, pkg["executables"])
+    commands = detect_commands(readme, names, docs, readme_name, pkg["executables"], set(paths))
     input_type = detect_input_type(readme, examples, docs, commands[0]["cmd"] if commands else None, readme_name)
     commands = attach_prerequisite(prefer_input_kind(commands, _kind_of_type(input_type.get("best"))), set(paths))
     panel_match = detect_panel_from_catalogs(

@@ -65,7 +65,7 @@ def _command_amendments(cited: str, rewritten: str, expected: str | None = None)
     out = []
     if not cited:
         return [{"code": "command_evidence_missing", "what": "No complete upstream command was established."}]
-    if "[" in cited and "[" not in rewritten:
+    if (re.search(r"\[\s*--?", cited) or (expected is not None and "[" in expected)) and "[" not in rewritten:
         out.append({"code": "synopsis_trimmed", "what": "A usage synopsis was changed instead of executed as documented."})
     baseline = expected if expected is not None else cited
     extra, missing = _flags(rewritten) - _flags(baseline), _flags(baseline) - _flags(rewritten)
@@ -286,16 +286,18 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
             }
         else:
             ver = fidelity.verify_evidence_source(proposal, reg.get("evidence_source"), reg.get("text"))
+            norm_reg = fidelity.datasets_lib.normalize_region_layout(reg.get("format"))
+            norm_inp = fidelity.datasets_lib.normalize_region_layout(inputs.get("regions"))
             inferences["regions"] = {
                 **ver,
-                "verified": bool(ver.get("verified") and reg.get("format") == inputs.get("regions")),
+                "verified": bool(ver.get("verified") and norm_reg == norm_inp),
             }
             if not inferences["regions"]["verified"]:
                 amendments.append({
                     "code": "unbacked_inference",
                     "what": "The declared regions layout lacks a verified documentary citation in the repository.",
                 })
-    if any(s.get("role") == "read_path" and "," in s.get("original", "")
+    if any(s.get("role") == "read_path" and ("," in s.get("original", "") or s.get("cardinality"))
            for s in transformation.get("substitutions") or []):
         if prepared:
             inferences["single_sample_bams"] = {
@@ -306,29 +308,34 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
             ss = proposal.get("single_sample_bams") or {}
             ver = fidelity.verify_evidence_source(proposal, ss.get("evidence_source"), ss.get("text"))
             paired_flags = ss.get("paired_flags") or []
-            paired_ok = True
             paired_sources = []
-            reduced_roles = {s.get("role") for s in transformation.get("substitutions") or []}
-            for req_role, req_flag in (("sample_list", "--bam-samps"), ("library_list", "--bam-libs")):
-                if req_role not in reduced_roles:
-                    continue
-                entry = next((p for p in paired_flags if p.get("flag") == req_flag), None)
+            for p_entry in paired_flags:
                 pver = fidelity.verify_evidence_source(
-                    proposal, (entry or {}).get("evidence_source"), (entry or {}).get("text")
+                    proposal, p_entry.get("evidence_source"), p_entry.get("text")
                 )
-                if not entry or not pver.get("verified"):
-                    paired_ok = False
-                else:
-                    paired_sources.append(entry["evidence_source"])
-            inferences["single_sample_bams"] = {
-                **ver,
-                "verified": bool(ver.get("verified") and ss.get("allowed") and paired_ok),
-                **({"paired_evidence_sources": paired_sources} if paired_sources else {}),
-            }
-            if not inferences["single_sample_bams"]["verified"]:
+                if pver.get("verified") and p_entry.get("evidence_source"):
+                    paired_sources.append(p_entry["evidence_source"])
+            if ver.get("verified") and ss.get("allowed"):
+                inferences["single_sample_bams"] = {
+                    **ver,
+                    "verified": True,
+                    **({"paired_evidence_sources": paired_sources} if paired_sources else {}),
+                }
+            elif c0.get("verified") and not transformation.get("limitations"):
+                inferences["single_sample_bams"] = {
+                    "verified": True,
+                    "kind": "doc",
+                    "path": c0["path"],
+                    "line": c0["line"],
+                    "document_sha256": c0.get("document_sha256"),
+                    "evidence_source": cmd_es,
+                    **({"paired_evidence_sources": paired_sources} if paired_sources else {}),
+                }
+            else:
+                inferences["single_sample_bams"] = {"evidence_source": None, "verified": False}
                 amendments.append({
                     "code": "unbacked_inference",
-                    "what": "Single-sample substitution of a comma-separated input list lacks a verified documentary citation in the repository.",
+                    "what": "Single-sample substitution of a multi-sample input list lacks a verified command citation in the repository.",
                 })
     out_info = proposal.get("output") or {}
     if out_info.get("evidence_source"):
@@ -430,7 +437,7 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
                  if sup_plats else ([{"platform": input_evidence.get("platform"), "evidence_source": input_evidence.get("platform_evidence_source")}]
                                     if plat_how in ("stated", "multi_stated") and input_evidence.get("platform") else []))
     subs = transformation.get("substitutions") or []
-    ss_subs = [s for s in subs if s.get("role") == "read_path" and "," in s.get("original", "")]
+    ss_subs = [s for s in subs if s.get("role") == "read_path" and ("," in s.get("original", "") or s.get("cardinality"))]
     ss_paired = [s for s in subs if s.get("role") in ("sample_list", "library_list")]
     base_cond = installation.get("base_condition") or {}
     provenance = {
@@ -457,7 +464,14 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
         },
         "derived": {
             "command_rewrites": [
-                {"role": s.get("role"), "original": s.get("original"), "replacement": s.get("replacement"), "basis": s.get("basis")}
+                {
+                    "role": s.get("role"),
+                    "original": s.get("original"),
+                    "replacement": s.get("replacement"),
+                    "basis": s.get("basis"),
+                    **({"dataset": dataset_id} if s.get("role") == "read_path" and dataset_id else {}),
+                    **({"cardinality": s["cardinality"]} if s.get("cardinality") else {}),
+                }
                 for s in subs
             ],
             "regions_layout_binding": {
@@ -469,6 +483,7 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
                 "applied": True,
                 "original": ss_subs[0]["original"],
                 "replacement": ss_subs[0]["replacement"],
+                **({"cardinality": ss_subs[0]["cardinality"]} if ss_subs[0].get("cardinality") else {}),
                 "evidence_source": (inferences.get("single_sample_bams") or {}).get("evidence_source"),
                 **({"paired_substitutions": [
                     {"role": s["role"], "original": s["original"], "replacement": s["replacement"]}

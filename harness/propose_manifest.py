@@ -52,10 +52,18 @@ OUTPUT_GLOB = {
 }
 
 def rewrite_for_strhub(cmd: str, input_type: str | None, regions: str | None = None,
-                       one_sample: bool = False) -> tuple[str, list[str]]:
+                       one_sample: bool = True, *, tree_paths=None,
+                       paired_roles: dict[str, str] | None = None) -> tuple[str, list[str]]:
     """Apply only the closed, independently checked substitution profile."""
     import fidelity
-    review = fidelity.rewrite(cmd, input_type, regions=regions, one_sample=one_sample)
+    review = fidelity.rewrite(
+        cmd,
+        input_type,
+        regions=regions,
+        one_sample=one_sample,
+        tree_paths=tree_paths,
+        paired_roles=paired_roles,
+    )
     notes = [f"{item['role']}: {item['original']} -> {item['replacement']}."
              for item in review['substitutions']]
     notes += [f"Evaluator limitation: {item}." for item in review['limitations']]
@@ -219,8 +227,19 @@ def _build(proposal: dict, slug: str, submitted_by: str = "third_party",
         limitations.append("no_command")
         run_cmd = "true  # no command found in the README; nothing to run"
     else:
-        rewritten, notes = rewrite_for_strhub(best, input_type, regions=doc_regions,
-                                              one_sample=doc_one_sample)
+        paired_roles = {
+            p["flag"].lower(): p.get("role", "sample_list")
+            for p in (((proposal.get("single_sample_bams") or {}).get("paired_flags")) or [])
+            if p.get("flag")
+        }
+        rewritten, notes = rewrite_for_strhub(
+            best,
+            input_type,
+            regions=doc_regions,
+            one_sample=doc_one_sample,
+            tree_paths=proposal.get("tree_paths"),
+            paired_roles=paired_roles,
+        )
         if doc_regions and "/data/in/regions." in rewritten:
             used_regions = doc_regions
             caveat_items.append(

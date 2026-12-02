@@ -8,8 +8,10 @@ import pathlib
 
 import pytest
 
+import datasets as datasets_lib
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-INDEX = json.loads((ROOT / "datasets" / "index.json").read_text())
+INDEX = datasets_lib.load_index()
 DATASETS = INDEX["datasets"]
 FORMATS = set(INDEX["regions_formats"])
 
@@ -33,17 +35,29 @@ def test_every_registered_file_is_in_the_repository(name):
 @pytest.mark.parametrize("name", sorted(n for n, e in DATASETS.items() if e.get("regions")))
 def test_regions_are_the_dataset_s_own_loci_in_each_known_layout(name):
     entry = DATASETS[name]
+    assert FORMATS == {
+        "bed6_period_copynum",
+        "bed5_period_motif",
+        "tsv11_flanking",
+        "bed4",
+        "motif",
+        "json_variant_catalog",
+        "bed4_repeat_def",
+    }
     assert set(entry["regions"]) == FORMATS
+    # Legacy read-aliases still resolve for historical manifests/reports.
+    for alias, canon in datasets_lib.LEGACY_REGION_LAYOUT_ALIASES.items():
+        assert datasets_lib.resolve_region_source(entry["regions"], alias) == entry["regions"][canon]
     panel = sum(1 for line in (ROOT / entry["supported_loci"]).read_text().splitlines()
                 if line.strip() and not line.startswith("#"))
     for fmt, path in entry["regions"].items():
         assert path.startswith(f"datasets/{name}/regions/"), path
         text = (ROOT / path).read_text()
-        if fmt == "eh_catalog":
+        if fmt == "json_variant_catalog":
             loci = len(json.loads(text))
         else:
-            if fmt in ("hipstr", "gangstr"):
-                # No comment line: HipSTR and GangSTR reject or misread one.
+            if fmt in ("bed6_period_copynum", "bed5_period_motif"):
+                # No comment line: strict BED readers reject or misread one.
                 assert not text.startswith("#")
             loci = sum(1 for line in text.splitlines() if line.strip() and not line.startswith("#"))
         assert 0 < loci <= panel + 5, (fmt, loci, panel)

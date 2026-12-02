@@ -7,9 +7,9 @@ cd "$(dirname "$0")"
 # These are plain BAMs (not CRAM), so NO local reference FASTA is needed — only
 # samtools and a network connection. Slices stream just the forensic-STR regions.
 #
-# NOTE: GIAB novoalign BAMs have NO @RG (read groups). HipSTR requires read groups
-# (its run.cmd does not pass --bam-samps), so each slice is re-tagged via
-# `samtools addreplacerg` with a single sample read group.
+# NOTE: GIAB novoalign BAMs have NO @RG (read groups). Many STR genotypers
+# require read groups in BAM headers when sample names are not passed explicitly,
+# so each slice is tagged via `samtools addreplacerg` with a single sample read group.
 #
 #   illumina-bam-hg38    -> NA12878.autosomal.bam (HG001, female, 24 autosomal loci)
 #   illumina-bam-hg38-y  -> HG002.ystr.bam        (HG002, male, 15 Y-STR loci)
@@ -23,9 +23,9 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir -p illumina_slices
 
 # ── Autosomal (NA12878 / HG001) ──────────────────────────────────────────────
-# Slice regions = HipSTR region intervals padded ±PAD bp to capture flanking reads.
-AUTO_REGIONS="tools/hipstr-v0-7/assets/regions.bed"
-awk -v p=$PAD 'BEGIN{OFS="\t"}{s=$2-p; print $1, (s<0?0:s), $3+p}' "$AUTO_REGIONS" \
+# Slice regions = dataset STR candidate intervals padded ±PAD bp to capture flanking reads.
+AUTO_REGIONS="datasets/illumina-bam-hg38/str_candidates.bed"
+awk -v p=$PAD 'BEGIN{OFS="\t"} !/^#/ && NF>=3 {s=$2-p; print $1, (s<0?0:s), $3+p}' "$AUTO_REGIONS" \
   | sort -k1,1 -k2,2n > "$tmp/auto_slice.bed"
 
 echo "=== [1/2] NA12878 autosomal: slicing $(grep -c . "$tmp/auto_slice.bed") regions from HG001 ==="

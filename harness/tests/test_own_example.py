@@ -18,9 +18,9 @@ import prepare
 import verdict
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-# A command a README shows on STRhub-shaped placeholders, which this profile
-# cannot point at a sample (a list), and one on the repository's own data.
-CITED = "tool --reads run1.bam,run2.bam --output out.vcf"
+# A command a README shows on a format this dataset does not mount (CRAM on a
+# BAM dataset), and one on the repository's own data.
+CITED = "tool --reads sample.cram --output out.vcf"
 EXAMPLE = "tool --reads example/sample.bam --output example/out.vcf"
 
 

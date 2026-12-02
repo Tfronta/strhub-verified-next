@@ -74,7 +74,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "regions": { "type": "string", "enum": ["hipstr", "gangstr", "strsearch", "bed4", "motif", "eh_catalog", "trgt"], "description": "Only in a run STRhub prepared: which layout of the dataset's own loci is mounted beside the sample, as its preparation names it. Never chosen from a program's name." },
+        "regions": { "type": "string", "enum": ["bed6_period_copynum", "bed5_period_motif", "tsv11_flanking", "bed4", "motif", "json_variant_catalog", "bed4_repeat_def", "hipstr", "gangstr", "strsearch", "eh_catalog", "trgt"], "description": "Structural layout of the dataset's shared panel loci mounted beside the sample (legacy aliases retained only for reading historical manifests/reports). Never chosen from a program's name." },
         "type": {
           "type": "string",
           "description": "Assay/input type used to match a compatible external reference dataset (e.g. 'illumina-str-fastq'). See datasets/index.json. The external matrix leg is N/A if no dataset matches."

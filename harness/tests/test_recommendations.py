@@ -55,13 +55,21 @@ def test_shared_regions_catalog_triggers_recommendation_and_output_preview_sanit
 
     r = {
         "verdict": {"code": "runs", "readme_gaps": []},
-        "input_contract": {"type": "illumina-bam-hg38", "regions": "hipstr"},
+        "input_contract": {"type": "illumina-bam-hg38", "regions": "bed6_period_copynum"},
     }
     recs = report.recommendations_for(r, _proposal())
     codes = [x["code"] for x in recs]
     assert "ship_regions_catalog" in codes
     cat_rec = next(x for x in recs if x["code"] == "ship_regions_catalog")
-    assert "hipstr schema" in cat_rec["text"]
+    assert "bed6_period_copynum schema" in cat_rec["text"]
+
+    # Historical reports carrying a legacy alias normalize cleanly on read.
+    r_legacy = {
+        "verdict": {"code": "runs", "readme_gaps": []},
+        "input_contract": {"type": "illumina-bam-hg38", "regions": "hipstr"},
+    }
+    legacy_rec = next(x for x in report.recommendations_for(r_legacy, _proposal()) if x["code"] == "ship_regions_catalog")
+    assert "bed6_period_copynum schema" in legacy_rec["text"]
 
     # Never tell an author to ship an example regions file when the repository already ships one.
     prop_with_bed = {**_proposal(), "tree_paths": ["README.md", "example/ref_test.bed"]}

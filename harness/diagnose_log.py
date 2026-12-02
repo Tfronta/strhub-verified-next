@@ -135,9 +135,9 @@ _rule(
     "maximum length. The threshold is the program's own and was not changed.",
 )
 
-# --- Low base quality filtering (HipSTR specific) --------------------------
+# --- Low base quality read filtering ---------------------------------------
 _rule(
-    r"(\d+)\s+(?:reads\s+)?had low base quality scores",
+    r"(\d+)\s+(?:reads?\s+)?(?:had|filtered\s+due\s+to|removed\s+for)\s+low\s+base\s+quality(?:\s+scores)?",
     "info", "low_bq_reads",
     "Reads filtered by base quality",
     "Reads were removed by the program's base-quality filter, at the program's "

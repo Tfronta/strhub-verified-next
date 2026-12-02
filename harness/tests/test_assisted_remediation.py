@@ -42,16 +42,28 @@ def _eval_snapshot(name: str) -> tuple[dict, dict, dict]:
 
 def test_straglr_positional_bam_triggers_rule5_and_stages_reference_genome():
     proposal, manifest, review = _eval_snapshot("straglr")
-    # Track 1 stays strictly unable to substitute the positional BAM argument
+    # Universal input grammar binds positional `sample.mm2.bam` transparently in Track 1
     assert review["install_ready"] is True
-    assert review["may_say_runs"] is False
-    assert review["blocker"] == "input_not_substituted"
+    assert review["may_say_runs"] is True
+    rewrites = review["provenance"]["derived"]["command_rewrites"]
+    assert any(r["original"] == "sample.mm2.bam" and r["replacement"] == "/data/in/input.bam" for r in rewrites)
 
-    # prepare.py's helper detects that Track 2's rewritten command needs hg38.fa
+    # Direct raw-command probe on `_assisted_rewrite_command` still records `positional_reads_arg`
+    raw_rw, _, raw_adjs = ar._assisted_rewrite_command(
+        "straglr.py sample.mm2.bam hg38.fa batch0001",
+        input_type="ont-bam-hg38",
+        regions=None,
+        tree_paths=proposal["tree_paths"],
+        repo_url=proposal["repo"],
+    )
+    assert "/data/in/input.bam" in raw_rw
+    assert any(a["rule_id"] == "positional_reads_arg" for a in raw_adjs)
+
+    # prepare.py's helper detects that the rewritten command needs hg38.fa
     ref = ar.needs_reference_genome(proposal, manifest)
     assert ref is not None and ref.get("filename") == "hg38.fa"
 
-    # Track 2 binds positional `sample.mm2.bam` -> `/data/in/input.bam` AND installs root `setup.py`
+    # When Track 1 fails at runtime (`straglr.py` off `$PATH`), Track 2 installs root `setup.py`
     # (`python -m pip install --no-deps .`) so `straglr.py` is placed on the Conda env's `$PATH`!
     plan = ar.plan_assisted_run(
         proposal,
@@ -69,7 +81,6 @@ def test_straglr_positional_bam_triggers_rule5_and_stages_reference_genome():
     assert "/data/in/input.bam" in plan["unwrapped_run_cmd"]
     assert "/data/ref/hg38.fa" in plan["unwrapped_run_cmd"]
     rule_ids = [a["rule_id"] for a in plan["adjustments"]]
-    assert "positional_reads_arg" in rule_ids
     assert "standard_manifest_in_root" in rule_ids
 
 
@@ -230,15 +241,15 @@ def test_end_to_end_assisted_report_preserves_authorization_and_renders_pdf(tmp_
     prop_json = tmp_path / "recipe_proposal.json"
     prop_json.write_text(json.dumps(proposal, indent=2))
 
-    # Run prepare.py: verify external_ready=0 (Track 1 untouched) AND reference_ready=1 (for Track 2!)
+    # Run prepare.py: universal input binding makes external_ready=1 AND reference_ready=1
     prep = subprocess.run(
         [sys.executable, str(ROOT / "harness" / "prepare.py"), "trial-straglr-e2e",
          "--work", str(work), "--proposal", str(prop_json), "--plan-out", str(work / "plan.json")],
         cwd=str(ROOT), capture_output=True, text=True, check=True,
     )
     kv = dict(ln.split("=", 1) for ln in prep.stdout.splitlines() if "=" in ln)
-    assert kv["procedure_ready"] == "0"
-    assert kv["external_ready"] == "0"
+    assert kv["procedure_ready"] == "1"
+    assert kv["external_ready"] == "1"
     assert kv["reference_ready"] == "1"
     assert kv["ref_genome_filename"] == "hg38.fa"
 
@@ -261,12 +272,16 @@ def test_end_to_end_assisted_report_preserves_authorization_and_renders_pdf(tmp_
                 dst = pathlib.Path(cwd) / argv[-1]
                 dst.mkdir(parents=True, exist_ok=True)
             elif argv[0] == "bash" and argv[1].endswith("run_container.sh"):
-                # Assisted container run! Verify `/app:ro` and `/data/in/input.bam`
                 joined = " ".join(argv)
                 assert ":/app:ro" in joined
                 assert "/data/in/input.bam" in argv[-1]
                 log_p = pathlib.Path(cwd) / argv[4]
                 log_p.parent.mkdir(parents=True, exist_ok=True)
+                if "/assisted/" not in joined and not argv[2].endswith("_assisted"):
+                    # Track 1 literal Conda image: `straglr.py` is not on `$PATH` without `pip install .`
+                    log_p.write_text("bash: straglr.py: command not found\n")
+                    return 127
+                # Assisted container run!
                 log_p.write_text("straglr assisted run completed\n")
                 out_dir = work / "assisted" / "out_external"
                 out_dir.mkdir(parents=True, exist_ok=True)
@@ -274,15 +289,17 @@ def test_end_to_end_assisted_report_preserves_authorization_and_renders_pdf(tmp_
                     "#chrom\tstart\tend\tlocus\trepeat_unit\tcopy_number\n"
                     "chr4\t3074876\t3074933\tHTT\tCAG\t19.0\n"
                 )
-            elif len(argv) >= 2 and argv[1].endswith("check_io.py") and "assisted" in " ".join(argv):
+            elif len(argv) >= 2 and argv[1].endswith("check_io.py") and "/assisted/" in " ".join(argv):
                 j_out = pathlib.Path(argv[argv.index("--json") + 1])
+                j_out.parent.mkdir(parents=True, exist_ok=True)
                 j_out.write_text(json.dumps({
                     "passed": True,
                     "outputs": [{"path": "*.tsv", "format": "tsv", "resolved": "output_prefix.tsv",
                                  "checks": {"exists": True, "non_empty": True, "confined": True}}],
                 }))
-            elif len(argv) >= 2 and argv[1].endswith("check_content.py") and "assisted" in " ".join(argv):
+            elif len(argv) >= 2 and argv[1].endswith("check_content.py") and "/assisted/" in " ".join(argv):
                 j_out = pathlib.Path(argv[argv.index("--json") + 1])
+                j_out.parent.mkdir(parents=True, exist_ok=True)
                 j_out.write_text(json.dumps({
                     "passed": True,
                     "outputs": [{"resolved": "output_prefix.tsv", "stats": {
@@ -344,8 +361,8 @@ def test_end_to_end_assisted_report_preserves_authorization_and_renders_pdf(tmp_
         md = (reports_dir / "trial-straglr-e2e.summary.md").read_text()
         html = (reports_dir / "trial-straglr-e2e.html").read_text()
 
-        # 1. Track 1 verdict & cryptographic procedure validation remain 100% intact
-        assert written["verdict"]["code"] == "undetermined"
+        # 1. Track 1 verdict (`fails` at literal runtime) & cryptographic procedure validation remain 100% intact
+        assert written["verdict"]["code"] == "fails"
         val = authorization.report_validation(written)
         assert val.valid, val.reason
         pub_ok, pub_why = publish_gate.decide(

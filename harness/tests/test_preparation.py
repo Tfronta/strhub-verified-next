@@ -22,7 +22,7 @@ import verdict
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 REPO = "https://github.com/example/tool"
 CITED = "./tool --bams run1.bam,run2.bam --fasta genome.fa --regions str_regions.bed --out out.vcf"
-PREP = {"schema": preparation.SCHEMA, "repo": REPO, "dataset": "illumina-bam-hg38", "regions": "hipstr",
+PREP = {"schema": preparation.SCHEMA, "repo": REPO, "dataset": "illumina-bam-hg38", "regions": "bed6_period_copynum",
         "environment": {"steps": ["apt-get install make g++ zlib1g-dev", "make"]},
         "why": ["The README lists zlib as a requirement and gives no command that installs it."]}
 
@@ -149,9 +149,11 @@ def test_the_regions_file_is_mounted_beside_the_sample_and_verified(prepared, tm
     prepared()
     m, review = _manual_prepared_bundle(proposal())
     work = tmp_path / "work"
-    ds = input_provenance.stage(ROOT, work, "illumina-bam-hg38", "hipstr")
+    ds = input_provenance.stage(ROOT, work, "illumina-bam-hg38", "bed6_period_copynum")
     assert sorted(p.name for p in (work / "in_external").iterdir()) == ["input.bam", "input.bam.bai", "regions.bed"]
-    assert (work / "in_external" / "regions.bed").read_bytes() == (ROOT / ds["regions"]["hipstr"]).read_bytes()
+    assert (work / "in_external" / "regions.bed").read_bytes() == (
+        ROOT / input_provenance.datasets_lib.resolve_region_source(ds["regions"], "bed6_period_copynum")
+    ).read_bytes()
     (work / "ref").mkdir()
     (work / "ref" / "hg38.fa").write_text(">chr1\nACGT\n")
     (work / "ref" / "hg38.fa.fai").write_text("chr1\t4\t6\t4\t5\n")
@@ -164,9 +166,13 @@ def test_the_regions_file_is_mounted_beside_the_sample_and_verified(prepared, tm
 
 
 def test_no_regions_and_no_list_reduction_without_a_preparation():
-    r = fidelity.rewrite(CITED, "illumina-bam-hg38")
-    assert "run1.bam,run2.bam" in r["command"] and "str_regions.bed" in r["command"]
-    assert any("cardinality" in l for l in r["limitations"])
+    # Regions BED layout is never guessed without documentary backing or a preparation;
+    # multi-sample BAM list collapses by default (`one_sample=True`) and stays unreduced when `one_sample=False`.
+    r_default = fidelity.rewrite(CITED, "illumina-bam-hg38")
+    assert "/data/in/input.bam" in r_default["command"] and "str_regions.bed" in r_default["command"]
+    r_no_collapse = fidelity.rewrite(CITED, "illumina-bam-hg38", one_sample=False)
+    assert "run1.bam,run2.bam" in r_no_collapse["command"] and "str_regions.bed" in r_no_collapse["command"]
+    assert any("cardinality" in l for l in r_no_collapse["limitations"])
 
 
 def _report(code, prep=True, control=None):
@@ -195,7 +201,7 @@ def test_a_failure_with_preparation_is_not_published_without_a_control_run(monke
 
 def test_the_report_lists_what_was_done_right_under_the_command():
     import report
-    prep = {"file": "preparations/tool.yml", "dataset": "illumina-bam-hg38", "regions": "hipstr",
+    prep = {"file": "preparations/tool.yml", "dataset": "illumina-bam-hg38", "regions": "bed6_period_copynum",
             "base": "Ubuntu 22.04", "steps": ["apt-get install make g++ zlib1g-dev", "make"],
             "files": [{"path": "config/input.txt", "replaces": True}], "why": ["The README gives no install command."],
             "without_preparation": {"blocker": "install_not_copyable", "reason": "No document shows an installation."}}
@@ -209,7 +215,7 @@ def test_the_report_lists_what_was_done_right_under_the_command():
     assert ct.PREPARED_RUNS in md
     assert md.index("./tool --bams /data/in/input.bam") < md.index(report.PREPARATION_HEADING)
     for expected in ("Without it: No document shows an installation.", "Step: make",
-                     "File replaced: config/input.txt", "loci in the hipstr layout", "Recorded in preparations/tool.yml"):
+                     "File replaced: config/input.txt", "loci in the bed6_period_copynum layout", "Recorded in preparations/tool.yml"):
         assert expected in md, expected
     assert report.PREPARATION_HEADING in report._summary_html(r, "tool")
     recs = report.recommendations_for(r, {"readme": {"gaps": []}})

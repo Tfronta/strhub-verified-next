@@ -17,11 +17,68 @@ import pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 INDEX = ROOT / "datasets" / "index.json"
 
+#: Read-only backwards-compatibility aliases mapping legacy tool-named region
+#: identifiers (from historical manifests/reports) to neutral structural names.
+LEGACY_REGION_LAYOUT_ALIASES: dict[str, str] = {
+    "hipstr": "bed6_period_copynum",
+    "gangstr": "bed5_period_motif",
+    "strsearch": "tsv11_flanking",
+    "eh_catalog": "json_variant_catalog",
+    "trgt": "bed4_repeat_def",
+}
+CANONICAL_TO_LEGACY_REGION_LAYOUT: dict[str, str] = {
+    v: k for k, v in LEGACY_REGION_LAYOUT_ALIASES.items()
+}
+CANONICAL_REGION_FORMATS: dict[str, str] = {
+    "bed6_period_copynum": "6/7-column BED: chrom start end period ref_copies [name] [motif]",
+    "bed5_period_motif": "5-column BED: chrom start end period motif",
+    "tsv11_flanking": "11-column TSV with flanking sequences and repeat structure",
+    "bed4": "4-column BED: chrom start end name",
+    "motif": "4-column motif BED: chrom start end motif",
+    "json_variant_catalog": "JSON variant catalog (LocusId, ReferenceRegion, LocusStructure)",
+    "bed4_repeat_def": "0-based repeat-definition BED: chrom start end ID=...;MOTIFS=...;STRUC=...",
+}
+
+
+def normalize_region_layout(name: str | None) -> str | None:
+    """Normalize a region layout identifier to its canonical structural name."""
+    if not name:
+        return None
+    return LEGACY_REGION_LAYOUT_ALIASES.get(name, name)
+
+
+def resolve_region_source(regions_map: dict | None, layout: str | None) -> str | None:
+    """Resolve `layout` (canonical or historical alias) against a dataset `regions` map."""
+    if not regions_map or not layout:
+        return None
+    if layout in regions_map:
+        return regions_map[layout]
+    canon = normalize_region_layout(layout)
+    if canon and canon in regions_map:
+        return regions_map[canon]
+    legacy = CANONICAL_TO_LEGACY_REGION_LAYOUT.get(canon or "")
+    if legacy and legacy in regions_map:
+        return regions_map[legacy]
+    return None
+
 
 def load_index() -> dict:
     if not INDEX.exists():
         return {"datasets": {}}
-    return json.loads(INDEX.read_text())
+    raw = json.loads(INDEX.read_text())
+    datasets = {}
+    for slug, entry in (raw.get("datasets") or {}).items():
+        item = dict(entry)
+        if item.get("regions"):
+            item["regions"] = {
+                normalize_region_layout(k) or k: v
+                for k, v in item["regions"].items()
+            }
+        datasets[slug] = item
+    raw["datasets"] = datasets
+    if "regions_formats" in raw:
+        raw["regions_formats"] = dict(CANONICAL_REGION_FORMATS)
+    return raw
 
 
 def resolve(input_type: str | None) -> dict | None:

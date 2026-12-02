@@ -47,6 +47,7 @@ import re
 import yaml
 
 import _paths
+import datasets as datasets_lib
 import documented_install
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -54,7 +55,10 @@ FOLDER = "preparations"
 SCHEMA = "strhub-verified/preparation/1"
 PROFILE = "strhub-prepared-environment/1"
 ENVIRONMENT = {"source": "prepared", "dockerfile": "Dockerfile", "os": ["ubuntu-22.04"]}
-REGION_FORMATS = ["hipstr", "gangstr", "strsearch", "bed4", "motif", "eh_catalog", "trgt"]
+CANONICAL_REGION_FORMATS = list(datasets_lib.CANONICAL_REGION_FORMATS)
+REGION_FORMATS = CANONICAL_REGION_FORMATS + [
+    alias for alias in datasets_lib.LEGACY_REGION_LAYOUT_ALIASES if alias not in CANONICAL_REGION_FORMATS
+]
 
 #: The whole of what a preparation may say. No key here can carry a command
 #: line or an option for the tool, and nothing outside it is accepted.
@@ -108,6 +112,8 @@ def load(path: pathlib.Path) -> dict:
     for item in data.get("files") or []:
         if len(_paths.relative(item["path"]).parts) < 1:
             raise ValueError(f"{path}: a file needs a path inside the repository")
+    if data.get("regions"):
+        data["regions"] = datasets_lib.normalize_region_layout(data["regions"])
     return data
 
 

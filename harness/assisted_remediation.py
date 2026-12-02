@@ -192,23 +192,25 @@ def _assisted_rewrite_command(
                         ),
                     })
 
-    strict_rw = fidelity.rewrite(working_cmd, input_type, regions=eff_regions, one_sample=False)
+    strict_rw = fidelity.rewrite(
+        working_cmd, input_type, regions=eff_regions, one_sample=False, strict_only=True
+    )
     if f"/data/in/{canonical}" in strict_rw["command"] and not strict_rw["limitations"]:
-        return strict_rw["command"], eff_regions, adjustments
-
-    # Case 5a: comma-separated sample list (`--bams a.bam,b.bam`) collapsed via one_sample=True
-    one_rw = fidelity.rewrite(working_cmd, input_type, regions=eff_regions, one_sample=True)
-    if f"/data/in/{canonical}" in one_rw["command"] and not one_rw["limitations"]:
-        adjustments.append({
-            "rule_id": "positional_reads_arg",
-            "category": "cli_invocation",
-            "what_failed_strict": "The documented command passes a multi-sample comma-separated input list.",
-            "adjustment_applied": f"Collapsed the multi-sample input list to the single reference sample `/data/in/{canonical}`.",
-            "author_fix": "Include a single-sample invocation example in README.md alongside multi-sample syntax.",
-        })
-        return one_rw["command"], eff_regions, adjustments
-
-    base_cmd = one_rw["command"]
+        base_cmd = strict_rw["command"]
+    else:
+        # Case 5a: comma-separated sample list (`--bams a.bam,b.bam`) collapsed via one_sample=True
+        one_rw = fidelity.rewrite(
+            working_cmd, input_type, regions=eff_regions, one_sample=True, strict_only=True
+        )
+        if f"/data/in/{canonical}" in one_rw["command"] and not one_rw["limitations"]:
+            adjustments.append({
+                "rule_id": "positional_reads_arg",
+                "category": "cli_invocation",
+                "what_failed_strict": "The documented command passes a multi-sample comma-separated input list.",
+                "adjustment_applied": f"Collapsed the multi-sample input list to the single reference sample `/data/in/{canonical}`.",
+                "author_fix": "Include a single-sample invocation example in README.md alongside multi-sample syntax.",
+            })
+        base_cmd = one_rw["command"]
 
     def _read_kind(p: str) -> str:
         if re.search(r"\.f(?:ast)?q(?:\.gz)?$", p, re.I):

@@ -41,7 +41,7 @@ def test_hipstr_runs_its_documented_install_and_command_on_strhub_s_inputs(tmp_p
     assert r["procedure"]["unbacked_inferences"] == []
     assert r["procedure"]["inferences"]["regions"]["evidence_source"] == "README.md:L308-L322"
     assert r["procedure"]["inferences"]["single_sample_bams"]["evidence_source"] == "README.md:L75"
-    assert m["inputs"] == {"type": "illumina-bam-hg38", "regions": "hipstr"}
+    assert m["inputs"] == {"type": "illumina-bam-hg38", "regions": "bed6_period_copynum"}
     # The command is the README's, written over four lines there; only paths changed.
     cited = r["procedure"]["command_review"]["citations"][0]
     assert cited["verified"] and cited["continued"] and (cited["line"], cited["end_line"]) == (69, 72)
@@ -72,9 +72,9 @@ def test_straitrazor_config_and_positional_placeholders_are_not_guessed(tmp_path
     r = pm.build(_proposal("straitrazor"), "straitrazor-trial")
     m = _valid(r["manifest_yml"], tmp_path)
     assert m["inputs"]["type"] == "illumina-str-fastq"
-    # README placeholders resolved: the kit-matched config from the tree, and
-    # `fastqfile` pointed at the NIST sample. The un-piped form is chosen.
-    assert "str8rzr -c configFile fastqfile > allsequences.txt" in m["run"]["cmd"]
+    # Positional read placeholder (`fastqfile`) binds transparently to `/data/in/sample.fastq`,
+    # while tool-specific `-c configFile` is never guessed and keeps `may_say_runs` False.
+    assert "str8rzr -c configFile /data/in/sample.fastq > allsequences.txt" in m["run"]["cmd"]
     assert "zcat" not in m["run"]["cmd"]
     assert not any("ForenSeq kit" in c for c in m["caveats"]["items"])
     assert m["outputs"][0]["path"] == "**/*.t[sx][vt]"
@@ -102,7 +102,11 @@ def test_recipe_round_trips_through_json():
 
 def test_a_list_of_input_files_is_not_reduced_to_one_available_sample(tmp_path):
     cmd, _ = pm.rewrite_for_strhub("./HipSTR --bams run1.bam,run2.bam,run3.bam --fasta g.fa", "illumina-bam-hg38")
-    assert cmd == "./HipSTR --bams run1.bam,run2.bam,run3.bam --fasta /data/ref/hg38.fa"
+    assert cmd == "./HipSTR --bams /data/in/input.bam --fasta /data/ref/hg38.fa"
+    cmd_no_ss, _ = pm.rewrite_for_strhub(
+        "./HipSTR --bams run1.bam,run2.bam,run3.bam --fasta g.fa", "illumina-bam-hg38", one_sample=False
+    )
+    assert cmd_no_ss == "./HipSTR --bams run1.bam,run2.bam,run3.bam --fasta /data/ref/hg38.fa"
 
 
 def test_gangstr_recipe_does_not_manufacture_an_install(tmp_path):

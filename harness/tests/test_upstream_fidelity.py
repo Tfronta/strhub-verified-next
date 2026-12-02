@@ -143,9 +143,18 @@ def test_capture_suffix_or_working_directory_cannot_hide_an_extra_command():
 
 
 def test_no_synopsis_variables_configs_lists_or_executable_path_fixes():
-    for cmd in ["tool [--threshold 30]", "tool --threads $N", "./tool --reads a.bam,b.bam", "tool -c configFile fastqfile"]:
+    for cmd in [
+        "tool [--threshold 30]",
+        "tool --threads $N",
+        "./tool --reads a.bam,b.bam --samples S1,S2,S3",
+        "./tool --reads a.bam --bam b.bam",
+        "tool -c configFile fastqfile",
+    ]:
         r = fidelity.rewrite(cmd, "illumina-bam-hg38")
         assert r["command"] == cmd and r["limitations"]
+    collapsed = fidelity.rewrite("./tool --reads a.bam,b.bam", "illumina-bam-hg38")
+    assert collapsed["command"] == "./tool --reads /data/in/input.bam"
+    assert collapsed["substitutions"][0]["cardinality"] == {"from": 2, "to": 1}
 
 
 @pytest.mark.parametrize("command,input_type", [("tool --bam reads.cram", "illumina-bam-hg38"),

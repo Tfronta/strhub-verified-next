@@ -12,6 +12,7 @@ import shutil
 import subprocess
 
 import _paths
+import datasets as datasets_lib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 INDEX = "datasets/index.json"
@@ -58,7 +59,7 @@ def _plan(root, input_type, regions=None):
         files.append((index_path, canonical + ".bai", False))
     if regions:
         # The dataset's own loci in the layout a preparation named, under one name.
-        source = (dataset.get("regions") or {}).get(regions)
+        source = datasets_lib.resolve_region_source(dataset.get("regions"), regions)
         if not source:
             raise ValueError("the shared dataset registers no regions file in that layout")
         path = _tracked(root, commit, source)

@@ -125,7 +125,10 @@ def test_conflicting_region_schemas_block_as_ambiguous_cli():
     prop_conflict = _synthetic_repo(readme, docs=docs)
     assert prop_conflict["regions"]["ambiguous"] is True
     assert prop_conflict["regions"]["format"] is None
-    assert [c["format"] for c in prop_conflict["regions"]["candidates"]] == ["hipstr", "gangstr"]
+    assert [c["format"] for c in prop_conflict["regions"]["candidates"]] == [
+        "bed6_period_copynum",
+        "bed5_period_motif",
+    ]
 
     built = pm.build(prop_conflict, "ambig-regions")
     assert built["procedure"]["may_say_runs"] is False
@@ -140,7 +143,7 @@ def test_conflicting_region_schemas_block_as_ambiguous_cli():
     }]
     prop_same = _synthetic_repo(readme, docs=same_docs)
     assert prop_same["regions"]["ambiguous"] is False
-    assert prop_same["regions"]["format"] == "hipstr"
+    assert prop_same["regions"]["format"] == "bed6_period_copynum"
     assert pm.build(prop_same, "same-regions")["procedure"]["may_say_runs"] is True
 
     # If the command itself does NOT use regions, conflicting format tables elsewhere do not block execution.
@@ -213,7 +216,7 @@ def test_hipstr_provenance_separates_upstream_derived_and_harness_choices():
     assert up["input_kind"] == {"value": "bam", "evidence_source": "README.md:L69"}
     assert up["supported_platforms"] == [{"platform": "illumina", "evidence_source": "README.md:L36"}]
     assert up["assembly"] == {"declared": None, "evidence_source": None}
-    assert up["regions_schema"] == {"format": "hipstr", "evidence_source": "README.md:L308-L322"}
+    assert up["regions_schema"] == {"format": "bed6_period_copynum", "evidence_source": "README.md:L308-L322"}
 
     # Mechanical bindings & trial adaptation.
     der = prov["derived"]
@@ -226,7 +229,7 @@ def test_hipstr_provenance_separates_upstream_derived_and_harness_choices():
     assert hc["dataset"]["selected"] == "illumina-bam-hg38"
     assert hc["assembly"]["selected"] == "hg38"
     assert hc["assembly"]["basis"] == "harness_choice_unstated"
-    assert hc["regions_layout"] == "hipstr"
+    assert hc["regions_layout"] == "bed6_period_copynum"
 
     # Summary renderers show all three provenance sections clearly.
     fake_report = {
@@ -403,20 +406,29 @@ def test_paired_sample_and_library_lists_reduce_consistently_with_evidence():
     assert built_mismatch["procedure"]["may_say_runs"] is False
     assert built_mismatch["procedure"]["status_code"] == "FAILED_AMBIGUOUS_CLI"
 
-    # Negative 2: missing documentary backing for --bam-libs -> blocked as FAILED_AMBIGUOUS_CLI.
+    # Parallel comma lists of exact length N=4 collapse directly from the command
+    # even without README option-table prose or for arbitrary metadata flags (`--samp-sex M,M,F,F`).
     readme_missing_doc = "\n".join(line for line in readme.splitlines() if "bam-libs" not in line or "--bam-libs" in line)
     built_missing = pm.build(_synthetic_repo(readme_missing_doc), "missing-doc-lists")
-    assert built_missing["procedure"]["may_say_runs"] is False
-    assert built_missing["procedure"]["status_code"] == "FAILED_AMBIGUOUS_CLI"
+    assert built_missing["procedure"]["may_say_runs"] is True
+    assert "--bam-libs LIB1" in built_missing["procedure"]["command_review"]["executed"]
 
-    # Negative 3: unsupported multi-sample flag like --samp-sex -> blocked.
     readme_sex = readme.replace(
         "--bam-libs LIB1,LIB2,LIB3,LIB4",
         "--bam-libs LIB1,LIB2,LIB3,LIB4 --samp-sex M,M,F,F",
     )
-    built_sex = pm.build(_synthetic_repo(readme_sex), "samp-sex-blocked")
-    assert built_sex["procedure"]["may_say_runs"] is False
-    assert built_sex["procedure"]["status_code"] == "FAILED_AMBIGUOUS_CLI"
+    built_sex = pm.build(_synthetic_repo(readme_sex), "samp-sex-collapsed")
+    assert built_sex["procedure"]["may_say_runs"] is True
+    assert "--samp-sex M" in built_sex["procedure"]["command_review"]["executed"]
+
+    # Negative 2: parallel flag with mismatched length (2 != 4) -> blocked as FAILED_AMBIGUOUS_CLI.
+    readme_sex_mismatch = readme.replace(
+        "--bam-libs LIB1,LIB2,LIB3,LIB4",
+        "--bam-libs LIB1,LIB2,LIB3,LIB4 --samp-sex M,F",
+    )
+    built_sex_mismatch = pm.build(_synthetic_repo(readme_sex_mismatch), "samp-sex-mismatch")
+    assert built_sex_mismatch["procedure"]["may_say_runs"] is False
+    assert built_sex_mismatch["procedure"]["status_code"] == "FAILED_AMBIGUOUS_CLI"
 
 
 def test_environment_heading_names_exact_outside_line_and_usage_prefix_cites_cleanly():
