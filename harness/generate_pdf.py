@@ -41,8 +41,9 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import (
-    HRFlowable, Image as RLImage, KeepTogether, PageBreak,
-    Paragraph, Preformatted, SimpleDocTemplate, Spacer, Table, TableStyle,
+    BaseDocTemplate, Frame, HRFlowable, Image as RLImage, KeepTogether,
+    NextPageTemplate, PageBreak, PageTemplate, Paragraph, Preformatted,
+    SimpleDocTemplate, Spacer, Table, TableStyle,
 )
 from reportlab.pdfgen import canvas as pdfcanvas
 
@@ -170,8 +171,9 @@ def vspace(h_mm):
     return Spacer(1, h_mm * mm)
 
 def link(url, text=None, color="#00909c"):
-    label = text or url
-    return f'<a href="{url}" color="{color}">{label}</a>'
+    label = text if text is not None else esc(url)
+    href = str(url).replace("&", "&amp;") if "&amp;" not in str(url) else str(url)
+    return f'<a href="{href}" color="{color}">{label}</a>'
 
 # keepWithNext drags the heading onto the next page rather than leaving it
 # stranded at the foot of the previous one. Section 5 landed as the last line of
@@ -317,6 +319,36 @@ def build_header_inner(cfg):
     return outer
 
 # ── Footer / numbered canvas ───────────────────────────────────────────────────
+def _draw_inner_header(cnv, cfg):
+    """Draw the compact STRhub Verified header and #00909c rule at the top of inner pages."""
+    from PIL import Image as PILImage
+    cnv.saveState()
+    y_top = H - MT
+    logo_h = 22.0
+    iw, ih = PILImage.open(_LOGO_PATH).size
+    logo_w = logo_h * iw / ih
+    cnv.drawImage(_LOGO_PATH, ML, y_top - logo_h, width=logo_w, height=logo_h, mask="auto")
+
+    tx = ML + logo_w + LOGO_TEXT_GAP_INNER
+    cnv.setFont("Helvetica-Bold", 10.5)
+    cnv.setFillColor(colors.HexColor("#3d3d3d"))
+    strhub_w = cnv.stringWidth("STRhub", "Helvetica-Bold", 10.5)
+    cnv.drawString(tx, y_top - 10, "STRhub")
+    cnv.setFont("Helvetica", 10.5)
+    cnv.setFillColor(TEAL)
+    cnv.drawString(tx + strhub_w, y_top - 10, " Verified")
+
+    sub_txt = _clean_prose_raw(f"{cfg['tool_display']}  ·  Executive Reproducibility Summary  ·  {cfg['ver_date']}")
+    cnv.setFont("Helvetica", 7.5)
+    cnv.setFillColor(GRAY)
+    cnv.drawString(tx, y_top - 20, sub_txt)
+
+    cnv.setStrokeColor(TEAL)
+    cnv.setLineWidth(1.2)
+    cnv.line(ML, y_top - 27, W - MR, y_top - 27)
+    cnv.restoreState()
+
+
 def _draw_footer(cnv, page_count, cfg):
     cnv.saveState()
     fy = MB - 8 * mm
@@ -325,7 +357,7 @@ def _draw_footer(cnv, page_count, cfg):
     cnv.setLineWidth(0.5)
     cnv.line(ML, fy + 7 * mm, W - MR, fy + 7 * mm)
 
-    left_text = f"STRhub Verified · strhub.app · {cfg['tool_display']} · {cfg['ver_date']}"
+    left_text = _clean_prose_raw(f"STRhub Verified · strhub.app · {cfg['tool_display']} · {cfg['ver_date']}")
     cnv.setFont(font, size)
     cnv.setFillColor(GRAY)
     cnv.drawString(ML, fy + 2.5 * mm, left_text)
@@ -542,13 +574,20 @@ def _plural(n: int, singular: str, plural: str | None = None) -> str:
     return f"{n} {word}"
 
 
+def _clean_prose_raw(text: str) -> str:
+    """Normalize raw prose so no em-dash, standalone ampersand, or escaped dollar leaks into PDF text."""
+    cleaned = str(text or "-")
+    cleaned = re.sub(r"\\+\$", "$", cleaned)
+    cleaned = cleaned.replace(" — ", ": ").replace("—", "-")
+    cleaned = re.sub(r"\s*&\s*", " and ", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return cleaned or "-"
+
+
 def _plain_inline(text: str) -> str:
     """Plain escaped text without mid-line font switches, em-dashes, or ampersands."""
-    cleaned = re.sub(r"`([^`]+)`", r"\1", str(text or "-"))
-    cleaned = cleaned.replace(" — ", ": ").replace("—", "-")
-    cleaned = re.sub(r"\s+&\s+", " and ", cleaned)
-    cleaned = re.sub(r"\s+", " ", cleaned).strip()
-    return esc(cleaned or "-")
+    stripped = re.sub(r"`([^`]+)`", r"\1", str(text or "-"))
+    return esc(_clean_prose_raw(stripped))
 
 
 def _gate_status_word(raw_status: str) -> str:
@@ -560,17 +599,19 @@ def _gate_status_word(raw_status: str) -> str:
 
 
 def _status_pill(word: str, *, bg_hex: str | None = None, width_mm: float = 17.0, height_pt: float = 13.0) -> Table:
-    """Solid rounded pill badge for PASS / FAIL / SKIPPED gate and outcome states."""
+    """Solid rounded pill badge for PASS / FAIL / SKIPPED / MANUAL PASS states."""
     default_bg = {
         "PASS": "#00909c",
         "FAIL": "#dc2626",
         "SKIPPED": "#64748b",
     }
-    fill_hex = "#00909c" if word == "PASS" else (bg_hex or default_bg.get(word, "#64748b"))
+    is_teal = word == "PASS" or word.startswith("MANUAL PASS")
+    fill_hex = "#00909c" if is_teal else (bg_hex or default_bg.get(word, "#64748b"))
+    safe_tag = re.sub(r"[^A-Za-z0-9_]", "_", word)[:20]
     pill = Table(
         [[Paragraph(
             f'<font name="Helvetica-Bold" size="6.9" color="#ffffff">{esc(word)}</font>',
-            S(f"pl_{word}_{fill_hex[1:]}", alignment=TA_CENTER, leading=8.5),
+            S(f"pl_{safe_tag}_{fill_hex[1:]}", alignment=TA_CENTER, leading=8.5),
         )]],
         colWidths=[width_mm * mm],
         rowHeights=[height_pt],
@@ -675,11 +716,7 @@ def _build_verification_gates_table(cfg: dict, *, compact: bool = False, ultra_c
         else {}
     )
 
-    has_diff = ass_stages is not None and any(
-        lit_by_key.get(k, "SKIPPED") != ass_by_key.get(k, "SKIPPED")
-        for k, _, _ in gate_specs
-    )
-    badge_col_w = 38 * mm if has_diff else 26 * mm
+    badge_col_w = 26 * mm
     name_col_w = 38 * mm
     desc_col_w = CW - name_col_w - badge_col_w
 
@@ -690,33 +727,12 @@ def _build_verification_gates_table(cfg: dict, *, compact: bool = False, ultra_c
     ]]
     pill_h = 11.4 if ultra_compact else 13.0
     for key, label, desc in gate_specs:
-        s1 = lit_by_key.get(key, "SKIPPED")
-        if ass_stages is not None:
-            s2 = ass_by_key.get(key, "SKIPPED")
-            if s1 == s2:
-                badge_el: object = _status_pill(s1, width_mm=17.5, height_pt=pill_h)
-            else:
-                pair_tbl = Table(
-                    [[
-                        _status_pill(s1, width_mm=14.5, height_pt=pill_h),
-                        Paragraph(
-                            '<font name="Helvetica-Bold" size="7.2" color="#475569">-&gt;</font>',
-                            S(f"vgp_arr_{key}", alignment=TA_CENTER, leading=9),
-                        ),
-                        _status_pill(s2, width_mm=14.5, height_pt=pill_h),
-                    ]],
-                    colWidths=[14.5 * mm, 5.0 * mm, 14.5 * mm],
-                )
-                pair_tbl.setStyle(TableStyle([
-                    ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
-                    ("LEFTPADDING",   (0, 0), (-1, -1), 0),
-                    ("RIGHTPADDING",  (0, 0), (-1, -1), 0),
-                    ("TOPPADDING",    (0, 0), (-1, -1), 0),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
-                ]))
-                badge_el = pair_tbl
-        else:
-            badge_el = _status_pill(s1, width_mm=17.5, height_pt=pill_h)
+        final_status = (
+            ass_by_key.get(key, "SKIPPED")
+            if ass_stages is not None
+            else lit_by_key.get(key, "SKIPPED")
+        )
+        badge_el = _status_pill(final_status, width_mm=17.5, height_pt=pill_h)
 
         row_ld = 10.4 if ultra_compact else 11.5
         rows.append([
@@ -744,7 +760,7 @@ def _build_verification_gates_table(cfg: dict, *, compact: bool = False, ultra_c
 
 
 def _strip_capture_wrapper(raw_cmd: str) -> str:
-    """Remove internal harness output-capture wrappers so only the tool invocation remains."""
+    """Remove internal harness output-capture wrappers and escaped prompts so only the tool invocation remains."""
     from prepare import unwrap_example
     s = str(raw_cmd or "").strip()
     if not s:
@@ -753,9 +769,11 @@ def _strip_capture_wrapper(raw_cmd: str) -> str:
     cand = (unwrapped or s).strip()
     cand = re.sub(r"^cd\s+['\"][^'\"]*['\"]\s*&&\s*", "", cand)
     cand = re.sub(r"^touch\s+/tmp/\.strhub_mark\s*&&\s*", "", cand)
-    cand = re.sub(r";\s*rc=\$\?;\s*find\b.*$", "", cand, flags=re.S)
+    cand = re.sub(r";\s*rc=\\?\$\?;\s*find\b.*$", "", cand, flags=re.S)
     if cand.startswith("(") and cand.endswith(")"):
         cand = cand[1:-1].strip()
+    cand = re.sub(r"\\+\$", "$", cand)
+    cand = re.sub(r"^(?:\$\s*)+", "", cand)
     return cand.strip()
 
 
@@ -781,7 +799,7 @@ def _build_executed_command_box(cfg: dict) -> list | None:
     if not clean_cmd or clean_cmd.startswith("true #"):
         return None
 
-    formatted = _format_cmd(clean_cmd)
+    formatted = [re.sub(r"\\+\$", "$", ln) for ln in _format_cmd(clean_cmd)]
     cmd_st = S("exc_m", fontName="Courier", fontSize=8.2, textColor=INK_DARK, leading=12.4)
     cmd_block = Preformatted("\n".join(formatted), cmd_st)
     cmd_tbl = Table([[cmd_block]], colWidths=[CW])
@@ -809,10 +827,11 @@ def _build_verification_data_table(cfg: dict) -> Table | None:
 
     assisted = cfg.get("assisted_run") or {}
     executed_any = bool((cfg.get("gates") or {}).get("installs") or assisted.get("passed"))
-    ds_desc = dataset_full_description(ds, input_type) or str(ds.get("name") or "-")
+    ds_desc = _clean_prose_raw(dataset_full_description(ds, input_type) or str(ds.get("name") or "-"))
     tech = _plain_inline(ds.get("chemistry") or ds.get("sequencer") or str(ds.get("format") or "-").upper())
     src = str(ds.get("source") or "").strip()
-    src_display = (src[:68] + "...") if len(src) > 68 else src
+    src_no_amp = src.split("&", 1)[0]
+    src_display = (src_no_amp[:68] + ("..." if len(src) > len(src_no_amp) or len(src_no_amp) > 68 else "")).replace("—", "-")
     src_cell = link(src, esc(src_display)) if src else "-"
     if ds.get("doi"):
         src_cell += f'&nbsp;&nbsp;·&nbsp;&nbsp;DOI: {esc(str(ds["doi"]))}'
@@ -1112,7 +1131,19 @@ def _author_suggestions_for_pdf(cfg: dict, active_term: list[str] | None = None)
         for b in (verdict.get("blockers") or [])
         if isinstance(b, dict)
     }
+    skip_code_ar = str(assisted.get("skip_reason_code") or "")
+    if skip_code_ar:
+        blocker_codes.add(skip_code_ar)
     missing_keys = list(step1.get("missing") or [])
+    from certificate_text import STEP1_BLOCKERS
+    for bc in sorted(blocker_codes):
+        blk_key, side = STEP1_BLOCKERS.get(bc, (None, ""))
+        if blk_key and side != "strhub" and blk_key not in missing_keys:
+            missing_keys.append(blk_key)
+        elif bc == "no_command" and "command" not in missing_keys:
+            missing_keys.append("command")
+        elif bc == "no_install_procedure" and "install" not in missing_keys:
+            missing_keys.append("install")
     has_install_fix = any("readme.md" in it.lower() and "install" in it.lower() for it in items)
     for mkey in missing_keys:
         if mkey == "install" and not has_install_fix:
@@ -1244,12 +1275,18 @@ def _render_author_suggestions_box(
     body_fs = (7.8 if extra_tight else 8.0) if compact else 8.3
     body_ld = (10.8 if extra_tight else 11.8) if compact else 12.5
     code_fs = 7.4 if compact else 7.8
-    item_gap = 2.2 if extra_tight else (4.5 if compact else 5.0)
+    item_gap = 2.6 if extra_tight else (4.5 if compact else 5.0)
     for idx, raw in enumerate(items):
         is_last = idx == len(items) - 1
         lines = [ln.strip() for ln in str(raw).splitlines() if ln.strip()]
         head = lines[0] if lines else str(raw).strip()
-        rest = lines[1:] if len(lines) > 1 else []
+        rest = list(lines[1:]) if len(lines) > 1 else []
+        # Extract inline shell commands containing `&` or `|` onto a dedicated `$ ...` code line
+        m_inline_cmd = re.search(r"`([^`]*[&|][^`]*)`", head)
+        if m_inline_cmd:
+            extracted_cmd = m_inline_cmd.group(1).strip()
+            head = (head[:m_inline_cmd.start()] + "the following command" + head[m_inline_cmd.end():]).rstrip(".") + ":"
+            rest = [extracted_cmd, *rest]
         head_plain = _plain_inline(head)
         flow.append(Paragraph(
             f'{DIAMOND_BULLET}{head_plain}',
@@ -1261,20 +1298,22 @@ def _render_author_suggestions_box(
                 leading=body_ld,
                 leftIndent=11,
                 firstLineIndent=-11,
-                spaceAfter=1.2 if rest else (0 if is_last else item_gap),
+                spaceAfter=1.5 if rest else (0 if is_last else item_gap),
             ),
         ))
         for j, extra in enumerate(rest):
             last_sub = is_last and (j == len(rest) - 1)
             clean_cmd = re.sub(r"^`+|`+\.?$", "", extra).strip()
+            clean_cmd = re.sub(r"\\+\$", "$", clean_cmd)
+            clean_cmd = re.sub(r"^(?:\$\s*)+", "", clean_cmd).strip()
             flow.append(Paragraph(
-                esc(clean_cmd),
+                esc(f"$ {clean_cmd}"),
                 S(
                     f"sug_c_{idx}_{j}_{int(compact)}_{int(extra_tight)}",
                     fontName="Courier",
                     fontSize=code_fs,
                     textColor=INK_DARK,
-                    leading=code_fs + 2.6,
+                    leading=code_fs + 2.8,
                     leftIndent=13,
                     spaceAfter=0 if last_sub else 2.5,
                 ),
@@ -1283,7 +1322,7 @@ def _render_author_suggestions_box(
         flow,
         bg=SLATE_SOFT,
         border_color=BORDER_SOFT,
-        pad=5.5 if extra_tight else (7.5 if compact else 10),
+        pad=6.0 if extra_tight else (7.5 if compact else 10),
     )
 
 
@@ -1557,71 +1596,233 @@ def _output_evidence_elements(cfg: dict, stats: dict, io_detail: dict, content_d
     return out_els
 
 
-def build_executive_summary_pdf(cfg: dict) -> list:
-    """Concise 1.5-to-2 page Reviewer-Focused Executive PDF.
+def _norm_repo_url(url: str) -> str:
+    u = str(url or "").strip().rstrip("/").lower()
+    return u[:-4] if u.endswith(".git") else u
 
-    Explains in plain human language:
-      1. Tool, commit, dataset, and official repository status + direct link to full web report.
-      2. Which verification levels were executed (Level 1 literal, Level 2 standard adjustments,
-         and Level 3 STRhub manual verification when available), why each ran, and where it stopped.
-      3. Plain-language guide to interpreting the result (exit codes, dependency conflicts, etc.).
-      4. Executive 4-question conclusion + prominent link to full technical details on the web.
+
+def _manual_report_passed(m_doc: dict) -> bool:
+    if not m_doc or m_doc.get("record_type") == "editorial_review":
+        return False
+    mv = (m_doc.get("verdict") or {}).get("code")
+    if mv:
+        return mv == "runs"
+    ml = m_doc.get("level")
+    mg = m_doc.get("gates") or {}
+    return ml in ("io", "content") or bool(mg.get("runs") and mg.get("io"))
+
+
+def _manual_urls_for(slug: str, sha: str) -> tuple[str, str]:
+    clean_slug = str(slug or "").strip("/") or "verified"
+    short_sha = str(sha or "").strip()[:7]
+    if short_sha:
+        return (
+            f"https://strhub.app/verified/{clean_slug}?at={short_sha}&recipe=curated",
+            f"https://strhub.app/verified/{clean_slug}?recipe=curated",
+        )
+    url = f"https://strhub.app/verified/{clean_slug}"
+    return url, url
+
+
+def _resolve_manual_review_info(cfg: dict) -> dict:
+    """Resolve SHA-verified Level 3 manual review status without mutating automated gates/verdict."""
+    target_sha = str(cfg.get("commit") or "").strip().lower()
+    manual_rep = cfg.get("manual_report") or {}
+    cat_entries = list(cfg.get("catalog_manual_entries") or [])
+
+    # Derive fallback slug from catalogue match first, then manual_report, then repo_url / cfg slug.
+    cat_slug = next((str(e.get("slug") or "") for e in cat_entries if e.get("slug")), "")
+    rep_slug = str(((manual_rep.get("report") or {}).get("slug") or manual_rep.get("slug") or "")).strip()
+    if not rep_slug and (manual_rep.get("tool") or {}).get("name"):
+        rep_slug = re.sub(r"[^a-z0-9]+", "-", str(manual_rep["tool"]["name"]).lower()).strip("-")
+    if not rep_slug and cfg.get("repo_url"):
+        repo_tail = _norm_repo_url(cfg["repo_url"]).rsplit("/", 1)[-1]
+        rep_slug = re.sub(r"[^a-z0-9]+", "-", repo_tail).strip("-")
+    eff_slug = cat_slug or rep_slug or re.sub(r"^trial-", "", str(cfg.get("slug") or "")).strip("-")
+
+    candidates: list[dict] = []
+    if manual_rep and manual_rep.get("record_type") != "editorial_review":
+        m_sha = str(
+            (manual_rep.get("source") or {}).get("ref_resolved")
+            or (manual_rep.get("source") or {}).get("ref")
+            or manual_rep.get("sha")
+            or ""
+        ).strip().lower()
+        m_date = str(manual_rep.get("generated") or "")[:10]
+        href, disp = _manual_urls_for(eff_slug, m_sha)
+        candidates.append({
+            "slug": eff_slug,
+            "sha": m_sha,
+            "date": m_date,
+            "approved": _manual_report_passed(manual_rep),
+            "href": href,
+            "display_url": disp,
+        })
+
+    seen_shas = {c["sha"] for c in candidates if c.get("sha")}
+    for ce in cat_entries:
+        c_sha = str(ce.get("sha") or "").strip().lower()
+        if not c_sha or c_sha in seen_shas:
+            continue
+        seen_shas.add(c_sha)
+        c_slug = str(ce.get("slug") or eff_slug)
+        href, disp = _manual_urls_for(c_slug, c_sha)
+        candidates.append({
+            "slug": c_slug,
+            "sha": c_sha,
+            "date": str(ce.get("date") or "")[:10],
+            "approved": bool(ce.get("approved")),
+            "href": href,
+            "display_url": disp,
+        })
+
+    exact_approved = None
+    if len(target_sha) >= 7:
+        for cand in candidates:
+            c_sha = cand.get("sha") or ""
+            if len(c_sha) >= 7 and c_sha == target_sha and cand.get("approved"):
+                exact_approved = cand
+                break
+
+    other_commit = None
+    if exact_approved is None:
+        for cand in candidates:
+            c_sha = cand.get("sha") or ""
+            if len(c_sha) >= 7 and c_sha != target_sha and cand.get("approved"):
+                other_commit = cand
+                break
+
+    return {
+        "exact_approved": exact_approved,
+        "other_commit": other_commit,
+    }
+
+
+def _build_manual_verification_status_box(cfg: dict, *, compact: bool = False) -> Table:
+    """Separate Page 1 visual block for Level 3 Manual Verification Status."""
+    manual_info = _resolve_manual_review_info(cfg)
+    exact_manual = manual_info.get("exact_approved")
+    other_manual = manual_info.get("other_commit")
+    web_url = cfg.get("web_url") or "https://strhub.app/verified"
+
+    title_str = "Manual Verification Status (Level 3: Separate Record)"
+    pad_v = 5.5 if compact else 7.0
+    body_ld = 10.6 if compact else 11.2
+
+    if exact_manual:
+        m_date = exact_manual.get("date") or cfg.get("ver_date") or "-"
+        m_href = exact_manual["href"]
+        m_disp = exact_manual["display_url"]
+        pill_lbl = f"MANUAL PASS ({m_date})"
+        pill_w = 35.5
+        hdr_tbl = Table(
+            [[
+                Paragraph(
+                    f"<b>{esc(title_str)}</b>",
+                    S("mvs_h_p", fontName="Helvetica-Bold", fontSize=8.3, textColor=INK_DARK, leading=11.0),
+                ),
+                _status_pill(pill_lbl, bg_hex="#00909c", width_mm=pill_w, height_pt=12.4 if compact else 13.0),
+            ]],
+            colWidths=[CW - 28 - pill_w * mm, pill_w * mm],
+        )
+        hdr_tbl.setStyle(TableStyle([
+            ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
+            ("ALIGN",         (1, 0), (1, 0),   "RIGHT"),
+            ("LEFTPADDING",   (0, 0), (-1, -1), 0),
+            ("RIGHTPADDING",  (0, 0), (-1, -1), 0),
+            ("TOPPADDING",    (0, 0), (-1, -1), 0),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 2.0),
+        ]))
+        body_p = Paragraph(
+            (
+                f"STRhub team completed a separate manual verification for this exact commit on {esc(m_date)}. "
+                f"View the independent manual report and working recipe at {link(m_href, esc(m_disp))}."
+            ),
+            S("mvs_b_p", fontName="Helvetica", fontSize=7.8, textColor=INK, leading=body_ld),
+        )
+        box = Table([[[hdr_tbl, body_p]]], colWidths=[CW])
+        box.setStyle(TableStyle([
+            ("BACKGROUND",    (0, 0), (-1, -1), MINT_LIGHT),
+            ("BOX",           (0, 0), (-1, -1), 0.75, TEAL),
+            ("TOPPADDING",    (0, 0), (-1, -1), pad_v),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), pad_v),
+            ("LEFTPADDING",   (0, 0), (-1, -1), 14),
+            ("RIGHTPADDING",  (0, 0), (-1, -1), 14),
+        ]))
+        return box
+
+    hdr_p = Paragraph(
+        f"<b>{esc(title_str)}</b>",
+        S("mvs_h_n", fontName="Helvetica-Bold", fontSize=8.3, textColor=INK_DARK, leading=11.0, spaceAfter=2.0),
+    )
+    if other_manual:
+        o_short = other_manual["sha"][:7]
+        o_date_bit = f" on {other_manual['date']}" if other_manual.get("date") else ""
+        o_href = other_manual["href"]
+        o_disp = other_manual["display_url"]
+        body_markup = (
+            f"No manual verification has been performed for this commit yet "
+            f"(a prior manual review exists for commit {esc(o_short)}{esc(o_date_bit)}: {link(o_href, esc(o_disp))}). "
+            f"Manual verification for this commit can be requested at {link(web_url, esc(web_url))}."
+        )
+    else:
+        body_markup = (
+            f"No manual verification has been performed for this commit yet. "
+            f"Manual verification can be requested at {link(web_url, esc(web_url))}."
+        )
+    body_p = Paragraph(
+        body_markup,
+        S("mvs_b_n", fontName="Helvetica", fontSize=7.8, textColor=GRAY, leading=body_ld),
+    )
+    return boxed([hdr_p, body_p], bg=SLATE_SOFT, border_color=BORDER_SOFT, pad=pad_v)
+
+
+def build_executive_summary_pdf(cfg: dict) -> list:
+    """Concise, naturally flowing Reviewer-Focused Executive PDF.
+
+    Flows naturally across 2 to 3 pages without hardcoded PageBreaks, keeping
+    automated evaluation (Levels 1 and 2) strictly separate from any standalone
+    Level 3 manual verification record.
     """
     els: list = []
     verdict = cfg.get("verdict") or {}
     assisted = cfg.get("assisted_run") or {}
-    manual_rep = cfg.get("manual_report") or {}
     gates_dict = dict(cfg.get("gates") or {})
     v_code = verdict.get("code")
     s1 = cfg.get("step1") or {}
     s1_code = s1.get("code")
     strict_passed = v_code == "runs" or bool(gates_dict.get("runs") and gates_dict.get("io"))
     has_l2_row = bool(assisted.get("attempted") or assisted.get("evaluated"))
-    has_l3_row = bool(manual_rep or (not strict_passed and not assisted.get("passed")))
-    three_levels_p1 = has_l2_row and has_l3_row
 
+    els.append(NextPageTemplate("later"))
     els.append(build_header_cover())
-    els.append(HR(TEAL, thickness=1.5, spaceB=3.5 if three_levels_p1 else 6, spaceA=5 if three_levels_p1 else 8))
+    els.append(HR(TEAL, thickness=1.5, spaceB=4.0 if has_l2_row else 5.0, spaceA=5.5 if has_l2_row else 6.5))
 
     els.append(Paragraph("Executive Reproducibility Summary (for Peer Review and Users)", ST["report_title"]))
-    els.append(vspace(0.5 if three_levels_p1 else 1.5))
+    els.append(vspace(0.6 if has_l2_row else 1.0))
     els.append(Paragraph(
-        f'<b>{esc(cfg["tool_name"])}</b>',
+        f'<b>{esc(_clean_prose_raw(cfg["tool_name"]))}</b>',
         S("ex_tn", fontName="Helvetica-Bold", fontSize=22, textColor=INK_DARK,
-          leading=24.5 if three_levels_p1 else 26, spaceAfter=1 if three_levels_p1 else 2),
+          leading=24.8 if has_l2_row else 25.5, spaceAfter=1 if has_l2_row else 1.5),
     ))
     els.append(Paragraph(
-        f'Version {esc(cfg["tool_version"])}',
+        f'Version {esc(_clean_prose_raw(cfg["tool_version"]))}',
         S("ex_tv", fontName="Helvetica", fontSize=12, textColor=GRAY,
-          leading=14.5 if three_levels_p1 else 16, spaceAfter=2 if three_levels_p1 else 4),
+          leading=14.8 if has_l2_row else 15.5, spaceAfter=2.2 if has_l2_row else 3.0),
     ))
-
-    def _manual_passed(m_doc: dict) -> bool:
-        if not m_doc:
-            return False
-        mv = (m_doc.get("verdict") or {}).get("code")
-        if mv:
-            return mv == "runs"
-        ml = m_doc.get("level")
-        mg = m_doc.get("gates") or {}
-        return ml in ("io", "content") or bool(mg.get("runs") and mg.get("io"))
-
-    manual_ok = _manual_passed(manual_rep)
 
     if strict_passed:
         exec_outcome_label, exec_outcome_color = "Runs as documented", "#00909c"
     elif assisted.get("passed"):
         exec_outcome_label, exec_outcome_color = "Runs with standard adjustments (Level 2)", "#00909c"
-    elif manual_ok:
-        exec_outcome_label, exec_outcome_color = "Runs with manual setup (Level 3)", "#00909c"
-    elif manual_rep:
-        exec_outcome_label, exec_outcome_color = "Requires code fix (Level 3)", "#dc2626"
     elif assisted.get("attempted") or v_code == "fails":
         eff_g = (assisted.get("gates") or {}) if assisted.get("attempted") else gates_dict
         if eff_g.get("runs") and not eff_g.get("io"):
-            exec_outcome_label = "No valid output"
+            exec_outcome_label = "Stopped at Expected Output"
+        elif eff_g.get("installs") and not eff_g.get("runs"):
+            exec_outcome_label = "Stopped at Execution"
         else:
-            exec_outcome_label = "Stopped while running" if eff_g.get("installs") else "Stopped during setup"
+            exec_outcome_label = "Stopped at Installation"
         exec_outcome_color = "#dc2626"
     elif v_code == "out_of_scope" or s1_code == "ours" or verdict.get("basis") in ("strhub_infra", "scope", "strhub"):
         exec_outcome_label, exec_outcome_color = "Outside automated scope", "#64748b"
@@ -1631,14 +1832,14 @@ def build_executive_summary_pdf(cfg: dict) -> list:
     commit_short = (cfg.get("commit") or "")[:12]
     commit_link = link(cfg["commit_url"], esc(cfg.get("commit") or "-")) if cfg.get("commit_url") else esc(commit_short)
     ds_full = dataset_full_description(cfg.get("dataset"), cfg.get("input_type"))
-    ds_name = ds_full or (cfg.get("dataset") or {}).get("name") or cfg.get("panel") or "-"
+    ds_name = _clean_prose_raw(ds_full or (cfg.get("dataset") or {}).get("name") or cfg.get("panel") or "-")
     web_url = cfg.get("web_url") or "https://strhub.app/verified"
 
     meta_rows = [
-        ("Verification date", esc((cfg["ver_date"] + ("  " + cfg.get("ver_time", "") if cfg.get("ver_time") else "")).strip())),
+        ("Verification date", esc(_clean_prose_raw((cfg["ver_date"] + ("  " + cfg.get("ver_time", "") if cfg.get("ver_time") else "")).strip()))),
         ("Repository", link(cfg["repo_url"]) if cfg.get("repo_url") else "-"),
         ("Pinned commit", commit_link),
-        ("Test environment and data", f'{esc(cfg.get("container_os", "ubuntu-22.04"))}  ·  {esc(ds_name)}'),
+        ("Test environment and data", f'{esc(_clean_prose_raw(cfg.get("container_os", "ubuntu-22.04")))}  ·  {esc(ds_name)}'),
         ("Verification outcome", f'<font color="{exec_outcome_color}"><b>{esc(exec_outcome_label)}</b></font>'),
     ]
     mt = Table(
@@ -1649,7 +1850,7 @@ def build_executive_summary_pdf(cfg: dict) -> list:
             Table(
                 [[
                     _status_pill(
-                        "PASS" if (strict_passed or assisted.get("passed") or manual_ok)
+                        "PASS" if (strict_passed or assisted.get("passed"))
                         else ("SKIPPED" if exec_outcome_color == "#64748b" else "FAIL"),
                         bg_hex=exec_outcome_color,
                         width_mm=15.0,
@@ -1671,8 +1872,7 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         ]],
         colWidths=[46 * mm, CW - 46 * mm],
     )
-    multi_level_p1 = bool(has_l2_row or has_l3_row)
-    mt_pad = 2.2 if three_levels_p1 else (3.0 if multi_level_p1 else 4.2)
+    mt_pad = 2.8 if has_l2_row else 3.4
     mt.setStyle(TableStyle([
         ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
         ("LEFTPADDING",   (0, 0), (-1, -1), 9),
@@ -1683,37 +1883,34 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         ("LINEBELOW",     (0, 0), (-1, -2), 0.3, BORDER_SOFT),
         ("BOX",           (0, 0), (-1, -1), 0.55, BORDER_SOFT),
     ]))
-    if not three_levels_p1:
-        els.append(vspace(1.5 if multi_level_p1 else 2.5))
+    els.append(vspace(1.2 if has_l2_row else 1.6))
     els.append(mt)
-    els.append(vspace(1.3 if three_levels_p1 else (2.0 if multi_level_p1 else 3.0)))
+    els.append(vspace(1.6 if has_l2_row else 2.2))
 
     # Top prominent link banner to interactive web report
     els.append(boxed(
         [
             Paragraph(
                 f'<b>View technical details here (full interactive web report):</b>  {link(web_url, esc(web_url))}',
-                S("wtop1", fontSize=8.5, textColor=INK_DARK,
-                  leading=10.8 if three_levels_p1 else (11.5 if multi_level_p1 else 12.0)),
+                S("wtop1", fontSize=8.5, textColor=INK_DARK, leading=11.2 if has_l2_row else 11.6),
             ),
             Paragraph(
                 "Includes full recorded console terminals, container Dockerfiles, copyable step-by-step commands, and cited source lines.",
-                S("wtop2", fontSize=7.7, textColor=GRAY,
-                  leading=10.0 if three_levels_p1 else (10.6 if multi_level_p1 else 11.0)),
+                S("wtop2", fontSize=7.7, textColor=GRAY, leading=10.4 if has_l2_row else 10.8),
             ),
         ],
         bg=MINT_LIGHT,
         border_color=MINT_BORDER,
-        pad=4.0 if three_levels_p1 else (5.0 if multi_level_p1 else 6.5),
+        pad=4.8 if has_l2_row else 5.5,
     ))
-    els.append(vspace(1.3 if three_levels_p1 else (2.0 if multi_level_p1 else 3.0)))
+    els.append(vspace(1.6 if has_l2_row else 2.2))
 
     # Full-width Scope and Not Evaluated summary box
-    els.append(_build_scope_not_evaluated_box(compact=multi_level_p1, ultra_compact=three_levels_p1))
+    els.append(_build_scope_not_evaluated_box(compact=True))
 
     sec_exec = 1
 
-    def _exec_sec_hdr(title_txt: str, tag: str, space_before: float = 16.0, space_after: float = 5.5) -> Paragraph:
+    def _exec_sec_hdr(title_txt: str, tag: str, space_before: float = 14.0, space_after: float = 4.5) -> Paragraph:
         nonlocal sec_exec
         p = Paragraph(
             f'<font name="Helvetica-Bold">{sec_exec}.  {esc(title_txt)}</font>',
@@ -1722,22 +1919,18 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         sec_exec += 1
         return p
 
-    # ── Section 1: Verification Levels Executed ───────────────────────────────
-    p1_sb = 7.5 if three_levels_p1 else (11.0 if multi_level_p1 else 16.0)
-    p1_sa = 2.6 if three_levels_p1 else (4.0 if multi_level_p1 else 5.5)
-    els.append(_exec_sec_hdr("Verification Levels Executed", "ex_s1", space_before=p1_sb, space_after=p1_sa))
-
+    # ── Section 1: Automated Levels Executed in This Run (Strictly Levels 1 & 2) ─
     def _lvl_scope_cell(tag: str, title: str, subtitle: str) -> list:
         return [
             Paragraph(
                 esc(title),
-                S(f"lv_t_{tag}", fontName="Helvetica-Bold", fontSize=7.8 if three_levels_p1 else 8.0,
-                  textColor=INK, leading=10.2 if three_levels_p1 else 11, spaceAfter=0.6 if three_levels_p1 else 1),
+                S(f"lv_t_{tag}", fontName="Helvetica-Bold", fontSize=7.9 if has_l2_row else 8.0,
+                  textColor=INK, leading=10.6 if has_l2_row else 11, spaceAfter=0.8 if has_l2_row else 1),
             ),
             Paragraph(
                 esc(subtitle),
-                S(f"lv_s_{tag}", fontName="Helvetica", fontSize=6.9 if three_levels_p1 else 7.0,
-                  textColor=GRAY, leading=9.0 if three_levels_p1 else 9.5),
+                S(f"lv_s_{tag}", fontName="Helvetica", fontSize=7.0,
+                  textColor=GRAY, leading=9.3 if has_l2_row else 9.5),
             ),
         ]
 
@@ -1746,15 +1939,15 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         out = [
             Paragraph(
                 esc(main_txt),
-                S(f"lv_o_{tag}", fontName=fn, fontSize=7.8 if three_levels_p1 else 8.0, textColor=colors.HexColor(color_hex),
-                  leading=10.2 if three_levels_p1 else 11, spaceAfter=(0.6 if three_levels_p1 else 1) if sub_txt else 0),
+                S(f"lv_o_{tag}", fontName=fn, fontSize=7.9 if has_l2_row else 8.0, textColor=colors.HexColor(color_hex),
+                  leading=10.6 if has_l2_row else 11, spaceAfter=(0.8 if has_l2_row else 1) if sub_txt else 0),
             ),
         ]
         if sub_txt:
             out.append(Paragraph(
                 esc(sub_txt),
-                S(f"lv_os_{tag}", fontName="Helvetica", fontSize=6.9 if three_levels_p1 else 7.0,
-                  textColor=GRAY, leading=9.0 if three_levels_p1 else 9.5),
+                S(f"lv_os_{tag}", fontName="Helvetica", fontSize=7.0,
+                  textColor=GRAY, leading=9.3 if has_l2_row else 9.5),
             ))
         return out
 
@@ -1762,16 +1955,16 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         out = [
             Paragraph(
                 primary,
-                S(f"lv_d1_{tag}", fontName="Helvetica", fontSize=7.5 if three_levels_p1 else 7.8,
-                  textColor=GRAY if muted_primary else INK, leading=10.0 if three_levels_p1 else 11.2,
-                  spaceAfter=(1.0 if three_levels_p1 else 1.8) if secondary else 0),
+                S(f"lv_d1_{tag}", fontName="Helvetica", fontSize=7.6 if has_l2_row else 7.8,
+                  textColor=GRAY if muted_primary else INK, leading=10.4 if has_l2_row else 11.2,
+                  spaceAfter=(1.2 if has_l2_row else 1.8) if secondary else 0),
             ),
         ]
         if secondary:
             out.append(Paragraph(
                 secondary,
-                S(f"lv_d2_{tag}", fontName="Helvetica", fontSize=7.1 if three_levels_p1 else 7.3,
-                  textColor=GRAY, leading=9.5 if three_levels_p1 else 10.4),
+                S(f"lv_d2_{tag}", fontName="Helvetica", fontSize=7.2 if has_l2_row else 7.3,
+                  textColor=GRAY, leading=9.8 if has_l2_row else 10.4),
             ))
         return out
 
@@ -1803,7 +1996,7 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         l1_det = _lvl_detail_cell(
             "1",
             _plain_inline(why_s1),
-            f"{missing_lbl}: {esc(', '.join(missing_items))}." if missing_items else "",
+            f"{missing_lbl}: {_plain_inline(', '.join(missing_items))}." if missing_items else "",
         )
     else:
         stop_1 = (
@@ -1890,50 +2083,8 @@ def build_executive_summary_pdf(cfg: dict) -> list:
             ),
         ])
 
-    # Level 3 row (Manual Verification by STRhub Team, when present or applicable)
-    if manual_rep:
-        m_outs = ((manual_rep.get("content_detail") or {}).get("outputs") or [])
-        m_stats = m_outs[0].get("stats") or {} if m_outs and isinstance(m_outs[0], dict) else {}
-        m_loci = m_stats.get("distinct_str_loci") or m_stats.get("distinct_loci") or 0
-        if manual_ok:
-            l3_out = _lvl_outcome_cell("3", "Works end-to-end", "#00909c", "Guide ready")
-            loci_bit = f" ({_plural(m_loci, 'STR locus', 'STR loci')} verified)" if m_loci else ""
-            l3_det = _lvl_detail_cell(
-                "3",
-                esc(
-                    "STRhub team prepared a compatible environment/recipe and confirmed the software runs from start "
-                    f"to finish on the public reference sample{loci_bit}."
-                ),
-                f'Step-by-step copyable commands are published at {link(f"{web_url}#verified-manual-run", "Level 3 on the web report")}.',
-            )
-        else:
-            l3_out = _lvl_outcome_cell("3", "Requires code fix", "#dc2626")
-            l3_det = _lvl_detail_cell(
-                "3",
-                esc("STRhub team evaluated the commit manually and confirmed an upstream code defect prevents completion."),
-                f'Required fix documented at {link(f"{web_url}#verified-manual-run", "Level 3 on the web report")}.',
-            )
-        lvl_rows.append([
-            _lvl_scope_cell("3", "3. STRhub manual review", "STRhub team · Custom recipe"),
-            l3_out,
-            l3_det,
-        ])
-    elif not strict_passed and not assisted.get("passed"):
-        lvl_rows.append([
-            _lvl_scope_cell("3", "3. STRhub manual review", "STRhub team · Custom recipe"),
-            _lvl_outcome_cell("3p", "Available on request", "#6b7280", italic=True),
-            _lvl_detail_cell(
-                "3p",
-                esc(
-                    "If needed for manuscript review or practical use, the STRhub team can prepare a custom environment "
-                    "or targeted patch manually (3 to 5 business days) via the web report link."
-                ),
-                muted_primary=True,
-            ),
-        ])
-
     ltbl = Table(lvl_rows, colWidths=[43 * mm, 35 * mm, CW - 78 * mm], repeatRows=1)
-    lvl_pad = 2.4 if len(lvl_rows) >= 4 else (4.2 if len(lvl_rows) == 3 else 5.2)
+    lvl_pad = 3.2 if has_l2_row else 4.2
     ltbl.setStyle(TableStyle([
         ("VALIGN",        (0, 0), (-1, -1), "TOP"),
         ("LEFTPADDING",   (0, 0), (-1, -1), 8),
@@ -1946,70 +2097,58 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         ("LINEBELOW",     (0, 1), (-1, -2), 0.3, BORDER_SOFT),
         ("BOX",           (0, 0), (-1, -1), 0.55, BORDER_SOFT),
     ]))
-    els.append(ltbl)
-
-    # ── Section 2: Verification Gates (Full-Width 3-Column Table) ─────────────
     els.append(KeepTogether([
-        _exec_sec_hdr(
-            "Verification Gates",
-            "ex_sgates",
-            space_before=7.5 if len(lvl_rows) >= 4 else (11.0 if len(lvl_rows) == 3 else 16.0),
-            space_after=2.6 if len(lvl_rows) >= 4 else (4.0 if len(lvl_rows) == 3 else 5.5),
-        ),
-        _build_verification_gates_table(cfg, compact=len(lvl_rows) >= 3, ultra_compact=len(lvl_rows) >= 4),
+        _exec_sec_hdr("Automated Levels Executed in This Run", "ex_s1", space_before=14.0 if not has_l2_row else 11.0, space_after=4.0 if not has_l2_row else 3.2),
+        ltbl,
     ]))
 
-    # ── Page 2: Executed Command, Output & Input Evidence, Verification Data ──
-    els.append(PageBreak())
-    els.append(build_header_inner(cfg))
-    els.append(HR(TEAL, thickness=1.2, spaceB=3, spaceA=7))
+    # ── Section 2: Automated Verification Gates (Levels 1 and 2) ──────────────
+    gates_note = Paragraph(
+        esc("Gate statuses below reflect this automated run on unmodified upstream code only (excluding separate manual verification)."),
+        S("vg_sub_note", fontName="Helvetica", fontSize=7.7, textColor=GRAY, leading=10.6, spaceAfter=3.2),
+    )
+    els.append(KeepTogether([
+        _exec_sec_hdr(
+            "Automated Verification Gates (Levels 1 and 2)",
+            "ex_sgates",
+            space_before=14.0 if not has_l2_row else 11.0,
+            space_after=2.0,
+        ),
+        gates_note,
+        _build_verification_gates_table(cfg, compact=True, ultra_compact=has_l2_row),
+    ]))
 
+    # ── Separate Box: Manual Verification Status (Level 3: Separate Record) ───
+    els.append(KeepTogether([
+        Spacer(1, 7.5),
+        _build_manual_verification_status_box(cfg, compact=True),
+    ]))
+
+    # ── Natural Flow: Executed Command, Output & Input Evidence, Verification Data ─
     eff_gates_exec = (assisted.get("gates") or {}) if assisted.get("attempted") else gates_dict
     cmd_els = _build_executed_command_box(cfg)
     has_output_ev = bool(eff_gates_exec.get("runs") or eff_gates_exec.get("content"))
     vd_tbl = _build_verification_data_table(cfg)
 
     if cmd_els:
-        els.append(KeepTogether([_exec_sec_hdr("Executed Command", "ex_scmd", space_before=4.0), *cmd_els]))
+        els.append(KeepTogether([_exec_sec_hdr("Executed Command", "ex_scmd", space_before=14.0), *cmd_els]))
 
     if has_output_ev:
         els.append(KeepTogether([
-            _exec_sec_hdr("Output and Input Evidence", "ex_sev", space_before=4.0 if not cmd_els else 16.0),
+            _exec_sec_hdr("Output and Input Evidence", "ex_sev", space_before=14.0),
             _build_output_and_input_evidence_table(cfg),
         ]))
 
     if vd_tbl is not None and (cmd_els or has_output_ev or cfg.get("input_type")):
         els.append(KeepTogether([
-            _exec_sec_hdr("Verification Data", "ex_svd", space_before=4.0 if not (cmd_els or has_output_ev) else 16.0),
+            _exec_sec_hdr("Verification Data", "ex_svd", space_before=14.0),
             vd_tbl,
         ]))
 
-    # When Page 2 carries empirical execution/output evidence, start Page 3 cleanly
-    # for Interpretation, Author Suggestions, Scope & Limitations, and Conclusion.
-    if cmd_els or has_output_ev:
-        els.append(PageBreak())
-        els.append(build_header_inner(cfg))
-        els.append(HR(TEAL, thickness=1.2, spaceB=3, spaceA=7))
-        interp_sb = 4.0
-    else:
-        interp_sb = 16.0 if vd_tbl is not None else 4.0
-
     # ── Section: How to Interpret This Result (Plain-Language Guide) ──────────
     eff_interp = list(interp_items)
-    if manual_ok:
-        eff_interp.append((
-            "What did Level 3 manual verification establish?",
-            "Once an updated compatible environment was prepared manually by the STRhub team (Level 3), "
-            "the software ran from start to finish and produced valid output.",
-        ))
-    elif manual_rep:
-        eff_interp.append((
-            "What did Level 3 manual verification establish?",
-            "Even after preparing a compatible environment manually in Level 3, the original code stopped before "
-            "producing valid output without the code fix documented on the web report.",
-        ))
     author_suggestions = _author_suggestions_for_pdf(cfg, active_term)
-    any_passed = bool(strict_passed or assisted.get("passed") or manual_ok)
+    any_passed = bool(strict_passed or assisted.get("passed"))
     ds_obj = cfg.get("dataset") or {}
     lr_hint = " ".join(
         str(x or "") for x in (
@@ -2021,10 +2160,9 @@ def build_executive_summary_pdf(cfg: dict) -> list:
     ).lower()
     is_long_read = any(tok in lr_hint for tok in ("ont", "nanopore", "pacbio", "hifi", "revio", "ccs"))
     dense_p3 = len(eff_interp) >= 4 or len(author_suggestions) >= 3 or is_long_read
-    p3_sb = 10.5 if dense_p3 else 16.0
-    p3_sa = 3.5 if dense_p3 else 5.5
+    p3_sa = 4.0 if dense_p3 else 5.0
 
-    interp_hdr = _exec_sec_hdr("How to Interpret This Result", "ex_s2", space_before=interp_sb, space_after=p3_sa)
+    interp_hdr = _exec_sec_hdr("How to Interpret This Result", "ex_s2", space_before=14.0, space_after=p3_sa)
     interp_ps = []
     for idx_i, (i_title, i_body) in enumerate(eff_interp):
         is_last_i = idx_i == len(eff_interp) - 1
@@ -2036,23 +2174,23 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         interp_ps.append(Paragraph(
             _plain_inline(i_body),
             S(f"ex_ib_{idx_i}", fontSize=7.7 if dense_p3 else 7.9, textColor=GRAY,
-              leading=10.5 if dense_p3 else 11.2, spaceAfter=0 if is_last_i else (2.2 if dense_p3 else 3.5)),
+              leading=10.5 if dense_p3 else 11.2, spaceAfter=0 if is_last_i else (2.4 if dense_p3 else 3.5)),
         ))
-    els.append(KeepTogether([interp_hdr, boxed(interp_ps, bg=SLATE_SOFT, border_color=BORDER_SOFT, pad=5.5 if dense_p3 else 7.5)]))
+    els.append(KeepTogether([interp_hdr, boxed(interp_ps, bg=SLATE_SOFT, border_color=BORDER_SOFT, pad=6.0 if dense_p3 else 7.5)]))
 
     # ── Actionable & Constructive Suggestions for the Author ──────────────────
     if author_suggestions:
-        sug_hdr = _exec_sec_hdr("Suggestions for the Author", "ex_s3", space_before=p3_sb, space_after=p3_sa)
+        sug_hdr = _exec_sec_hdr("Suggestions for the Author", "ex_s3", space_before=14.0, space_after=p3_sa)
         els.append(KeepTogether([
             sug_hdr,
             _render_author_suggestions_box(author_suggestions, compact=True, passed=any_passed, extra_tight=dense_p3),
         ]))
 
     # ── Scope and Limitations (Numbered Section before Conclusion) ────────────
-    scope_lim_hdr = _exec_sec_hdr("Scope and Limitations", "ex_slim", space_before=p3_sb, space_after=p3_sa)
+    scope_lim_hdr = _exec_sec_hdr("Scope and Limitations", "ex_slim", space_before=14.0, space_after=p3_sa)
     scope_bullets = [
         "Single reference dataset per input type",
-        f"Single containerized environment (Docker on {cfg.get('container_os', 'ubuntu-22.04')})",
+        f"Single containerized environment (Docker on {_clean_prose_raw(cfg.get('container_os', 'ubuntu-22.04'))})",
         "Automated checks (Levels 1 and 2) run strictly on unmodified upstream source code; any targeted patch applied in manual verification (Level 3) is explicitly documented",
         "No truth-set comparison or ground-truth genotypes",
         "No accuracy or concordance assessment",
@@ -2079,52 +2217,25 @@ def build_executive_summary_pdf(cfg: dict) -> list:
               leading=10.2 if dense_p3 else 10.8, leftIndent=10, firstLineIndent=-10, spaceAfter=0.7 if dense_p3 else 1.2),
         ))
     scope_ps.append(Paragraph(
-        esc(DISCLAIMER),
+        esc(_clean_prose_raw(DISCLAIMER)),
         S("slim_close", fontName="Helvetica", fontSize=7.6 if dense_p3 else 7.8, textColor=INK_DARK,
           leading=10.4 if dense_p3 else 11.0, spaceBefore=1.8 if dense_p3 else 2.5),
     ))
-    els.append(KeepTogether([scope_lim_hdr, boxed(scope_ps, bg=SLATE_SOFT, border_color=BORDER_SOFT, pad=5.5 if dense_p3 else 7.5)]))
+    els.append(KeepTogether([scope_lim_hdr, boxed(scope_ps, bg=SLATE_SOFT, border_color=BORDER_SOFT, pad=6.0 if dense_p3 else 7.5)]))
 
     # ── Conclusion (Soft Mint Card with Subtle Border) ────────────────────────
-    con_hdr = _exec_sec_hdr("Conclusion", "ex_s4", space_before=p3_sb, space_after=p3_sa)
+    con_hdr = _exec_sec_hdr("Conclusion", "ex_s4", space_before=14.0, space_after=p3_sa)
     plain_items = [
         (
-            t_p,
-            b_p.replace("(see the terminal error in Section 2)", "(see the full terminal log on the web report)")
-            .replace("(Section 2)", "(Level 2)")
-            .replace("in Section 2", "in Level 2 on the web report"),
+            _clean_prose_raw(t_p),
+            _clean_prose_raw(
+                b_p.replace("(see the terminal error in Section 2)", "(see the full terminal log on the web report)")
+                .replace("(Section 2)", "(Level 2)")
+                .replace("in Section 2", "in Level 2 on the web report")
+            ),
         )
         for t_p, b_p in plain_conclusion_items_for(cfg)
     ]
-    if manual_ok and not strict_passed and not assisted.get("passed"):
-        plain_items[0] = (
-            plain_items[0][0],
-            "Yes, with manual environment setup (Level 3). Automated installation stops on a clean computer "
-            "(Levels 1 and 2), and the STRhub team manually confirmed the software runs end-to-end using the "
-            "step-by-step guide on the web report.",
-        )
-        plain_items[1] = (
-            plain_items[1][0],
-            "Not yet unassisted as published, and anyone can install and run it today by following the "
-            "Level 3 step-by-step guide on the web report.",
-        )
-        plain_items[2] = (
-            plain_items[2][0],
-            f"In Level 3 manual verification, tested on public reference dataset: {ds_full}."
-            if ds_full
-            else "In Level 3 manual verification, tested on an independent public reference sample.",
-        )
-    elif manual_rep and not manual_ok and not strict_passed and not assisted.get("passed"):
-        plain_items[0] = (
-            plain_items[0][0],
-            "Not without a code fix. Even after manual environment setup by the STRhub team (Level 3), "
-            "the original software stopped before producing valid output; the required fix is documented on the web report.",
-        )
-        plain_items[1] = (
-            plain_items[1][0],
-            "Not as published; running it end-to-end requires applying the code fix and step-by-step commands "
-            "documented in Level 3 on the web report.",
-        )
 
     con_content = []
     for idx_item, (title, body) in enumerate(plain_items):
@@ -2148,13 +2259,12 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         ("LEFTPADDING",   (0, 0), (-1, -1), 13),
         ("RIGHTPADDING",  (0, 0), (-1, -1), 13),
     ]))
-    els.append(KeepTogether([con_hdr, con_box]))
-    els.append(vspace(1.5 if dense_p3 else 2.5))
-    els.append(Paragraph(
+    web_bot_p = Paragraph(
         f'<b>Interactive web report:</b>  {link(web_url, esc(web_url))}'
         f'  ·  {link(REQUIREMENTS_URL, "Documentation requirements for automated verification")}',
         S("wbot_ln", fontSize=7.5 if dense_p3 else 7.7, textColor=GRAY, leading=10.5 if dense_p3 else 11.0),
-    ))
+    )
+    els.append(KeepTogether([con_hdr, con_box, vspace(1.5 if dense_p3 else 2.5), web_bot_p]))
     return els
 
 
@@ -3316,6 +3426,51 @@ def load_config(manifest_path: str, datasets_path: str | None = None,
         except Exception:
             manual_report = {}
 
+    catalog_manual_entries: list[dict] = []
+    norm_repo = _norm_repo_url(repo_url)
+    if norm_repo:
+        idx_doc = None
+        for idx_cand in (mpath.parent / "index.json", report_dir / "index.json", pathlib.Path("reports") / "index.json"):
+            if idx_cand.is_file():
+                try:
+                    idx_doc = json.loads(idx_cand.read_text())
+                    break
+                except Exception:
+                    pass
+        if idx_doc is None:
+            try:
+                import subprocess as _sp
+                repo_root = pathlib.Path(__file__).resolve().parent.parent
+                if (repo_root / ".git").exists():
+                    proc = _sp.run(
+                        ["git", "-C", str(repo_root), "show", "origin/gh-pages:index.json"],
+                        capture_output=True, text=True, timeout=2, check=False,
+                    )
+                    if proc.returncode == 0 and proc.stdout.strip():
+                        idx_doc = json.loads(proc.stdout)
+            except Exception:
+                idx_doc = None
+        if isinstance(idx_doc, dict):
+            for entry in (idx_doc.get("tools") or []):
+                if not isinstance(entry, dict) or _norm_repo_url(entry.get("source_repo") or "") != norm_repo:
+                    continue
+                e_slug = str(entry.get("slug") or "")
+                versions = list(entry.get("versions") or [])
+                if not versions and entry.get("instrument") == "curated":
+                    versions = [entry]
+                for v in versions:
+                    if not isinstance(v, dict) or v.get("instrument") != "curated" or v.get("retired"):
+                        continue
+                    v_verdict = v.get("verdict")
+                    v_level = v.get("level")
+                    v_approved = (v_verdict == "runs") if v_verdict else (v_level in ("io", "content"))
+                    catalog_manual_entries.append({
+                        "slug": e_slug,
+                        "sha": str(v.get("sha") or entry.get("sha") or "").strip().lower(),
+                        "date": str(v.get("generated") or entry.get("generated") or "")[:10],
+                        "approved": bool(v_approved),
+                    })
+
     return {
         "slug":           slug,
         "tool_name":      tool_name,
@@ -3380,9 +3535,49 @@ def load_config(manifest_path: str, datasets_path: str | None = None,
         "certificate":    report.get("certificate") or {},
         "assisted_run":   assisted_doc,
         "manual_report":  manual_report,
+        "catalog_manual_entries": catalog_manual_entries,
         "log_filename":   (report.get("logs") or {}).get("external", ""),
         "failure_excerpt": failure_excerpt,
     }
+
+def make_executive_doc(out_path: str | pathlib.Path, cfg: dict) -> BaseDocTemplate:
+    """Create a BaseDocTemplate with cover PageTemplate ('first') and inner header PageTemplate ('later')."""
+    doc = BaseDocTemplate(
+        str(out_path),
+        pagesize=A4,
+        leftMargin=ML,
+        rightMargin=MR,
+        topMargin=MT,
+        bottomMargin=MB + 8 * mm,
+        title=f"STRhub Verified: {cfg['tool_display']}",
+        author="STRhub · strhub.app",
+        subject="Executive Reproducibility Summary",
+    )
+    frame_first = Frame(
+        ML, MB + 8 * mm, CW, H - MT - (MB + 8 * mm),
+        leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0, id="first_f",
+    )
+    inner_hdr_space = 11.5 * mm
+    frame_later = Frame(
+        ML, MB + 8 * mm, CW, H - MT - inner_hdr_space - (MB + 8 * mm),
+        leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0, id="later_f",
+    )
+    doc.addPageTemplates([
+        PageTemplate(id="first", frames=[frame_first]),
+        PageTemplate(id="later", frames=[frame_later], onPage=lambda cnv, _d: _draw_inner_header(cnv, cfg)),
+    ])
+    return doc
+
+
+def render_executive_pdf(cfg: dict, out_path: str | pathlib.Path) -> pathlib.Path:
+    """Render the Executive Reproducibility Summary PDF for `cfg` to `out_path`."""
+    target = pathlib.Path(out_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    doc = make_executive_doc(target, cfg)
+    story = build_executive_summary_pdf(cfg)
+    doc.build(story, canvasmaker=_make_canvas_class(cfg))
+    return target
+
 
 # ── Entry point ───────────────────────────────────────────────────────────────
 def main() -> int:
@@ -3417,16 +3612,16 @@ def main() -> int:
     out_path = args.out or f"reports/{cfg['slug']}.pdf"
     pathlib.Path(out_path).parent.mkdir(parents=True, exist_ok=True)
 
-    doc = SimpleDocTemplate(
-        out_path, pagesize=A4,
-        leftMargin=ML, rightMargin=MR,
-        topMargin=MT, bottomMargin=MB + 8*mm,
-        title=f"STRhub Verified: {cfg['tool_display']}",
-        author="STRhub · strhub.app",
-        subject="Executive Reproducibility Summary",
-    )
-    story: list = []
     if args.full_annex:
+        doc = SimpleDocTemplate(
+            out_path, pagesize=A4,
+            leftMargin=ML, rightMargin=MR,
+            topMargin=MT, bottomMargin=MB + 8*mm,
+            title=f"STRhub Verified: {cfg['tool_display']}",
+            author="STRhub · strhub.app",
+            subject="Executive Reproducibility Summary",
+        )
+        story: list = []
         story += build_cover(cfg)
         story.append(PageBreak())
         story += build_body(cfg)
@@ -3434,10 +3629,10 @@ def main() -> int:
         if cfg.get("loci_with_depth"):
             story.append(PageBreak())
             story += build_appendix(cfg)
+        doc.build(story, canvasmaker=_make_canvas_class(cfg))
     else:
-        story += build_executive_summary_pdf(cfg)
+        render_executive_pdf(cfg, out_path)
 
-    doc.build(story, canvasmaker=_make_canvas_class(cfg))
     print(f"✓ {out_path}")
     return 0
 

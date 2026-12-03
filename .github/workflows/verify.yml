@@ -97,13 +97,13 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
-      - run: pip install -q pyyaml jsonschema pytest reportlab pillow
+      - run: pip install -q pyyaml jsonschema pytest reportlab pillow pypdf
 
       # The harness is what every report rests on, so its tests gate every
       # run: a regression in a gate check or a diagnostic rule stops here,
       # before it can be written down as a finding about someone's software.
       - name: Harness tests
-        run: python -m pytest harness/tests -q
+        run: python -m pytest harness/tests tests -q
 
       # --- Read the repository ------------------------------------------------
       - id: propose
