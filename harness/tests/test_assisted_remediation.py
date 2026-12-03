@@ -432,7 +432,10 @@ def test_end_to_end_assisted_report_preserves_authorization_and_renders_pdf(tmp_
              "--manual-report", str(manual_json), "--out", str(pdf_out)],
             cwd=str(ROOT), check=True, capture_output=True, text=True,
         )
-        assert pdf_out.is_file() and pdf_out.read_bytes().startswith(b"%PDF-")
+        pdf_bytes = pdf_out.read_bytes()
+        assert pdf_out.is_file() and pdf_bytes.startswith(b"%PDF-")
+        import re as _re
+        assert len(_re.findall(rb"/Type\s*/Page\b", pdf_bytes)) == 2, "Executive PDF must remain a 2-page report"
         pdf_full = tmp_path / "report_full.pdf"
         subprocess.run(
             [sys.executable, str(ROOT / "harness" / "generate_pdf.py"),
@@ -535,14 +538,30 @@ def test_unassisted_evaluation_emits_diagnostic_record_and_fixes_pdf_conclusion(
     # as `ours` ("technical boundary of our test system")!
     cfg_undetermined = {
         "gates": {"available": True, "installs": False, "runs": False, "io": False, "content": False},
-        "verdict": {"code": "undetermined", "basis": "documentation"},
-        "step1": {"code": "cannot_tell"},
+        "verdict": {
+            "code": "undetermined",
+            "basis": "documentation",
+            "reason": "No repository document shows an installation this profile can transcribe literally.",
+        },
+        "step1": {"code": "cannot_tell", "missing": ["install", "command"], "missing_text": ["Installation, copyable", "One command"]},
         "execution_finding_established": False,
         "assisted_run": rec_unassisted,
     }
     items = ct.plain_conclusion_items_for(cfg_undetermined)
     assert "basic setup steps are missing from the public instructions" in items[0][1]
     assert "Essential steps are missing" in items[1][1]
+
+    no_exec_interp = ct.interpret_result_items_for(cfg_undetermined)
+    assert no_exec_interp[0][0] == "Absence of execution terminal transcript"
+    assert "manually edit paths inside scripts" not in no_exec_interp[0][1]
+    assert "No repository document shows an installation" in no_exec_interp[0][1]
+
+    pytest.importorskip("reportlab")
+    import generate_pdf
+    sugs = generate_pdf._author_suggestions_for_pdf(cfg_undetermined)
+    assert len(sugs) >= 2
+    assert any("installation code block" in s for s in sugs)
+    assert any("command" in s.lower() for s in sugs)
 
 
 def test_tool_specific_flag_wording_and_conda_conflict_interpretation():

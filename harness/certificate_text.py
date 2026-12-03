@@ -517,9 +517,9 @@ def conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
     top_loci = stats.get("top_loci_by_depth", [])
     n_loci = stats.get("distinct_str_loci", 0)
     max_depth = stats.get("max_sequence_depth", 0)
-    deepest_locus = top_loci[0][0] if top_loci else "—"
+    deepest_locus = top_loci[0][0] if top_loci else "-"
     fmt = (cfg.get("declared_format") or "").strip()
-    fmt_label = f"{fmt} " if fmt and fmt != "—" else ""
+    fmt_label = f"{fmt} " if fmt and fmt not in ("—", "-") else ""
     ds_name = (cfg.get("dataset") or {}).get("name") or "a public reference dataset"
     where = "a clean ubuntu-22.04 environment at the pinned commit"
     gates = dict(cfg.get("gates") or {})
@@ -915,11 +915,40 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
             ),
         ]
 
+    skip_code = str(assisted.get("skip_reason_code") or "")
+    skip_reason = str(assisted.get("skip_reason") or "").strip()
+    v_reason = str(verdict.get("reason") or "").strip()
+    missing_blocks = list(step1.get("missing_text") or [])
+    has_hardcoded_evidence = (
+        skip_code == "hardcoded_script_paths"
+        or "edit paths inside" in skip_reason.lower()
+        or "hardcoded" in skip_reason.lower()
+    )
+    if has_hardcoded_evidence:
+        no_exec_body = (
+            skip_reason
+            or "Container execution was not initiated because scripts shipped in the repository contain hardcoded local file paths."
+        )
+    elif v_reason:
+        suffix = f" Missing documentation blocks: {', '.join(missing_blocks)}." if missing_blocks else ""
+        no_exec_body = f"Container execution was not initiated. Detected cause at this commit: {v_reason}{suffix}"
+    elif skip_reason:
+        no_exec_body = f"Container execution was not initiated. {skip_reason}"
+    elif missing_blocks:
+        no_exec_body = (
+            "Container execution was not initiated because the repository documentation at this commit "
+            f"is missing required copyable blocks: {', '.join(missing_blocks)}."
+        )
+    else:
+        no_exec_body = (
+            "Container execution was not initiated because the repository documentation at this commit "
+            "omits complete copyable installation or execution commands."
+        )
+
     return [
         (
             "Absence of execution terminal transcript",
-            "Container execution was not initiated because the repository documentation at this commit omits reproducible "
-            "installation commands or expects the user to manually edit paths inside scripts shipped in the repository.",
+            no_exec_body,
         ),
         (
             "Implications for reproducibility and technical review",

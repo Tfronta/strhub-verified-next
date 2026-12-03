@@ -120,6 +120,7 @@ REGISTER: dict[str, tuple[str, str]] = {
     # Rests on the documents read at the pinned ref: none shows an
     # installation written as plain commands.
     "e5c7a1476bf1": ("verdict", "readme"),  # The installation the repository documents is not written as commands that can be copied and run…
+    "486775e7e584": ("certificate_text", "readme"),  # Container execution was not initiated because the repository documentation at this commit is missing…
 }
 
 #: Phrasings that may never be published, whatever evidence is attached: they
