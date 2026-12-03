@@ -28,7 +28,7 @@ import diagnose_log  # noqa: E402
 from command_record import presentation as command_presentation  # noqa: E402
 from certificate_text import (  # noqa: E402
     conclusion_items_for, interpret_result_items_for, plain_conclusion_items_for, step1_says, install_meaning, headline, execution_finding_established,
-    stage_states, limitations_for,
+    stage_states, limitations_for, dataset_full_description,
     AS_IS_HEADING, NOT_DOCUMENTED, display_name,
     PURPOSE, EXEC_SCOPE, NOT_EVALUATED, SCOPE_STATEMENT, SCOPE_NOT, DISCLAIMER, OUT_OF_SCOPE, LIMITATIONS,
 )
@@ -572,7 +572,7 @@ def _build_gates_and_scope_box(cfg: dict) -> Table:
         ("available", "Available"),
         ("installs", "Installs"),
         ("runs", "Runs"),
-        ("io", "Expected IO"),
+        ("output", "Expected IO"),
         ("content", "Plausible Output"),
     ]
     lit_by_key = {st["key"]: _gate_status_word(st["status"]) for st in lit_stages}
@@ -681,6 +681,149 @@ def _build_gates_and_scope_box(cfg: dict) -> Table:
         ("RIGHTPADDING",  (0,0),(-1,-1), 11),
     ]))
     return box_tbl
+
+
+def _build_output_and_input_evidence_table(cfg: dict) -> Table:
+    """Compact 4-row evidence summary shown on the executive PDF when Runs or Plausible Output pass."""
+    eff_io = cfg.get("effective_io_detail") or {}
+    io_outs = eff_io.get("outputs") or []
+    io_out = io_outs[0] if io_outs and isinstance(io_outs[0], dict) else {}
+    io_files = io_out.get("files") or []
+    io_f0 = io_files[0] if io_files and isinstance(io_files[0], dict) else {}
+    eff_st = cfg.get("effective_stats") or {}
+
+    out_file = (
+        eff_st.get("output_file")
+        or io_out.get("resolved")
+        or io_f0.get("resolved")
+        or cfg.get("declared_output")
+        or "-"
+    )
+    fmt_raw = str(io_out.get("format") or eff_st.get("format") or cfg.get("declared_format") or "-").upper().replace("—", "-")
+    ver_raw = str(io_f0.get("version") or "").strip()
+    fmt_str = f"{fmt_raw} (v{ver_raw})" if ver_raw else fmt_raw
+    file_fmt_cell = Paragraph(
+        f'<font name="Courier" size="7.7">{esc(str(out_file))}</font>  ·  {esc(fmt_str)}',
+        S("oie_c1", fontName="Helvetica", fontSize=7.8, textColor=INK, leading=11),
+    )
+
+    rec_count = eff_st.get("rows") if eff_st.get("rows") is not None else io_out.get("records")
+    called_count = eff_st.get("called_genotypes") if eff_st.get("called_genotypes") is not None else io_out.get("called_records")
+    reg_given = eff_st.get("regions_given") or (len(cfg.get("panel_loci") or []) if cfg.get("panel_loci") else None)
+    reg_hit = eff_st.get("regions_hit")
+    loci_detected = list(eff_st.get("str_loci") or eff_st.get("loci") or [])
+    if reg_hit is None and loci_detected and cfg.get("panel_loci"):
+        panel_upper = {str(x).upper() for x in (cfg.get("panel_loci") or [])}
+        reg_hit = sum(1 for x in loci_detected if str(x).upper() in panel_upper)
+
+    rec_parts: list[str] = []
+    if rec_count is not None:
+        rec_txt = _plural(int(rec_count), "record")
+        if called_count is not None and int(called_count) > 0:
+            rec_txt += f" ({_plural(int(called_count), 'called genotype')})"
+        rec_parts.append(esc(rec_txt))
+    if reg_hit is not None and reg_given:
+        rec_parts.append(f"<b>{int(reg_hit)}/{int(reg_given)} reference panel loci hit</b>")
+    elif eff_st.get("distinct_str_loci"):
+        rec_parts.append(esc(_plural(int(eff_st["distinct_str_loci"]), "distinct STR locus", "distinct STR loci")))
+    rec_cell = Paragraph(
+        "  ·  ".join(rec_parts) if rec_parts else '<font color="#6b7280">Not established</font>',
+        S("oie_c2", fontName="Helvetica", fontSize=7.8, textColor=INK, leading=11),
+    )
+
+    if loci_detected:
+        loci_markup = f'<b>{len(loci_detected)} loci:</b>  {", ".join(esc(str(x)) for x in loci_detected)}'
+    else:
+        loci_markup = '<font color="#6b7280">None detected automatically</font>'
+    loci_cell = Paragraph(
+        loci_markup,
+        S("oie_c3", fontName="Helvetica", fontSize=7.6, textColor=INK, leading=10.8),
+    )
+
+    prov_derived = ((cfg.get("provenance") or {}).get("derived") or {})
+    sub_ps: list = []
+    seen_pairs: set[tuple[str, str]] = set()
+    for rw in prov_derived.get("command_rewrites") or []:
+        orig = str(rw.get("original") or "").strip()
+        repl = str(rw.get("replacement") or "").strip()
+        if not orig or not repl or (orig, repl) in seen_pairs:
+            continue
+        seen_pairs.add((orig, repl))
+        card = rw.get("cardinality") or {}
+        basis = str(rw.get("basis") or "").replace("—", ", ").replace(" & ", " and ").strip()
+        basis = re.sub(r"\s*\(([^()]+)\)", r": \1", basis)
+        notes: list[str] = []
+        if card.get("from") and card.get("to") and card["from"] != card["to"]:
+            notes.append(f"multi-sample collapse {card['from']} -> {card['to']}")
+        if basis:
+            notes.append(basis)
+        note_str = f'  <font color="#6b7280" size="7.2">({esc("; ".join(notes))})</font>' if notes else ""
+        sub_ps.append(Paragraph(
+            f'{DIAMOND_BULLET}<font name="Courier" size="7.3">{esc(orig)} -&gt; {esc(repl)}</font>{note_str}',
+            S(f"oie_s_{len(sub_ps)}", fontName="Helvetica", fontSize=7.5, textColor=INK, leading=10.6, spaceAfter=1),
+        ))
+
+    ssa = prov_derived.get("single_sample_adaptation") or {}
+    for p_sub in ssa.get("paired_substitutions") or []:
+        orig = str(p_sub.get("original") or "").strip()
+        repl = str(p_sub.get("replacement") or "").strip()
+        if not orig or not repl or (orig, repl) in seen_pairs:
+            continue
+        seen_pairs.add((orig, repl))
+        card = p_sub.get("cardinality") or ssa.get("cardinality") or {}
+        card_note = (
+            f"paired flag collapse {card['from']} -> {card['to']}"
+            if card.get("from") and card.get("to") and card["from"] != card["to"]
+            else "paired sample metadata collapse"
+        )
+        sub_ps.append(Paragraph(
+            f'{DIAMOND_BULLET}<font name="Courier" size="7.3">{esc(orig)} -&gt; {esc(repl)}</font>'
+            f'  <font color="#6b7280" size="7.2">({esc(card_note)})</font>',
+            S(f"oie_sp_{len(sub_ps)}", fontName="Helvetica", fontSize=7.5, textColor=INK, leading=10.6, spaceAfter=1),
+        ))
+
+    assisted = cfg.get("assisted_run") or {}
+    if assisted.get("attempted"):
+        for adj in assisted.get("adjustments") or []:
+            if adj.get("category") == "cli_invocation" and adj.get("adjustment_applied"):
+                adj_txt = str(adj["adjustment_applied"]).strip().rstrip(".")
+                if not any(adj_txt in getattr(p, "text", "") for p in sub_ps):
+                    sub_ps.append(Paragraph(
+                        f"{DIAMOND_BULLET}{_plain_inline(adj_txt)}",
+                        S(f"oie_sa_{len(sub_ps)}", fontName="Helvetica", fontSize=7.5, textColor=INK, leading=10.6, spaceAfter=1),
+                    ))
+
+    if sub_ps:
+        sub_ps[-1].style.spaceAfter = 0
+        subs_cell: object = sub_ps
+    else:
+        subs_cell = Paragraph(
+            '<font color="#6b7280">None (executed with repository paths as documented)</font>',
+            S("oie_s_none", fontName="Helvetica", fontSize=7.6, textColor=GRAY, leading=10.8),
+        )
+
+    lbl_style = lambda k: Paragraph(
+        esc(k),
+        S(f"oie_l_{k[:6]}", fontName="Helvetica-Bold", fontSize=7.7, textColor=INK, leading=10.8),
+    )
+    ev_rows = [
+        [lbl_style("Output file and format"), file_fmt_cell],
+        [lbl_style("Records and panel coverage"), rec_cell],
+        [lbl_style("STR loci detected"), loci_cell],
+        [lbl_style("Input substitutions applied"), subs_cell],
+    ]
+    ev_tbl = Table(ev_rows, colWidths=[45*mm, CW - 45*mm])
+    ev_tbl.setStyle(TableStyle([
+        ("VALIGN",        (0,0),(-1,-1), "TOP"),
+        ("LEFTPADDING",   (0,0),(-1,-1), 8),
+        ("RIGHTPADDING",  (0,0),(-1,-1), 8),
+        ("TOPPADDING",    (0,0),(-1,-1), 3.2),
+        ("BOTTOMPADDING", (0,0),(-1,-1), 3.2),
+        ("ROWBACKGROUNDS",(0,0),(-1,-1), [WHITE, GRAY_LIGHT]),
+        ("LINEBELOW",     (0,0),(-1,-2), 0.3, BORDER),
+        ("BOX",           (0,0),(-1,-1), 0.5, BORDER),
+    ]))
+    return ev_tbl
 
 
 def _author_suggestions_for_pdf(cfg: dict, active_term: list[str] | None = None) -> list[str]:
@@ -1167,7 +1310,8 @@ def build_executive_summary_pdf(cfg: dict) -> list:
 
     commit_short = (cfg.get("commit") or "")[:12]
     commit_link = link(cfg["commit_url"], esc(cfg.get("commit") or "-")) if cfg.get("commit_url") else esc(commit_short)
-    ds_name = (cfg.get("dataset") or {}).get("name") or cfg.get("panel") or "-"
+    ds_full = dataset_full_description(cfg.get("dataset"), cfg.get("input_type"))
+    ds_name = ds_full or (cfg.get("dataset") or {}).get("name") or cfg.get("panel") or "-"
     web_url = cfg.get("web_url") or "https://strhub.app/verified"
 
     meta_rows = [
@@ -1444,10 +1588,20 @@ def build_executive_summary_pdf(cfg: dict) -> list:
     els.append(HR(TEAL, thickness=1.2, spaceB=3, spaceA=6))
 
     sec_exec = 2
-    # ── Section 2: How to Interpret This Result (Plain-Language Guide) ────────
+    eff_gates_exec = (assisted.get("gates") or {}) if assisted.get("attempted") else gates_dict
+    if eff_gates_exec.get("runs") or eff_gates_exec.get("content"):
+        ev_hdr = Paragraph(
+            f'<font name="Helvetica-Bold">{sec_exec}.  Output and Input Evidence</font>',
+            S("ex_sev", fontSize=10.2, textColor=TEAL, leading=14, spaceBefore=2, spaceAfter=4, keepWithNext=1),
+        )
+        sec_exec += 1
+        els.append(KeepTogether([ev_hdr, _build_output_and_input_evidence_table(cfg)]))
+        els.append(vspace(3))
+
+    # ── Section: How to Interpret This Result (Plain-Language Guide) ──────────
     interp_hdr = Paragraph(
         f'<font name="Helvetica-Bold">{sec_exec}.  How to Interpret This Result</font>',
-        S("ex_s2", fontSize=10.2, textColor=TEAL, leading=14, spaceBefore=2, spaceAfter=4, keepWithNext=1),
+        S("ex_s2", fontSize=10.2, textColor=TEAL, leading=14, spaceBefore=2, spaceAfter=3.5, keepWithNext=1),
     )
     sec_exec += 1
     eff_interp = list(interp_items)
@@ -1474,14 +1628,14 @@ def build_executive_summary_pdf(cfg: dict) -> list:
             _plain_inline(i_body),
             S(f"ex_ib_{idx_i}", fontSize=8.0, textColor=GRAY, leading=11.5, spaceAfter=0 if is_last_i else 4),
         ))
-    els.append(KeepTogether([interp_hdr, boxed(interp_ps, pad=8)]))
+    els.append(KeepTogether([interp_hdr, boxed(interp_ps, pad=6.5)]))
 
     # ── Section 3 (when applicable): Actionable Suggestions for the Author ────
     author_suggestions = _author_suggestions_for_pdf(cfg, active_term)
     if author_suggestions:
         sug_hdr = Paragraph(
             f'<font name="Helvetica-Bold">{sec_exec}.  Suggestions for the Author</font>',
-            S("ex_s3", fontSize=10.2, textColor=TEAL, leading=14, spaceBefore=7, spaceAfter=4, keepWithNext=1),
+            S("ex_s3", fontSize=10.2, textColor=TEAL, leading=14, spaceBefore=5, spaceAfter=3.5, keepWithNext=1),
         )
         sec_exec += 1
         els.append(KeepTogether([sug_hdr, _render_author_suggestions_box(author_suggestions, compact=True)]))
@@ -1489,7 +1643,7 @@ def build_executive_summary_pdf(cfg: dict) -> list:
     # ── Conclusion ────────────────────────────────────────────────────────────
     con_hdr = Paragraph(
         f'<font name="Helvetica-Bold">{sec_exec}.  Conclusion</font>',
-        S("ex_s4", fontSize=10.2, textColor=TEAL, leading=14, spaceBefore=7, spaceAfter=4, keepWithNext=1),
+        S("ex_s4", fontSize=10.2, textColor=TEAL, leading=14, spaceBefore=5, spaceAfter=3.5, keepWithNext=1),
     )
     plain_items = [
         (
@@ -1514,7 +1668,9 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         )
         plain_items[2] = (
             plain_items[2][0],
-            "In Level 3 manual verification, tested on an independent public reference sample.",
+            f"In Level 3 manual verification, tested on public reference dataset: {ds_full}."
+            if ds_full
+            else "In Level 3 manual verification, tested on an independent public reference sample.",
         )
     elif manual_rep and not manual_ok and not strict_passed and not assisted.get("passed"):
         plain_items[0] = (
@@ -2539,9 +2695,14 @@ def load_config(manifest_path: str, datasets_path: str | None = None,
     cmd_lines = [env_note, ""] + _format_cmd(display_strict_cmd)
 
     # Dataset
-    input_type = (m.get("inputs", {}).get("type") or
-                  report.get("procedure_review", {}).get("input_type") or
-                  (report.get("dataset") or {}).get("type") or "")
+    input_type = (
+        m.get("inputs", {}).get("type")
+        or (report.get("input_contract") or {}).get("type")
+        or report.get("procedure_review", {}).get("input_type")
+        or next((d.get("type") for d in (report.get("datasets") or []) if d.get("type")), "")
+        or (report.get("dataset") or {}).get("type")
+        or ""
+    )
     ds_file = pathlib.Path(datasets_path) if datasets_path else pathlib.Path("datasets/index.json")
     dataset: dict = {}
     if ds_file.exists():
@@ -2775,6 +2936,7 @@ def load_config(manifest_path: str, datasets_path: str | None = None,
         "needed_beyond_repo": needed_list,
         "recommendations": report.get("recommendations") or [],
         "evidence":       report.get("evidence") or [],
+        "provenance":     report.get("provenance") or {},
         "strict_dockerfile": strict_dockerfile,
         "strict_raw_lines": strict_raw.splitlines() if strict_raw else [],
         "strict_terminal_lines": strict_terminal_lines,

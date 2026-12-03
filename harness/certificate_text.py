@@ -81,6 +81,38 @@ BASE_LIMITATIONS = [
 ]
 LIMITATIONS = list(BASE_LIMITATIONS)
 
+DATASET_DESCRIPTIONS: dict[str, str] = {
+    "illumina-str-fastq": "NIST Forensic DNA Open Dataset mds2-2157, Illumina ForenSeq STR slice (donor NTD01)",
+    "ont-bam-hg38": "1000 Genomes ONT Consortium (HG00113, R10 LSK114, Dorado 0.9.0 SUP), hg38 CODIS slice, 20 autosomal loci",
+    "ont-fastq": "1000 Genomes ONT Consortium (HG00113, R10 LSK114, Dorado 0.9.0 SUP), FASTQ reads over 20 hg38 CODIS loci",
+    "pacbio-hifi-bam-hg38": "GIAB HG002 PacBio HiFi Revio, hg38 CODIS slice, 20 autosomal forensic STR loci",
+    "illumina-bam-hg38": "GIAB NA12878 (HG001) NIST RM 8398 Illumina WGS 300x, hg38 forensic STR slice, 24 autosomal loci",
+    "illumina-bam-hg38-y": "GIAB HG002 (NA24385) Illumina WGS 300x, hg38 Y-STR forensic slice, 14 loci",
+    "illumina-bam-hg38-med": "GIAB NA12878 (HG001) NIST RM 8398 Illumina WGS 300x, hg38 medical STR slice, 51 disease-associated loci",
+    "pacbio-hifi-bam-hg38-med": "GIAB HG002 PacBio HiFi Revio, hg38 medical STR slice, 51 disease-associated loci",
+    "ont-bam-hg38-med": "1000 Genomes ONT Vienna (HG00113, R10.4.1 Dorado SUP), hg38 medical STR slice, 51 disease-associated loci",
+}
+
+
+def dataset_full_description(dataset: dict | None = None, input_type: str | None = None) -> str:
+    """Full human-readable description of the registered reference dataset."""
+    import re as _re
+    ds = dataset or {}
+    if ds.get("full_name"):
+        raw = str(ds["full_name"])
+    else:
+        key = (input_type or "").strip()
+        if not key and ds.get("dir"):
+            key = str(ds["dir"]).rstrip("/").split("/")[-1]
+        if key in DATASET_DESCRIPTIONS:
+            raw = DATASET_DESCRIPTIONS[key]
+        else:
+            raw = str(ds.get("name") or "").strip()
+    cleaned = raw.replace("—", ", ").replace(" & ", " and ")
+    cleaned = _re.sub(r"\bBAM\b", "alignment", cleaned, flags=_re.I)
+    cleaned = _re.sub(r"\bVCF\b", "variant", cleaned, flags=_re.I)
+    return cleaned.strip()
+
 
 def limitations_for(dataset: dict | None = None, *, input_type: str | None = None,
                     executed: bool = True) -> list[str]:
@@ -721,12 +753,21 @@ def plain_conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
             "encounters an error during installation (see Section 1)."
         )
 
+    ds_desc = dataset_full_description(cfg.get("dataset"), cfg.get("input_type"))
     if verdict.get("basis") == "example" and gates.get("installs"):
         t3 = "Tested on the example data provided directly by the authors."
     elif strict_runs or a_passed:
-        t3 = "Tested on an independent public reference sample not chosen by the authors."
+        t3 = (
+            f"Tested on public reference dataset: {ds_desc}."
+            if ds_desc
+            else "Tested on an independent public reference sample."
+        )
     elif (gates.get("installs") and code == "fails") or (a_attempted and a_installs):
-        t3 = "Attempted on an independent public reference sample, stopping before a final result file was produced."
+        t3 = (
+            f"Attempted on public reference dataset ({ds_desc}), stopping before a final result file was produced."
+            if ds_desc
+            else "Attempted on an independent public reference sample, stopping before a final result file was produced."
+        )
     else:
         t3 = "No biological samples were processed during this automated check."
 
