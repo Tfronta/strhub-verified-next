@@ -42,25 +42,25 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import (
     HRFlowable, Image as RLImage, KeepTogether, PageBreak,
-    Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
+    Paragraph, Preformatted, SimpleDocTemplate, Spacer, Table, TableStyle,
 )
 from reportlab.pdfgen import canvas as pdfcanvas
 
 # ── Palette ───────────────────────────────────────────────────────────────────
 TEAL       = colors.HexColor("#00909c")
-TEAL_LIGHT = colors.HexColor("#e0f4f5")
-TEAL_MID   = colors.HexColor("#b3e0e4")
-INK        = colors.HexColor("#3d3d3d")
-GRAY       = colors.HexColor("#6b7280")
-GRAY_LIGHT = colors.HexColor("#f7f8fa")
-BORDER     = colors.HexColor("#e5e7eb")
+TEAL_LIGHT = colors.HexColor("#f0fdfa")
+TEAL_MID   = colors.HexColor("#99f6e4")
+INK        = colors.HexColor("#1e293b")
+GRAY       = colors.HexColor("#475569")
+GRAY_LIGHT = colors.HexColor("#f8fafc")
+BORDER     = colors.HexColor("#e2e8f0")
 WHITE      = colors.white
-RED_SOFT   = colors.HexColor("#ef4444")
-MINT_LIGHT = colors.HexColor("#ecfdf5")
-MINT_BORDER = colors.HexColor("#6ee7b7")
+RED_SOFT   = colors.HexColor("#dc2626")
+MINT_LIGHT = colors.HexColor("#f0fdfa")
+MINT_BORDER = colors.HexColor("#99f6e4")
 SLATE_SOFT = colors.HexColor("#f8fafc")
 BORDER_SOFT = colors.HexColor("#cbd5e1")
-INK_DARK   = colors.HexColor("#0f172a")
+INK_DARK   = colors.HexColor("#1e293b")
 
 W, H = A4
 ML = 22*mm; MR = 22*mm; MT = 20*mm; MB = 20*mm
@@ -559,21 +559,21 @@ def _gate_status_word(raw_status: str) -> str:
     return "SKIPPED"
 
 
-def _status_pill(word: str, *, bg_hex: str | None = None, width_mm: float = 16.5) -> Table:
+def _status_pill(word: str, *, bg_hex: str | None = None, width_mm: float = 17.0, height_pt: float = 13.0) -> Table:
     """Solid rounded pill badge for PASS / FAIL / SKIPPED gate and outcome states."""
     default_bg = {
         "PASS": "#00909c",
         "FAIL": "#dc2626",
         "SKIPPED": "#64748b",
     }
-    fill_hex = bg_hex or default_bg.get(word, "#64748b")
+    fill_hex = "#00909c" if word == "PASS" else (bg_hex or default_bg.get(word, "#64748b"))
     pill = Table(
         [[Paragraph(
-            f'<font name="Helvetica-Bold" size="6.8" color="#ffffff">{esc(word)}</font>',
+            f'<font name="Helvetica-Bold" size="6.9" color="#ffffff">{esc(word)}</font>',
             S(f"pl_{word}_{fill_hex[1:]}", alignment=TA_CENTER, leading=8.5),
         )]],
         colWidths=[width_mm * mm],
-        rowHeights=[12.5],
+        rowHeights=[height_pt],
     )
     pill.setStyle(TableStyle([
         ("BACKGROUND",     (0, 0), (-1, -1), colors.HexColor(fill_hex)),
@@ -588,10 +588,69 @@ def _status_pill(word: str, *, bg_hex: str | None = None, width_mm: float = 16.5
     return pill
 
 
-def _build_gates_and_scope_box(cfg: dict) -> Table:
-    """Two-column executive visual block for Page 1:
-    Left column (`GATE STATUS`) + Right column (`SCOPE AND NOT EVALUATED`).
-    """
+def _build_scope_not_evaluated_box(*, compact: bool = False, ultra_compact: bool = False) -> Table:
+    """Full-width Page 1 Scope and Not Evaluated summary box."""
+    not_eval_items = [
+        "Genotype accuracy",
+        "Concordance",
+        "Forensic/clinical suitability",
+        "Regulatory compliance",
+    ]
+    inner_w = (CW - 24) / 2.0
+    ne_ld = 10.0 if ultra_compact else (10.6 if compact else 11.0)
+    ne_grid = Table(
+        [
+            [
+                Paragraph(f"{DIAMOND_BULLET}{esc(not_eval_items[0])}",
+                          S("sne_0", fontName="Helvetica", fontSize=7.9, textColor=INK_DARK, leading=ne_ld)),
+                Paragraph(f"{DIAMOND_BULLET}{esc(not_eval_items[1])}",
+                          S("sne_1", fontName="Helvetica", fontSize=7.9, textColor=INK_DARK, leading=ne_ld)),
+            ],
+            [
+                Paragraph(f"{DIAMOND_BULLET}{esc(not_eval_items[2])}",
+                          S("sne_2", fontName="Helvetica", fontSize=7.9, textColor=INK_DARK, leading=ne_ld)),
+                Paragraph(f"{DIAMOND_BULLET}{esc(not_eval_items[3])}",
+                          S("sne_3", fontName="Helvetica", fontSize=7.9, textColor=INK_DARK, leading=ne_ld)),
+            ],
+        ],
+        colWidths=[inner_w, inner_w],
+    )
+    ne_vpad = 0.4 if ultra_compact else (0.8 if compact else 1.2)
+    ne_grid.setStyle(TableStyle([
+        ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING",   (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING",  (0, 0), (-1, -1), 4),
+        ("TOPPADDING",    (0, 0), (-1, -1), ne_vpad),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), ne_vpad),
+    ]))
+    flow = [
+        Paragraph(
+            "SCOPE AND NOT EVALUATED",
+            S("sc_hdr_fw", fontName="Helvetica-Bold", fontSize=8.4, textColor=INK_DARK,
+              leading=10.4 if ultra_compact else (11.0 if compact else 11.5),
+              spaceAfter=1.2 if ultra_compact else (1.8 if compact else 2.5)),
+        ),
+        Paragraph(
+            "<b>Evaluates execution reproducibility only:</b> clean-room installation, "
+            "end-to-end execution, and structural output verification at the pinned commit. "
+            '<font color="#475569"><b>Not evaluated (out of scope):</b></font>',
+            S("sc_lead_fw", fontName="Helvetica", fontSize=8.0, textColor=INK_DARK,
+              leading=10.4 if ultra_compact else (11.0 if compact else 11.5),
+              spaceAfter=1.2 if ultra_compact else (1.8 if compact else 2.5)),
+        ),
+        ne_grid,
+        Paragraph(
+            link(REQUIREMENTS_URL, "See documentation requirements for automated verification"),
+            S("sc_req_fw", fontName="Helvetica-Bold", fontSize=7.7, textColor=TEAL,
+              leading=10.0 if ultra_compact else (10.5 if compact else 11.0),
+              spaceBefore=1.2 if ultra_compact else (2.0 if compact else 3.0)),
+        ),
+    ]
+    return boxed(flow, bg=SLATE_SOFT, border_color=BORDER_SOFT, pad=4.2 if ultra_compact else (5.5 if compact else 8))
+
+
+def _build_verification_gates_table(cfg: dict, *, compact: bool = False, ultra_compact: bool = False) -> Table:
+    """Full-width 3-column Verification Gates table for Page 1."""
     assisted = cfg.get("assisted_run") or {}
     lit_stages = stage_states(
         cfg.get("gates"),
@@ -602,12 +661,12 @@ def _build_gates_and_scope_box(cfg: dict) -> Table:
         if assisted.get("attempted")
         else None
     )
-    gate_labels = [
-        ("available", "Available"),
-        ("installs", "Installs"),
-        ("runs", "Runs"),
-        ("output", "Expected IO"),
-        ("content", "Plausible Output"),
+    gate_specs = [
+        ("available", "Available",        "The pinned public source exists"),
+        ("installs",  "Installs",         "The environment builds from source"),
+        ("runs",      "Runs",             "Executes end-to-end without crashing"),
+        ("output",    "Expected IO",      "Produces a non-empty file in the declared format"),
+        ("content",   "Plausible Output", "Output structure matches expected genotype-bearing format"),
     ]
     lit_by_key = {st["key"]: _gate_status_word(st["status"]) for st in lit_stages}
     ass_by_key = (
@@ -616,29 +675,37 @@ def _build_gates_and_scope_box(cfg: dict) -> Table:
         else {}
     )
 
-    left_w = CW * 0.46
-    right_w = CW - left_w
-    inner_left_w = left_w - 24  # outer cell left+right padding (12 + 12)
+    has_diff = ass_stages is not None and any(
+        lit_by_key.get(k, "SKIPPED") != ass_by_key.get(k, "SKIPPED")
+        for k, _, _ in gate_specs
+    )
+    badge_col_w = 38 * mm if has_diff else 26 * mm
+    name_col_w = 38 * mm
+    desc_col_w = CW - name_col_w - badge_col_w
 
-    gate_rows = []
-    for key, label in gate_labels:
+    rows = [[
+        Paragraph("<b>Gate</b>", S("vg_h1", fontName="Helvetica-Bold", fontSize=8.0, textColor=INK_DARK, leading=11)),
+        Paragraph("<b>What is checked</b>", S("vg_h2", fontName="Helvetica-Bold", fontSize=8.0, textColor=INK_DARK, leading=11)),
+        Paragraph("<b>Status</b>", S("vg_h3", fontName="Helvetica-Bold", fontSize=8.0, textColor=INK_DARK, leading=11, alignment=TA_RIGHT)),
+    ]]
+    pill_h = 11.4 if ultra_compact else 13.0
+    for key, label, desc in gate_specs:
         s1 = lit_by_key.get(key, "SKIPPED")
         if ass_stages is not None:
             s2 = ass_by_key.get(key, "SKIPPED")
-            c2 = "#d97706" if (s2 == "PASS" and s1 != "PASS") else None
             if s1 == s2:
-                badge_el: object = _status_pill(s1)
+                badge_el: object = _status_pill(s1, width_mm=17.5, height_pt=pill_h)
             else:
                 pair_tbl = Table(
                     [[
-                        _status_pill(s1, width_mm=14.0),
+                        _status_pill(s1, width_mm=14.5, height_pt=pill_h),
                         Paragraph(
-                            '<font name="Helvetica-Bold" size="7.2" color="#64748b">-&gt;</font>',
-                            S(f"gp_arr_{key}", alignment=TA_CENTER, leading=9),
+                            '<font name="Helvetica-Bold" size="7.2" color="#475569">-&gt;</font>',
+                            S(f"vgp_arr_{key}", alignment=TA_CENTER, leading=9),
                         ),
-                        _status_pill(s2, bg_hex=c2, width_mm=14.0),
+                        _status_pill(s2, width_mm=14.5, height_pt=pill_h),
                     ]],
-                    colWidths=[14.0 * mm, 4.5 * mm, 14.0 * mm],
+                    colWidths=[14.5 * mm, 5.0 * mm, 14.5 * mm],
                 )
                 pair_tbl.setStyle(TableStyle([
                     ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
@@ -649,80 +716,31 @@ def _build_gates_and_scope_box(cfg: dict) -> Table:
                 ]))
                 badge_el = pair_tbl
         else:
-            badge_el = _status_pill(s1)
+            badge_el = _status_pill(s1, width_mm=17.5, height_pt=pill_h)
 
-        gate_rows.append([
-            Paragraph(
-                esc(label),
-                S(f"gs_l_{key}", fontName="Helvetica-Bold", fontSize=8.0, textColor=INK_DARK, leading=11.5),
-            ),
+        row_ld = 10.4 if ultra_compact else 11.5
+        rows.append([
+            Paragraph(esc(label), S(f"vg_n_{key}", fontName="Helvetica-Bold", fontSize=8.0 if ultra_compact else 8.2, textColor=INK_DARK, leading=row_ld)),
+            Paragraph(esc(desc), S(f"vg_d_{key}", fontName="Helvetica", fontSize=7.8 if ultra_compact else 8.0, textColor=GRAY, leading=row_ld)),
             badge_el,
         ])
 
-    gates_inner = Table(gate_rows, colWidths=[inner_left_w * 0.50, inner_left_w * 0.50])
-    gates_inner.setStyle(TableStyle([
+    tbl = Table(rows, colWidths=[name_col_w, desc_col_w, badge_col_w], repeatRows=1)
+    vpad = 1.6 if ultra_compact else (2.6 if compact else 4.2)
+    tbl.setStyle(TableStyle([
         ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
-        ("ALIGN",         (1, 0), (1, -1),  "RIGHT"),
-        ("LEFTPADDING",   (0, 0), (-1, -1), 0),
-        ("RIGHTPADDING",  (0, 0), (-1, -1), 0),
-        ("TOPPADDING",    (0, 0), (-1, -1), 2.8),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 2.8),
-        ("LINEBELOW",     (0, 0), (-1, -2), 0.3, TEAL_MID),
+        ("ALIGN",         (2, 1), (2, -1),  "RIGHT"),
+        ("LEFTPADDING",   (0, 0), (-1, -1), 9),
+        ("RIGHTPADDING",  (0, 0), (-1, -1), 9),
+        ("TOPPADDING",    (0, 0), (-1, -1), vpad),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), vpad),
+        ("BACKGROUND",    (0, 0), (-1, 0),  SLATE_SOFT),
+        ("ROWBACKGROUNDS",(0, 1), (-1, -1), [WHITE, SLATE_SOFT]),
+        ("LINEBELOW",     (0, 0), (-1, 0),  0.75, TEAL),
+        ("LINEBELOW",     (0, 1), (-1, -2), 0.3, BORDER_SOFT),
+        ("BOX",           (0, 0), (-1, -1), 0.55, BORDER_SOFT),
     ]))
-
-    left_col = [
-        Paragraph(
-            "GATE STATUS",
-            S("gs_hdr", fontName="Helvetica-Bold", fontSize=8.4, textColor=TEAL, leading=12, spaceAfter=4.5),
-        ),
-        gates_inner,
-    ]
-
-    not_eval_items = [
-        "Genotype accuracy",
-        "Concordance",
-        "Forensic/clinical suitability",
-        "Regulatory compliance",
-    ]
-    right_col = [
-        Paragraph(
-            "SCOPE AND NOT EVALUATED",
-            S("sc_hdr", fontName="Helvetica-Bold", fontSize=8.4, textColor=INK_DARK, leading=12, spaceAfter=3.5),
-        ),
-        Paragraph(
-            "<b>Evaluates execution reproducibility only:</b> clean-room installation, "
-            "end-to-end execution, and structural output verification at the pinned commit.",
-            S("sc_lead", fontName="Helvetica", fontSize=7.8, textColor=INK, leading=11.2, spaceAfter=3.5),
-        ),
-        Paragraph(
-            "Not evaluated (out of scope):",
-            S("sc_sub", fontName="Helvetica-Bold", fontSize=7.5, textColor=GRAY, leading=10.5, spaceAfter=2),
-        ),
-    ]
-    for idx_ne, ne in enumerate(not_eval_items):
-        right_col.append(Paragraph(
-            f'{DIAMOND_BULLET}{esc(ne)}',
-            S(f"sc_ne_{idx_ne}", fontName="Helvetica", fontSize=7.8, textColor=INK,
-              leading=11.0, leftIndent=6, spaceAfter=0 if idx_ne == len(not_eval_items) - 1 else 1.5),
-        ))
-    right_col.append(Paragraph(
-        link(REQUIREMENTS_URL, "See documentation requirements for automated verification"),
-        S("sc_req", fontName="Helvetica-Bold", fontSize=7.5, textColor=TEAL, leading=11.0, spaceBefore=4),
-    ))
-
-    box_tbl = Table([[left_col, right_col]], colWidths=[left_w, right_w])
-    box_tbl.setStyle(TableStyle([
-        ("VALIGN",        (0, 0), (-1, -1), "TOP"),
-        ("BACKGROUND",    (0, 0), (0, 0),   TEAL_LIGHT),
-        ("BACKGROUND",    (1, 0), (1, 0),   SLATE_SOFT),
-        ("BOX",           (0, 0), (0, 0),   0.65, TEAL_MID),
-        ("BOX",           (1, 0), (1, 0),   0.65, BORDER_SOFT),
-        ("TOPPADDING",    (0, 0), (-1, -1), 9),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 9),
-        ("LEFTPADDING",   (0, 0), (-1, -1), 12),
-        ("RIGHTPADDING",  (0, 0), (-1, -1), 12),
-    ]))
-    return box_tbl
+    return tbl
 
 
 def _strip_capture_wrapper(raw_cmd: str) -> str:
@@ -764,31 +782,20 @@ def _build_executed_command_box(cfg: dict) -> list | None:
         return None
 
     formatted = _format_cmd(clean_cmd)
-    cmd_st = S("exc_m", fontName="Courier", fontSize=8.1, textColor=INK_DARK, leading=12.0)
-
-    def _esc_preserve_indent(line: str) -> str:
-        if not line.strip():
-            return "&nbsp;"
-        stripped = line.lstrip(" ")
-        n_lead = len(line) - len(stripped)
-        return ("&nbsp;" * n_lead) + esc(stripped)
-
-    rows = [[Paragraph(_esc_preserve_indent(ln), cmd_st)] for ln in formatted]
-    n = len(rows)
-    cmd_tbl = Table(rows, colWidths=[CW])
+    cmd_st = S("exc_m", fontName="Courier", fontSize=8.2, textColor=INK_DARK, leading=12.4)
+    cmd_block = Preformatted("\n".join(formatted), cmd_st)
+    cmd_tbl = Table([[cmd_block]], colWidths=[CW])
     cmd_tbl.setStyle(TableStyle([
         ("BACKGROUND",    (0, 0), (-1, -1), SLATE_SOFT),
-        ("BOX",           (0, 0), (-1, -1), 0.5, BORDER_SOFT),
-        ("LINEBEFORE",    (0, 0), (0, -1),  2.4, TEAL),
-        ("LEFTPADDING",   (0, 0), (-1, -1), 11),
-        ("RIGHTPADDING",  (0, 0), (-1, -1), 11),
-        ("TOPPADDING",    (0, 0), (-1, -1), 1.2),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 1.2),
-        ("TOPPADDING",    (0, 0), (-1, 0),  6.5),
-        ("BOTTOMPADDING", (0, n - 1), (-1, n - 1), 6.5),
+        ("BOX",           (0, 0), (-1, -1), 0.55, BORDER_SOFT),
+        ("LINEBEFORE",    (0, 0), (0, -1),  2.5, TEAL),
+        ("LEFTPADDING",   (0, 0), (-1, -1), 12),
+        ("RIGHTPADDING",  (0, 0), (-1, -1), 12),
+        ("TOPPADDING",    (0, 0), (-1, -1), 7.5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 7.5),
     ]))
     return [
-        Paragraph(esc(caption), S("exc_cap", fontSize=7.9, textColor=GRAY, leading=11.5, spaceAfter=3)),
+        Paragraph(esc(caption), S("exc_cap", fontSize=8.0, textColor=GRAY, leading=11.5, spaceAfter=3.5)),
         cmd_tbl,
     ]
 
@@ -882,10 +889,9 @@ def _build_output_and_input_evidence_table(cfg: dict) -> Table:
     )
     fmt_raw = str(io_out.get("format") or eff_st.get("format") or cfg.get("declared_format") or "-").upper().replace("—", "-")
     ver_raw = str(io_f0.get("version") or "").strip()
-    fmt_str = f"{fmt_raw} (v{ver_raw})" if ver_raw else fmt_raw
+    fmt_str = f"{fmt_raw} v{ver_raw}" if ver_raw else fmt_raw
     file_fmt_cell = Paragraph(
-        f'<font name="Helvetica-Bold" color="#0f172a">{esc(str(out_file))}</font>'
-        f'&nbsp;&nbsp;&nbsp;<font color="#64748b">·</font>&nbsp;&nbsp;&nbsp;{esc(fmt_str)}',
+        f'<font name="Helvetica-Bold" color="#1e293b">{esc(str(out_file))}</font> ({esc(fmt_str)})',
         S("oie_c1", fontName="Helvetica", fontSize=8.0, textColor=INK, leading=11.5),
     )
 
@@ -909,8 +915,8 @@ def _build_output_and_input_evidence_table(cfg: dict) -> Table:
     elif eff_st.get("distinct_str_loci"):
         rec_parts.append(esc(_plural(int(eff_st["distinct_str_loci"]), "distinct STR locus", "distinct STR loci")))
     rec_cell = Paragraph(
-        '&nbsp;&nbsp;&nbsp;<font color="#64748b">·</font>&nbsp;&nbsp;&nbsp;'.join(rec_parts)
-        if rec_parts else '<font color="#6b7280">Not established</font>',
+        ' <font color="#94a3b8">|</font> '.join(rec_parts)
+        if rec_parts else '<font color="#475569">Not established</font>',
         S("oie_c2", fontName="Helvetica", fontSize=8.0, textColor=INK, leading=11.5),
     )
 
@@ -950,7 +956,7 @@ def _build_output_and_input_evidence_table(cfg: dict) -> Table:
         depth_parts.append(esc(f"source: {depth_src}"))
 
     if loci_detected:
-        loci_markup = f'<b>{len(loci_detected)} loci:</b>&nbsp;&nbsp;{", ".join(esc(str(x)) for x in loci_detected)}'
+        loci_markup = f'<b>{_plural(len(loci_detected), "locus", "loci")}:</b>&nbsp;&nbsp;{", ".join(esc(str(x)) for x in loci_detected)}'
     else:
         loci_markup = '<font color="#6b7280">None detected automatically</font>'
     loci_cell = Paragraph(
@@ -1035,18 +1041,20 @@ def _build_output_and_input_evidence_table(cfg: dict) -> Table:
         [lbl_style("Records and panel coverage"), rec_cell],
     ]
     if check_items:
-        ev_rows.append([
-            lbl_style("Checks verified"),
+        chk_ps = [
             Paragraph(
-                '&nbsp;&nbsp;<font color="#00909c">·</font>&nbsp;&nbsp;'.join(esc(ci) for ci in check_items),
-                S("oie_chk", fontName="Helvetica", fontSize=7.8, textColor=INK, leading=11.3),
-            ),
-        ])
+                f"{DIAMOND_BULLET}{esc(ci)}",
+                S(f"oie_chk_{idx_c}", fontName="Helvetica", fontSize=7.8, textColor=INK,
+                  leading=11.0, spaceAfter=0 if idx_c == len(check_items) - 1 else 1.2),
+            )
+            for idx_c, ci in enumerate(check_items)
+        ]
+        ev_rows.append([lbl_style("Checks verified"), chk_ps])
     if depth_parts:
         ev_rows.append([
             lbl_style("Reported read depth"),
             Paragraph(
-                '&nbsp;&nbsp;<font color="#64748b">·</font>&nbsp;&nbsp;'.join(depth_parts),
+                ' <font color="#94a3b8">|</font> '.join(depth_parts),
                 S("oie_dp", fontName="Helvetica", fontSize=7.9, textColor=INK, leading=11.4),
             ),
         ])
@@ -1228,12 +1236,15 @@ def _author_suggestions_for_pdf(cfg: dict, active_term: list[str] | None = None)
     return items
 
 
-def _render_author_suggestions_box(items: list[str], *, compact: bool = True, passed: bool = False) -> Table:
+def _render_author_suggestions_box(
+    items: list[str], *, compact: bool = True, passed: bool = False, extra_tight: bool = False,
+) -> Table:
     """Render constructive, actionable author suggestions as a clean bulleted card."""
     flow: list = []
-    body_fs = 8.0 if compact else 8.3
-    body_ld = 11.8 if compact else 12.5
-    code_fs = 7.5 if compact else 7.8
+    body_fs = (7.8 if extra_tight else 8.0) if compact else 8.3
+    body_ld = (10.8 if extra_tight else 11.8) if compact else 12.5
+    code_fs = 7.4 if compact else 7.8
+    item_gap = 2.2 if extra_tight else (4.5 if compact else 5.0)
     for idx, raw in enumerate(items):
         is_last = idx == len(items) - 1
         lines = [ln.strip() for ln in str(raw).splitlines() if ln.strip()]
@@ -1243,14 +1254,14 @@ def _render_author_suggestions_box(items: list[str], *, compact: bool = True, pa
         flow.append(Paragraph(
             f'{DIAMOND_BULLET}{head_plain}',
             S(
-                f"sug_h_{idx}_{int(compact)}",
+                f"sug_h_{idx}_{int(compact)}_{int(extra_tight)}",
                 fontName="Helvetica",
                 fontSize=body_fs,
                 textColor=INK,
                 leading=body_ld,
                 leftIndent=11,
                 firstLineIndent=-11,
-                spaceAfter=1.8 if rest else (0 if is_last else 4.5),
+                spaceAfter=1.2 if rest else (0 if is_last else item_gap),
             ),
         ))
         for j, extra in enumerate(rest):
@@ -1259,22 +1270,20 @@ def _render_author_suggestions_box(items: list[str], *, compact: bool = True, pa
             flow.append(Paragraph(
                 esc(clean_cmd),
                 S(
-                    f"sug_c_{idx}_{j}_{int(compact)}",
+                    f"sug_c_{idx}_{j}_{int(compact)}_{int(extra_tight)}",
                     fontName="Courier",
                     fontSize=code_fs,
                     textColor=INK_DARK,
-                    leading=code_fs + 3.0,
+                    leading=code_fs + 2.6,
                     leftIndent=13,
-                    spaceAfter=0 if last_sub else 4.0,
+                    spaceAfter=0 if last_sub else 2.5,
                 ),
             ))
-    card_bg = colors.HexColor("#f0f9ff") if passed else colors.HexColor("#fffbeb")
-    card_bdr = colors.HexColor("#93c5fd") if passed else colors.HexColor("#fcd34d")
     return boxed(
         flow,
-        bg=card_bg,
-        border_color=card_bdr,
-        pad=8.5 if compact else 10,
+        bg=SLATE_SOFT,
+        border_color=BORDER_SOFT,
+        pad=5.5 if extra_tight else (7.5 if compact else 10),
     )
 
 
@@ -1559,16 +1568,6 @@ def build_executive_summary_pdf(cfg: dict) -> list:
       4. Executive 4-question conclusion + prominent link to full technical details on the web.
     """
     els: list = []
-    els.append(build_header_cover())
-    els.append(HR(TEAL, thickness=1.5, spaceB=6, spaceA=8))
-
-    els.append(Paragraph("Executive Reproducibility Summary (for Peer Review and Users)", ST["report_title"]))
-    els.append(vspace(1.5))
-    els.append(Paragraph(
-        f'<b>{esc(cfg["tool_name"])}</b> &nbsp; <font size="11" color="#6b7280">Version {esc(cfg["tool_version"])}</font>',
-        S("ex_tn", fontName="Helvetica-Bold", fontSize=18, textColor=INK, leading=22, spaceAfter=2),
-    ))
-
     verdict = cfg.get("verdict") or {}
     assisted = cfg.get("assisted_run") or {}
     manual_rep = cfg.get("manual_report") or {}
@@ -1577,6 +1576,25 @@ def build_executive_summary_pdf(cfg: dict) -> list:
     s1 = cfg.get("step1") or {}
     s1_code = s1.get("code")
     strict_passed = v_code == "runs" or bool(gates_dict.get("runs") and gates_dict.get("io"))
+    has_l2_row = bool(assisted.get("attempted") or assisted.get("evaluated"))
+    has_l3_row = bool(manual_rep or (not strict_passed and not assisted.get("passed")))
+    three_levels_p1 = has_l2_row and has_l3_row
+
+    els.append(build_header_cover())
+    els.append(HR(TEAL, thickness=1.5, spaceB=3.5 if three_levels_p1 else 6, spaceA=5 if three_levels_p1 else 8))
+
+    els.append(Paragraph("Executive Reproducibility Summary (for Peer Review and Users)", ST["report_title"]))
+    els.append(vspace(0.5 if three_levels_p1 else 1.5))
+    els.append(Paragraph(
+        f'<b>{esc(cfg["tool_name"])}</b>',
+        S("ex_tn", fontName="Helvetica-Bold", fontSize=22, textColor=INK_DARK,
+          leading=24.5 if three_levels_p1 else 26, spaceAfter=1 if three_levels_p1 else 2),
+    ))
+    els.append(Paragraph(
+        f'Version {esc(cfg["tool_version"])}',
+        S("ex_tv", fontName="Helvetica", fontSize=12, textColor=GRAY,
+          leading=14.5 if three_levels_p1 else 16, spaceAfter=2 if three_levels_p1 else 4),
+    ))
 
     def _manual_passed(m_doc: dict) -> bool:
         if not m_doc:
@@ -1591,9 +1609,9 @@ def build_executive_summary_pdf(cfg: dict) -> list:
     manual_ok = _manual_passed(manual_rep)
 
     if strict_passed:
-        exec_outcome_label, exec_outcome_color = "Runs as documented", "#059669"
+        exec_outcome_label, exec_outcome_color = "Runs as documented", "#00909c"
     elif assisted.get("passed"):
-        exec_outcome_label, exec_outcome_color = "Runs with standard adjustments (Level 2)", "#b45309"
+        exec_outcome_label, exec_outcome_color = "Runs with standard adjustments (Level 2)", "#00909c"
     elif manual_ok:
         exec_outcome_label, exec_outcome_color = "Runs with manual setup (Level 3)", "#00909c"
     elif manual_rep:
@@ -1606,7 +1624,7 @@ def build_executive_summary_pdf(cfg: dict) -> list:
             exec_outcome_label = "Stopped while running" if eff_g.get("installs") else "Stopped during setup"
         exec_outcome_color = "#dc2626"
     elif v_code == "out_of_scope" or s1_code == "ours" or verdict.get("basis") in ("strhub_infra", "scope", "strhub"):
-        exec_outcome_label, exec_outcome_color = "Outside automated scope", "#6b7280"
+        exec_outcome_label, exec_outcome_color = "Outside automated scope", "#64748b"
     else:
         exec_outcome_label, exec_outcome_color = "Could not start (missing steps)", "#dc2626"
 
@@ -1632,7 +1650,7 @@ def build_executive_summary_pdf(cfg: dict) -> list:
                 [[
                     _status_pill(
                         "PASS" if (strict_passed or assisted.get("passed") or manual_ok)
-                        else ("SKIPPED" if exec_outcome_color == "#6b7280" else "FAIL"),
+                        else ("SKIPPED" if exec_outcome_color == "#64748b" else "FAIL"),
                         bg_hex=exec_outcome_color,
                         width_mm=15.0,
                     ),
@@ -1653,52 +1671,73 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         ]],
         colWidths=[46 * mm, CW - 46 * mm],
     )
+    multi_level_p1 = bool(has_l2_row or has_l3_row)
+    mt_pad = 2.2 if three_levels_p1 else (3.0 if multi_level_p1 else 4.2)
     mt.setStyle(TableStyle([
         ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
         ("LEFTPADDING",   (0, 0), (-1, -1), 9),
         ("RIGHTPADDING",  (0, 0), (-1, -1), 9),
-        ("TOPPADDING",    (0, 0), (-1, -1), 4.2),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 4.2),
+        ("TOPPADDING",    (0, 0), (-1, -1), mt_pad),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), mt_pad),
         ("ROWBACKGROUNDS",(0, 0), (-1, -1), [WHITE, SLATE_SOFT]),
         ("LINEBELOW",     (0, 0), (-1, -2), 0.3, BORDER_SOFT),
         ("BOX",           (0, 0), (-1, -1), 0.55, BORDER_SOFT),
     ]))
-    els.append(vspace(3.5))
+    if not three_levels_p1:
+        els.append(vspace(1.5 if multi_level_p1 else 2.5))
     els.append(mt)
-    els.append(vspace(3.5))
+    els.append(vspace(1.3 if three_levels_p1 else (2.0 if multi_level_p1 else 3.0)))
 
     # Top prominent link banner to interactive web report
     els.append(boxed(
         [
             Paragraph(
                 f'<b>View technical details here (full interactive web report):</b>  {link(web_url, esc(web_url))}',
-                S("wtop1", fontSize=8.6, textColor=INK, leading=12.5),
+                S("wtop1", fontSize=8.5, textColor=INK_DARK,
+                  leading=10.8 if three_levels_p1 else (11.5 if multi_level_p1 else 12.0)),
             ),
             Paragraph(
                 "Includes full recorded console terminals, container Dockerfiles, copyable step-by-step commands, and cited source lines.",
-                S("wtop2", fontSize=7.8, textColor=GRAY, leading=11.5),
+                S("wtop2", fontSize=7.7, textColor=GRAY,
+                  leading=10.0 if three_levels_p1 else (10.6 if multi_level_p1 else 11.0)),
             ),
         ],
-        bg=TEAL_LIGHT,
-        border_color=TEAL_MID,
-        pad=7,
+        bg=MINT_LIGHT,
+        border_color=MINT_BORDER,
+        pad=4.0 if three_levels_p1 else (5.0 if multi_level_p1 else 6.5),
     ))
+    els.append(vspace(1.3 if three_levels_p1 else (2.0 if multi_level_p1 else 3.0)))
 
-    # ── Section 1: Verification Levels Executed, Why, and Where Each Stopped ──
-    els.append(Paragraph(
-        '<font name="Helvetica-Bold">1.  Verification Levels Executed, Why, and Where Each Stopped</font>',
-        S("ex_s1", fontSize=10.2, textColor=TEAL, leading=14, spaceBefore=6, spaceAfter=4, keepWithNext=1),
-    ))
+    # Full-width Scope and Not Evaluated summary box
+    els.append(_build_scope_not_evaluated_box(compact=multi_level_p1, ultra_compact=three_levels_p1))
+
+    sec_exec = 1
+
+    def _exec_sec_hdr(title_txt: str, tag: str, space_before: float = 16.0, space_after: float = 5.5) -> Paragraph:
+        nonlocal sec_exec
+        p = Paragraph(
+            f'<font name="Helvetica-Bold">{sec_exec}.  {esc(title_txt)}</font>',
+            S(tag, fontSize=13, textColor=TEAL, leading=16.0, spaceBefore=space_before, spaceAfter=space_after, keepWithNext=1),
+        )
+        sec_exec += 1
+        return p
+
+    # ── Section 1: Verification Levels Executed ───────────────────────────────
+    p1_sb = 7.5 if three_levels_p1 else (11.0 if multi_level_p1 else 16.0)
+    p1_sa = 2.6 if three_levels_p1 else (4.0 if multi_level_p1 else 5.5)
+    els.append(_exec_sec_hdr("Verification Levels Executed", "ex_s1", space_before=p1_sb, space_after=p1_sa))
 
     def _lvl_scope_cell(tag: str, title: str, subtitle: str) -> list:
         return [
             Paragraph(
                 esc(title),
-                S(f"lv_t_{tag}", fontName="Helvetica-Bold", fontSize=8.0, textColor=INK, leading=11, spaceAfter=1),
+                S(f"lv_t_{tag}", fontName="Helvetica-Bold", fontSize=7.8 if three_levels_p1 else 8.0,
+                  textColor=INK, leading=10.2 if three_levels_p1 else 11, spaceAfter=0.6 if three_levels_p1 else 1),
             ),
             Paragraph(
                 esc(subtitle),
-                S(f"lv_s_{tag}", fontName="Helvetica", fontSize=7.0, textColor=GRAY, leading=9.5),
+                S(f"lv_s_{tag}", fontName="Helvetica", fontSize=6.9 if three_levels_p1 else 7.0,
+                  textColor=GRAY, leading=9.0 if three_levels_p1 else 9.5),
             ),
         ]
 
@@ -1707,14 +1746,15 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         out = [
             Paragraph(
                 esc(main_txt),
-                S(f"lv_o_{tag}", fontName=fn, fontSize=8.0, textColor=colors.HexColor(color_hex),
-                  leading=11, spaceAfter=1 if sub_txt else 0),
+                S(f"lv_o_{tag}", fontName=fn, fontSize=7.8 if three_levels_p1 else 8.0, textColor=colors.HexColor(color_hex),
+                  leading=10.2 if three_levels_p1 else 11, spaceAfter=(0.6 if three_levels_p1 else 1) if sub_txt else 0),
             ),
         ]
         if sub_txt:
             out.append(Paragraph(
                 esc(sub_txt),
-                S(f"lv_os_{tag}", fontName="Helvetica", fontSize=7.0, textColor=GRAY, leading=9.5),
+                S(f"lv_os_{tag}", fontName="Helvetica", fontSize=6.9 if three_levels_p1 else 7.0,
+                  textColor=GRAY, leading=9.0 if three_levels_p1 else 9.5),
             ))
         return out
 
@@ -1722,20 +1762,21 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         out = [
             Paragraph(
                 primary,
-                S(f"lv_d1_{tag}", fontName="Helvetica", fontSize=7.8,
-                  textColor=GRAY if muted_primary else INK, leading=11.2,
-                  spaceAfter=1.8 if secondary else 0),
+                S(f"lv_d1_{tag}", fontName="Helvetica", fontSize=7.5 if three_levels_p1 else 7.8,
+                  textColor=GRAY if muted_primary else INK, leading=10.0 if three_levels_p1 else 11.2,
+                  spaceAfter=(1.0 if three_levels_p1 else 1.8) if secondary else 0),
             ),
         ]
         if secondary:
             out.append(Paragraph(
                 secondary,
-                S(f"lv_d2_{tag}", fontName="Helvetica", fontSize=7.3, textColor=GRAY, leading=10.4),
+                S(f"lv_d2_{tag}", fontName="Helvetica", fontSize=7.1 if three_levels_p1 else 7.3,
+                  textColor=GRAY, leading=9.5 if three_levels_p1 else 10.4),
             ))
         return out
 
     if strict_passed:
-        l1_out = _lvl_outcome_cell("1", "Passed end-to-end", "#059669")
+        l1_out = _lvl_outcome_cell("1", "Passed end-to-end", "#00909c")
         n_loci_1 = (cfg.get("stats") or {}).get("distinct_str_loci") or 0
         l1_txt = (
             "Executed literally from the published instructions with zero adjustments; installed, ran on the "
@@ -1805,7 +1846,7 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         adj_brief = "; ".join(a.get("adjustment_applied", "").rstrip(".") for a in adjs[:3] if a.get("adjustment_applied"))
         a_gates = assisted.get("gates") or {}
         if assisted.get("passed"):
-            l2_out = _lvl_outcome_cell("2", "Passed", "#b45309", f"{_plural(n_adj, 'adjustment')} applied")
+            l2_out = _lvl_outcome_cell("2", "Passed", "#00909c", f"{_plural(n_adj, 'adjustment')} applied")
             n_loci_2 = (cfg.get("effective_stats") or {}).get("distinct_str_loci") or 0
             loci_note = f" ({_plural(n_loci_2, 'STR locus', 'STR loci')} verified)" if n_loci_2 else ""
             l2_det = _lvl_detail_cell(
@@ -1892,12 +1933,13 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         ])
 
     ltbl = Table(lvl_rows, colWidths=[43 * mm, 35 * mm, CW - 78 * mm], repeatRows=1)
+    lvl_pad = 2.4 if len(lvl_rows) >= 4 else (4.2 if len(lvl_rows) == 3 else 5.2)
     ltbl.setStyle(TableStyle([
         ("VALIGN",        (0, 0), (-1, -1), "TOP"),
         ("LEFTPADDING",   (0, 0), (-1, -1), 8),
         ("RIGHTPADDING",  (0, 0), (-1, -1), 8),
-        ("TOPPADDING",    (0, 0), (-1, -1), 5.2),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 5.2),
+        ("TOPPADDING",    (0, 0), (-1, -1), lvl_pad),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), lvl_pad),
         ("BACKGROUND",    (0, 0), (-1, 0),  SLATE_SOFT),
         ("ROWBACKGROUNDS",(0, 1), (-1, -1), [WHITE, SLATE_SOFT]),
         ("LINEBELOW",     (0, 0), (-1, 0),  0.75, TEAL),
@@ -1905,61 +1947,54 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         ("BOX",           (0, 0), (-1, -1), 0.55, BORDER_SOFT),
     ]))
     els.append(ltbl)
-    els.append(vspace(4.0))
 
-    # ── Page 1 Visual Block: Gate Status (left) + Scope & Not Evaluated (right)
-    els.append(_build_gates_and_scope_box(cfg))
+    # ── Section 2: Verification Gates (Full-Width 3-Column Table) ─────────────
+    els.append(KeepTogether([
+        _exec_sec_hdr(
+            "Verification Gates",
+            "ex_sgates",
+            space_before=7.5 if len(lvl_rows) >= 4 else (11.0 if len(lvl_rows) == 3 else 16.0),
+            space_after=2.6 if len(lvl_rows) >= 4 else (4.0 if len(lvl_rows) == 3 else 5.5),
+        ),
+        _build_verification_gates_table(cfg, compact=len(lvl_rows) >= 3, ultra_compact=len(lvl_rows) >= 4),
+    ]))
 
     # ── Page 2: Executed Command, Output & Input Evidence, Verification Data ──
     els.append(PageBreak())
     els.append(build_header_inner(cfg))
     els.append(HR(TEAL, thickness=1.2, spaceB=3, spaceA=7))
 
-    sec_exec = 2
     eff_gates_exec = (assisted.get("gates") or {}) if assisted.get("attempted") else gates_dict
     cmd_els = _build_executed_command_box(cfg)
     has_output_ev = bool(eff_gates_exec.get("runs") or eff_gates_exec.get("content"))
     vd_tbl = _build_verification_data_table(cfg)
 
-    def _exec_sec_hdr(title_txt: str, tag: str, space_before: float = 7.0) -> Paragraph:
-        nonlocal sec_exec
-        p = Paragraph(
-            f'<font name="Helvetica-Bold">{sec_exec}.  {esc(title_txt)}</font>',
-            S(tag, fontSize=10.4, textColor=TEAL, leading=14.5, spaceBefore=space_before, spaceAfter=4.5, keepWithNext=1),
-        )
-        sec_exec += 1
-        return p
-
     if cmd_els:
-        els.append(KeepTogether([_exec_sec_hdr("Executed Command", "ex_scmd", space_before=1.5), *cmd_els]))
-        els.append(vspace(3.5))
+        els.append(KeepTogether([_exec_sec_hdr("Executed Command", "ex_scmd", space_before=4.0), *cmd_els]))
 
     if has_output_ev:
         els.append(KeepTogether([
-            _exec_sec_hdr("Output and Input Evidence", "ex_sev", space_before=2.0 if not cmd_els else 5.5),
+            _exec_sec_hdr("Output and Input Evidence", "ex_sev", space_before=4.0 if not cmd_els else 16.0),
             _build_output_and_input_evidence_table(cfg),
         ]))
-        els.append(vspace(3.5))
 
     if vd_tbl is not None and (cmd_els or has_output_ev or cfg.get("input_type")):
         els.append(KeepTogether([
-            _exec_sec_hdr("Verification Data", "ex_svd", space_before=2.0 if not (cmd_els or has_output_ev) else 5.5),
+            _exec_sec_hdr("Verification Data", "ex_svd", space_before=4.0 if not (cmd_els or has_output_ev) else 16.0),
             vd_tbl,
         ]))
-        els.append(vspace(3.5))
 
     # When Page 2 carries empirical execution/output evidence, start Page 3 cleanly
-    # for Interpretation, Author Suggestions, Mint Conclusion, and Methodological Scope.
+    # for Interpretation, Author Suggestions, Scope & Limitations, and Conclusion.
     if cmd_els or has_output_ev:
         els.append(PageBreak())
         els.append(build_header_inner(cfg))
         els.append(HR(TEAL, thickness=1.2, spaceB=3, spaceA=7))
-        interp_sb = 1.5
+        interp_sb = 4.0
     else:
-        interp_sb = 5.5 if vd_tbl is not None else 1.5
+        interp_sb = 16.0 if vd_tbl is not None else 4.0
 
     # ── Section: How to Interpret This Result (Plain-Language Guide) ──────────
-    interp_hdr = _exec_sec_hdr("How to Interpret This Result", "ex_s2", space_before=interp_sb)
     eff_interp = list(interp_items)
     if manual_ok:
         eff_interp.append((
@@ -1973,31 +2008,85 @@ def build_executive_summary_pdf(cfg: dict) -> list:
             "Even after preparing a compatible environment manually in Level 3, the original code stopped before "
             "producing valid output without the code fix documented on the web report.",
         ))
+    author_suggestions = _author_suggestions_for_pdf(cfg, active_term)
+    any_passed = bool(strict_passed or assisted.get("passed") or manual_ok)
+    ds_obj = cfg.get("dataset") or {}
+    lr_hint = " ".join(
+        str(x or "") for x in (
+            cfg.get("input_type"),
+            ds_obj.get("chemistry"),
+            ds_obj.get("sequencer"),
+            ds_obj.get("name"),
+        )
+    ).lower()
+    is_long_read = any(tok in lr_hint for tok in ("ont", "nanopore", "pacbio", "hifi", "revio", "ccs"))
+    dense_p3 = len(eff_interp) >= 4 or len(author_suggestions) >= 3 or is_long_read
+    p3_sb = 10.5 if dense_p3 else 16.0
+    p3_sa = 3.5 if dense_p3 else 5.5
+
+    interp_hdr = _exec_sec_hdr("How to Interpret This Result", "ex_s2", space_before=interp_sb, space_after=p3_sa)
     interp_ps = []
     for idx_i, (i_title, i_body) in enumerate(eff_interp):
         is_last_i = idx_i == len(eff_interp) - 1
         interp_ps.append(Paragraph(
             _plain_inline(i_title),
-            S(f"ex_it_{idx_i}", fontSize=8.5, textColor=INK_DARK, leading=12.4, fontName="Helvetica-Bold", spaceAfter=1.2),
+            S(f"ex_it_{idx_i}", fontSize=8.0 if dense_p3 else 8.2, textColor=INK_DARK,
+              leading=10.8 if dense_p3 else 11.4, fontName="Helvetica-Bold", spaceAfter=0.5 if dense_p3 else 0.8),
         ))
         interp_ps.append(Paragraph(
             _plain_inline(i_body),
-            S(f"ex_ib_{idx_i}", fontSize=8.1, textColor=GRAY, leading=12.0, spaceAfter=0 if is_last_i else 5.0),
+            S(f"ex_ib_{idx_i}", fontSize=7.7 if dense_p3 else 7.9, textColor=GRAY,
+              leading=10.5 if dense_p3 else 11.2, spaceAfter=0 if is_last_i else (2.2 if dense_p3 else 3.5)),
         ))
-    els.append(KeepTogether([interp_hdr, boxed(interp_ps, bg=SLATE_SOFT, border_color=BORDER_SOFT, pad=8.5)]))
+    els.append(KeepTogether([interp_hdr, boxed(interp_ps, bg=SLATE_SOFT, border_color=BORDER_SOFT, pad=5.5 if dense_p3 else 7.5)]))
 
     # ── Actionable & Constructive Suggestions for the Author ──────────────────
-    author_suggestions = _author_suggestions_for_pdf(cfg, active_term)
-    any_passed = bool(strict_passed or assisted.get("passed") or manual_ok)
     if author_suggestions:
-        sug_hdr = _exec_sec_hdr("Suggestions for the Author", "ex_s3", space_before=7.5)
+        sug_hdr = _exec_sec_hdr("Suggestions for the Author", "ex_s3", space_before=p3_sb, space_after=p3_sa)
         els.append(KeepTogether([
             sug_hdr,
-            _render_author_suggestions_box(author_suggestions, compact=True, passed=any_passed),
+            _render_author_suggestions_box(author_suggestions, compact=True, passed=any_passed, extra_tight=dense_p3),
         ]))
 
-    # ── Conclusion (Soft Mint-Green Card with Subtle Border) ──────────────────
-    con_hdr = _exec_sec_hdr("Conclusion", "ex_s4", space_before=7.5)
+    # ── Scope and Limitations (Numbered Section before Conclusion) ────────────
+    scope_lim_hdr = _exec_sec_hdr("Scope and Limitations", "ex_slim", space_before=p3_sb, space_after=p3_sa)
+    scope_bullets = [
+        "Single reference dataset per input type",
+        f"Single containerized environment (Docker on {cfg.get('container_os', 'ubuntu-22.04')})",
+        "Automated checks (Levels 1 and 2) run strictly on unmodified upstream source code; any targeted patch applied in manual verification (Level 3) is explicitly documented",
+        "No truth-set comparison or ground-truth genotypes",
+        "No accuracy or concordance assessment",
+        "No forensic or clinical validation of results",
+    ]
+    if is_long_read:
+        scope_bullets.append(
+            "Long-read sequencing characteristics apply (basecalling accuracy, homopolymers, unphased reads, or extreme repeat expansions can affect allele resolution)"
+        )
+    scope_ps: list = [
+        Paragraph(
+            esc(
+                "Concerns reproducible execution only; no claim of genotype accuracy, "
+                "concordance, forensic casework suitability, or regulatory validation."
+            ),
+            S("slim_intro", fontName="Helvetica", fontSize=7.7 if dense_p3 else 7.9, textColor=INK_DARK,
+              leading=10.5 if dense_p3 else 11.2, spaceAfter=2.0 if dense_p3 else 3.0),
+        ),
+    ]
+    for idx_sl, sb_item in enumerate(scope_bullets):
+        scope_ps.append(Paragraph(
+            f"{DIAMOND_BULLET}{esc(sb_item)}",
+            S(f"slim_b_{idx_sl}", fontName="Helvetica", fontSize=7.6 if dense_p3 else 7.8, textColor=GRAY,
+              leading=10.2 if dense_p3 else 10.8, leftIndent=10, firstLineIndent=-10, spaceAfter=0.7 if dense_p3 else 1.2),
+        ))
+    scope_ps.append(Paragraph(
+        esc(DISCLAIMER),
+        S("slim_close", fontName="Helvetica", fontSize=7.6 if dense_p3 else 7.8, textColor=INK_DARK,
+          leading=10.4 if dense_p3 else 11.0, spaceBefore=1.8 if dense_p3 else 2.5),
+    ))
+    els.append(KeepTogether([scope_lim_hdr, boxed(scope_ps, bg=SLATE_SOFT, border_color=BORDER_SOFT, pad=5.5 if dense_p3 else 7.5)]))
+
+    # ── Conclusion (Soft Mint Card with Subtle Border) ────────────────────────
+    con_hdr = _exec_sec_hdr("Conclusion", "ex_s4", space_before=p3_sb, space_after=p3_sa)
     plain_items = [
         (
             t_p,
@@ -2042,41 +2131,30 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         is_last = idx_item == len(plain_items) - 1
         con_content.append(Paragraph(
             f'<font color="#00909c">◆</font>  <b>{esc(title)}</b>',
-            S(f"ex_ct_{idx_item}", fontSize=8.8, textColor=INK_DARK, leading=13.0,
-              fontName="Helvetica-Bold", spaceAfter=1.2)))
+            S(f"ex_ct_{idx_item}", fontSize=8.1 if dense_p3 else 8.4, textColor=INK_DARK,
+              leading=11.2 if dense_p3 else 12.0, fontName="Helvetica-Bold", spaceAfter=0.5 if dense_p3 else 0.8)))
         con_content.append(Paragraph(
             esc(body),
-            S(f"ex_cb_{idx_item}", fontSize=8.3, textColor=INK, leading=12.4,
-              leftIndent=13, spaceAfter=0 if is_last else 5.5),
+            S(f"ex_cb_{idx_item}", fontSize=7.8 if dense_p3 else 8.0, textColor=INK,
+              leading=10.7 if dense_p3 else 11.4, leftIndent=12, spaceAfter=0 if is_last else (2.4 if dense_p3 else 4.0)),
         ))
     con_box = Table([[con_content]], colWidths=[CW])
+    con_pad = 6.5 if dense_p3 else 8.5
     con_box.setStyle(TableStyle([
         ("BACKGROUND",    (0, 0), (-1, -1), MINT_LIGHT),
         ("BOX",           (0, 0), (-1, -1), 0.75, MINT_BORDER),
-        ("TOPPADDING",    (0, 0), (-1, -1), 10),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
+        ("TOPPADDING",    (0, 0), (-1, -1), con_pad),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), con_pad),
         ("LEFTPADDING",   (0, 0), (-1, -1), 13),
         ("RIGHTPADDING",  (0, 0), (-1, -1), 13),
     ]))
     els.append(KeepTogether([con_hdr, con_box]))
-    els.append(vspace(4.0))
-
-    # Bottom technical-details link + compact scope disclaimer
-    els.append(KeepTogether([
-        boxed([
-            Paragraph(
-                f'<b>View technical details, full console logs, and copyable commands here:</b>  {link(web_url, esc(web_url))}'
-                f'  ·  {link(REQUIREMENTS_URL, "See documentation requirements for automated verification")}',
-                S("wbot", fontSize=8.1, textColor=INK_DARK, leading=12.0),
-            ),
-            vspace(1.8),
-            Paragraph(
-                f'<font color="#64748b" size="7.7"><b>Methodological scope:</b> {esc(SCOPE_STATEMENT)} '
-                f'{esc(SCOPE_NOT)} {esc(DISCLAIMER)}</font>',
-                S("wdisc", fontSize=7.7, textColor=GRAY, leading=11.4),
-            ),
-        ], bg=SLATE_SOFT, border_color=BORDER_SOFT, pad=8),
-    ]))
+    els.append(vspace(1.5 if dense_p3 else 2.5))
+    els.append(Paragraph(
+        f'<b>Interactive web report:</b>  {link(web_url, esc(web_url))}'
+        f'  ·  {link(REQUIREMENTS_URL, "Documentation requirements for automated verification")}',
+        S("wbot_ln", fontSize=7.5 if dense_p3 else 7.7, textColor=GRAY, leading=10.5 if dense_p3 else 11.0),
+    ))
     return els
 
 
