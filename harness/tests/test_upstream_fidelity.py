@@ -152,7 +152,9 @@ def test_no_synopsis_variables_configs_lists_or_executable_path_fixes():
     ]:
         r = fidelity.rewrite(cmd, "illumina-bam-hg38")
         assert r["command"] == cmd and r["limitations"]
-    collapsed = fidelity.rewrite("./tool --reads a.bam,b.bam", "illumina-bam-hg38")
+    unreduced = fidelity.rewrite("./tool --reads a.bam,b.bam", "illumina-bam-hg38")
+    assert unreduced["command"] == "./tool --reads a.bam,b.bam" and unreduced["limitations"]
+    collapsed = fidelity.rewrite("./tool --reads a.bam,b.bam", "illumina-bam-hg38", one_sample=True)
     assert collapsed["command"] == "./tool --reads /data/in/input.bam"
     assert collapsed["substitutions"][0]["cardinality"] == {"from": 2, "to": 1}
 

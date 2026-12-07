@@ -22,10 +22,12 @@ import os
 import pathlib
 import re
 import shutil
+import subprocess
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import datasets as datasets_lib  # noqa: E402
+import detect_recipe  # noqa: E402
 import diagnose_log  # noqa: E402
 import documented_install  # noqa: E402
 import fidelity  # noqa: E402
@@ -120,9 +122,14 @@ def _detect_read_kind(proposal: dict | None, manifest: dict | None, raw_run_cmd:
         if isinstance(entry, dict) and entry.get("kind") in ("bam", "fastq"):
             return str(entry["kind"])
     if raw_run_cmd:
-        if re.search(r"\.(?:bam|cram)\b|--?(?:bams?|crams?)\b|\bfrom_bam\b", raw_run_cmd, re.I):
+        # The command's own read slots, by file extension first (`-b 32 -i x.fq.gz`
+        # takes FASTQ; `--reads reads.fasta` takes neither BAM nor FASTQ).
+        cmd_kind = detect_recipe.kind_from_command(raw_run_cmd)
+        if cmd_kind in ("bam", "fastq"):
+            return cmd_kind
+        if re.search(r"\bfrom_bam\b", raw_run_cmd, re.I):
             return "bam"
-        if re.search(r"\.f(?:ast)?q(?:\.gz)?\b|--?(?:f(?:ast)?qs?\d?)\b|\bfrom_fastq\b", raw_run_cmd, re.I):
+        if re.search(r"\bfrom_fastq\b", raw_run_cmd, re.I):
             return "fastq"
     inp_t = str((((manifest or {}).get("inputs") or {}).get("type")) or "")
     if "bam" in inp_t:
@@ -160,9 +167,32 @@ def _is_platform_undeclared(
 
 
 def _resolve_override_input_type(norm_override: str, read_kind: str) -> str:
-    if norm_override == "long_reads":
-        return "ont-bam-hg38" if read_kind == "bam" else "ont-fastq"
-    return "illumina-bam-hg38" if read_kind == "bam" else "illumina-str-fastq"
+    """The dataset an explicit user read-modality selection runs on, as the
+    dataset registry declares it (`read_modality_defaults`)."""
+    modality = "long" if norm_override == "long_reads" else "short"
+    return datasets_lib.modality_default(modality, read_kind) or ""
+
+
+def _platform_fix_text(norm_override: str) -> str:
+    """What to declare, by the platforms the registry holds for that read
+    modality: long reads alone do not say which long-read platform."""
+    modality = "long" if norm_override == "long_reads" else "short"
+    labels: list[str] = []
+    for entry in (datasets_lib.load_index().get("datasets") or {}).values():
+        lab = entry.get("platform_label")
+        if entry.get("read_modality") == modality and lab and lab not in labels:
+            labels.append(lab)
+    example = " or ".join(labels) if labels else f"the {modality}-read platform"
+    return (f"Name the sequencing platform the tool expects (for example {example} for "
+            f"{modality} reads) alongside the example command in `README.md`.")
+
+
+def _override_human(norm_override: str, input_type: str) -> str:
+    """The user's selection named as what it is: a read MODALITY, and the
+    platform of the dataset it was run on (a modality names no brand)."""
+    modality = "long reads" if norm_override == "long_reads" else "short reads"
+    label = datasets_lib.platform_label(input_type)
+    return f"{modality} ({label} reference data)" if label else modality
 
 
 def _detect_remote_git_pip_in_docs(proposal: dict | None, inst_info: dict | None) -> str | None:
@@ -470,10 +500,10 @@ def _assisted_rewrite_command(
         return rewritten, eff_regions, adjustments
 
     if len(positional_matches) >= 2:
-        is_paired_mates = _read_kind(canonical) == "fastq" and any(
-            re.search(r"(?:_R?[12])\.(?:f(?:ast)?q)(?:\.gz)?$", v, re.I)
-            for _, _, _, v, _ in positional_matches
-        )
+        # Two files identical except for a standalone mate index 1<->2 are the two
+        # mates of ONE paired-end sample (`x_R1_001.fastq.gz`/`x_R2_001.fastq.gz`,
+        # `x_1.fq`/`x_2.fq`, `x.1.fastq`/`x.2.fastq`): never collapse them.
+        is_paired_mates = fidelity.has_paired_mates([v for _, _, _, v, _ in positional_matches])
         if not is_paired_mates:
             target = f"/data/in/{canonical}"
             rewritten = base_cmd
@@ -681,6 +711,46 @@ def _build_readme_suggestion(
     )
 
 
+def _ordered_slice_alternates(proposal: dict | None, input_type: str | None) -> list[str]:
+    """The registered alternate slices of `input_type` (datasets/index.json
+    `slice_alternates`), the one the repository's own catalog covers most
+    first; registry order breaks ties and stands when no catalog was read."""
+    alts = datasets_lib.slice_alternates(input_type)
+    it = ((proposal or {}).get("input_type") or {}) if isinstance(proposal, dict) else {}
+    overlaps = ((it.get("slice_overlaps") or {}).get("overlaps")) or {}
+    if overlaps:
+        alts = sorted(alts, key=lambda a: -int(overlaps.get(a) or 0))
+    return alts
+
+
+def _loci_phrase(n: int) -> str:
+    return f"{n} {'locus' if n == 1 else 'loci'}"
+
+
+def _slice_failure_text(dataset: str, *, io_passed: bool, content_passed: bool, loci: int | None) -> str:
+    """What the run on the default slice actually showed, with its exact count
+    of recognized panel loci when the content check counted them."""
+    panel = datasets_lib.panel_of(dataset) or "default"
+    head = f"Execution on the {panel} STR reference slice (`{dataset}`)"
+    head += f" recognized {_loci_phrase(loci)} of that panel" if loci is not None else " ran"
+    if not io_passed:
+        tail = "; its output did not pass the I/O check"
+    elif not content_passed:
+        tail = "; its output did not pass the content check"
+    else:
+        tail = ""
+    return head + tail + "."
+
+
+def _slice_choice_clause(proposal: dict | None, alt: str) -> str:
+    it = ((proposal or {}).get("input_type") or {}) if isinstance(proposal, dict) else {}
+    ov = it.get("slice_overlaps") or {}
+    n = (ov.get("overlaps") or {}).get(alt)
+    if ov.get("catalog_file") and n:
+        return f"; tried first because the repository's catalog `{ov['catalog_file']}` covers {_loci_phrase(int(n))} of it"
+    return ""
+
+
 def plan_assisted_run(
     proposal: dict | None,
     manifest: dict | None,
@@ -694,9 +764,12 @@ def plan_assisted_run(
     forensic_zero_loci: bool = False,
     platform_override: str = "",
     build_log_text: str = "",
+    track1_loci: int | None = None,
 ) -> dict | None:
     """Pure planner: inspect Track 1's outcome and return a deterministic Track 2
-    plan if and only if at least one of the closed generic rules applies."""
+    plan if and only if at least one of the closed generic rules applies.
+    `track1_loci` is the exact count of panel loci Track 1's content check
+    recognized on the default slice, when it counted them."""
     if not isinstance(proposal, dict) or not isinstance(manifest, dict) or not isinstance(review, dict):
         return None
     if runs_passed and io_passed and content_passed and not forensic_zero_loci:
@@ -732,9 +805,11 @@ def plan_assisted_run(
         if not norm_override or read_kind not in ("bam", "fastq"):
             return None
         input_type = _resolve_override_input_type(norm_override, read_kind)
+        if not input_type:
+            return None
         if not regions:
             regions = fidelity.documented_regions(proposal)
-        plat_human = "Illumina short reads" if norm_override == "short_reads" else "Oxford Nanopore long reads"
+        plat_human = _override_human(norm_override, input_type)
         adjustments.append({
             "rule_id": "explicit_platform_override",
             "category": "cli_invocation",
@@ -743,31 +818,25 @@ def plan_assisted_run(
                 "sequencing platform (Illumina, Oxford Nanopore, or PacBio HiFi)."
             ),
             "adjustment_applied": (
-                f"Applied explicit user-selected sequencing platform override (`{norm_override}` -> "
+                f"Applied explicit user-selected read-modality override (`{norm_override}` -> "
                 f"{plat_human}, dataset `{input_type}`) for Level 2 evaluation."
             ),
-            "author_fix": (
-                f"Declare the expected sequencing platform (for example {plat_human}) alongside "
-                "the example command in `README.md`."
-            ),
+            "author_fix": _platform_fix_text(norm_override),
         })
     elif norm_override and read_kind in ("bam", "fastq"):
         override_ds = _resolve_override_input_type(norm_override, read_kind)
-        if override_ds != input_type:
+        if override_ds and override_ds != input_type:
             input_type = override_ds
-            plat_human = "Illumina short reads" if norm_override == "short_reads" else "Oxford Nanopore long reads"
+            plat_human = _override_human(norm_override, input_type)
             adjustments.append({
                 "rule_id": "explicit_platform_override",
                 "category": "cli_invocation",
                 "what_failed_strict": "Explicit sequencing platform selection requested for Level 2.",
                 "adjustment_applied": (
-                    f"Applied explicit user-selected sequencing platform override (`{norm_override}` -> "
+                    f"Applied explicit user-selected read-modality override (`{norm_override}` -> "
                     f"{plat_human}, dataset `{input_type}`)."
                 ),
-                "author_fix": (
-                    f"Declare the expected sequencing platform (for example {plat_human}) alongside "
-                    "the example command in `README.md`."
-                ),
+                "author_fix": _platform_fix_text(norm_override),
             })
 
     if not input_type or not datasets_lib.resolve(input_type):
@@ -1217,35 +1286,38 @@ def plan_assisted_run(
             })
 
     panel_fallback_origin: str | None = None
+    alt_slices = _ordered_slice_alternates(proposal, input_type) if input_type else []
     if (
         not adjustments
         and installs_passed
         and runs_passed
         and (not io_passed or not content_passed or forensic_zero_loci)
-        and input_type
-        and not str(input_type).endswith("-med")
-        and datasets_lib.resolve(f"{input_type}-med")
+        and alt_slices
     ):
         panel_fallback_origin = str(input_type)
-        med_type = f"{input_type}-med"
-        input_type = med_type
+        alt_type = alt_slices[0]
+        input_type = alt_type
         ds = datasets_lib.resolve(input_type) or ds
+        t1_loci = track1_loci if track1_loci is not None else (0 if forensic_zero_loci else None)
         adjustments.append({
             "rule_id": "medical_panel_fallback",
             "category": "cli_invocation",
-            "what_failed_strict": (
-                f"Execution on the default forensic STR slice (`{panel_fallback_origin}`) produced 0 recognized "
-                "forensic panel loci."
+            "what_failed_strict": _slice_failure_text(
+                panel_fallback_origin, io_passed=io_passed, content_passed=content_passed, loci=t1_loci,
             ),
             "adjustment_applied": (
                 f"Retried execution in the same built container (without rebuilding Docker) against the "
-                f"matching medical STR reference slice (`{med_type}`)."
+                f"registered {datasets_lib.panel_of(alt_type) or 'alternate'} STR reference slice of the same "
+                f"reads (`{alt_type}`){_slice_choice_clause(proposal, alt_type)}."
             ),
             "author_fix": (
                 "Declare the target STR panel or expected locus catalog (for example forensic CODIS vs "
                 "disease-associated expansion loci) in `README.md`."
             ),
         })
+        plan_track1_loci = t1_loci
+    else:
+        plan_track1_loci = track1_loci
 
     if not adjustments:
         return None
@@ -1289,6 +1361,7 @@ def plan_assisted_run(
         "needs_reference": bool(ref_genome),
         **({"platform_override": norm_override} if norm_override else {}),
         **({"panel_fallback_origin": panel_fallback_origin} if panel_fallback_origin else {}),
+        **({"track1_loci": plan_track1_loci} if plan_track1_loci is not None else {}),
         "readme_suggestion": _build_readme_suggestion(
             repo_url, init_submodules, extra_apt, git_https_rewrite,
             install_commands, mkdir_dirs, raw_run_cmd,
@@ -1467,6 +1540,7 @@ def execute_assisted_run(
     content_passed: bool = True,
     forensic_zero_loci: bool = False,
     platform_override: str = "",
+    track1_loci: int | None = None,
 ) -> dict | None:
     """Execute at most `MAX_ASSISTED_ATTEMPTS` (1) isolated Track 2 pass under
     `work/assisted/` when Track 1 did not reach `runs + io + content`."""
@@ -1494,6 +1568,7 @@ def execute_assisted_run(
         forensic_zero_loci=forensic_zero_loci,
         platform_override=eff_override,
         build_log_text=build_log_text,
+        track1_loci=track1_loci,
     )
     if plan is None:
         if runs_passed and io_passed:
@@ -1587,7 +1662,7 @@ def execute_assisted_run(
             opener = _gzip.open if unpack else open
             with opener(source, "rb") as s_fh, (in_abs / fname).open("xb") as d_fh:
                 shutil.copyfileobj(s_fh, d_fh)
-    except Exception:  # noqa: BLE001
+    except (OSError, ValueError, KeyError):
         return _unassisted_record(
             "unsupported_input_type",
             "Automated Run 2 could not stage the reference input files for this procedure.",
@@ -1647,6 +1722,10 @@ def execute_assisted_run(
         ct_doc = stages._load(ct_json_abs)
     effective_dataset = str(plan["input_type"])
     panel_fallback_info: dict | None = None
+    # Every retry on another registered slice, adopted or not, with what it
+    # recognized or why it could not run: the report states these, never a
+    # silent skip.
+    panel_fallback_attempts: list[dict] = []
     if plan.get("panel_fallback_origin"):
         orig_ds = str(plan["panel_fallback_origin"])
         det_loci = _distinct_loci_from_content(ct_doc)
@@ -1655,24 +1734,24 @@ def execute_assisted_run(
             # Track 1 already passed IO on the forensic slice, and the medical slice
             # did not match any STR loci either: keep Track 1's forensic result clean.
             return None
+        from_loci = plan.get("track1_loci")
         panel_fallback_info = {
             "from_dataset": orig_ds,
             "to_dataset": effective_dataset,
             "loci_detected": det_loci,
+            **({"from_loci_detected": int(from_loci)} if from_loci is not None else {}),
         }
-        if det_loci > 0:
-            for adj in plan["adjustments"]:
-                if adj.get("rule_id") == "medical_panel_fallback":
-                    adj["adjustment_applied"] = (
-                        f"Retried execution in the same built container (without rebuilding Docker) against "
-                        f"the matching medical STR reference slice (`{effective_dataset}`), detecting "
-                        f"{det_loci} valid STR {'locus' if det_loci == 1 else 'loci'}."
-                    )
+        for adj in plan["adjustments"]:
+            if adj.get("rule_id") == "medical_panel_fallback":
+                adj["adjustment_applied"] = adj["adjustment_applied"].rstrip(".") + (
+                    f"; it recognized {_loci_phrase(det_loci)} of that panel"
+                    + (f", against {_loci_phrase(int(from_loci))} on `{orig_ds}`" if from_loci is not None else "")
+                    + "."
+                )
     elif (
         runs_ok
         and plan.get("input_bound", True)
-        and not effective_dataset.endswith("-med")
-        and datasets_lib.resolve(f"{effective_dataset}-med")
+        and _ordered_slice_alternates(proposal, effective_dataset)
         and (
             not io_doc
             or not io_doc.get("passed")
@@ -1681,93 +1760,102 @@ def execute_assisted_run(
             or _distinct_loci_from_content(ct_doc) == 0
         )
     ):
-        med_type = f"{effective_dataset}-med"
-        in_med_abs = assisted_abs / "in_external_med"
-        out_med_rel = assisted_rel / "out_external_med"
-        out_med_abs = assisted_abs / "out_external_med"
-        out_med_abs.mkdir(parents=True, exist_ok=True)
-        out_med_abs.chmod(0o777)
-        try:
-            _, med_dataset, med_files = input_provenance._plan(ds_root, med_type, plan["regions"])
-            in_med_abs.mkdir(parents=True, exist_ok=True)
-            import gzip as _gzip
-            for source, fname, unpack in med_files:
-                opener = _gzip.open if unpack else open
-                with opener(source, "rb") as s_fh, (in_med_abs / fname).open("xb") as d_fh:
-                    shutil.copyfileobj(s_fh, d_fh)
-            med_log_rel = assisted_rel / "log_external_med.txt"
-            med_log_abs = assisted_abs / "log_external_med.txt"
-            med_mounts = [
-                "-v", f"{src_abs}:/app:ro",
-                "-v", f"{in_med_abs}:/data/in:ro",
-            ]
-            if ref_dir_abs is not None:
-                med_mounts += ["-v", f"{ref_dir_abs}:/data/ref:ro"]
-            med_mounts += ["-v", f"{out_med_abs}:/data/out"]
-            argv_med = [
-                "bash", ctx.harness("run_container.sh"),
-                f"{ctx.container_prefix}_assisted_med",
-                str(ctx.plan["timeout"]),
-                str(med_log_rel),
-                *stages.HARDENING,
-                *med_mounts,
-                assisted_image,
-                plan["wrapped_run_cmd"],
-            ]
-            rc_med = ctx.exe.run(argv_med, timeout=int(ctx.plan["step_timeout"]) * 60, cwd=ctx.root)
-            if rc_med == 0:
-                io_med_abs = assisted_abs / "io_external_med.json"
-                ct_med_abs = assisted_abs / "content_external_med.json"
-                ctx.exe.run(
-                    [ctx.python, ctx.harness("check_io.py"), ctx.manifest, str(out_med_rel), "--json", str(io_med_abs)],
-                    cwd=ctx.root,
-                )
-                ctx.exe.run(
-                    [ctx.python, ctx.harness("check_content.py"), ctx.manifest, str(out_med_rel),
-                     "--json", str(ct_med_abs), "--panel", med_dataset.get("supported_loci", "")],
-                    cwd=ctx.root,
-                )
-                med_io_doc = stages._load(io_med_abs)
-                med_ct_doc = stages._load(ct_med_abs)
-                med_loci = _distinct_loci_from_content(med_ct_doc)
-                forensic_loci = _distinct_loci_from_content(ct_doc)
-                med_io_ok = bool(med_io_doc and med_io_doc.get("passed"))
-                orig_io_ok = bool(io_doc and io_doc.get("passed"))
-                if (med_ct_doc and med_ct_doc.get("passed")) or med_loci > forensic_loci or (med_io_ok and not orig_io_ok):
-                    orig_ds = effective_dataset
-                    effective_dataset = med_type
-                    io_doc = med_io_doc
-                    ct_doc = med_ct_doc
-                    log_ext_abs = med_log_abs
-                    out_abs = out_med_abs
-                    panel_fallback_info = {
-                        "from_dataset": orig_ds,
-                        "to_dataset": med_type,
-                        "loci_detected": med_loci,
-                    }
-                    loci_clause = (
-                        f", detecting {med_loci} valid STR {'locus' if med_loci == 1 else 'loci'}"
-                        if med_loci > 0
-                        else ""
-                    )
-                    plan["adjustments"].append({
-                        "rule_id": "medical_panel_fallback",
-                        "category": "cli_invocation",
-                        "what_failed_strict": (
-                            f"Execution on the default forensic STR slice (`{orig_ds}`) produced 0 recognized "
-                            "forensic panel loci."
-                        ),
-                        "adjustment_applied": (
-                            f"Retried execution in the same built container (without rebuilding Docker) against "
-                            f"the matching medical STR reference slice (`{med_type}`){loci_clause}."
-                        ),
-                        "author_fix": (
-                            "Declare the target STR panel or expected locus catalog (for example forensic CODIS vs "
-                            "disease-associated expansion loci) in `README.md`."
-                        ),
-                    })
-        except Exception:  # noqa: BLE001
-            pass
+        orig_ds = effective_dataset
+        forensic_loci = _distinct_loci_from_content(ct_doc)
+        orig_io_ok = bool(io_doc and io_doc.get("passed"))
+        orig_ct_ok = bool(ct_doc and ct_doc.get("passed"))
+        for alt_type in _ordered_slice_alternates(proposal, orig_ds):
+            attempt = {"dataset": alt_type, "panel": datasets_lib.panel_of(alt_type), "adopted": False}
+            panel_fallback_attempts.append(attempt)
+            tag = alt_type.replace("/", "_")
+            in_alt_abs = assisted_abs / f"in_external_{tag}"
+            out_alt_rel = assisted_rel / f"out_external_{tag}"
+            out_alt_abs = assisted_abs / f"out_external_{tag}"
+            try:
+                out_alt_abs.mkdir(parents=True, exist_ok=True)
+                out_alt_abs.chmod(0o777)
+                _, alt_dataset, alt_files = input_provenance._plan(ds_root, alt_type, plan["regions"])
+                in_alt_abs.mkdir(parents=True, exist_ok=True)
+                import gzip as _gzip
+                for source, fname, unpack in alt_files:
+                    opener = _gzip.open if unpack else open
+                    with opener(source, "rb") as s_fh, (in_alt_abs / fname).open("xb") as d_fh:
+                        shutil.copyfileobj(s_fh, d_fh)
+                alt_log_rel = assisted_rel / f"log_external_{tag}.txt"
+                alt_log_abs = assisted_abs / f"log_external_{tag}.txt"
+                alt_mounts = [
+                    "-v", f"{src_abs}:/app:ro",
+                    "-v", f"{in_alt_abs}:/data/in:ro",
+                ]
+                if ref_dir_abs is not None:
+                    alt_mounts += ["-v", f"{ref_dir_abs}:/data/ref:ro"]
+                alt_mounts += ["-v", f"{out_alt_abs}:/data/out"]
+                argv_alt = [
+                    "bash", ctx.harness("run_container.sh"),
+                    f"{ctx.container_prefix}_assisted_{tag}",
+                    str(ctx.plan["timeout"]),
+                    str(alt_log_rel),
+                    *stages.HARDENING,
+                    *alt_mounts,
+                    assisted_image,
+                    plan["wrapped_run_cmd"],
+                ]
+                rc_alt = ctx.exe.run(argv_alt, timeout=int(ctx.plan["step_timeout"]) * 60, cwd=ctx.root)
+            except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+                attempt["error"] = f"{type(exc).__name__}: {exc}"[:300]
+                continue
+            attempt["runs"] = rc_alt == 0
+            if rc_alt != 0:
+                continue
+            io_alt_abs = assisted_abs / f"io_external_{tag}.json"
+            ct_alt_abs = assisted_abs / f"content_external_{tag}.json"
+            ctx.exe.run(
+                [ctx.python, ctx.harness("check_io.py"), ctx.manifest, str(out_alt_rel), "--json", str(io_alt_abs)],
+                cwd=ctx.root,
+            )
+            ctx.exe.run(
+                [ctx.python, ctx.harness("check_content.py"), ctx.manifest, str(out_alt_rel),
+                 "--json", str(ct_alt_abs), "--panel", alt_dataset.get("supported_loci", "")],
+                cwd=ctx.root,
+            )
+            alt_io_doc = stages._load(io_alt_abs)
+            alt_ct_doc = stages._load(ct_alt_abs)
+            alt_loci = _distinct_loci_from_content(alt_ct_doc)
+            alt_io_ok = bool(alt_io_doc and alt_io_doc.get("passed"))
+            alt_ct_ok = bool(alt_ct_doc and alt_ct_doc.get("passed"))
+            attempt.update({"loci_detected": alt_loci, "io_passed": alt_io_ok, "content_passed": alt_ct_ok})
+            if not (alt_ct_ok or alt_loci > forensic_loci or (alt_io_ok and not orig_io_ok)):
+                continue
+            attempt["adopted"] = True
+            effective_dataset = alt_type
+            io_doc = alt_io_doc
+            ct_doc = alt_ct_doc
+            log_ext_abs = alt_log_abs
+            out_abs = out_alt_abs
+            panel_fallback_info = {
+                "from_dataset": orig_ds,
+                "to_dataset": alt_type,
+                "loci_detected": alt_loci,
+                "from_loci_detected": forensic_loci,
+            }
+            plan["adjustments"].append({
+                "rule_id": "medical_panel_fallback",
+                "category": "cli_invocation",
+                "what_failed_strict": _slice_failure_text(
+                    orig_ds, io_passed=orig_io_ok, content_passed=orig_ct_ok, loci=forensic_loci,
+                ),
+                "adjustment_applied": (
+                    f"Retried execution in the same built container (without rebuilding Docker) against the "
+                    f"registered {datasets_lib.panel_of(alt_type) or 'alternate'} STR reference slice of the "
+                    f"same reads (`{alt_type}`){_slice_choice_clause(proposal, alt_type)}; it recognized "
+                    f"{_loci_phrase(alt_loci)} of that panel, against {_loci_phrase(forensic_loci)} on `{orig_ds}`."
+                ),
+                "author_fix": (
+                    "Declare the target STR panel or expected locus catalog (for example forensic CODIS vs "
+                    "disease-associated expansion loci) in `README.md`."
+                ),
+            })
+            break
 
     return _assemble_record(
         plan,
@@ -1780,6 +1868,7 @@ def execute_assisted_run(
         out_ext=str(out_abs),
         dataset_used=effective_dataset,
         panel_fallback=panel_fallback_info,
+        panel_fallback_attempts=panel_fallback_attempts,
     )
 
 
@@ -1795,6 +1884,7 @@ def _assemble_record(
     out_ext: str,
     dataset_used: str = "",
     panel_fallback: dict | None = None,
+    panel_fallback_attempts: list[dict] | None = None,
 ) -> dict:
     ext_runs_ok = bool(runs_ok and plan.get("input_bound", True))
     io_ok = bool(ext_runs_ok and io_doc and io_doc.get("passed"))
@@ -1835,6 +1925,7 @@ def _assemble_record(
         "dataset_used": dataset_used or str(plan.get("input_type") or ""),
         **({"platform_override": plan["platform_override"]} if plan.get("platform_override") else {}),
         **({"panel_fallback": panel_fallback} if panel_fallback else {}),
+        **({"panel_fallback_attempts": panel_fallback_attempts} if panel_fallback_attempts else {}),
         "io_detail": io_doc or {},
         "content_detail": ct_doc or {},
         "paths": {

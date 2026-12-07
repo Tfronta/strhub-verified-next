@@ -32,6 +32,17 @@ def _infra_failure(plan: dict, ins: StageResult, ext: StageResult) -> str:
     return ""
 
 
+def _slice_alternates(ctx: Ctx, input_type: str) -> list[str]:
+    """The alternate slices of the same reads the dataset registry declares
+    for `input_type` (datasets/index.json `slice_alternates`)."""
+    import sys as _sys
+    harness_dir = str(ctx.root / "harness")
+    if harness_dir not in _sys.path:
+        _sys.path.insert(0, harness_dir)
+    import datasets as datasets_lib
+    return datasets_lib.slice_alternates(input_type)
+
+
 def run(plan: dict, work: pathlib.Path, root: pathlib.Path, exe: Executor | None = None,
         python: str | None = None, results: pathlib.Path | None = None, image: str | None = None,
         container_prefix: str | None = None) -> dict:
@@ -73,10 +84,11 @@ def run(plan: dict, work: pathlib.Path, root: pathlib.Path, exe: Executor | None
     ct_ok = bool(ct_doc.get("passed")) if isinstance(ct_doc, dict) else ct_stage.passed
     ct_outs = (ct_doc.get("outputs") or []) if isinstance(ct_doc, dict) else []
     ct_stats = (ct_outs[0].get("stats") or {}) if (ct_outs and isinstance(ct_outs[0], dict)) else {}
-    forensic_zero_loci = bool(
-        isinstance(ct_doc, dict)
-        and int(ct_stats.get("distinct_str_loci") or ct_stats.get("distinct_loci") or 0) == 0
-    )
+    # The exact count of panel loci the content check recognized on the run's
+    # slice, when it ran: what a retry on another slice is compared against.
+    track1_loci = (int(ct_stats.get("distinct_str_loci") or ct_stats.get("distinct_loci") or 0)
+                   if isinstance(ct_doc, dict) else None)
+    forensic_zero_loci = track1_loci == 0
     plan_in_type = str(ctx.plan.get("input_type") or "")
     med_fallback_candidate = bool(
         verified
@@ -84,7 +96,7 @@ def run(plan: dict, work: pathlib.Path, root: pathlib.Path, exe: Executor | None
         and io_ok
         and (not ct_ok or forensic_zero_loci)
         and plan_in_type
-        and not plan_in_type.endswith("-med")
+        and _slice_alternates(ctx, plan_in_type)
     )
     track1_passed = verified and ext.passed and io_ok and not med_fallback_candidate
     if not infra and av.passed and not track1_passed:
@@ -122,6 +134,7 @@ def run(plan: dict, work: pathlib.Path, root: pathlib.Path, exe: Executor | None
                 content_passed=ct_ok,
                 forensic_zero_loci=forensic_zero_loci,
                 platform_override=str(ctx.plan.get("platform_override") or ""),
+                track1_loci=track1_loci,
             )
 
     out_rec = {

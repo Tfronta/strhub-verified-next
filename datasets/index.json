@@ -1,6 +1,6 @@
 {
   "schema": "strhub-verified/datasets/1",
-  "description": "Typed reference-dataset library. The engine looks up the one dataset registered for a run's input type and mounts it read-only at /data/in under its canonical name, verified by hash. If no entry matches, the external leg is reported N/A (never a failure). Forensic panels (CODIS and expanded, Y-STR) and medical panels (the -med types: disease-associated STR loci). A dataset aligned to hg38 names its reference_genome, mounted read-only at /data/ref only when the documented command names one. Each BAM dataset also registers `regions`: its own loci written in the layout each tool family reads (regions_formats). A regions file is an input STRhub supplies, like the sample and the genome, only when a tool's preparation says which one; it is never chosen from a program's name.",
+  "description": "Typed reference-dataset library. The engine looks up the one dataset registered for a run's input type and mounts it read-only at /data/in under its canonical name, verified by hash. If no entry matches, the external leg is reported N/A (never a failure). Forensic panels (CODIS and expanded, Y-STR) and medical panels (the -med types: disease-associated STR loci). A dataset aligned to hg38 names its reference_genome, mounted read-only at /data/ref only when the documented command names one. Each BAM dataset also registers `regions`: its own loci written in the layout each tool family reads (regions_formats). A regions file is an input STRhub supplies, like the sample and the genome, only when a tool's preparation says which one; it is never chosen from a program's name. A dataset declares its platform, read modality and STR panel; a forensic slice lists the other slices of the same reads it may be retried on (`slice_alternates`, e.g. its medical panel slice).",
   "datasets": {
     "illumina-str-fastq": {
       "dir": "datasets/illumina-str-fastq",
@@ -13,7 +13,10 @@
       "license": "research / training / education only (per NIST); not for donor identification or database searching",
       "notes": "First 5,000 reads (351 bp) of a Verogen ForenSeq single-source sample (NTD01). NIST mds2-2157 also includes Promega PowerSeq 46GY and other MPS assays — tool manifests should pair kit-matched reads in the own leg. External leg uses this ForenSeq slice.",
       "kit": "ForenSeq",
-      "read_length": 351
+      "read_length": 351,
+      "platform": "illumina",
+      "platform_label": "Illumina",
+      "read_modality": "short"
     },
     "ont-bam-hg38": {
       "dir": "datasets/ont-bam-hg38",
@@ -46,7 +49,14 @@
         "motif": "datasets/ont-bam-hg38/regions/motif.bed",
         "eh_catalog": "datasets/ont-bam-hg38/regions/eh_catalog.json",
         "trgt": "datasets/ont-bam-hg38/regions/trgt.bed"
-      }
+      },
+      "platform": "ont",
+      "platform_label": "Oxford Nanopore",
+      "read_modality": "long",
+      "panel": "forensic",
+      "slice_alternates": [
+        "ont-bam-hg38-med"
+      ]
     },
     "pacbio-hifi-bam-hg38": {
       "dir": "datasets/pacbio-hifi-bam-hg38",
@@ -79,7 +89,14 @@
         "motif": "datasets/pacbio-hifi-bam-hg38/regions/motif.bed",
         "eh_catalog": "datasets/pacbio-hifi-bam-hg38/regions/eh_catalog.json",
         "trgt": "datasets/pacbio-hifi-bam-hg38/regions/trgt.bed"
-      }
+      },
+      "platform": "pacbio",
+      "platform_label": "PacBio HiFi",
+      "read_modality": "long",
+      "panel": "forensic",
+      "slice_alternates": [
+        "pacbio-hifi-bam-hg38-med"
+      ]
     },
     "ont-fastq": {
       "dir": "datasets/ont-fastq",
@@ -110,7 +127,10 @@
         "motif": "datasets/ont-fastq/regions/motif.bed",
         "eh_catalog": "datasets/ont-fastq/regions/eh_catalog.json",
         "trgt": "datasets/ont-fastq/regions/trgt.bed"
-      }
+      },
+      "platform": "ont",
+      "platform_label": "Oxford Nanopore",
+      "read_modality": "long"
     },
     "illumina-bam-hg38": {
       "dir": "datasets/illumina-bam-hg38",
@@ -144,7 +164,14 @@
         "motif": "datasets/illumina-bam-hg38/regions/motif.bed",
         "eh_catalog": "datasets/illumina-bam-hg38/regions/eh_catalog.json",
         "trgt": "datasets/illumina-bam-hg38/regions/trgt.bed"
-      }
+      },
+      "platform": "illumina",
+      "platform_label": "Illumina",
+      "read_modality": "short",
+      "panel": "forensic",
+      "slice_alternates": [
+        "illumina-bam-hg38-med"
+      ]
     },
     "illumina-bam-hg38-y": {
       "dir": "datasets/illumina-bam-hg38-y",
@@ -178,7 +205,11 @@
         "motif": "datasets/illumina-bam-hg38-y/regions/motif.bed",
         "eh_catalog": "datasets/illumina-bam-hg38-y/regions/eh_catalog.json",
         "trgt": "datasets/illumina-bam-hg38-y/regions/trgt.bed"
-      }
+      },
+      "platform": "illumina",
+      "platform_label": "Illumina",
+      "read_modality": "short",
+      "panel": "y_str"
     },
     "ont-bam-hg38-med": {
       "dir": "datasets/ont-bam-hg38-med",
@@ -212,7 +243,11 @@
         "motif": "datasets/ont-bam-hg38-med/regions/motif.bed",
         "eh_catalog": "datasets/ont-bam-hg38-med/regions/eh_catalog.json",
         "trgt": "datasets/ont-bam-hg38-med/regions/trgt.bed"
-      }
+      },
+      "platform": "ont",
+      "platform_label": "Oxford Nanopore",
+      "read_modality": "long",
+      "panel": "medical"
     },
     "pacbio-hifi-bam-hg38-med": {
       "dir": "datasets/pacbio-hifi-bam-hg38-med",
@@ -246,7 +281,11 @@
         "motif": "datasets/pacbio-hifi-bam-hg38-med/regions/motif.bed",
         "eh_catalog": "datasets/pacbio-hifi-bam-hg38-med/regions/eh_catalog.json",
         "trgt": "datasets/pacbio-hifi-bam-hg38-med/regions/trgt.bed"
-      }
+      },
+      "platform": "pacbio",
+      "platform_label": "PacBio HiFi",
+      "read_modality": "long",
+      "panel": "medical"
     },
     "illumina-bam-hg38-med": {
       "dir": "datasets/illumina-bam-hg38-med",
@@ -281,7 +320,22 @@
         "motif": "datasets/illumina-bam-hg38-med/regions/motif.bed",
         "eh_catalog": "datasets/illumina-bam-hg38-med/regions/eh_catalog.json",
         "trgt": "datasets/illumina-bam-hg38-med/regions/trgt.bed"
-      }
+      },
+      "platform": "illumina",
+      "platform_label": "Illumina",
+      "read_modality": "short",
+      "panel": "medical"
+    }
+  },
+  "read_modality_defaults": {
+    "description": "The dataset an explicit user platform selection (`short_reads` / `long_reads`) runs on, per read container. Long reads name no single platform: this is a declared harness choice, never a reading of the repository.",
+    "short": {
+      "bam": "illumina-bam-hg38",
+      "fastq": "illumina-str-fastq"
+    },
+    "long": {
+      "bam": "ont-bam-hg38",
+      "fastq": "ont-fastq"
     }
   },
   "regions_formats": {

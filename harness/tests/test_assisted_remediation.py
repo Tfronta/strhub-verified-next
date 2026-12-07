@@ -42,11 +42,14 @@ def _eval_snapshot(name: str) -> tuple[dict, dict, dict]:
 
 def test_straglr_positional_bam_triggers_rule5_and_stages_reference_genome():
     proposal, manifest, review = _eval_snapshot("straglr")
-    # Universal input grammar binds positional `sample.mm2.bam` transparently in Track 1
+    # The README says "long-read alignments" and names no sequencing platform:
+    # long reads come from more than one platform, so none is assumed and Track 1
+    # cannot authorize a run on any of STRhub's long-read datasets.
+    it = proposal["input_type"]
+    assert it["modality"] == "long"
+    assert it["platform"] is None and it["platform_how"] == "counted"
     assert review["install_ready"] is True
-    assert review["may_say_runs"] is True
-    rewrites = review["provenance"]["derived"]["command_rewrites"]
-    assert any(r["original"] == "sample.mm2.bam" and r["replacement"] == "/data/in/input.bam" for r in rewrites)
+    assert review["may_say_runs"] is False
 
     # Direct raw-command probe on `_assisted_rewrite_command` still records `positional_reads_arg`
     raw_rw, _, raw_adjs = ar._assisted_rewrite_command(
@@ -59,12 +62,19 @@ def test_straglr_positional_bam_triggers_rule5_and_stages_reference_genome():
     assert "/data/in/input.bam" in raw_rw
     assert any(a["rule_id"] == "positional_reads_arg" for a in raw_adjs)
 
+    # Without an explicit platform selection, Track 2 does not pick one either.
+    assert ar.plan_assisted_run(
+        proposal, manifest, review,
+        installs_passed=True, installs_attempted=True, runs_passed=False, io_passed=False,
+    ) is None
+
     # prepare.py's helper detects that the rewritten command needs hg38.fa
-    ref = ar.needs_reference_genome(proposal, manifest)
+    ref = ar.needs_reference_genome(proposal, manifest, platform_override="long_reads")
     assert ref is not None and ref.get("filename") == "hg38.fa"
 
-    # When Track 1 fails at runtime (`straglr.py` off `$PATH`), Track 2 installs root `setup.py`
-    # (`python -m pip install --no-deps .`) so `straglr.py` is placed on the Conda env's `$PATH`!
+    # With the user's explicit long-read selection (declared as an adjustment), Track 2
+    # installs root `setup.py` (`python -m pip install --no-deps .`) so `straglr.py` is
+    # placed on the Conda env's `$PATH`.
     plan = ar.plan_assisted_run(
         proposal,
         manifest,
@@ -73,8 +83,10 @@ def test_straglr_positional_bam_triggers_rule5_and_stages_reference_genome():
         installs_attempted=True,
         runs_passed=False,
         io_passed=False,
+        platform_override="long_reads",
     )
     assert plan is not None
+    assert any(a["rule_id"] == "explicit_platform_override" for a in plan["adjustments"])
     assert plan["needs_rebuild"] is True
     assert "python -m pip install --no-deps ." in plan["install_commands"]
     assert plan["needs_reference"] is True
@@ -242,14 +254,17 @@ def test_end_to_end_assisted_report_preserves_authorization_and_renders_pdf(tmp_
     prop_json.write_text(json.dumps(proposal, indent=2))
 
     # Run prepare.py: universal input binding makes external_ready=1 AND reference_ready=1
+    # The README names no sequencing platform ("long-read alignments" only), so the
+    # user selects one explicitly for Level 2; Track 1 stays unauthorized.
     prep = subprocess.run(
         [sys.executable, str(ROOT / "harness" / "prepare.py"), "trial-straglr-e2e",
-         "--work", str(work), "--proposal", str(prop_json), "--plan-out", str(work / "plan.json")],
+         "--work", str(work), "--proposal", str(prop_json), "--plan-out", str(work / "plan.json"),
+         "--platform-override", "long_reads"],
         cwd=str(ROOT), capture_output=True, text=True, check=True,
     )
     kv = dict(ln.split("=", 1) for ln in prep.stdout.splitlines() if "=" in ln)
-    assert kv["procedure_ready"] == "1"
-    assert kv["external_ready"] == "1"
+    assert kv["procedure_ready"] == "0"
+    assert kv["external_ready"] == "0"
     assert kv["reference_ready"] == "1"
     assert kv["ref_genome_filename"] == "hg38.fa"
 
@@ -361,8 +376,9 @@ def test_end_to_end_assisted_report_preserves_authorization_and_renders_pdf(tmp_
         md = (reports_dir / "trial-straglr-e2e.summary.md").read_text()
         html = (reports_dir / "trial-straglr-e2e.html").read_text()
 
-        # 1. Track 1 verdict (`fails` at literal runtime) & cryptographic procedure validation remain 100% intact
-        assert written["verdict"]["code"] == "fails"
+        # 1. Track 1 verdict (`undetermined`: no documented platform authorizes the run on
+        #    STRhub's sample) & cryptographic procedure validation remain 100% intact
+        assert written["verdict"]["code"] == "undetermined"
         val = authorization.report_validation(written)
         assert val.valid, val.reason
         pub_ok, pub_why = publish_gate.decide(
@@ -842,11 +858,15 @@ def test_automatic_forensic_to_medical_slice_fallback_without_docker_rebuild(tmp
     assert rec["assisted"]["attempted"] is True
     assert rec["assisted"]["passed"] is True
     assert rec["assisted"]["dataset_used"] == "illumina-bam-hg38-med"
+    # Exact counts on BOTH slices: 0 recognized forensic loci, 5 medical loci.
     assert rec["assisted"]["panel_fallback"] == {
         "from_dataset": "illumina-bam-hg38",
         "to_dataset": "illumina-bam-hg38-med",
         "loci_detected": 5,
+        "from_loci_detected": 0,
     }
-    assert any(a["rule_id"] == "medical_panel_fallback" for a in rec["assisted"]["adjustments"])
+    adj = next(a for a in rec["assisted"]["adjustments"] if a["rule_id"] == "medical_panel_fallback")
+    assert "recognized 0 loci of that panel" in adj["what_failed_strict"]
+    assert "recognized 5 loci of that panel, against 0 loci on `illumina-bam-hg38`" in adj["adjustment_applied"]
 
 

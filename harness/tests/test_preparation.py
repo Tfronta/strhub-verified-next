@@ -167,12 +167,13 @@ def test_the_regions_file_is_mounted_beside_the_sample_and_verified(prepared, tm
 
 def test_no_regions_and_no_list_reduction_without_a_preparation():
     # Regions BED layout is never guessed without documentary backing or a preparation;
-    # multi-sample BAM list collapses by default (`one_sample=True`) and stays unreduced when `one_sample=False`.
+    # a multi-sample BAM list stays unreduced by default and collapses only when the
+    # caller (a preparation or documented backing) asks for `one_sample=True`.
     r_default = fidelity.rewrite(CITED, "illumina-bam-hg38")
-    assert "/data/in/input.bam" in r_default["command"] and "str_regions.bed" in r_default["command"]
-    r_no_collapse = fidelity.rewrite(CITED, "illumina-bam-hg38", one_sample=False)
-    assert "run1.bam,run2.bam" in r_no_collapse["command"] and "str_regions.bed" in r_no_collapse["command"]
-    assert any("cardinality" in l for l in r_no_collapse["limitations"])
+    assert "run1.bam,run2.bam" in r_default["command"] and "str_regions.bed" in r_default["command"]
+    assert any("cardinality" in l for l in r_default["limitations"])
+    r_collapse = fidelity.rewrite(CITED, "illumina-bam-hg38", one_sample=True)
+    assert "/data/in/input.bam" in r_collapse["command"] and "str_regions.bed" in r_collapse["command"]
 
 
 def _report(code, prep=True, control=None):

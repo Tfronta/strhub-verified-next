@@ -101,12 +101,15 @@ def test_recipe_round_trips_through_json():
 
 
 def test_a_list_of_input_files_is_not_reduced_to_one_available_sample(tmp_path):
-    cmd, _ = pm.rewrite_for_strhub("./HipSTR --bams run1.bam,run2.bam,run3.bam --fasta g.fa", "illumina-bam-hg38")
-    assert cmd == "./HipSTR --bams /data/in/input.bam --fasta /data/ref/hg38.fa"
-    cmd_no_ss, _ = pm.rewrite_for_strhub(
-        "./HipSTR --bams run1.bam,run2.bam,run3.bam --fasta g.fa", "illumina-bam-hg38", one_sample=False
-    )
+    # Without documentary backing (the default) a multi-sample list is never reduced.
+    cmd_no_ss, notes = pm.rewrite_for_strhub("./HipSTR --bams run1.bam,run2.bam,run3.bam --fasta g.fa", "illumina-bam-hg38")
     assert cmd_no_ss == "./HipSTR --bams run1.bam,run2.bam,run3.bam --fasta /data/ref/hg38.fa"
+    assert any("cardinality" in n for n in notes)
+    # Only a caller holding documentary backing asks for the reduction.
+    cmd, _ = pm.rewrite_for_strhub(
+        "./HipSTR --bams run1.bam,run2.bam,run3.bam --fasta g.fa", "illumina-bam-hg38", one_sample=True
+    )
+    assert cmd == "./HipSTR --bams /data/in/input.bam --fasta /data/ref/hg38.fa"
 
 
 def test_gangstr_recipe_does_not_manufacture_an_install(tmp_path):

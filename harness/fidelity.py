@@ -202,6 +202,57 @@ def _implied_item_kind(item: str, ds_kind: str | None) -> tuple[str | None, bool
     return None, None
 
 
+#: Limitation recorded when a command names the two mate files of one
+#: paired-end sample. They are one sample, never a list of samples to reduce.
+MATES_LIMITATION = ("paired-end mate files of one sample (read 1 / read 2) cannot be mapped "
+                    "to the single registered sample; mates are never collapsed")
+#: A comma list beside a reduced sample list, of the same length, that no
+#: document aligns 1-to-1 with the input samples (`--chroms chr1,chr2`).
+UNDOCUMENTED_PARALLEL_LIMITATION = ("a parallel comma-separated list has no documented 1-to-1 alignment "
+                                    "with the input samples, so it is not reduced with them")
+#: Provenance wording for each documented parallel-list role.
+PARALLEL_LIST_BASIS = {
+    "sample_list": "documented sample list aligned 1-to-1 with the input read files",
+    "library_list": "documented library list aligned 1-to-1 with the input read files",
+    "parallel_list": "documented list aligned 1-to-1 with the input read files",
+}
+
+
+def _bare_item_name(item: str) -> str:
+    value = item.strip("'\"")
+    _, inner = _is_wrapped_placeholder(value)
+    return pathlib.PurePosixPath(inner).name
+
+
+def are_paired_mates(first: str, second: str) -> bool:
+    """Whether two read items name the two mate files of ONE paired-end sample:
+    names identical except for a single standalone mate index `1` <-> `2`
+    (`x_R1_001.fastq.gz`/`x_R2_001.fastq.gz`, `x_1.fq`/`x_2.fq`,
+    `x.1.fastq`/`x.2.fastq`, `<reads1>`/`<reads2>`). The index must not be part
+    of a longer number (`s11`/`s12` are not mates)."""
+    a, b = _bare_item_name(first), _bare_item_name(second)
+    if len(a) != len(b) or a == b:
+        return False
+    diffs = [k for k, (x, y) in enumerate(zip(a, b)) if x != y]
+    if len(diffs) != 1:
+        return False
+    k = diffs[0]
+    if {a[k], b[k]} != {"1", "2"}:
+        return False
+    left = a[k - 1] if k else ""
+    right = a[k + 1] if k + 1 < len(a) else ""
+    return not (left.isdigit() or right.isdigit())
+
+
+def has_paired_mates(items) -> bool:
+    """True when any two read items of `items` are paired-end mates. Aligned
+    containers (BAM/CRAM) keep both mates of a pair in one file, so `s1.bam`
+    and `s2.bam` are two samples; every other read item (FASTQ, or a
+    placeholder that names no format) is checked."""
+    cands = [it for it in items if _implied_item_kind(it, None)[0] not in ("bam", "cram")]
+    return any(are_paired_mates(x, y) for idx, x in enumerate(cands) for y in cands[idx + 1:])
+
+
 def _is_user_read_slot_item(item: str, tree_set: set[str], *, after_input_flag: bool, strict_only: bool = False) -> bool:
     if not item or item.startswith(("-", "/data/")) or item in (">", ">>", "2>", "|", "&&", ";"):
         return False
@@ -268,15 +319,19 @@ def _has_unresolved_placeholder(rewritten: str, tree_paths=None) -> bool:
     return False
 
 
-def rewrite(command: str, input_type: str | None, regions: str | None = None, one_sample: bool = True,
+def rewrite(command: str, input_type: str | None, regions: str | None = None, one_sample: bool = False,
             *, tree_paths=None, paired_roles: dict[str, str] | None = None,
             strict_only: bool = False) -> dict:
     """Only standalone read paths, the reference genome the registered dataset
     is aligned to, and explicit output placeholders.
 
     No executable changes, defaults, config selection, region conversion,
-    list reduction, synopsis expansion, shell-variable filling or mkdir.
-    The original quoting, operators and whitespace are otherwise preserved.
+    synopsis expansion, shell-variable filling or mkdir. A documented list of
+    samples is reduced to the one registered sample only when the caller says
+    so (`one_sample`, which `rewrite_for` grants only with documentary
+    backing), and a parallel list is reduced with it only when `paired_roles`
+    names it. Paired-end mates are never reduced. The original quoting,
+    operators and whitespace are otherwise preserved.
     """
     result = {"profile": PROFILE, "cited": command, "command": command,
               "substitutions": [], "read_bindings": [], "limitations": []}
@@ -374,7 +429,8 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
                 parts = rhs_val.split(",")
                 if (len(parts) >= 2
                         and all(_is_user_read_slot_item(p, tree_set, after_input_flag=after_in, strict_only=strict_only) for p in parts)
-                        and _item_compatible(parts[0], fk)):
+                        and _item_compatible(parts[0], fk)
+                        and not has_paired_mates(parts)):
                     comma_lens.append(len(parts))
         if len(comma_lens) == 1:
             collapsed_list_len = comma_lens[0]
@@ -393,7 +449,10 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
                 ) and _item_compatible(val_tok, fk):
                     if val_tok.lstrip("./") not in tree_set:
                         cand_indices.append(idx)
-            if len(cand_indices) >= 2 and cand_indices == list(range(cand_indices[0], cand_indices[0] + len(cand_indices))):
+            cand_values = [_strip_quotes(tok_matches[k].group()) for k in cand_indices]
+            if (len(cand_indices) >= 2
+                    and cand_indices == list(range(cand_indices[0], cand_indices[0] + len(cand_indices)))
+                    and not has_paired_mates(cand_values)):
                 space_multi_span = (cand_indices[0], cand_indices[-1])
                 collapsed_list_len = len(cand_indices)
 
@@ -436,7 +495,9 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
             rval = rhs[1:-1] if rq else rhs
             eq_fk = _input_flag_kind(lhs, strict_only=False)
             if eq_fk is not None and canonical:
-                if "," in rval:
+                if "," in rval and has_paired_mates(rval.split(",")):
+                    result["limitations"].append(MATES_LIMITATION)
+                elif "," in rval:
                     parts = rval.split(",")
                     if eff_one_sample and len(parts) >= 2 and all(
                         _is_user_read_slot_item(p, tree_set, after_input_flag=True) for p in parts
@@ -479,8 +540,8 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
                 continue
             elif eff_one_sample and collapsed_list_len and "," in rval and lhs.lower() not in (OUTPUT_FLAGS | REGION_FLAGS | REFERENCE_FLAGS):
                 parts = rval.split(",")
-                if len(parts) == collapsed_list_len and all(re.fullmatch(r"[\w.-]+", p) for p in parts):
-                    p_role = (paired_roles or {}).get(lhs.lower()) or ("library_list" if "lib" in lhs.lower() else "sample_list")
+                p_role = (paired_roles or {}).get(lhs.lower())
+                if len(parts) == collapsed_list_len and all(re.fullmatch(r"[\w.-]+", p) for p in parts) and p_role:
                     rebuilt = f"{lhs}={rq}{parts[0]}{rq}" if rq else f"{lhs}={parts[0]}"
                     repl_eq = raw[0] + rebuilt + raw[-1] if raw[0] in "'\"" else rebuilt
                     changes.append((m.start(), m.end(), repl_eq))
@@ -489,9 +550,11 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
                         "original": rval,
                         "replacement": parts[0],
                         "role": p_role,
-                        "basis": "positional sample list aligned with single-sample BAM" if p_role == "sample_list" else "positional library list aligned with single-sample BAM",
+                        "basis": PARALLEL_LIST_BASIS.get(p_role, PARALLEL_LIST_BASIS["parallel_list"]),
                         "cardinality": {"from": len(parts), "to": 1},
                     })
+                elif len(parts) == collapsed_list_len:
+                    result["limitations"].append(UNDOCUMENTED_PARALLEL_LIMITATION)
                 elif len(parts) >= 2:
                     result["limitations"].append("parallel comma-separated list cardinality does not match the input sample list")
                 i += 1
@@ -506,28 +569,32 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
                 result["limitations"].append("the declared sample does not have the documented read-file kind")
         elif (after_in or is_pos) and "," in value and canonical:
             parts = value.split(",")
-            if eff_one_sample and len(parts) >= 2 and all(
+            read_list = len(parts) >= 2 and all(
                 _is_user_read_slot_item(part, tree_set, after_input_flag=after_in, strict_only=strict_only)
                 for part in parts
-            ):
+            )
+            if read_list and has_paired_mates(parts):
+                result["limitations"].append(MATES_LIMITATION)
+            elif eff_one_sample and read_list:
                 if _item_compatible(parts[0], fk):
                     target, role = f"/data/in/{canonical}", "read_path"
                     card = {"from": len(parts), "to": 1}
                 else:
                     result["limitations"].append("the declared sample does not have the documented read-file kind")
-            elif after_in:
+            elif after_in or read_list:
                 result["limitations"].append("input list cardinality is not changed to fit one available sample")
         elif (eff_one_sample and collapsed_list_len and previous.startswith("-")
               and _input_flag_kind(previous, strict_only=strict_only) is None
               and previous.lower() not in (OUTPUT_FLAGS | REGION_FLAGS | REFERENCE_FLAGS)
               and "," in value):
             parts = value.split(",")
-            if len(parts) == collapsed_list_len and all(re.fullmatch(r"[\w.-]+", part) for part in parts):
+            p_role = (paired_roles or {}).get(previous.lower())
+            if len(parts) == collapsed_list_len and all(re.fullmatch(r"[\w.-]+", part) for part in parts) and p_role:
                 target = parts[0]
-                role = (paired_roles or {}).get(previous.lower()) or (
-                    "library_list" if "lib" in previous.lower() else "sample_list"
-                )
+                role = p_role
                 card = {"from": len(parts), "to": 1}
+            elif len(parts) == collapsed_list_len:
+                result["limitations"].append(UNDOCUMENTED_PARALLEL_LIMITATION)
             elif len(parts) >= 2:
                 result["limitations"].append("parallel comma-separated list cardinality does not match the input sample list")
         elif regions_mount and previous in REGION_FLAGS and (REGION_PATH.fullmatch(value) or wrapped) \
@@ -569,8 +636,7 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
                     "output_placeholder": "explicit output-path placeholder",
                     "reference_path": "registered reference genome mount",
                     "regions_path": f"registered regions file ({norm_regions})",
-                    "sample_list": "positional sample list aligned with single-sample BAM",
-                    "library_list": "positional library list aligned with single-sample BAM",
+                    **PARALLEL_LIST_BASIS,
                 }.get(role, "declared dataset mount"),
             }
             if card:
@@ -578,9 +644,15 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
             result["substitutions"].append(sub_entry)
         i += 1
     if len(result["read_bindings"]) > 1:
-        result["limitations"].append("multiple read inputs cannot be mapped to a single shared sample")
+        bound = [_strip_quotes(s["original"]) for s in result["substitutions"] if s.get("role") == "read_path"]
+        result["limitations"].append(
+            MATES_LIMITATION if has_paired_mates(bound)
+            else "multiple read inputs cannot be mapped to a single shared sample"
+        )
         return result
-    if any("cardinality does not match" in lim or "read-file kind" in lim for lim in result["limitations"]):
+    if any("cardinality does not match" in lim or "read-file kind" in lim
+           or lim in (MATES_LIMITATION, UNDOCUMENTED_PARALLEL_LIMITATION)
+           for lim in result["limitations"]):
         return result
     rewritten = command
     for start, end, value in reversed(changes):
@@ -749,34 +821,58 @@ def aux_comma_flags(command: str) -> dict[str, list[str]]:
 
 
 def documented_single_sample(proposal: dict | None, command: str = "") -> bool:
-    """Whether `command` can map its input read slot (single or multi-sample)
-    onto one reference sample without parallel-list cardinality mismatches."""
+    """Whether the repository's own documentation establishes that the read
+    input of `command` takes a LIST of files (so the one registered sample is a
+    valid instance of it), with a verified citation. Every parallel comma list
+    the documentation aligns 1-to-1 with the inputs must also be verified and
+    of the same length. Without that backing a multi-sample list is never
+    reduced; an undocumented parallel list is refused by `rewrite`."""
+    if not proposal:
+        return False
+    ss = proposal.get("single_sample_bams") or {}
+    if not ss.get("allowed"):
+        return False
+    if not verify_evidence_source(proposal, ss.get("evidence_source"), ss.get("text"))["verified"]:
+        return False
     if not command:
-        return bool(proposal and (proposal.get("single_sample_bams") or {}).get("allowed"))
+        return True
     in_flags, aux_flags = _all_comma_flags(command)
-    if aux_flags:
-        read_items = next((vals for vals in in_flags.values()), None)
-        if read_items and any(len(vals) != len(read_items) for vals in aux_flags.values()):
+    read_items = next(iter(in_flags.values()), None)
+    paired = {str(p.get("flag") or "").lower(): p for p in ss.get("paired_flags") or []}
+    for flag, vals in aux_flags.items():
+        entry = paired.get(flag)
+        if entry is None:
+            continue
+        if not verify_evidence_source(proposal, entry.get("evidence_source"), entry.get("text"))["verified"]:
+            return False
+        if read_items and len(vals) != len(read_items):
             return False
     return True
+
+
+def documented_parallel_roles(proposal: dict | None) -> dict[str, str]:
+    """`{flag: role}` for parallel lists the documentation aligns 1-to-1 with
+    the read inputs, each with a verified citation."""
+    roles: dict[str, str] = {}
+    for p in (((proposal or {}).get("single_sample_bams") or {}).get("paired_flags") or []):
+        if p.get("flag") and verify_evidence_source(proposal, p.get("evidence_source"), p.get("text"))["verified"]:
+            roles[p["flag"].lower()] = p.get("role") or "parallel_list"
+    return roles
 
 
 def rewrite_for(manifest: dict, command: str, proposal: dict | None = None) -> dict:
     """`rewrite` with what the effective manifest says about the run: its
     dataset, the regions layout a preparation or verified repository
-    documentation named, and universal single-sample input binding."""
+    documentation named, and whether one sample stands in for a documented
+    list (only with documentary backing, or a preparation that says so)."""
     inputs = manifest.get("inputs") or {}
     env_source = (manifest.get("environment") or {}).get("source")
     prepared = env_source == "prepared"
     doc_ok = env_source in ("documented", "generated") and proposal is not None
     req_regions = datasets_lib.normalize_region_layout(inputs.get("regions"))
     regions = req_regions if (prepared or (doc_ok and req_regions and req_regions == documented_regions(proposal))) else None
-    one_sample = prepared or (doc_ok and documented_single_sample(proposal, command)) or (proposal is None)
-    paired_roles = {
-        p["flag"].lower(): p.get("role", "sample_list")
-        for p in (((proposal or {}).get("single_sample_bams") or {}).get("paired_flags") or [])
-        if p.get("flag")
-    } if proposal else None
+    one_sample = prepared or (doc_ok and documented_single_sample(proposal, command))
+    paired_roles = documented_parallel_roles(proposal) if proposal else None
     return rewrite(
         command,
         inputs.get("type"),

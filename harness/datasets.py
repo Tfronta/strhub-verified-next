@@ -97,6 +97,53 @@ def resolve(input_type: str | None) -> dict | None:
     return entry
 
 
+def slice_alternates(input_type: str | None) -> list[str]:
+    """The other slices of the same reads that `input_type`'s registry entry
+    declares it may be retried on (`slice_alternates`, e.g. its medical STR
+    panel slice), in declared order. Only alternates that resolve, and that
+    share the platform, read container, canonical input name and reference of
+    `input_type`, are returned: an alternate is the same sample's reads over
+    other loci, never another kind of data."""
+    if not input_type:
+        return []
+    datasets = load_index().get("datasets", {})
+    base = datasets.get(input_type)
+    if not base:
+        return []
+    same = ("platform", "format", "canonical_input", "reference")
+    out: list[str] = []
+    for alt in base.get("slice_alternates") or []:
+        entry = datasets.get(alt)
+        if not entry or alt == input_type or alt in out:
+            continue
+        if any(entry.get(k) != base.get(k) for k in same):
+            continue
+        if resolve(alt) is None:
+            continue
+        out.append(alt)
+    return out
+
+
+def panel_of(input_type: str | None) -> str | None:
+    """The STR panel a dataset slice covers (`forensic`, `medical`, `y_str`)."""
+    entry = load_index().get("datasets", {}).get(input_type or "")
+    return (entry or {}).get("panel")
+
+
+def platform_label(input_type: str | None) -> str | None:
+    """The sequencing platform a dataset was produced on, as a reader names it."""
+    entry = load_index().get("datasets", {}).get(input_type or "")
+    return (entry or {}).get("platform_label")
+
+
+def modality_default(modality: str | None, read_kind: str | None) -> str | None:
+    """The dataset an explicit user read-modality selection (`short` /
+    `long`) runs on for a read container (`bam` / `fastq`), as the registry
+    declares it."""
+    defaults = load_index().get("read_modality_defaults") or {}
+    return ((defaults.get(modality or "") or {}).get(read_kind or "")) or None
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("type", nargs="?", default="")

@@ -339,20 +339,13 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
                 )
                 if pver.get("verified") and p_entry.get("evidence_source"):
                     paired_sources.append(p_entry["evidence_source"])
+            # The cited command shows a multi-sample list; it does not say one
+            # sample is a valid instance of it. Only a document that defines the
+            # input as a list of files backs the reduction.
             if ver.get("verified") and ss.get("allowed"):
                 inferences["single_sample_bams"] = {
                     **ver,
                     "verified": True,
-                    **({"paired_evidence_sources": paired_sources} if paired_sources else {}),
-                }
-            elif c0.get("verified") and not transformation.get("limitations"):
-                inferences["single_sample_bams"] = {
-                    "verified": True,
-                    "kind": "doc",
-                    "path": c0["path"],
-                    "line": c0["line"],
-                    "document_sha256": c0.get("document_sha256"),
-                    "evidence_source": cmd_es,
                     **({"paired_evidence_sources": paired_sources} if paired_sources else {}),
                 }
             else:
@@ -525,7 +518,8 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
                 "reason": (f"STRhub selected '{dataset_id}' as compatible with upstream input '{upstream_kind}'"
                            + (f" and platform '{input_evidence.get('platform')}'" if input_evidence.get("platform") else "")
                            + (f"; shipped catalog '{input_evidence['panel_match']['catalog_file']}' overlaps "
-                              f"{input_evidence['panel_match']['medical_overlap']} medical panel loci and 0 forensic loci"
+                              f"{input_evidence['panel_match']['medical_overlap']} "
+                              f"{input_evidence['panel_match'].get('panel') or 'medical'} panel loci and 0 forensic loci"
                               if input_evidence.get("panel_match") and dataset_id == input_evidence["panel_match"].get("dataset")
                               else "")),
             } if (dataset_id and (may_say_runs or plat_how != "counted")) else None,

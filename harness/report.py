@@ -1870,6 +1870,8 @@ def main() -> int:
             **({"dataset_used": assisted_raw["dataset_used"]} if assisted_raw.get("dataset_used") else {}),
             **({"platform_override": assisted_raw["platform_override"]} if assisted_raw.get("platform_override") else {}),
             **({"panel_fallback": assisted_raw["panel_fallback"]} if assisted_raw.get("panel_fallback") else {}),
+            **({"panel_fallback_attempts": assisted_raw["panel_fallback_attempts"]}
+               if assisted_raw.get("panel_fallback_attempts") else {}),
             "io_detail": a_io,
             "content_detail": assisted_raw.get("content_detail") or {},
             **({"output_preview": a_preview} if a_preview is not None else {}),

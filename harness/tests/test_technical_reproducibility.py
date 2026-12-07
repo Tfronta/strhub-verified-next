@@ -406,20 +406,23 @@ def test_paired_sample_and_library_lists_reduce_consistently_with_evidence():
     assert built_mismatch["procedure"]["may_say_runs"] is False
     assert built_mismatch["procedure"]["status_code"] == "FAILED_AMBIGUOUS_CLI"
 
-    # Parallel comma lists of exact length N=4 collapse directly from the command
-    # even without README option-table prose or for arbitrary metadata flags (`--samp-sex M,M,F,F`).
+    # A parallel comma list of exact length N=4 that no document aligns 1-to-1 with the
+    # BAM files is never reduced with them: the command alone is not documentary backing.
     readme_missing_doc = "\n".join(line for line in readme.splitlines() if "bam-libs" not in line or "--bam-libs" in line)
     built_missing = pm.build(_synthetic_repo(readme_missing_doc), "missing-doc-lists")
-    assert built_missing["procedure"]["may_say_runs"] is True
-    assert "--bam-libs LIB1" in built_missing["procedure"]["command_review"]["executed"]
+    assert built_missing["procedure"]["may_say_runs"] is False
+    assert "--bam-libs LIB1 " not in built_missing["procedure"]["command_review"]["executed"]
 
-    readme_sex = readme.replace(
-        "--bam-libs LIB1,LIB2,LIB3,LIB4",
-        "--bam-libs LIB1,LIB2,LIB3,LIB4 --samp-sex M,M,F,F",
-    )
-    built_sex = pm.build(_synthetic_repo(readme_sex), "samp-sex-collapsed")
-    assert built_sex["procedure"]["may_say_runs"] is True
-    assert "--samp-sex M" in built_sex["procedure"]["command_review"]["executed"]
+    # A per-sample ATTRIBUTE list (sexes) is never reduced, documented or not: its first
+    # entry would assert a property of the registered sample that nobody documented.
+    for doc_line in ("", "| **samp-sex** list | Comma separated list of sample sexes in same order as BAM files. |\n"):
+        readme_sex = readme.replace(
+            "--bam-libs LIB1,LIB2,LIB3,LIB4",
+            "--bam-libs LIB1,LIB2,LIB3,LIB4 --samp-sex M,M,F,F",
+        ).replace("## Usage", doc_line + "\n## Usage")
+        built_sex = pm.build(_synthetic_repo(readme_sex), "samp-sex-not-collapsed")
+        assert built_sex["procedure"]["may_say_runs"] is False
+        assert "--samp-sex M " not in built_sex["procedure"]["command_review"]["executed"]
 
     # Negative 2: parallel flag with mismatched length (2 != 4) -> blocked as FAILED_AMBIGUOUS_CLI.
     readme_sex_mismatch = readme.replace(

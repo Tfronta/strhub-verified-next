@@ -95,27 +95,47 @@ def test_positional_fastq_placeholder_without_readme_prose_preserves_shipped_fil
     assert v["code"] == "runs"
 
 
-def test_comma_separated_multi_bam_and_parallel_lists_collapse_and_record_cardinality(tmp_path, monkeypatch, capsys):
-    # `bam1,bam2` (extensionless symbolic tokens) + parallel `--samples` and `--sex` of length N=2,
-    # with zero README prose explaining comma-separated lists.
+def test_comma_separated_multi_bam_list_without_documentary_backing_is_not_reduced():
+    # `bam1,bam2` + parallel `--samples` / `--sex`, with zero README prose: nothing
+    # says one sample is a valid instance of the list, so it is never silently
+    # reduced to the single registered sample.
     readme = (
         "# CohortCaller (Oxford Nanopore)\n\n"
         "## Install\n\n```bash\nmake\n```\n\n"
         "## Run\n\n```bash\n./caller --bams bam1,bam2 --samples S1,S2 --sex M,F --out calls.vcf\n```\n"
     )
     prop = _repo_proposal(readme)
+    built = pm.build(prop, "comma-no-backing-trial")
+    review = built["procedure"]
+    assert review["may_say_runs"] is False
+    ssa = review["provenance"]["derived"].get("single_sample_adaptation")
+    assert not (ssa or {}).get("applied")
+
+
+def test_documented_comma_separated_bam_list_collapses_and_records_cardinality(tmp_path, monkeypatch, capsys):
+    # The README documents the list and the 1-to-1 sample-ID alignment: the N -> 1
+    # reduction is backed and traced.
+    readme = (
+        "# CohortCaller (Oxford Nanopore)\n\n"
+        "## Install\n\n```bash\nmake\n```\n\n"
+        "## Run\n\n```bash\n./caller --bams bam1,bam2 --samples S1,S2 --out calls.vcf\n```\n\n"
+        "## Options\n\n"
+        "- `--bams`: comma-separated list of BAM files (one or more).\n"
+        "- `--samples`: comma-separated list of sample IDs, in the same order as the BAM files.\n"
+    )
+    prop = _repo_proposal(readme)
     built = pm.build(prop, "comma-collapse-trial")
     review = built["procedure"]
     assert review["may_say_runs"] is True, review.get("amendments")
     exec_cmd = review["command_review"]["executed"]
-    assert "./caller --bams /data/in/input.bam --samples S1 --sex M --out calls.vcf" in exec_cmd
+    assert "./caller --bams /data/in/input.bam --samples S1 --out calls.vcf" in exec_cmd
 
     ssa = review["provenance"]["derived"]["single_sample_adaptation"]
     assert ssa is not None and ssa["applied"] is True
     assert ssa["original"] == "bam1,bam2"
     assert ssa["replacement"] == "/data/in/input.bam"
     assert ssa["cardinality"] == {"from": 2, "to": 1}
-    assert len(ssa["paired_substitutions"]) == 2
+    assert len(ssa["paired_substitutions"]) == 1
 
     # End-to-end JSON report carries full provenance traceability & verified `runs` verdict.
     mf_path = tmp_path / "manifest.yml"
@@ -153,11 +173,38 @@ def test_comma_separated_multi_bam_and_parallel_lists_collapse_and_record_cardin
     assert read_sub["cardinality"] == {"from": 2, "to": 1}
 
 
-def test_space_separated_multi_bam_and_parallel_list_collapse_to_single_sample():
+def test_documented_bam_list_with_a_per_sample_attribute_list_is_not_reduced():
+    # `--sex M,F` is a per-sample attribute, not an identifier: reducing it would
+    # change what the run claims about the sample, so the reduction is refused.
+    readme = (
+        "# CohortCaller\n\n"
+        "## Install\n\n```bash\nmake\n```\n\n"
+        "## Run\n\n```bash\n./caller --bams bam1,bam2 --samples S1,S2 --sex M,F --out calls.vcf\n```\n\n"
+        "- `--bams`: comma-separated list of BAM files.\n"
+        "- `--samples`: comma-separated list of sample IDs, in the same order as the BAM files.\n"
+        "- `--sex`: comma-separated list of sexes, in the same order as the BAM files.\n"
+    )
+    review = pm.build(_repo_proposal(readme), "comma-attr-trial")["procedure"]
+    assert review["may_say_runs"] is False
+
+
+def test_space_separated_multi_bam_without_documentary_backing_is_not_reduced():
     readme = (
         "# MultiPositional (Illumina)\n\n"
         "## Install\n\n```bash\nmake\n```\n\n"
         "## Run\n\n```bash\n./caller s1.bam s2.bam s3.bam --labels A,B,C -o out.vcf\n```\n"
+    )
+    review = pm.build(_repo_proposal(readme), "space-no-backing-trial")["procedure"]
+    assert review["may_say_runs"] is False
+
+
+def test_documented_space_separated_multi_bam_and_label_list_collapse_to_single_sample():
+    readme = (
+        "# MultiPositional (Illumina)\n\n"
+        "## Install\n\n```bash\nmake\n```\n\n"
+        "## Run\n\n```bash\n./caller s1.bam s2.bam s3.bam --labels A,B,C -o out.vcf\n```\n\n"
+        "Usage: `caller BAM [BAM ...]` takes one or more BAM files.\n\n"
+        "`--labels`: comma-separated sample labels, one per BAM file.\n"
     )
     prop = _repo_proposal(readme)
     built = pm.build(prop, "space-collapse-trial")

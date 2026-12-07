@@ -53,7 +53,7 @@ OUTPUT_GLOB = {
 }
 
 def rewrite_for_strhub(cmd: str, input_type: str | None, regions: str | None = None,
-                       one_sample: bool = True, *, tree_paths=None,
+                       one_sample: bool = False, *, tree_paths=None,
                        paired_roles: dict[str, str] | None = None) -> tuple[str, list[str]]:
     """Apply only the closed, independently checked substitution profile."""
     import fidelity
@@ -249,18 +249,14 @@ def _build(proposal: dict, slug: str, submitted_by: str = "third_party",
     if pm:
         caveat_items.append(
             f"Panel: the shipped loci catalog ({pm['catalog_file']}) overlaps "
-            f"{pm['medical_overlap']} loci in STRhub's medical STR slice and 0 in the "
+            f"{pm['medical_overlap']} loci in STRhub's {pm.get('panel') or 'medical'} STR slice and 0 in the "
             f"forensic slice; this plan selects STRhub's {pm['dataset']} reference data."
         )
     if not best:
         limitations.append("no_command")
         run_cmd = "true  # no command found in the README; nothing to run"
     else:
-        paired_roles = {
-            p["flag"].lower(): p.get("role", "sample_list")
-            for p in (((proposal.get("single_sample_bams") or {}).get("paired_flags")) or [])
-            if p.get("flag")
-        }
+        paired_roles = fidelity.documented_parallel_roles(proposal)
         rewritten, notes = rewrite_for_strhub(
             best,
             input_type,

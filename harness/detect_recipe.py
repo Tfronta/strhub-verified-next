@@ -39,6 +39,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import fidelity  # noqa: E402
+
 RAW = "https://raw.githubusercontent.com"
 API = "https://api.github.com"
 
@@ -101,8 +104,13 @@ INSTALL_RE = re.compile(
 INPUT_SIGNALS = {
     "bam": re.compile(r"\.bam\b|--bams?\b|\bbam files?\b|\baligned reads\b|\bsamtools\b", re.I),
     "fastq": re.compile(r"\.f(?:ast)?q(?:\.gz)?\b|\bfastq\b|--fastq\b|\braw reads\b", re.I),
-    "ont": re.compile(r"\bnanopore\b|\bont\b|\bminimap2\b|\blong[- ]reads?\b|\bR9\.4|\bR10\b|\bguppy\b|\bdorado\b", re.I),
-    "illumina": re.compile(r"\billumina\b|\bmiseq\b|\bnextseq\b|\bforenseq\b|\bpowerseq\b|\bshort[- ]reads?\b|\bamplicon\b|\bpaired[- ]end\b", re.I),
+    # Brand: who made the sequencer (a count of these names a platform).
+    "ont": re.compile(r"\bnanopore\b|\bont\b|\bR9\.4|\bR10\b|\bguppy\b|\bdorado\b", re.I),
+    "illumina": re.compile(r"\billumina\b|\bmiseq\b|\bnextseq\b|\bforenseq\b|\bpowerseq\b", re.I),
+    # Modality: how long the reads are, whoever made them. Long reads come
+    # from more than one platform, so they never name one.
+    "short": re.compile(r"\bshort[- ]?reads?\b|\bamplicon\b|\bpaired[- ]end\b", re.I),
+    "long": re.compile(r"\blong[- ]?reads?\b|\bminimap2\b", re.I),
     "hg38": re.compile(r"\bhg38\b|\bgrch38\b", re.I),
     "hg19": re.compile(r"\bhg19\b|\bgrch37\b|\bb37\b|\bhs37d5\b|\bncbi37\b", re.I),
     "ystr": re.compile(r"\by-?strs?\b|\bDYS\d{3}", re.I),
@@ -939,14 +947,6 @@ HELPER_VERBS = {"help", "gui", "install", "update", "download", "setup", "versio
 MAIN_VERBS = {"call", "genotype", "genotyping", "run", "analyze", "analyse", "predict",
               "detect", "profile", "count", "type", "search", "scan", "quantify", "from_bam",
               "from_fastq"}
-#: Subcommands or helper scripts that aggregate or compare multi-sample cohorts downstream
-#: of per-sample read processing.
-COHORT_VERBS = {"merge", "join", "casecontrol", "case-control", "case_control", "outlier", "outliers", "cohort"}
-_COHORT_CMD_RE = re.compile(
-    r"--(?:manifest|multisample(?:[-_]\w+)?|sample[-_]manifest|cohort(?:[-_]\w+)?|vcf[-_]list|case[-_]control)\b"
-    r"|(?:^|[\s/])(?:case[-_]?control|outliers?)(?:\.(?:py|sh|pl|r))?(?:\s|$)",
-    re.I,
-)
 HELP_ONLY = re.compile(r"^\S+(?:\s+\S+)?\s+(?:-h|--help|-help|help|--version|-v|-V|version)(?:\s+\S+)?\s*$", re.I)
 #: An argparse usage line: `tool [-h] {BAMinput,FASTQinput,Scan} ...`. It says
 #: which subcommands exist, not how to run one.
@@ -1018,6 +1018,7 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
     line it was read on."""
     cands = []
     tree_set = set(tree_paths or ())
+    workflow = documented_workflow([src["text"] for src in command_sources(readme, readme_name, docs)])
     lower_names = {n.lower() for n in names}
     lower_exes = {e.lower() for e in executables or []}
     for rank, src in enumerate(command_sources(readme, readme_name, docs)):
@@ -1070,7 +1071,7 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
             if not named and not (has_in and has_out):
                 continue
             sub = _subcommand(" ".join(words[idx:]), prog)
-            is_cohort_cmd = _is_cohort_command(text, sub, prog)
+            is_cohort_cmd = _is_cohort_command(text, workflow)
             cands.append({
                 "cmd": text,
                 # Where it was read: the cite for "the documented command", and
@@ -1088,7 +1089,13 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
                               or bool(SYNOPSIS_CHOICES.search(text)) or bool(HELPER_NAME.search(prog))
                               or bool(INSTALLER.match(prog))),
                 "cohort_cmd": is_cohort_cmd,
-                "single_sample_reads": (not is_cohort_cmd) and (kind_from_command(text) in ("bam", "fastq")),
+                # One read slot (the two mates of a pair count once), not a
+                # list of several samples' reads.
+                "single_sample_reads": (not is_cohort_cmd) and kind_from_command(text) in ("bam", "fastq")
+                                       and read_sample_count(text) == 1,
+                # Several samples' reads in one invocation (`--bams a,b,c`):
+                # the same step for one sample, when documented, comes first.
+                "multi_sample_reads": read_sample_count(text) >= 2,
                 "main_verb": sub in MAIN_VERBS,
                 # A usage synopsis (`tool <in> [--opt1 X] [--opt2 Y] ...`) is not
                 # a worked example command: when the documentation also shows a
@@ -1122,8 +1129,11 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
     # documents it links. Ties keep document order.
     # Input and output used to come first, and straglr got a bedtools pipeline
     # and tandem-genotypes its merge helper.
+    # A multi-sample invocation yields only to a documented single-sample one;
+    # with none, it is still the tool's read step.
+    single_documented = any(c["single_sample_reads"] for c in cands)
     cands.sort(key=lambda c: (not (c["named_in_tree"] or c["entry_point"]), c["help_only"],
-                              c["cohort_cmd"],
+                              c["cohort_cmd"], c["multi_sample_reads"] and single_documented,
                               not c["main_verb"] and not c["single_sample_reads"],
                               not c["main_verb"],
                               # STRhub verifies STR genotyping: a tool's STR
@@ -1260,28 +1270,48 @@ AGAINST_CUE = re.compile(r"\b(?:do not|don'?t|not) recommend|\bnot (?:supported|
                          r"|\bavoid\b|\bshould not be (?:used|run)\b", re.I)
 _URL_RE = re.compile(r"https?://\S+|\b(?:www\.)?github\.com/[\w.-]+/[\w.-]+\S*", re.I)
 
+#: Sequencing platforms by BRAND (or its instruments). A read modality
+#: ("short reads", "long reads") is not a brand: see MODALITY_WORDS.
 PLATFORM_WORDS = {
-    "ont": re.compile(r"\b(?:oxford )?nanopore\b|\bont\b|\bminion\b|\bpromethion\b|\blong[- ]reads?\b", re.I),
+    "ont": re.compile(r"\b(?:oxford )?nanopore\b|\bont\b|\bminion\b|\bgridion\b|\bpromethion\b", re.I),
     "pacbio": re.compile(r"\bpacbio\b|\bpacific biosciences\b|\bhifi\b", re.I),
     "illumina": re.compile(
-        r"\billumina\b"
-        r"|\bshort[- ]reads?\b"
-        r"|\bshort[- ]read\s+(?:alignments?|sequencing|aligners?|data|wgs|bams?|crams?|fastqs?|reads?|samples?)\b"
-        r"|\bshort\s*\(\s*\d+\s*(?:[-–]|to\s*)?\s*\d*\s*bp\s*\)\s*reads?\b"
-        r"|\bpaired[- ]end(?:\s+short[- ]reads?)?\b"
-        r"|\bpcr[- ]free\s+(?:wgs|whole[- ]genome)\b"
-        r"|\bmiseq\b|\bnextseq\b|\bhiseq\b|\bnovaseq\b|\bforenseq\b|\bpowerseq\b",
+        r"\billumina\b|\bmiseq\b|\bnextseq\b|\bhiseq\b|\bnovaseq\b|\bforenseq\b|\bpowerseq\b",
         re.I,
     ),
     "ce": re.compile(r"\bcapillary electrophoresis\b|\bgenemapper\b", re.I),
 }
+#: A read length in base pairs, written loosely: `~150bp`, `2x150 bp`,
+#: `100-250 bp`, `100 to 200 nt`.
+_BP_LEN = r"[~≈]?\s*(?:\d\s*[x×]\s*)?\d{2,3}\s*(?:(?:[-–]|to)\s*\d{2,3}\s*)?(?:bp|nt|bases)\b"
+#: Read MODALITY, independent of brand. Short reads map to STRhub's short-read
+#: datasets; long reads alone do not say which long-read platform made them.
+MODALITY_WORDS = {
+    "short": re.compile(
+        r"\bshort[- ]?reads?\b"
+        rf"|\bshort\s*\(\s*{_BP_LEN}\s*\)"
+        r"|\bpaired[- ]end\b"
+        r"|\bpcr[- ]free\s+(?:wgs|whole[- ]genome)\b"
+        rf"|\bread[- ]lengths?\s*(?:of|:|=|around|about|is|up\s+to)?\s*{_BP_LEN}"
+        rf"|\breads?\s+(?:of|with\s+(?:a\s+)?length\s+of|of\s+length)\s+{_BP_LEN}"
+        rf"|{_BP_LEN}\s+(?:(?:paired|single)[- ]end\s+)?reads?\b",
+        re.I,
+    ),
+    "long": re.compile(
+        r"\b(?:ultra[- ])?long[- ]?reads?\b"
+        r"|\breads?\s+(?:of|longer\s+than|over)\s+[~≈]?\s*\d+(?:\.\d+)?\s*kb\b",
+        re.I,
+    ),
+}
 _READ_MODALITY_CUE = (
-    r"\b(?:short|long)[- ]read\s+(?:alignments?|sequencing|aligners?|data|wgs|bams?|crams?|fastqs?|samples?)\b"
+    r"\b(?:short|long)[- ]?read\s+(?:alignments?|sequencing|aligners?|data|wgs|bams?|crams?|fastqs?|samples?|technolog\w+|platforms?)\b"
     r"|\b(?:paired[- ]end|single[- ]end)\s+short[- ]reads?\b"
-    r"|\bshort[- ]reads?\s+(?:alignments?|sequencing|aligners?|data|wgs|bams?|crams?|fastqs?)\b"
-    r"|\balignments?\s+of\s+short(?:\s*\(\s*\d+[^)]*bp\s*\))?[- ]reads?\b"
-    r"|\b(?:bams?|crams?|fastqs?)(?:/(?:bams?|crams?|fastqs?))?\s+(?:files?\s+)?(?:containing|with|of)\s+(?:alignments?\s+of\s+)?short(?:\s*\(\s*\d+[^)]*bp\s*\))?[- ]reads?\b"
-    r"|\baligned\s+(?:with|by|using)\b[^\n]{0,40}\b(?:short|long)[- ]read\b"
+    r"|\b(?:short|long)[- ]?reads?\s+(?:alignments?|sequencing|aligners?|data|wgs|bams?|crams?|fastqs?)\b"
+    rf"|\bshort\s*\(\s*{_BP_LEN}\s*\)"
+    r"|\balignments?\s+of\s+(?:short|long)[- ]?reads?\b"
+    r"|\b(?:bams?|crams?|fastqs?)(?:/(?:bams?|crams?|fastqs?))?\s+(?:files?\s+)?(?:containing|with|of)\s+(?:alignments?\s+of\s+)?(?:short|long)[- ]?reads?\b"
+    r"|\baligned\s+(?:with|by|using)\b[^\n]{0,40}\b(?:short|long)[- ]?read\b"
+    rf"|\bread[- ]lengths?\b|{_BP_LEN}\s+(?:(?:paired|single)[- ]end\s+)?reads?\b"
 )
 #: A sentence that states what the tool is FOR — not one that merely mentions
 #: a platform (an author list saying who ran the Illumina sequencing does).
@@ -1289,6 +1319,11 @@ PLATFORM_CUE = re.compile(r"^#\s+\S|\bdesigned\b|\bintended\b|\btakes?\b|\binput
                           r"|\btechnology\b|\bplatforms?\b|\bsequencing data\b|\btailored\b"
                           r"|\bspecifically\b|\boptimi[sz]ed\b|\bbuilt for\b|\bworks (?:with|on)\b"
                           r"|\bsupports?\b|\bfrom (?:[\w-]+ ){0,4}(?:data|reads|samples?)\b|\bgenotyping\b"
+                          # What the tool needs or runs on: "Requires Illumina WGS
+                          # BAM files", "Runs on nanopore data", "expects HiFi reads".
+                          r"|\brequire[sd]?\b|\brequiring\b|\bneeds?\b|\bexpects?\b|\bruns?\s+(?:on|with)\b"
+                          r"|\boperates?\s+on\b|\bcompatible\s+with\b|\bonly\s+(?:for|with|on)\b"
+                          r"|\bfor\s+(?:[\w-]+\s+){0,3}(?:data|reads|samples|sequencing|bams?|crams?|fastqs?)\b"
                           r"|" + _READ_MODALITY_CUE, re.I)
 #: A sentence about where the tool CAME from, not what it is for now:
 #: LongTR's README says HipSTR "was initially designed for ... Illumina" and
@@ -1326,6 +1361,8 @@ def read_input_statements(readme: str) -> dict:
     recommendation = None
     platform: list[dict] = []
     against: list[dict] = []
+    modality: list[dict] = []
+    modality_against: set[str] = set()
     under_input_heading = False
     for no, text in _sentences(readme):
         if re.match(r"^#{1,4}\s", text):
@@ -1341,6 +1378,7 @@ def read_input_statements(readme: str) -> dict:
             for pl, rx in PLATFORM_WORDS.items():
                 if rx.search(text_no_urls) and not any(a["platform"] == pl for a in against):
                     against.append({"platform": pl, "line": no, "text": shown})
+            modality_against.update(m for m, rx in MODALITY_WORDS.items() if rx.search(text_no_urls))
             continue  # "do not recommend X" is not a recommendation of X
         if kinds and RECOMMEND_CUE.search(text) and recommendation is None:
             recommendation = {"kind": kinds[0], "line": no, "text": shown}
@@ -1354,10 +1392,19 @@ def read_input_statements(readme: str) -> dict:
                     platform.append({"platform": pl, "line": no, "text": shown, "historical": historical})
                 elif prior["historical"] and not historical:
                     prior.update({"line": no, "text": shown, "historical": False})
+            for md, rx in MODALITY_WORDS.items():
+                if not rx.search(text_no_urls):
+                    continue
+                prior = next((m for m in modality if m["modality"] == md), None)
+                if prior is None:
+                    modality.append({"modality": md, "line": no, "text": shown, "historical": historical})
+                elif prior["historical"] and not historical:
+                    prior.update({"line": no, "text": shown, "historical": False})
     # A platform the author advises against is not one the tool is for, even
     # if some other sentence names it.
     bad = {a["platform"] for a in against}
     platform = [p for p in platform if p["platform"] not in bad]
+    modality = [m for m in modality if m["modality"] not in modality_against]
     # Calls to post-process and raw signal are what the tool reads only when
     # it reads no reads: HipSTR takes an optional phased-SNP VCF beside its BAMs.
     if any(k in inputs for k in ("bam", "fastq", "fsa")):
@@ -1366,7 +1413,8 @@ def read_input_statements(readme: str) -> dict:
         if recommendation and recommendation["kind"] in ("vcf", "signal"):
             recommendation = None
     return {"inputs": list(inputs.values()), "recommendation": recommendation,
-            "platform": platform, "against": against, "determined": bool(inputs)}
+            "platform": platform, "against": against, "modality": modality,
+            "determined": bool(inputs)}
 
 
 def _kind_of_type(input_type: str | None) -> str | None:
@@ -1399,15 +1447,45 @@ def _type_for(kind: str, platform: str, ystr: bool) -> str | None:
     return None
 
 
+#: The read modality each brand sequences: a stated modality is checked
+#: against a brand, never turned into one (long reads name no platform).
+_BRAND_MODALITY = {"illumina": "short", "ont": "long", "pacbio": "long"}
+#: STRhub's one short-read platform: a tool documented for short reads, with
+#: no brand named, runs on STRhub's Illumina short-read datasets.
+_SHORT_READ_DATASET_PLATFORM = "illumina"
+
+
+def _stated_modality(statements: dict) -> dict | None:
+    """The read modality (`short` / `long`) the documentation states, current
+    before historical; None when no sentence states one, or when the current
+    statements name both."""
+    mods = statements.get("modality") or []
+    current = [m for m in mods if not m.get("historical")]
+    pool = current or mods
+    kinds = {m["modality"] for m in pool}
+    if len(kinds) != 1:
+        return None
+    return pool[0]
+
+
 def _supported_platforms(statements: dict, statements_file: str | None = None,
                          readme_name: str | None = None) -> list[dict]:
     """Return all explicitly supported sequencing platforms from statements,
-    each with its documentary citation (`evidence_source`)."""
-    plats = [p for p in (statements.get("platform") or []) if p["platform"] in ("ont", "pacbio", "illumina")]
-    current = [p for p in plats if not p.get("historical")]
-    pool = current or plats
+    each with its documentary citation (`evidence_source`) and its `basis`:
+    `brand` (the sentence names the platform) or `modality` (the sentence
+    states short reads, and STRhub's short-read datasets are Illumina). A
+    stated modality never names a long-read platform, and drops a historical
+    brand it contradicts ("initially designed for Illumina" ... "tailored for
+    long reads")."""
     rn = readme_name or "README.md"
     pf = statements["platform_file"] or rn if "platform_file" in statements else (statements_file or rn)
+    mf = statements.get("modality_file") or pf
+    stated_mod = _stated_modality(statements)
+    plats = [p for p in (statements.get("platform") or []) if p["platform"] in ("ont", "pacbio", "illumina")]
+    current = [p for p in plats if not p.get("historical")]
+    if not current and stated_mod and not stated_mod.get("historical"):
+        plats = [p for p in plats if _BRAND_MODALITY[p["platform"]] == stated_mod["modality"]]
+    pool = current or plats
     seen: set[str] = set()
     out: list[dict] = []
     for p in pool:
@@ -1421,6 +1499,17 @@ def _supported_platforms(statements: dict, statements_file: str | None = None,
             "text": p.get("text", ""),
             "historical": bool(p.get("historical")),
             "evidence_source": f"{pf}:L{p['line']}" if p.get("line") else None,
+            "basis": "brand",
+        })
+    if not out and stated_mod and stated_mod["modality"] == "short":
+        out.append({
+            "platform": _SHORT_READ_DATASET_PLATFORM,
+            "line": stated_mod.get("line"),
+            "text": stated_mod.get("text", ""),
+            "historical": bool(stated_mod.get("historical")),
+            "evidence_source": f"{mf}:L{stated_mod['line']}" if stated_mod.get("line") else None,
+            "basis": "modality",
+            "modality": "short",
         })
     return out
 
@@ -1525,64 +1614,200 @@ _WRITES = re.compile(r"^(?:>>?|--?(?:o|out|output|out[-_]?file|output[-_]?file|p
                      r"(?:str|tr)[-_]?vcf|vcf[-_]?out|out(?:put)?[-_]?vcf))$", re.I)
 
 
-def kind_from_command(cmd: str) -> str | None:
-    """What a documented command visibly takes: reads (a .bam/.cram or FASTQ
-    path, a generic/localized input flag, or symbolic read placeholders) or,
-    failing those, alignments or calls it reads rather than writes (.maf, .vcf)."""
-    if re.search(
-        r"\.(?:bam|cram)\b"
-        r"|--?(?:[\w-]*[-_])?(?:bams?|crams?)(?:[-_]?(?:files?|paths?|inputs?|lists?|\d+))?(?![\w-])"
-        r"|\s-b\s+(?!\S+\.(?:bed|json|tsv|txt)\b)\S+"
-        r"|(?<![\w.-])(?:bam|cram)(?:s?\d+|[_-]?(?:file|path)s?)(?![\w.-])",
-        cmd,
-        re.I,
-    ):
-        return "bam"
-    if (
-        re.search(r"--reads(?![\w-])", cmd, re.I)
-        and re.search(r"--?(?:reference|ref|fasta|genome)(?![\w-])", cmd, re.I)
-        and not re.search(r"\.f(?:ast)?q(?:\.gz)?\b", cmd, re.I)
-    ):
-        return "bam"
-    if re.search(
-        r"\.f(?:ast)?q(?:\.gz)?\b"
-        r"|--?(?:[\w-]*[-_])?(?:fastqs?|fq[12]?|reads[12]?)(?:[-_]?(?:files?|paths?|inputs?|\d+))?(?![\w-])"
-        r"|(?<![\w.-])f(?:ast)?q(?:\d+|[_-]?(?:file|path)s?)(?![\w.-])",
-        cmd,
-        re.I,
-    ):
-        return "fastq"
+#: A read file by its extension: aligned (BAM/CRAM), FASTQ, or reads kept as FASTA.
+_READ_FILE_EXT = (("bam", re.compile(r"\.(?:bam|cram)$", re.I)),
+                  ("fastq", re.compile(r"\.f(?:ast)?q(?:\.gz)?$", re.I)))
+_FASTA_EXT = re.compile(r"\.(?:f(?:ast)?a|fna)(?:\.gz)?$", re.I)
+#: A symbolic read placeholder: `bam1`, `bam_file`, `<BAM>`, `[crams]`, `fq1`, `fastq_path`.
+_BAM_PLACEHOLDER = re.compile(r"(?:bam|cram)(?:s?\d+|s|[_-]?(?:file|path)s?)?", re.I)
+_FASTQ_PLACEHOLDER = re.compile(r"f(?:ast)?q(?:s?\d+|s|[_-]?(?:file|path)s?)?", re.I)
+_BAM_FLAG = re.compile(r"--?(?:[\w-]*[-_])?(?:bams?|crams?)(?:[-_]?(?:files?|paths?|inputs?|lists?|\d+))?", re.I)
+_FASTQ_FLAG = re.compile(r"--?(?:[\w-]*[-_])?(?:fastqs?|fq[12]?|reads[12]|r[12])(?:[-_]?(?:files?|paths?|inputs?|\d+))?"
+                         r"|-[12]", re.I)
+_GENERIC_READ_FLAG = re.compile(r"--?(?:[\w-]*[-_])?(?:reads?|inputs?|in|alignments?)(?:[-_]?(?:files?|paths?|\d+))?|-i", re.I)
+_REFERENCE_FLAG = re.compile(r"--?(?:reference|ref|fasta|genome)(?:[-_]?(?:fasta|file|path))?", re.I)
+#: A manifest or file-of-filenames: a list of samples or inputs kept in a file.
+_LIST_FILE_EXT = re.compile(r"\.(?:list|fofn)$", re.I)
+#: Read-level data a step consumes besides BAM/CRAM/FASTQ: alignments (SAM,
+#: LAST's MAF) and raw signal. A step that reads them is a per-sample step.
+_READ_LEVEL_EXT = re.compile(r"\.(?:sam|maf|fast5|pod5|blow5|slow5)(?:\.gz)?$", re.I)
+_TABLE_FILE_EXT = re.compile(r"\.(?:txt|tsv|csv)$", re.I)
+_FILE_ARG = re.compile(r"[\w./${}<>\[\]*-]+\.[A-Za-z][\w.]*")
+
+
+def _bare(value: str) -> str:
+    return value.strip("'\"").strip("<>[]")
+
+
+def _command_args(cmd: str) -> list[tuple[str | None, str]]:
+    """(option, value) for every value the command passes, `None` for a
+    positional one; `--opt=value` is split. The values an option writes
+    (`-o out.vcf`, `> log`) are left out: what a command writes is not what it
+    reads."""
+    pairs: list[tuple[str | None, str]] = []
     toks = cmd.split()
+    pending: str | None = None
     for i, t in enumerate(toks):
-        if i and _WRITES.match(toks[i - 1]):
+        if i == 0 or t == "|":
+            pending = None
             continue
+        if t.startswith("-") and len(t) > 1 and not re.fullmatch(r"-\d+(?:\.\d+)?", t):
+            if "=" in t:
+                opt, val = t.split("=", 1)
+                pairs.append((opt, val))
+                pending = None
+            else:
+                pending = t
+            continue
+        if t in (">", ">>", "2>", "&>"):
+            pending = ">"
+            continue
+        pairs.append((pending, t))
+        pending = None
+    return [(o, v) for o, v in pairs if not (o and _WRITES.match(o))]
+
+
+def command_read_items(cmd: str) -> list[tuple[str, str]]:
+    """The sequencing-read files a documented command reads, as (kind, item):
+    `bam` (BAM/CRAM), `fastq`, or `fasta` (reads kept as FASTA, given to a
+    read option). Read from the command's structure: a file's extension first,
+    then the option it is given to or a symbolic placeholder (`bam1`, `<fq>`).
+    A number is never a file (`-b 32` is a batch size, not a BAM), and a
+    reference FASTA (`--ref hg38.fa`) is not reads."""
+    out: list[tuple[str, str]] = []
+    for opt, value in _command_args(cmd):
+        for item in (x for x in value.split(",") if x):
+            bare = _bare(item)
+            if not bare or re.fullmatch(r"[\d.]+[kKmMgG]?", bare):
+                continue
+            kind = next((k for k, rx in _READ_FILE_EXT if rx.search(bare)), None)
+            if kind is None and _FASTA_EXT.search(bare):
+                if opt and _GENERIC_READ_FLAG.fullmatch(opt) and not _REFERENCE_FLAG.fullmatch(opt):
+                    kind = "fasta"
+                else:
+                    continue
+            if kind is None and re.search(r"\.[A-Za-z]\w*$", bare):
+                continue   # another file format (.bed, .json, .txt, .vcf ...)
+            if kind is None and opt:
+                if _BAM_FLAG.fullmatch(opt) or (opt == "-b" and not bare.startswith("-")):
+                    kind = "bam"
+                elif _FASTQ_FLAG.fullmatch(opt):
+                    kind = "fastq"
+            if kind is None:
+                if _BAM_PLACEHOLDER.fullmatch(bare):
+                    kind = "bam"
+                elif _FASTQ_PLACEHOLDER.fullmatch(bare):
+                    kind = "fastq"
+            if kind:
+                out.append((kind, bare))
+    # `--reads X`, X naming no format: aligned reads next to the reference
+    # they were aligned against, raw reads (FASTQ) without one.
+    if not out:
+        args = _command_args(cmd)
+        kind = "bam" if any(o and _REFERENCE_FLAG.fullmatch(o) for o, _ in args) else "fastq"
+        out += [(kind, _bare(v)) for o, v in args
+                if o and re.fullmatch(r"--?reads?", o, re.I) and not re.search(r"\.\w+$", _bare(v))]
+    return out
+
+
+def read_sample_count(cmd: str) -> int:
+    """How many samples' reads the command takes: its read files, with the two
+    mate files of one paired-end sample (`x_R1_001.fastq.gz` / `x_R2_001...`)
+    counted once. A BAM/CRAM holds both mates, so `s1.bam s2.bam` are two
+    samples."""
+    pool = list(command_read_items(cmd))
+    count = 0
+    while pool:
+        kind, first = pool.pop(0)
+        mate = next((x for x in pool if kind != "bam" and x[0] == kind
+                     and fidelity.are_paired_mates(first, x[1])), None)
+        if mate is not None:
+            pool.remove(mate)
+        count += 1
+    return count
+
+
+def kind_from_command(cmd: str) -> str | None:
+    """What a documented command visibly takes: reads (BAM/CRAM or FASTQ, by
+    file extension first, then by the option or placeholder that names them)
+    or, failing those, alignments or calls it reads rather than writes (.maf,
+    .vcf). Reads kept as FASTA are neither BAM nor FASTQ: None."""
+    kinds = [k for k, _ in command_read_items(cmd)]
+    if "bam" in kinds:
+        return "bam"
+    if "fastq" in kinds:
+        return "fastq"
+    if "fasta" in kinds:
+        return None
+    for opt, value in _command_args(cmd):
+        t = _bare(value)
         if re.search(r"\.maf(?:\.gz)?$", t, re.I):
             return "maf"
-        if re.search(r"\.vcf(?:\.gz)?$", t, re.I):
+        if re.search(r"\.vcf(?:\.gz)?$", t, re.I) or any(
+                re.search(r"\.vcf(?:\.gz)?$", x, re.I) for x in t.split(",")):
             return "vcf"
     return None
 
 
-def _is_cohort_command(cmd: str, subcommand: str | None = None, invokes: str | None = None) -> bool:
-    """True when `cmd` invokes a multi-sample cohort aggregation or case-control/outlier step."""
-    if (subcommand or "").lower() in COHORT_VERBS:
-        return True
-    inv_stem = pathlib.PurePosixPath(invokes or "").stem.lower()
-    if inv_stem in COHORT_VERBS:
-        return True
-    return bool(_COHORT_CMD_RE.search(cmd))
+def documented_workflow(texts: list[str]) -> dict:
+    """What the documented code lines of a repository write and whether any of
+    them reads sequencing reads: the context a later step is read against."""
+    outputs: set[str] = set()
+    read_step = False
+    for text in texts:
+        for _, ln in _code_lines_numbered(text):
+            toks = ln.strip().split()
+            for i, t in enumerate(toks[:-1]):
+                if t == ">" or _WRITES.match(t.split("=", 1)[0]):
+                    val = t.split("=", 1)[1] if "=" in t else toks[i + 1]
+                    if val:
+                        outputs.add(pathlib.PurePosixPath(_bare(val)).name)
+            if command_read_items(ln):
+                read_step = True
+    outputs.discard("")
+    return {"outputs": outputs, "read_step": read_step}
 
 
-def _is_single_sample_read_command(cmd: str | None) -> bool:
-    """True when `cmd` executes a per-sample read-processing step (BAM/CRAM/FASTQ)
-    rather than a multi-sample cohort/merge/case-control/outlier command."""
-    if not cmd:
+def _consumes_output(value: str, outputs: set[str]) -> bool:
+    name = pathlib.PurePosixPath(_bare(value)).name
+    if not name:
         return False
-    first = _first_program(cmd)
-    sub = _subcommand(cmd, first) if first else None
-    if _is_cohort_command(cmd, sub, first):
+    return any(name == o or (name.startswith(o) and name[len(o)] in "._-") for o in outputs)
+
+
+def _is_cohort_command(cmd: str, workflow: dict | None = None) -> bool:
+    """A step that aggregates or compares several samples DOWNSTREAM of the
+    per-sample read step, read from the command's structure rather than its
+    name: it reads no sequencing reads itself, and either consumes a file an
+    earlier documented step writes (`--output-prefix cohort` ... `cohort.json`),
+    or takes a file-of-filenames (`.list`, `.fofn`), or takes a manifest table
+    (`.txt`/`.tsv`/`.csv` given to an option) in a workflow whose documentation
+    also has the read step it follows. A step that reads alignments or raw
+    signal itself (`cat x.sam | tool ...`, `tool ... alignments.maf`) is a
+    per-sample step, whatever else it takes."""
+    if command_read_items(cmd):
         return False
-    return kind_from_command(cmd) in ("bam", "fastq")
+    wf = workflow or {"outputs": set(), "read_step": False}
+    args = _command_args(cmd)
+    if any(_READ_LEVEL_EXT.search(_bare(x)) for _, v in args for x in v.split(",")):
+        return False
+    own_outputs = set()
+    toks = cmd.split()
+    for i, t in enumerate(toks[:-1]):
+        if t == ">" or _WRITES.match(t.split("=", 1)[0]):
+            own_outputs.add(pathlib.PurePosixPath(_bare(t.split("=", 1)[1] if "=" in t else toks[i + 1])).name)
+    others = wf["outputs"] - own_outputs
+    for opt, value in args:
+        for item in value.split(","):
+            bare = _bare(item)
+            if not _FILE_ARG.fullmatch(bare) and not _consumes_output(bare, others):
+                continue
+            if _consumes_output(bare, others):
+                return True
+            if wf["read_step"] and (_LIST_FILE_EXT.search(bare)
+                                    or (opt and _TABLE_FILE_EXT.search(bare))):
+                return True
+    return False
 
 
 def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None = None,
@@ -1619,13 +1844,19 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
                 if readme_platform:
                     statements = {**st, "platform": readme_platform, "platform_file": None}
                 break
+    non_wiki_docs = [d for d in (docs or []) if d.get("origin") != "wiki"]
+    wiki_docs = [d for d in (docs or []) if d.get("origin") == "wiki"]
     if not statements["platform"]:
-        non_wiki_docs = [d for d in (docs or []) if d.get("origin") != "wiki"]
-        wiki_docs = [d for d in (docs or []) if d.get("origin") == "wiki"]
         for d in non_wiki_docs + wiki_docs:
             st = read_input_statements(d["text"])
             if st["platform"]:
                 statements = {**statements, "platform": st["platform"], "platform_file": d["path"]}
+                break
+    if not statements.get("modality"):
+        for d in non_wiki_docs + wiki_docs:
+            st = read_input_statements(d["text"])
+            if st.get("modality"):
+                statements = {**statements, "modality": st["modality"], "modality_file": d["path"]}
                 break
     ystr = hits["ystr"] >= 3
     warnings: list[str] = []
@@ -1641,22 +1872,30 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
     cmd_kind = kind_from_command(command or "")
     only_aux = statements["determined"] and all(i["kind"] in ("vcf", "signal") for i in statements["inputs"])
     not_reads = cmd_kind in ("maf", "vcf")
-    has_single_sample_cmd = _is_single_sample_read_command(command)
-    cohort_only = bool(
-        not has_single_sample_cmd
-        and re.search(r"\b(?:collection|cohort)\s+of\s+(?:BAM|CRAM|VCF)\b", readme, re.I)
-        and re.search(r"\bcase[- ]control\b", readme, re.I)
-        and re.search(r"\boutlier\b", readme, re.I)
-    )
+    # The documented command is a step downstream of the per-sample read step
+    # (it aggregates samples through a manifest or the files earlier steps
+    # write): STRhub holds reads, not a cohort.
+    cohort_only = bool(command) and _is_cohort_command(
+        command, documented_workflow([readme] + [d["text"] for d in docs or [] if d.get("text")]))
     supported_platforms = _supported_platforms(statements, statements_file, readme_name)
+    stated_modality = _stated_modality(statements)
     def _counted_platform() -> str | None:
+        # Brand names first. Without any, short-read mentions point at STRhub's
+        # short-read datasets; long-read mentions name no platform at all. A
+        # count never overrides a stated modality ("initially designed for
+        # Illumina" ... "tailored for long reads" counts no Illumina).
         if hits["ont"] == 0 and hits["illumina"] == 0:
+            counted = _SHORT_READ_DATASET_PLATFORM if hits["short"] and not hits["long"] else None
+        else:
+            counted = "ont" if hits["ont"] > hits["illumina"] else "illumina"
+        if counted and stated_modality and not stated_modality.get("historical") \
+                and _BRAND_MODALITY[counted] != stated_modality["modality"]:
             return None
-        return "ont" if hits["ont"] > hits["illumina"] else "illumina"
+        return counted
 
     if cohort_only:
         stated = _select_platform(supported_platforms, [], ystr)
-        platform = stated or (_counted_platform() or "illumina")
+        platform = stated or _counted_platform()
         platform_how = ("multi_stated" if len(supported_platforms) > 1 else "stated") if stated else "counted"
         ranked = []
         how = "read"
@@ -1667,7 +1906,7 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
         # input of the lastal step before it. Handing it reads would stage a
         # file its command never opens.
         stated = _select_platform(supported_platforms, [], ystr)
-        platform = stated or (_counted_platform() or "illumina")
+        platform = stated or _counted_platform()
         platform_how = ("multi_stated" if len(supported_platforms) > 1 else "stated") if stated else "counted"
         ranked = []
         how = "command"
@@ -1734,6 +1973,16 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
             # How the answer was reached, and the sentences it rests on, so a
             # report can cite them — or say that nothing was there to cite.
             "how": how, "platform": platform, "platform_how": platform_how,
+            # Brand and read modality are separate readings: `platform_basis`
+            # says whether the platform was NAMED (`brand`) or follows from a
+            # stated short-read modality (`modality`).
+            "platform_basis": next((sp.get("basis") for sp in supported_platforms
+                                    if sp["platform"] == platform), None)
+            if platform_how in ("stated", "multi_stated") else None,
+            "modality": (stated_modality or {}).get("modality"),
+            "modality_evidence_source": (
+                f"{statements.get('modality_file') or statements_file or readme_name or 'README.md'}"
+                f":L{stated_modality['line']}" if stated_modality else None),
             "supported_platforms": supported_platforms, "assembly": assembly,
             "statements": statements}
 
@@ -1831,31 +2080,24 @@ def _command_regions_info(command: str | None, tree_paths: set[str]) -> tuple[bo
     return takes_external_placeholder, explicit_repo_files
 
 
-def detect_panel_from_catalogs(base_type: str | None, files: dict[str, str],
-                               command: str | None, tree_paths: set[str]) -> dict | None:
-    """Coordinate-based panel selection between STRhub's forensic and medical
-    reference slices for the same platform and assembly.
-
-    Applies only when the command does not take an external regions placeholder
-    that STRhub itself supplies, and a repository-shipped hg38 catalog file
-    overlaps 0 loci in STRhub's forensic panel and >= 3 loci in the medical panel.
-    """
-    if not base_type or base_type.endswith("-med"):
-        return None
+def slice_catalog_overlaps(base_type: str | None, files: dict[str, str],
+                           command: str | None, tree_paths: set[str]) -> dict | None:
+    """How many loci of each registered slice of the same reads (`base_type`
+    and the `slice_alternates` its registry entry declares) the repository's
+    own hg38 catalog files cover: {"catalog_file", "overlaps": {dataset: n}}
+    for the catalog that covers the most loci of any slice, or None when the
+    repository ships no usable catalog, the command takes an external regions
+    placeholder STRhub supplies itself, or no alternate slice is registered."""
     import datasets as datasets_lib
-    med_type = f"{base_type}-med"
-    base_ds = datasets_lib.resolve(base_type)
-    med_ds = datasets_lib.resolve(med_type)
-    if not base_ds or not med_ds:
+    alternates = datasets_lib.slice_alternates(base_type)
+    if not base_type or not alternates or not datasets_lib.resolve(base_type):
         return None
-    base_panel_rel = base_ds.get("supported_loci")
-    med_panel_rel = med_ds.get("supported_loci")
-    if not base_panel_rel or not med_panel_rel:
-        return None
-    base_panel = datasets_lib.ROOT / base_panel_rel
-    med_panel = datasets_lib.ROOT / med_panel_rel
-    if not base_panel.is_file() or not med_panel.is_file():
-        return None
+    panels: dict[str, pathlib.Path] = {}
+    for slug in [base_type, *alternates]:
+        rel = (datasets_lib.resolve(slug) or {}).get("supported_loci")
+        if not rel or not (datasets_lib.ROOT / rel).is_file():
+            return None
+        panels[slug] = datasets_lib.ROOT / rel
 
     takes_ext_placeholder, explicit_repo_files = _command_regions_info(command, tree_paths)
     if takes_ext_placeholder and not explicit_repo_files:
@@ -1873,34 +2115,49 @@ def detect_panel_from_catalogs(base_type: str | None, files: dict[str, str],
                 continue
             if low.endswith(".bed") or (low.endswith(".json") and _JSON_CATALOG_NAME_RE.search(pathlib.PurePosixPath(low).name)):
                 candidates.append((p, text))
-    if not candidates:
-        return None
-
-    best_path: str | None = None
-    best_med = 0
+    best: dict | None = None
     for p, text in candidates:
         intervals = _parse_catalog_intervals(text)
         if len(intervals) < 3:
             continue
-        f_ov = _count_panel_overlaps(intervals, base_panel)
-        m_ov = _count_panel_overlaps(intervals, med_panel)
-        if f_ov > 0:
-            # At least one active catalog covers the forensic panel -> keep forensic slice.
-            return None
-        if m_ov > best_med:
-            best_med = m_ov
-            best_path = p
+        overlaps = {slug: _count_panel_overlaps(intervals, panel) for slug, panel in panels.items()}
+        if best is None or max(overlaps.values()) > max(best["overlaps"].values()):
+            best = {"catalog_file": p, "overlaps": overlaps}
+        if overlaps[base_type] > 0:
+            # An active catalog covers the default slice: that is the one to run on.
+            return {"catalog_file": p, "overlaps": overlaps}
+    return best
 
-    if best_path and best_med >= 3:
-        return {
-            "panel": "medical",
-            "dataset": med_type,
-            "catalog_file": best_path,
-            "evidence_source": f"repo_file:{best_path}",
-            "forensic_overlap": 0,
-            "medical_overlap": best_med,
-        }
-    return None
+
+def detect_panel_from_catalogs(base_type: str | None, files: dict[str, str],
+                               command: str | None, tree_paths: set[str]) -> dict | None:
+    """Coordinate-based selection among the registered slices of the same
+    reads (a forensic slice and the alternates its registry entry declares,
+    e.g. the medical panel slice).
+
+    Applies only when the command does not take an external regions placeholder
+    that STRhub itself supplies, and a repository-shipped hg38 catalog file
+    overlaps 0 loci of the default slice's panel and >= 3 loci of an
+    alternate's (the alternate covering the most loci wins)."""
+    import datasets as datasets_lib
+    ov = slice_catalog_overlaps(base_type, files, command, tree_paths)
+    if not ov or ov["overlaps"].get(base_type, 0) > 0:
+        return None
+    alts = [(n, slug) for slug, n in ov["overlaps"].items() if slug != base_type]
+    if not alts:
+        return None
+    best_n, best_slug = max(alts, key=lambda x: x[0])
+    if best_n < 3:
+        return None
+    return {
+        "panel": datasets_lib.panel_of(best_slug) or "alternate",
+        "dataset": best_slug,
+        "catalog_file": ov["catalog_file"],
+        "evidence_source": f"repo_file:{ov['catalog_file']}",
+        "forensic_overlap": 0,
+        "medical_overlap": best_n,
+        "overlaps": ov["overlaps"],
+    }
 
 
 #: Files a README names that are never what the tool writes.
@@ -1929,11 +2186,41 @@ REGION_SCHEMA_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 REGION_SECTION_HEADING = re.compile(
     r"^(?:#{1,4}\s+.*\b(?:bed|regions?|loci|catalog|repeat)\b|\*{1,2}Format\s+of\b[^\n]*\bBED\b)", re.I)
 
-SINGLE_SAMPLE_BAM_LIST_RE = re.compile(
-    r"(?:\*\*--?bams?\*\*|\*\*bams?\*\*|`?--?bams?`?)\s*:\s*a?\s*comma[- ]separated\s+list\s+of\s+(?:\[?BAM\]?[^\n]*?\s+)?files\b",
+#: A read-file noun: BAM/CRAM/FASTQ (alone or slash-joined), reads, alignments
+#: or input files. Matched on a line with Markdown links and emphasis removed.
+_READ_FMT = r"(?:bam|cram|sam|f(?:ast)?q)s?(?:\s*/\s*(?:bam|cram|sam|f(?:ast)?q)s?)*"
+_READ_FILE_NOUN = (
+    rf"(?:(?:{_READ_FMT}|reads?|alignments?|input|sequencing)"
+    r"(?:\s+(?:alignment|read|input|sequence|sequencing|data))?\s+files?\b"
+    rf"|{_READ_FMT}\b|alignments?\b|reads\b)"
+)
+#: Documentation that a read input takes a LIST of files, so one registered
+#: sample is a valid instance of it: "comma-separated list of BAM files",
+#: "space-delimited list of input files", "one or more FASTQ files",
+#: "multiple CRAMs can be given", "accepts several BAM files".
+READ_LIST_DOC_RE = re.compile(
+    r"\b(?:comma|space|whitespace|tab)[- ]?(?:separated|delimited)\s+list\s+of\s+(?:\S+\s+){0,3}?" + _READ_FILE_NOUN
+    + r"|\bone\s+or\s+(?:more|several|many)\s+(?:\S+\s+){0,2}?" + _READ_FILE_NOUN
+    + r"|\b(?:multiple|several|many)\s+(?:\S+\s+){0,2}?" + _READ_FILE_NOUN
+    + r"\s+(?:can|may)\s+be\s+(?:given|provided|specified|supplied|passed|listed)"
+    + r"|\baccepts?\s+(?:multiple|several|many|one\s+or\s+more)\s+(?:\S+\s+){0,2}?" + _READ_FILE_NOUN,
     re.I,
 )
-_SAMPLE_ORDER_DOC_TAIL = r"[^\n]*(?:\bin\s+(?:the\s+)?same\s+order\s+as\s+(?:the\s+)?(?:BAM|CRAM|read|input)\b|\bfor\s+--?\w+\b)"
+#: A usage synopsis that repeats a read slot (`BAM [BAM ...]`, `<bam> [<bam> ...]`,
+#: argparse's `nargs='+'` rendering).
+#: A usage synopsis that repeats a slot: `BAM [BAM ...]`, `FILE[,FILE...]`,
+#: `<bam>[,...]`.
+READ_LIST_SYNOPSIS_RE = re.compile(
+    r"(?<![\w<-])(<?[A-Za-z][\w-]*>?)(?:\s+\[\s*\1\s*(?:\.\.\.|…)\s*\]"
+    r"|\s*\[\s*,\s*(?:\1\s*)?(?:\.\.\.|…)\s*\])", re.I)
+_READ_SLOT_NAME = re.compile(r"bam|cram|f(?:ast)?q|reads?|alignments?|inputs?", re.I)
+_DOC_FLAG = re.compile(r"(?<![\w-])(--?[A-Za-z][\w-]*)")
+#: The tail that aligns a parallel list 1-to-1 with the read inputs.
+_SAMPLE_ORDER_DOC_TAIL = (
+    r"[^\n]*(?:\b(?:in\s+(?:the\s+)?same\s+order\s+as|one\s+(?:per|for\s+each)|for\s+each|corresponding\s+to"
+    r"|matching(?:\s+the\s+order\s+of)?|aligned\s+with|respectively\s+for)\s+(?:the\s+)?(?:\S+\s+){0,2}?"
+    r"(?:--?)?(?:BAM|CRAM|FASTQ|read|input|alignment|sample)s?\b|\bfor\s+--?\w+\b|\brespectively\b)"
+)
 
 
 def detect_regions_format(readme: str, docs: list[dict] | None = None,
@@ -1991,6 +2278,17 @@ def detect_regions_format(readme: str, docs: list[dict] | None = None,
             "ambiguous": False, "candidates": []}
 
 
+def _is_read_input_flag(flag: str) -> bool:
+    """A command option that names read files: `--bam(s)`, `--cram(s)`,
+    `--fastq`/`--fq1`, `--reads`, `--in(put)`, `-i`, `-b`, with any prefix or
+    `-file(s)`/`-path(s)`/`-list` suffix (`--input-bams`, `--bam-files`)."""
+    return bool(re.fullmatch(
+        r"--?(?:[\w-]*[-_])?(?:bams?|crams?|f(?:ast)?qs?\d?|inputs?|in|reads?\d?|alignments?)"
+        r"(?:[-_](?:files?|paths?|lists?|\d+))?|-[ib]",
+        flag, re.I,
+    ))
+
+
 def _comma_flag_values(command: str) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
     """Extract `(input_comma_flags, aux_comma_flags)` generically for any option flag
     whose value is a comma-separated list."""
@@ -1999,7 +2297,6 @@ def _comma_flag_values(command: str) -> tuple[dict[str, list[str]], dict[str, li
     toks = command.split()
     in_flags: dict[str, list[str]] = {}
     aux_flags: dict[str, list[str]] = {}
-    read_opts = {"--in", "--input", "--bam", "--bams", "--reads", "--fastq", "-i", "-b"}
     i = 0
     while i < len(toks):
         tok = toks[i]
@@ -2012,7 +2309,7 @@ def _comma_flag_values(command: str) -> tuple[dict[str, list[str]], dict[str, li
             i += 1
         if flag and val and "," in val:
             items = val.strip("'\"").split(",")
-            if flag in read_opts:
+            if _is_read_input_flag(flag):
                 in_flags[flag] = items
             elif flag not in _STANDARD_FILE_FLAGS and not OUT_FLAG.fullmatch(flag):
                 aux_flags[flag] = items
@@ -2021,25 +2318,60 @@ def _comma_flag_values(command: str) -> tuple[dict[str, list[str]], dict[str, li
 
 
 def _paired_flag_doc_match(flag: str, line: str) -> str | None:
-    """Return `'sample_list'` or `'library_list'` when `line` documents `flag` as a
-    comma-separated list aligned 1-to-1 with the input read files, else None."""
+    """The role (`sample_list`, `library_list` or `parallel_list`) when `line`
+    documents `flag` as a list of IDENTIFIERS aligned 1-to-1 with the input
+    read files ("comma-separated list of sample IDs, in the same order as the
+    BAM files", "list of labels, one per input file"), else None.
+
+    Only identifier lists qualify: reducing them to their first entry renames
+    the one registered sample. A list of per-sample attributes (sex, phenotype,
+    coverage) would assert a property of the registered sample that nobody
+    documented, so it is never reduced."""
     opt_name = re.escape(flag.lstrip("-"))
-    head = rf"(?:\*\*|`?--?){opt_name}(?:\*\*|`?)[^\n]*\bcomma[- ]separated\s+list\s+of\s+"
-    if re.search(head + r"sample(?:s|\s+IDs)\b" + _SAMPLE_ORDER_DOC_TAIL, line, re.I):
-        return "sample_list"
-    if re.search(head + r"librar(?:y|ies)\b" + _SAMPLE_ORDER_DOC_TAIL, line, re.I):
-        return "library_list"
+    head = (rf"(?:\*\*|`?--?){opt_name}(?:\*\*|`?)(?![\w-])[^\n]*?"
+            r"\b(?:(?:comma|space|whitespace|tab)[- ]?(?:separated|delimited)\s+(?:list\s+of\s+)?"
+            r"|list\s+of\s+)(?:the\s+)?")
+    if not re.search(head, line, re.I):
+        return None
+    ident = r"(?:IDs?|names?|identifiers?|labels?)"
+    end = r"(?=\s*[,;.(:]|\s+(?:in|for|one|matching|corresponding|aligned|respectively)\b)"
+    for role, noun in (("sample_list", rf"sample(?:s|\s+{ident})?{end}"),
+                       ("library_list", rf"librar(?:y|ies)(?:\s+{ident})?{end}"),
+                       ("parallel_list", rf"(?:read[- ]group\s+)?{ident}{end}")):
+        if re.search(head + noun + _SAMPLE_ORDER_DOC_TAIL, line, re.I):
+            return role
     return None
+
+
+def _read_list_doc_line(line: str, command: str | None) -> bool:
+    """Whether `line` documents a read input as taking a LIST of files. A line
+    that names options must name one the command uses as its read input."""
+    line = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line).replace("*", "").replace("`", "")
+    hit = READ_LIST_DOC_RE.search(line)
+    flags = {f.lower() for f in _DOC_FLAG.findall(line)}
+    cmd_flags = {t.split("=", 1)[0].lower() for t in (command or "").split() if t.startswith("-")}
+    read_flags = {f for f in cmd_flags if _is_read_input_flag(f)}
+    if not hit:
+        syn = READ_LIST_SYNOPSIS_RE.search(line)
+        # A repeated slot is a read list when the slot names reads, or when
+        # the option it is given to is the command's read input (`--bams
+        # FILE[,FILE...]`).
+        if not (syn and (_READ_SLOT_NAME.search(syn.group(1)) or (flags & read_flags))):
+            return False
+    if flags and command and read_flags and not (flags & read_flags):
+        return False
+    return True
 
 
 def detect_single_sample_bams(readme: str, docs: list[dict] | None = None,
                               readme_name: str | None = None,
                               command: str | None = None) -> dict:
-    """Check whether the documentation explicitly defines `--bams`/`--bam` as a
-    comma-separated list of sample BAMs. When the command also supplies any
-    auxiliary comma-separated option lists, allow single-sample reduction only
-    if every such option has explicit documentary backing aligning it 1-to-1
-    with the input read files and the exact same comma-separated cardinality."""
+    """Whether the repository's documentation defines the read input as a LIST
+    of files (comma- or space-separated, "one or more", a repeated synopsis
+    slot), so one registered sample is a valid instance of it. When the
+    command also supplies auxiliary comma-separated option lists, reduction is
+    allowed only if every such option is documented as aligned 1-to-1 with the
+    input read files and has the exact same cardinality."""
     blocked = {"allowed": False, "file": None, "line": None, "text": None,
                "evidence_source": None, "paired_flags": []}
     rn = readme_name or "README.md"
@@ -2048,11 +2380,11 @@ def detect_single_sample_bams(readme: str, docs: list[dict] | None = None,
         if d.get("origin") != "wiki" and d.get("path") and d.get("text"):
             sources.append((d["path"], d["text"]))
 
-    bam_hit = None
+    list_hit = None
     for file_path, text in sources:
         for line_no, line in enumerate(text.splitlines(), 1):
-            if SINGLE_SAMPLE_BAM_LIST_RE.search(line):
-                bam_hit = {
+            if _read_list_doc_line(line, command):
+                list_hit = {
                     "allowed": True,
                     "file": file_path,
                     "line": line_no,
@@ -2061,19 +2393,25 @@ def detect_single_sample_bams(readme: str, docs: list[dict] | None = None,
                     "paired_flags": [],
                 }
                 break
-        if bam_hit:
+        if list_hit:
             break
-    if not bam_hit:
+    if not list_hit:
         return blocked
 
     in_flags, aux_flags = _comma_flag_values(command or "")
     if aux_flags:
-        bam_items = next((vals for vals in in_flags.values()), None)
-        if not bam_items or len(bam_items) < 2:
+        read_items = next((vals for vals in in_flags.values()), None)
+        if read_items is None:
+            # Positional read files (`tool s1.bam s2.bam s3.bam`), not after an option.
+            toks = (command or "").split()
+            read_items = [t for k, t in enumerate(toks)
+                          if re.fullmatch(r"[\w./-]+\.(?:bam|cram|f(?:ast)?q)(?:\.gz)?", t, re.I)
+                          and not (k and toks[k - 1].startswith("-"))] or None
+        if not read_items or len(read_items) < 2:
             return blocked
         paired: list[dict] = []
         for flag, vals in aux_flags.items():
-            if len(vals) != len(bam_items):
+            if len(vals) != len(read_items):
                 return blocked
             hit = None
             for file_path, text in sources:
@@ -2094,9 +2432,9 @@ def detect_single_sample_bams(readme: str, docs: list[dict] | None = None,
             if not hit:
                 return blocked
             paired.append(hit)
-        bam_hit["paired_flags"] = paired
+        list_hit["paired_flags"] = paired
 
-    return bam_hit
+    return list_hit
 
 
 def detect_output(readme: str, commands: list[dict], docs: list[dict] | None = None,
@@ -2428,7 +2766,20 @@ def detect(slug: str, ref: str, tree_resp: dict, readme: str, readme_name: str |
     names = sorted(set(tool_names(slug, tree)) | set(pkg["executables"]))
     commands = detect_commands(readme, names, docs, readme_name, pkg["executables"], set(paths))
     input_type = detect_input_type(readme, examples, docs, commands[0]["cmd"] if commands else None, readme_name)
-    commands = attach_prerequisite(prefer_input_kind(commands, _kind_of_type(input_type.get("best"))), set(paths))
+    # The kind of reads the run is handed, whether or not a platform was
+    # established: a reads mode is preferred over an assembly mode either way.
+    run_kind = (_kind_of_type(input_type.get("best"))
+                or next((i["kind"] for i in (input_type.get("statements") or {}).get("inputs") or []
+                         if i["kind"] in ("bam", "fastq")), None)
+                or (kind_from_command(commands[0]["cmd"]) if commands else None))
+    commands = attach_prerequisite(prefer_input_kind(commands, run_kind), set(paths))
+    slice_overlaps = slice_catalog_overlaps(
+        input_type.get("best"), files, commands[0]["cmd"] if commands else None, set(paths)
+    )
+    if slice_overlaps:
+        # Recorded so a later retry on another slice is ordered by what the
+        # repository's own catalog covers, not by a fixed preference.
+        input_type["slice_overlaps"] = slice_overlaps
     panel_match = detect_panel_from_catalogs(
         input_type.get("best"), files, commands[0]["cmd"] if commands else None, set(paths)
     )

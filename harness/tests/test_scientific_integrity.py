@@ -124,18 +124,21 @@ def test_hard_rule_2_unbacked_or_ambiguous_parameters_fail_cleanly_with_status_c
     assert "regions" in forged_review["unbacked_inferences"]
     assert any(a["code"] == "unbacked_inference" for a in forged_review["amendments"])
 
-    # 3. Universal multi-BAM collapse resolves homogeneous `run1.bam,...,run4.bam`
-    #    from the command citation itself (`N=4 -> 1`), whereas mismatched parallel
-    #    cardinality (`--bam-samps S1,S2` against 4 BAMs) blocks as FAILED_AMBIGUOUS_CLI.
+    # 3. Without documentary backing that `--bams` takes a list of files, the cited
+    #    command alone never licenses reducing `run1.bam,...,run4.bam` (N=4) to one
+    #    sample; mismatched parallel cardinality (`--bam-samps S1,S2` against 4 BAMs)
+    #    blocks as FAILED_AMBIGUOUS_CLI.
+    built_with_ss = pm.build(copy.deepcopy(prop), "hipstr-documented-list")
+    assert built_with_ss["procedure"]["provenance"]["derived"]["single_sample_adaptation"]["cardinality"] == {
+        "from": 4,
+        "to": 1,
+    }
     prop_no_ss = copy.deepcopy(prop)
     prop_no_ss["single_sample_bams"] = {"allowed": False, "file": None, "line": None,
                                         "text": None, "evidence_source": None}
     built_no_ss = pm.build(prop_no_ss, "hipstr-no-single-sample")
-    assert built_no_ss["procedure"]["may_say_runs"] is True
-    assert built_no_ss["procedure"]["provenance"]["derived"]["single_sample_adaptation"]["cardinality"] == {
-        "from": 4,
-        "to": 1,
-    }
+    assert built_no_ss["procedure"]["may_say_runs"] is False
+    assert not (built_no_ss["procedure"]["provenance"]["derived"].get("single_sample_adaptation") or {}).get("applied")
 
     prop_arity_mismatch = copy.deepcopy(prop_no_ss)
     orig_cmd = prop_arity_mismatch["commands"][0]["cmd"]
