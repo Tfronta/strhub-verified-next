@@ -137,11 +137,59 @@ def platform_label(input_type: str | None) -> str | None:
 
 
 def modality_default(modality: str | None, read_kind: str | None) -> str | None:
-    """The dataset an explicit user read-modality selection (`short` /
-    `long`) runs on for a read container (`bam` / `fastq`), as the registry
-    declares it."""
+    """The dataset a read modality (`short` / `long`) runs on for a read
+    container (`bam` / `fastq`) when no platform is named: an explicit user
+    selection, or documentation that states the modality and names no brand.
+    As the registry declares it (`read_modality_defaults`)."""
     defaults = load_index().get("read_modality_defaults") or {}
     return ((defaults.get(modality or "") or {}).get(read_kind or "")) or None
+
+
+def modality_platform(modality: str | None) -> str | None:
+    """The platform of the datasets the registry declares as a read
+    modality's defaults (`read_modality_defaults`), when they agree: what a
+    documentation that states that modality and names no brand runs on."""
+    index = load_index()
+    defaults = (index.get("read_modality_defaults") or {}).get(modality or "") or {}
+    datasets = index.get("datasets", {})
+    plats = {(datasets.get(ds) or {}).get("platform") for ds in defaults.values() if isinstance(ds, str)}
+    plats.discard(None)
+    return plats.pop() if len(plats) == 1 else None
+
+
+def platform_modality(platform: str | None) -> str | None:
+    """The read modality the registry's datasets of `platform` hold (`short`
+    for Illumina, `long` for nanopore and PacBio), when they agree."""
+    mods = {e.get("read_modality") for e in load_index().get("datasets", {}).values()
+            if platform and e.get("platform") == platform}
+    mods.discard(None)
+    return mods.pop() if len(mods) == 1 else None
+
+
+def modality_alternates(input_type: str | None) -> list[str]:
+    """The other registered datasets of `input_type`'s read modality made on
+    ANOTHER platform, with the same read container, canonical input name,
+    reference and STR panel, in registry order: what a run on a modality
+    default may be retried on when the documentation states the modality and
+    names no brand (long reads name no single platform). Only datasets that
+    resolve are returned."""
+    if not input_type:
+        return []
+    datasets = load_index().get("datasets", {})
+    base = datasets.get(input_type)
+    if not base or not base.get("read_modality") or not base.get("platform"):
+        return []
+    same = ("read_modality", "format", "canonical_input", "reference", "panel")
+    out: list[str] = []
+    for slug, entry in datasets.items():
+        if slug == input_type or entry.get("platform") == base.get("platform"):
+            continue
+        if any(entry.get(k) != base.get(k) for k in same):
+            continue
+        if resolve(slug) is None:
+            continue
+        out.append(slug)
+    return out
 
 
 def main() -> int:

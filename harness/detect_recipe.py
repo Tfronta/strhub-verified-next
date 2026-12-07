@@ -42,6 +42,7 @@ import urllib.request
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import fidelity  # noqa: E402
 import pip_targets  # noqa: E402
+import datasets as datasets_lib  # noqa: E402
 
 RAW = "https://raw.githubusercontent.com"
 API = "https://api.github.com"
@@ -1502,8 +1503,9 @@ PLATFORM_WORDS = {
 #: A read length in base pairs, written loosely: `~150bp`, `2x150 bp`,
 #: `100-250 bp`, `100 to 200 nt`.
 _BP_LEN = r"[~≈]?\s*(?:\d\s*[x×]\s*)?\d{2,3}\s*(?:(?:[-–]|to)\s*\d{2,3}\s*)?(?:bp|nt|bases)\b"
-#: Read MODALITY, independent of brand. Short reads map to STRhub's short-read
-#: datasets; long reads alone do not say which long-read platform made them.
+#: Read MODALITY, independent of brand. A stated modality with no brand runs on
+#: the dataset the registry declares for it (`read_modality_defaults`); it
+#: never becomes a brand statement.
 MODALITY_WORDS = {
     "short": re.compile(
         r"\bshort[- ]?reads?\b"
@@ -1665,12 +1667,10 @@ def _type_for(kind: str, platform: str, ystr: bool) -> str | None:
     return None
 
 
-#: The read modality each brand sequences: a stated modality is checked
-#: against a brand, never turned into one (long reads name no platform).
-_BRAND_MODALITY = {"illumina": "short", "ont": "long", "pacbio": "long"}
-#: STRhub's one short-read platform: a tool documented for short reads, with
-#: no brand named, runs on STRhub's Illumina short-read datasets.
-_SHORT_READ_DATASET_PLATFORM = "illumina"
+def _brand_modality(platform: str | None) -> str | None:
+    """The read modality a brand sequences, as the dataset registry holds
+    it: a stated modality is checked against a brand, never turned into one."""
+    return datasets_lib.platform_modality(platform)
 
 
 def _stated_modality(statements: dict) -> dict | None:
@@ -1691,10 +1691,11 @@ def _supported_platforms(statements: dict, statements_file: str | None = None,
     """Return all explicitly supported sequencing platforms from statements,
     each with its documentary citation (`evidence_source`) and its `basis`:
     `brand` (the sentence names the platform) or `modality` (the sentence
-    states short reads, and STRhub's short-read datasets are Illumina). A
-    stated modality never names a long-read platform, and drops a historical
-    brand it contradicts ("initially designed for Illumina" ... "tailored for
-    long reads")."""
+    states short or long reads and names no brand: the run uses the dataset
+    the registry declares for that modality, `read_modality_defaults`, and the
+    report says it was the registry's choice, not the repository's). A stated
+    modality drops a historical brand it contradicts ("initially designed for
+    Illumina" ... "tailored for long reads")."""
     rn = readme_name or "README.md"
     pf = statements["platform_file"] or rn if "platform_file" in statements else (statements_file or rn)
     mf = statements.get("modality_file") or pf
@@ -1702,7 +1703,7 @@ def _supported_platforms(statements: dict, statements_file: str | None = None,
     plats = [p for p in (statements.get("platform") or []) if p["platform"] in ("ont", "pacbio", "illumina")]
     current = [p for p in plats if not p.get("historical")]
     if not current and stated_mod and not stated_mod.get("historical"):
-        plats = [p for p in plats if _BRAND_MODALITY[p["platform"]] == stated_mod["modality"]]
+        plats = [p for p in plats if _brand_modality(p["platform"]) == stated_mod["modality"]]
     pool = current or plats
     seen: set[str] = set()
     out: list[dict] = []
@@ -1719,15 +1720,16 @@ def _supported_platforms(statements: dict, statements_file: str | None = None,
             "evidence_source": f"{pf}:L{p['line']}" if p.get("line") else None,
             "basis": "brand",
         })
-    if not out and stated_mod and stated_mod["modality"] == "short":
+    modality_platform = datasets_lib.modality_platform(stated_mod["modality"]) if stated_mod else None
+    if not out and modality_platform:
         out.append({
-            "platform": _SHORT_READ_DATASET_PLATFORM,
+            "platform": modality_platform,
             "line": stated_mod.get("line"),
             "text": stated_mod.get("text", ""),
             "historical": bool(stated_mod.get("historical")),
             "evidence_source": f"{mf}:L{stated_mod['line']}" if stated_mod.get("line") else None,
             "basis": "modality",
-            "modality": "short",
+            "modality": stated_mod["modality"],
         })
     return out
 
@@ -2050,15 +2052,20 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
     if not statements["determined"]:
         # The README says nothing about input; the documents it links may.
         # Each statement then cites that document, not the README. What the
-        # README says the tool is FOR still stands: TRGT's README opens with
-        # "from PacBio HiFi data" and its tutorial never says it again.
+        # README says the tool is FOR still stands, brand and read modality
+        # alike: TRGT's README opens with "from PacBio HiFi data" and its
+        # tutorial never says it again; vamos's says "mapped long-read BAMs".
         for d in docs or []:
             st = read_input_statements(d["text"])
             if st["determined"]:
                 readme_platform = statements["platform"]
+                readme_modality = statements.get("modality")
                 statements, statements_file = st, d["path"]
                 if readme_platform:
-                    statements = {**st, "platform": readme_platform, "platform_file": None}
+                    statements = {**statements, "platform": readme_platform, "platform_file": None}
+                if readme_modality and not st.get("modality"):
+                    statements = {**statements, "modality": readme_modality,
+                                  "modality_file": readme_name or "README.md"}
                 break
     non_wiki_docs = [d for d in (docs or []) if d.get("origin") != "wiki"]
     wiki_docs = [d for d in (docs or []) if d.get("origin") == "wiki"]
@@ -2095,17 +2102,25 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
         command, documented_workflow([readme] + [d["text"] for d in docs or [] if d.get("text")]))
     supported_platforms = _supported_platforms(statements, statements_file, readme_name)
     stated_modality = _stated_modality(statements)
+    # A modality the documentation states with no brand runs on the dataset
+    # the registry declares for that modality and read container.
+    modality_basis = next((sp.get("modality") for sp in supported_platforms if sp.get("basis") == "modality"), None)
+
+    def _dataset_for(kind: str, platform: str | None) -> str | None:
+        if modality_basis and not ystr and platform == datasets_lib.modality_platform(modality_basis):
+            return datasets_lib.modality_default(modality_basis, kind) or _type_for(kind, platform, ystr)
+        return _type_for(kind, platform, ystr)
     def _counted_platform() -> str | None:
-        # Brand names first. Without any, short-read mentions point at STRhub's
+        # Brand names first. Without any, short-read mentions point at the registry's
         # short-read datasets; long-read mentions name no platform at all. A
         # count never overrides a stated modality ("initially designed for
         # Illumina" ... "tailored for long reads" counts no Illumina).
         if hits["ont"] == 0 and hits["illumina"] == 0:
-            counted = _SHORT_READ_DATASET_PLATFORM if hits["short"] and not hits["long"] else None
+            counted = datasets_lib.modality_platform("short") if hits["short"] and not hits["long"] else None
         else:
             counted = "ont" if hits["ont"] > hits["illumina"] else "illumina"
         if counted and stated_modality and not stated_modality.get("historical") \
-                and _BRAND_MODALITY[counted] != stated_modality["modality"]:
+                and _brand_modality(counted) != stated_modality["modality"]:
             return None
         return counted
 
@@ -2130,7 +2145,7 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
         stated = _select_platform(supported_platforms, [cmd_kind], ystr)
         platform = stated if stated else _counted_platform()
         platform_how = ("multi_stated" if len(supported_platforms) > 1 else "stated") if stated else "counted"
-        ranked = [t for t in [_type_for(cmd_kind, platform, ystr)] if t]
+        ranked = [t for t in [_dataset_for(cmd_kind, platform)] if t]
         how = "command"
     elif statements["determined"]:
         # The platform the README states the tool is for; a count of platform
@@ -2145,7 +2160,7 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
             platform_how = "multi_stated" if len(supported_platforms) > 1 else "stated"
         else:
             platform, platform_how = _counted_platform(), "counted"
-        ranked = [t for t in (_type_for(k, platform, ystr) for k in order) if t]
+        ranked = [t for t in (_dataset_for(k, platform) for k in order) if t]
         how = "read"
     else:
         # No sentence about input anywhere: the old count, and marked as such
@@ -3024,14 +3039,15 @@ def detect(slug: str, ref: str, tree_resp: dict, readme: str, readme_name: str |
         input_type["evidence_source"] = f"{c0.get('file') or rn}:L{c0['line']}"
     else:
         input_type["evidence_source"] = None
-    if input_type.get("platform_how") in ("stated", "multi_stated") and st.get("platform"):
-        sup = input_type.get("supported_platforms") or []
-        sel = next((p for p in sup if p["platform"] == input_type.get("platform")), None)
-        if sel and sel.get("evidence_source"):
-            input_type["platform_evidence_source"] = sel["evidence_source"]
-        else:
-            pf = st["platform_file"] or rn if "platform_file" in st else sf
-            input_type["platform_evidence_source"] = f"{pf}:L{st['platform'][0]['line']}"
+    sup = input_type.get("supported_platforms") or []
+    sel = next((p for p in sup if p["platform"] == input_type.get("platform")), None)
+    if input_type.get("platform_how") in ("stated", "multi_stated") and sel and sel.get("evidence_source"):
+        # The sentence that named the brand, or the one that stated the read
+        # modality the registry's dataset was chosen for.
+        input_type["platform_evidence_source"] = sel["evidence_source"]
+    elif input_type.get("platform_how") in ("stated", "multi_stated") and st.get("platform"):
+        pf = st["platform_file"] or rn if "platform_file" in st else sf
+        input_type["platform_evidence_source"] = f"{pf}:L{st['platform'][0]['line']}"
     elif input_type.get("platform_how") == "implied_by_kind":
         input_type["platform_evidence_source"] = input_type["evidence_source"]
     else:

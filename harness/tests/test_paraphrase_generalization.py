@@ -8,8 +8,10 @@ Covers:
   1. Paired-end mates are never collapsed; multi-sample lists are reduced only
      with documentary backing (and only identifier lists ride along).
   2. Cohort vs single-sample steps are told apart by structure, not names.
-  3. Read modality (short/long) is read apart from platform brand; long reads
-     alone name no platform.
+  3. Read modality (short/long) is read apart from platform brand; a stated
+     modality with no brand runs on the dataset registry's default for it
+     (short and long alike), retried on the registry's other datasets of that
+     modality; only a repository that states neither stays undeclared.
   4. A number or a reference FASTA is never taken for a BAM.
   5. Alternate reference slices come from the dataset registry, are ordered by
      the repository's own catalog, and every count reported is the real one.
@@ -255,10 +257,70 @@ def test_requirement_verbs_state_the_platform_brand(sentence):
     "Designed for long-read sequencing data.",
     "Works with long-read BAMs.",
 ])
-def test_long_reads_without_a_platform_stay_undeclared(sentence):
+def test_long_reads_without_a_platform_run_on_the_registry_long_read_default(sentence):
     r = _input_type(sentence)
-    assert r["modality"] == "long"
-    assert r["best"] is None and r["platform"] is None and r["platform_how"] == "counted"
+    assert r["modality"] == "long" and r["platform_basis"] == "modality"
+    assert r["platform_how"] == "stated"
+    assert r["best"] == datasets_lib.modality_default("long", "bam") == "ont-bam-hg38"
+    assert r["platform"] == datasets_lib.modality_platform("long")
+
+
+@pytest.mark.parametrize("sentence,command,best", [
+    ("Genotypes tandem repeats from long reads.", "tool --fastq reads.fq -o out.vcf", "ont-fastq"),
+    ("Works on short (~150bp) reads.", "tool --fastq reads.fq -o out.vcf", "illumina-str-fastq"),
+    ("Designed for long-read sequencing data.", SHORT_BAM_CMD, "ont-bam-hg38"),
+    ("Designed for short-read sequencing data.", SHORT_BAM_CMD, "illumina-bam-hg38"),
+])
+def test_short_and_long_are_routed_symmetrically_by_the_registry(sentence, command, best):
+    r = _input_type(sentence, command)
+    assert r["best"] == best and r["platform_basis"] == "modality"
+    kind = "fastq" if "fastq" in command else "bam"
+    assert r["best"] == datasets_lib.modality_default(r["modality"], kind)
+
+
+@pytest.mark.parametrize("sentence", [
+    "Calls repeats from BAM files.",
+    "Takes an aligned, indexed BAM.",
+    "Profiles short tandem repeats in aligned reads.",
+])
+def test_neither_brand_nor_modality_stays_undeclared(sentence):
+    r = _input_type(sentence)
+    assert r["modality"] is None and r["platform"] is None and r["platform_how"] == "counted"
+    proposal = {"input_type": r}
+    assert ar._is_platform_undeclared(proposal, {"inputs": {}}, {}, "bam") is True
+
+
+@pytest.mark.parametrize("readme_line,modality,best", [
+    ("Annotates repeats from mapped long-read BAMs.", "long", "ont-bam-hg38"),
+    ("A tool for genotyping repeats in long-read alignments.", "long", "ont-bam-hg38"),
+    ("Built for paired-end short-read data.", "short", "illumina-bam-hg38"),
+])
+def test_the_readme_modality_stands_when_a_linked_doc_describes_the_input(readme_line, modality, best):
+    # The README states what the tool is FOR; the input sentences live in a
+    # linked document. The README's modality must not be lost with the switch.
+    readme = f"# Tool\n\n{readme_line}\n\n```\ntool run -b sample.bam -o out.vcf\n```\n"
+    docs = [{"path": "docs/usage.md", "origin": "linked",
+             "text": "# Usage\n\nThe input is a coordinate-sorted BAM file.\n"}]
+    r = dr.detect_input_type(readme, [], docs, "tool run -b sample.bam -o out.vcf", "README.md")
+    assert r["modality"] == modality and r["platform_basis"] == "modality" and r["best"] == best
+    assert r["statements_file"] == "docs/usage.md"
+    assert any(p["evidence_source"] == "README.md:L3" for p in r["supported_platforms"])
+
+
+def test_registered_long_read_alternates_are_the_other_platform_of_the_same_panel():
+    brandless = {"input_type": {"platform_basis": "modality", "modality": "long"}}
+    assert ar.retry_alternates(brandless, "ont-bam-hg38")[0] == "pacbio-hifi-bam-hg38"
+    assert ar.retry_alternates(brandless, "ont-bam-hg38")[1:] == ["ont-bam-hg38-med"]
+    assert ar._modality_alternates(brandless, "ont-bam-hg38-med") == ["pacbio-hifi-bam-hg38-med"]
+    # FASTQ: no other registered long-read FASTQ, so nothing to retry on.
+    assert ar._modality_alternates(brandless, "ont-fastq") == []
+    # A brand the documentation names is never swapped for another platform.
+    named = {"input_type": {"platform_basis": "brand", "modality": None}}
+    assert ar._modality_alternates(named, "ont-bam-hg38") == []
+    assert ar.retry_alternates(named, "ont-bam-hg38") == ["ont-bam-hg38-med"]
+    # Short reads: the registry holds no short-read dataset of another platform.
+    short = {"input_type": {"platform_basis": "modality", "modality": "short"}}
+    assert ar._modality_alternates(short, "illumina-bam-hg38") == []
 
 
 @pytest.mark.parametrize("sentence,platform,best", [
@@ -283,7 +345,8 @@ def test_a_current_long_read_statement_drops_a_historical_short_read_brand():
     readme = ("# Tool\n\nThe original method was initially designed for Illumina data.\n"
               "This version is tailored for long reads.\n")
     r = dr.detect_input_type(readme, [], command=SHORT_BAM_CMD)
-    assert r["platform"] is None and r["modality"] == "long"
+    assert r["modality"] == "long" and r["platform_basis"] == "modality"
+    assert r["platform"] == "ont" and r["best"] == "ont-bam-hg38"
 
 
 def test_platform_undeclared_long_reads_need_an_explicit_user_selection_in_track_2():

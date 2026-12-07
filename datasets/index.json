@@ -334,7 +334,7 @@
     }
   },
   "read_modality_defaults": {
-    "description": "The dataset an explicit user platform selection (`short_reads` / `long_reads`) runs on, per read container. Long reads name no single platform: this is a declared harness choice, never a reading of the repository.",
+    "description": "The dataset a read modality runs on, per read container, when no platform is named: an explicit user selection (`short_reads` / `long_reads`), or documentation that states the modality and names no brand. Long reads name no single platform: this is a declared harness choice, never a reading of the repository, and the report says so. A run on a default chosen from documentation is retried in the same container on the registry's other datasets of the same modality, container and panel (another platform), then on its `slice_alternates`.",
     "short": {
       "bam": "illumina-bam-hg38",
       "fastq": "illumina-str-fastq"

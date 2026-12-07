@@ -449,6 +449,16 @@ def _provenance_groups(prov: dict | None) -> tuple[list[str], list[str], list[st
             )
         elif pl.get("basis") == "upstream_single_platform":
             hc_lines.append(f"Platform used: `{pl['selected']}` (single documented platform)")
+        elif pl.get("basis") == "registry_modality_default":
+            alts = pl.get("registered_alternates") or []
+            hc_lines.append(
+                f"Platform used: `{pl['selected']}` (the documentation states {pl.get('modality')} reads and names "
+                f"no platform; STRhub ran the dataset registry's {pl.get('modality')}-read default "
+                f"`{pl.get('dataset')}`"
+                + (f"; registered {pl.get('modality')}-read alternate(s) for a retry in the same container: "
+                   + ", ".join(f"`{a}`" for a in alts) if alts else "")
+                + ")"
+            )
     ha = hc.get("assembly") or {}
     if ha.get("selected") and ha.get("basis") == "harness_choice_unstated":
         hc_lines.append(

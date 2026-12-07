@@ -32,15 +32,25 @@ def _infra_failure(plan: dict, ins: StageResult, ext: StageResult) -> str:
     return ""
 
 
-def _slice_alternates(ctx: Ctx, input_type: str) -> list[str]:
-    """The alternate slices of the same reads the dataset registry declares
-    for `input_type` (datasets/index.json `slice_alternates`)."""
+def _proposal_path(ctx: Ctx) -> pathlib.Path:
+    prop_raw = ctx.plan.get("proposal") or ""
+    prop_path = pathlib.Path(prop_raw) if prop_raw else (ctx.root / "recipe_proposal.json")
+    return prop_path if prop_path.is_absolute() else ctx.root / prop_path
+
+
+def _retry_alternates(ctx: Ctx, input_type: str) -> list[str]:
+    """The registered datasets a run on `input_type` may be retried on in the
+    same container (datasets/index.json): the other slices of the same reads
+    (`slice_alternates`) and, when the documentation states a read modality
+    and names no brand, the same panel on another platform of that modality."""
     import sys as _sys
     harness_dir = str(ctx.root / "harness")
     if harness_dir not in _sys.path:
         _sys.path.insert(0, harness_dir)
-    import datasets as datasets_lib
-    return datasets_lib.slice_alternates(input_type)
+    import assisted_remediation
+    prop_path = _proposal_path(ctx)
+    proposal = stages._load(prop_path) if prop_path.is_file() else None
+    return assisted_remediation.retry_alternates(proposal if isinstance(proposal, dict) else None, input_type)
 
 
 def run(plan: dict, work: pathlib.Path, root: pathlib.Path, exe: Executor | None = None,
@@ -96,14 +106,11 @@ def run(plan: dict, work: pathlib.Path, root: pathlib.Path, exe: Executor | None
         and io_ok
         and (not ct_ok or forensic_zero_loci)
         and plan_in_type
-        and _slice_alternates(ctx, plan_in_type)
+        and _retry_alternates(ctx, plan_in_type)
     )
     track1_passed = verified and ext.passed and io_ok and not med_fallback_candidate
     if not infra and av.passed and not track1_passed:
-        prop_raw = ctx.plan.get("proposal") or ""
-        prop_path = pathlib.Path(prop_raw) if prop_raw else (ctx.root / "recipe_proposal.json")
-        if not prop_path.is_absolute():
-            prop_path = ctx.root / prop_path
+        prop_path = _proposal_path(ctx)
         mf_raw = ctx.plan.get("manifest") or ""
         mf_path = pathlib.Path(mf_raw) if mf_raw else None
         if mf_path is not None and not mf_path.is_absolute():

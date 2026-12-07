@@ -818,23 +818,113 @@ def _ordered_slice_alternates(proposal: dict | None, input_type: str | None) -> 
     return alts
 
 
+def _modality_alternates(proposal: dict | None, input_type: str | None) -> list[str]:
+    """The registered datasets of the same read modality made on ANOTHER
+    platform (same container, panel and reference) a run on `input_type` may
+    be retried on: only when the documentation states the modality and names
+    no brand (`platform_basis: modality`), and `input_type` holds reads of
+    that modality. A brand the documentation names is never swapped."""
+    it = ((proposal or {}).get("input_type") or {}) if isinstance(proposal, dict) else {}
+    modality = it.get("modality") if it.get("platform_basis") == "modality" else None
+    if not modality or not input_type:
+        return []
+    if ((datasets_lib.load_index().get("datasets") or {}).get(input_type) or {}).get("read_modality") != modality:
+        return []
+    return datasets_lib.modality_alternates(input_type)
+
+
+def retry_alternates(proposal: dict | None, input_type: str | None) -> list[str]:
+    """Every registered dataset a run on `input_type` may be retried on in
+    the same built container, in order: the same panel on another platform of
+    the stated read modality first, then the other slices of the same reads
+    (by the repository catalog's overlap)."""
+    out = list(_modality_alternates(proposal, input_type))
+    for alt in _ordered_slice_alternates(proposal, input_type):
+        if alt not in out:
+            out.append(alt)
+    return out
+
+
 def _loci_phrase(n: int) -> str:
     return f"{n} {'locus' if n == 1 else 'loci'}"
 
 
-def _slice_failure_text(dataset: str, *, io_passed: bool, content_passed: bool, loci: int | None) -> str:
+def _run_outcome_tail(*, runs_passed: bool, io_passed: bool, content_passed: bool, loci: int | None) -> str:
+    if not runs_passed:
+        return " exited with an error"
+    out = f" recognized {_loci_phrase(loci)} of that panel" if loci is not None else " ran"
+    if not io_passed:
+        out += "; its output did not pass the I/O check"
+    elif not content_passed:
+        out += "; its output did not pass the content check"
+    return out
+
+
+def _slice_failure_text(dataset: str, *, io_passed: bool, content_passed: bool, loci: int | None,
+                        runs_passed: bool = True) -> str:
     """What the run on the default slice actually showed, with its exact count
     of recognized panel loci when the content check counted them."""
     panel = datasets_lib.panel_of(dataset) or "default"
-    head = f"Execution on the {panel} STR reference slice (`{dataset}`)"
-    head += f" recognized {_loci_phrase(loci)} of that panel" if loci is not None else " ran"
-    if not io_passed:
-        tail = "; its output did not pass the I/O check"
-    elif not content_passed:
-        tail = "; its output did not pass the content check"
-    else:
-        tail = ""
-    return head + tail + "."
+    return (f"Execution on the {panel} STR reference slice (`{dataset}`)"
+            + _run_outcome_tail(runs_passed=runs_passed, io_passed=io_passed,
+                                content_passed=content_passed, loci=loci) + ".")
+
+
+def _modality_failure_text(dataset: str, modality: str, *, runs_passed: bool, io_passed: bool,
+                           content_passed: bool, loci: int | None) -> str:
+    """What the run on the registry's default for a brandless read modality
+    showed: the documentation named the modality, the registry the dataset."""
+    label = datasets_lib.platform_label(dataset) or "registered"
+    return (f"The documentation states {modality} reads and names no sequencing platform; the run on the "
+            f"registry's {modality}-read default (`{dataset}`, {label})"
+            + _run_outcome_tail(runs_passed=runs_passed, io_passed=io_passed,
+                                content_passed=content_passed, loci=loci) + ".")
+
+
+def _alternate_adjustment(proposal: dict | None, orig_ds: str, alt_type: str, *, runs_passed: bool,
+                          io_passed: bool, content_passed: bool, loci: int | None,
+                          alt_loci: int | None = None) -> dict:
+    """The adjustment that records a retry on a registered alternate dataset:
+    another platform of a brandless stated modality, or another slice of the
+    same reads. `alt_loci` is what the retry recognized, once it ran."""
+    on_platform = alt_type in _modality_alternates(proposal, orig_ds)
+    result = ""
+    if alt_loci is not None:
+        result = f"; it recognized {_loci_phrase(alt_loci)} of that panel"
+        if runs_passed:
+            result += f", against {_loci_phrase(int(loci or 0))} on `{orig_ds}`"
+    if on_platform:
+        modality = str(((proposal or {}).get("input_type") or {}).get("modality") or "")
+        return {
+            "rule_id": "alternate_platform_fallback",
+            "category": "cli_invocation",
+            "what_failed_strict": _modality_failure_text(
+                orig_ds, modality, runs_passed=runs_passed, io_passed=io_passed,
+                content_passed=content_passed, loci=loci,
+            ),
+            "adjustment_applied": (
+                f"Retried execution in the same built container (without rebuilding Docker) against the "
+                f"registered {modality}-read dataset of another platform (`{alt_type}`, "
+                f"{datasets_lib.platform_label(alt_type) or 'registered'}), same STR panel{result}."
+            ),
+            "author_fix": _platform_fix_text(f"{modality}_reads"),
+        }
+    return {
+        "rule_id": "alternate_slice_fallback",
+        "category": "cli_invocation",
+        "what_failed_strict": _slice_failure_text(
+            orig_ds, io_passed=io_passed, content_passed=content_passed, loci=loci, runs_passed=runs_passed,
+        ),
+        "adjustment_applied": (
+            f"Retried execution in the same built container (without rebuilding Docker) against the "
+            f"registered {datasets_lib.panel_of(alt_type) or 'alternate'} STR reference slice of the same "
+            f"reads (`{alt_type}`){_slice_choice_clause(proposal, alt_type)}{result}."
+        ),
+        "author_fix": (
+            "Declare the target STR panel or expected locus catalog (for example forensic CODIS vs "
+            "disease-associated expansion loci) in `README.md`."
+        ),
+    }
 
 
 def _slice_choice_clause(proposal: dict | None, alt: str) -> str:
@@ -1382,35 +1472,26 @@ def plan_assisted_run(
             })
 
     panel_fallback_origin: str | None = None
-    alt_slices = _ordered_slice_alternates(proposal, input_type) if input_type else []
-    if (
-        not adjustments
-        and installs_passed
-        and runs_passed
-        and (not io_passed or not content_passed or forensic_zero_loci)
-        and alt_slices
-    ):
+    retry_queue: list[str] = []
+    # A run that showed nothing is retried on every registered alternate; a
+    # run that exited with an error, only on another platform of a brandless
+    # stated modality (other slices of the same reads would fail the same way).
+    if runs_passed and (not io_passed or not content_passed or forensic_zero_loci):
+        candidates = retry_alternates(proposal, input_type) if input_type else []
+    elif installs_passed and not runs_passed:
+        candidates = _modality_alternates(proposal, input_type) if input_type else []
+    else:
+        candidates = []
+    if not adjustments and installs_passed and candidates:
         panel_fallback_origin = str(input_type)
-        alt_type = alt_slices[0]
+        alt_type, retry_queue = candidates[0], candidates[1:]
         input_type = alt_type
         ds = datasets_lib.resolve(input_type) or ds
         t1_loci = track1_loci if track1_loci is not None else (0 if forensic_zero_loci else None)
-        adjustments.append({
-            "rule_id": "alternate_slice_fallback",
-            "category": "cli_invocation",
-            "what_failed_strict": _slice_failure_text(
-                panel_fallback_origin, io_passed=io_passed, content_passed=content_passed, loci=t1_loci,
-            ),
-            "adjustment_applied": (
-                f"Retried execution in the same built container (without rebuilding Docker) against the "
-                f"registered {datasets_lib.panel_of(alt_type) or 'alternate'} STR reference slice of the same "
-                f"reads (`{alt_type}`){_slice_choice_clause(proposal, alt_type)}."
-            ),
-            "author_fix": (
-                "Declare the target STR panel or expected locus catalog (for example forensic CODIS vs "
-                "disease-associated expansion loci) in `README.md`."
-            ),
-        })
+        adjustments.append(_alternate_adjustment(
+            proposal, panel_fallback_origin, alt_type, runs_passed=runs_passed, io_passed=io_passed,
+            content_passed=content_passed, loci=t1_loci,
+        ))
         plan_track1_loci = t1_loci
     else:
         plan_track1_loci = track1_loci
@@ -1458,6 +1539,7 @@ def plan_assisted_run(
         "needs_reference": bool(ref_genome),
         **({"platform_override": norm_override} if norm_override else {}),
         **({"panel_fallback_origin": panel_fallback_origin} if panel_fallback_origin else {}),
+        **({"retry_queue": retry_queue} if retry_queue else {}),
         **({"track1_loci": plan_track1_loci} if plan_track1_loci is not None else {}),
         "readme_suggestion": _build_readme_suggestion(
             repo_url, init_submodules, extra_apt, git_https_rewrite,
@@ -1820,51 +1902,23 @@ def execute_assisted_run(
         ct_doc = stages._load(ct_json_abs)
     effective_dataset = str(plan["input_type"])
     panel_fallback_info: dict | None = None
-    # Every retry on another registered slice, adopted or not, with what it
+    # Every retry on another registered dataset, adopted or not, with what it
     # recognized or why it could not run: the report states these, never a
     # silent skip.
     panel_fallback_attempts: list[dict] = []
-    if plan.get("panel_fallback_origin"):
-        orig_ds = str(plan["panel_fallback_origin"])
-        det_loci = _distinct_loci_from_content(ct_doc)
-        ct_passed_now = bool(ct_doc and ct_doc.get("passed"))
-        if runs_passed and io_passed and not ct_passed_now and det_loci == 0:
-            # Track 1 already passed IO on the forensic slice, and the medical slice
-            # did not match any STR loci either: keep Track 1's forensic result clean.
-            return None
-        from_loci = plan.get("track1_loci")
-        panel_fallback_info = {
-            "from_dataset": orig_ds,
-            "to_dataset": effective_dataset,
-            "loci_detected": det_loci,
-            **({"from_loci_detected": int(from_loci)} if from_loci is not None else {}),
-        }
-        for adj in plan["adjustments"]:
-            # `medical_panel_fallback` is the id records written before it was named for what it does carry.
-            if adj.get("rule_id") in ("alternate_slice_fallback", "medical_panel_fallback"):
-                adj["adjustment_applied"] = adj["adjustment_applied"].rstrip(".") + (
-                    f"; it recognized {_loci_phrase(det_loci)} of that panel"
-                    + (f", against {_loci_phrase(int(from_loci))} on `{orig_ds}`" if from_loci is not None else "")
-                    + "."
-                )
-    elif (
-        runs_ok
-        and plan.get("input_bound", True)
-        and _ordered_slice_alternates(proposal, effective_dataset)
-        and (
-            not io_doc
-            or not io_doc.get("passed")
-            or not ct_doc
-            or not ct_doc.get("passed")
-            or _distinct_loci_from_content(ct_doc) == 0
-        )
-    ):
-        orig_ds = effective_dataset
-        forensic_loci = _distinct_loci_from_content(ct_doc)
-        orig_io_ok = bool(io_doc and io_doc.get("passed"))
-        orig_ct_ok = bool(ct_doc and ct_doc.get("passed"))
-        for alt_type in _ordered_slice_alternates(proposal, orig_ds):
-            attempt = {"dataset": alt_type, "panel": datasets_lib.panel_of(alt_type), "adopted": False}
+
+    def _attempt(alt_type: str) -> dict:
+        entry = (datasets_lib.load_index().get("datasets") or {}).get(alt_type) or {}
+        return {"dataset": alt_type, "panel": entry.get("panel"), "platform": entry.get("platform"),
+                "adopted": False}
+
+    def _retry_on(candidates: list[str], orig_ds: str, *, orig_runs_ok: bool, orig_io_ok: bool,
+                  orig_ct_ok: bool, orig_loci: int) -> bool:
+        """Run the built image on each registered alternate in turn and adopt
+        the first that shows more than `orig_ds` did."""
+        nonlocal effective_dataset, io_doc, ct_doc, log_ext_abs, out_abs, panel_fallback_info
+        for alt_type in candidates:
+            attempt = _attempt(alt_type)
             panel_fallback_attempts.append(attempt)
             tag = alt_type.replace("/", "_")
             in_alt_abs = assisted_abs / f"in_external_{tag}"
@@ -1923,7 +1977,7 @@ def execute_assisted_run(
             alt_io_ok = bool(alt_io_doc and alt_io_doc.get("passed"))
             alt_ct_ok = bool(alt_ct_doc and alt_ct_doc.get("passed"))
             attempt.update({"loci_detected": alt_loci, "io_passed": alt_io_ok, "content_passed": alt_ct_ok})
-            if not (alt_ct_ok or alt_loci > forensic_loci or (alt_io_ok and not orig_io_ok)):
+            if not (alt_ct_ok or alt_loci > orig_loci or (alt_io_ok and not orig_io_ok)):
                 continue
             attempt["adopted"] = True
             effective_dataset = alt_type
@@ -1935,27 +1989,82 @@ def execute_assisted_run(
                 "from_dataset": orig_ds,
                 "to_dataset": alt_type,
                 "loci_detected": alt_loci,
-                "from_loci_detected": forensic_loci,
+                **({"from_loci_detected": orig_loci} if orig_runs_ok else {}),
             }
-            plan["adjustments"].append({
-                "rule_id": "alternate_slice_fallback",
-                "category": "cli_invocation",
-                "what_failed_strict": _slice_failure_text(
-                    orig_ds, io_passed=orig_io_ok, content_passed=orig_ct_ok, loci=forensic_loci,
-                ),
-                "adjustment_applied": (
-                    f"Retried execution in the same built container (without rebuilding Docker) against the "
-                    f"registered {datasets_lib.panel_of(alt_type) or 'alternate'} STR reference slice of the "
-                    f"same reads (`{alt_type}`){_slice_choice_clause(proposal, alt_type)}; it recognized "
-                    f"{_loci_phrase(alt_loci)} of that panel, against {_loci_phrase(forensic_loci)} on `{orig_ds}`."
-                ),
-                "author_fix": (
-                    "Declare the target STR panel or expected locus catalog (for example forensic CODIS vs "
-                    "disease-associated expansion loci) in `README.md`."
-                ),
-            })
+            plan["adjustments"].append(_alternate_adjustment(
+                proposal, orig_ds, alt_type, runs_passed=orig_runs_ok, io_passed=orig_io_ok,
+                content_passed=orig_ct_ok, loci=orig_loci, alt_loci=alt_loci,
+            ))
             _name_readme(plan["adjustments"], proposal)
-            break
+            return True
+        return False
+
+    if plan.get("panel_fallback_origin"):
+        orig_ds = str(plan["panel_fallback_origin"])
+        det_loci = _distinct_loci_from_content(ct_doc)
+        ct_passed_now = bool(ct_doc and ct_doc.get("passed"))
+        io_passed_now = bool(io_doc and io_doc.get("passed"))
+        from_loci = plan.get("track1_loci")
+        first = {**_attempt(effective_dataset), "runs": runs_ok}
+        if runs_ok:
+            first.update({"loci_detected": det_loci, "io_passed": io_passed_now, "content_passed": ct_passed_now})
+        panel_fallback_attempts.append(first)
+        shows_more = runs_ok and (ct_passed_now or det_loci > int(from_loci or 0) or (io_passed_now and not io_passed))
+        queue = [a for a in plan.get("retry_queue") or [] if a != effective_dataset]
+        if not shows_more and queue:
+            planned = [a for a in plan["adjustments"]
+                       if a.get("rule_id") in ("alternate_slice_fallback", "alternate_platform_fallback")]
+            plan["adjustments"] = [a for a in plan["adjustments"] if a not in planned]
+            if _retry_on(queue, orig_ds, orig_runs_ok=runs_passed, orig_io_ok=io_passed,
+                         orig_ct_ok=content_passed, orig_loci=int(from_loci or 0)):
+                return _assemble_record(
+                    plan, installs_ok=True, runs_ok=True, io_doc=io_doc, ct_doc=ct_doc,
+                    log_build=str(log_build_abs), log_ext=str(log_ext_abs), out_ext=str(out_abs),
+                    dataset_used=effective_dataset, panel_fallback=panel_fallback_info,
+                    panel_fallback_attempts=panel_fallback_attempts,
+                )
+            plan["adjustments"] = planned + plan["adjustments"]
+        if runs_passed and io_passed and not ct_passed_now and det_loci == 0:
+            # Track 1 already passed IO on the default slice, and no alternate
+            # matched any STR loci either: keep Track 1's result clean.
+            return None
+        first["adopted"] = True
+        panel_fallback_info = {
+            "from_dataset": orig_ds,
+            "to_dataset": effective_dataset,
+            "loci_detected": det_loci,
+            **({"from_loci_detected": int(from_loci)} if from_loci is not None else {}),
+        }
+        for adj in plan["adjustments"]:
+            # `medical_panel_fallback` is the id records written before it was named for what it does carry.
+            if adj.get("rule_id") in ("alternate_slice_fallback", "alternate_platform_fallback",
+                                      "medical_panel_fallback"):
+                adj["adjustment_applied"] = adj["adjustment_applied"].rstrip(".") + (
+                    f"; it recognized {_loci_phrase(det_loci)} of that panel"
+                    + (f", against {_loci_phrase(int(from_loci))} on `{orig_ds}`" if from_loci is not None else "")
+                    + "."
+                ) if runs_ok else adj["adjustment_applied"].rstrip(".") + "; it exited with an error."
+    elif plan.get("input_bound", True) and (
+        (runs_ok and retry_alternates(proposal, effective_dataset) and (
+            not io_doc
+            or not io_doc.get("passed")
+            or not ct_doc
+            or not ct_doc.get("passed")
+            or _distinct_loci_from_content(ct_doc) == 0
+        ))
+        or (not runs_ok and _modality_alternates(proposal, effective_dataset))
+    ):
+        orig_ds = effective_dataset
+        candidates = (retry_alternates(proposal, orig_ds) if runs_ok
+                      else _modality_alternates(proposal, orig_ds))
+        _retry_on(
+            candidates, orig_ds, orig_runs_ok=runs_ok,
+            orig_io_ok=bool(io_doc and io_doc.get("passed")),
+            orig_ct_ok=bool(ct_doc and ct_doc.get("passed")),
+            orig_loci=_distinct_loci_from_content(ct_doc),
+        )
+        if panel_fallback_info:
+            runs_ok = True
 
     return _assemble_record(
         plan,

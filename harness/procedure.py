@@ -290,7 +290,10 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
         inferences["platform"] = {
             **ver_p,
             "selected": selected_plat,
-            "selection_basis": "harness_choice_from_supported" if plat_how == "multi_stated" else "upstream_single_platform",
+            "selection_basis": ("registry_modality_default" if input_evidence.get("platform_basis") == "modality"
+                                else "harness_choice_from_supported" if plat_how == "multi_stated"
+                                else "upstream_single_platform"),
+            **({"modality": input_evidence.get("modality")} if input_evidence.get("platform_basis") == "modality" else {}),
             "supported_platforms": [p["platform"] for p in sup_plats] if sup_plats else ([selected_plat] if selected_plat else []),
         }
     reg = proposal.get("regions") or {}
@@ -452,6 +455,14 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
         asm_declared = "both" if (signals.get("hg38") and signals.get("hg19")) else ("hg38" if signals.get("hg38") else "hg19_only")
     dataset_id = inputs.get("type")
     ds_assembly = "hg38" if dataset_id and re.search(r"-hg38(?:-|$)", dataset_id) else None
+    # The documentation stated a read modality and named no brand, and the
+    # run's dataset holds reads of that modality: the registry chose it.
+    modality_choice = bool(
+        dataset_id and not prepared and plat_how in ("stated", "multi_stated")
+        and input_evidence.get("platform_basis") == "modality"
+        and ((fidelity.datasets_lib.load_index().get("datasets") or {}).get(dataset_id) or {}).get("read_modality")
+        == input_evidence.get("modality")
+    )
     plat_list = ([{"platform": p["platform"], "evidence_source": p.get("evidence_source")} for p in sup_plats]
                  if sup_plats else ([{"platform": input_evidence.get("platform"), "evidence_source": input_evidence.get("platform_evidence_source")}]
                                     if plat_how in ("stated", "multi_stated") and input_evidence.get("platform") else []))
@@ -525,10 +536,17 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
             } if (dataset_id and (may_say_runs or plat_how != "counted")) else None,
             "platform": {
                 "selected": input_evidence.get("platform"),
-                "basis": ("harness_choice_from_supported" if plat_how == "multi_stated"
+                "basis": ("registry_modality_default" if modality_choice
+                          else "harness_choice_from_supported" if plat_how == "multi_stated"
                           else "upstream_single_platform" if plat_how == "stated"
                           else "counted_unproven"),
                 "supported_platforms": [p["platform"] for p in plat_list],
+                # A stated modality that names no brand: the documentation gave
+                # the modality, the dataset registry the dataset and the other
+                # datasets of that modality a failed run is retried on.
+                **({"modality": input_evidence.get("modality"), "dataset": dataset_id,
+                    "registered_alternates": fidelity.datasets_lib.modality_alternates(dataset_id)}
+                   if modality_choice else {}),
             } if input_evidence.get("platform") else None,
             "assembly": {
                 "selected": ds_assembly,

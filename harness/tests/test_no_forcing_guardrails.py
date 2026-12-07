@@ -211,3 +211,40 @@ def test_upstream_checkout_mount_is_always_read_only_and_bounded():
         assert mounts, f"Expected explicit :/app:ro mount in {rel}"
         bad = [m for m in mounts if m != ":/app:ro"]
         assert not bad, f"Writable /app mount detected in {rel}: {bad}"
+
+
+def test_a_brandless_read_modality_is_routed_only_by_the_dataset_registry(monkeypatch):
+    """A documentation that states short or long reads and names no brand runs on
+    the dataset the registry declares for that modality (`read_modality_defaults`):
+    no automatic module maps a modality to a brand in code, and swapping the
+    registry's long-read default moves the run with no code change."""
+    brands, modalities = {"illumina", "ont", "pacbio"}, {"short", "long"}
+    violations: list[str] = []
+    for rel in AUTOMATIC_MODULES:
+        tree = ast.parse((ROOT / rel).read_text(encoding="utf-8"), filename=rel)
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Dict):
+                continue
+            for k, v in zip(node.keys, node.values):
+                if isinstance(k, ast.Constant) and isinstance(v, ast.Constant):
+                    if (k.value in brands and v.value in modalities) or (k.value in modalities and v.value in brands):
+                        violations.append(f"{rel}:{node.lineno} maps {k.value!r} -> {v.value!r} in code")
+    assert not violations, "Read modality and brand are related only through datasets/index.json:\n  - " + \
+        "\n  - ".join(violations)
+
+    import assisted_remediation as ar
+    import datasets as datasets_lib
+    import detect_recipe as dr
+
+    real = datasets_lib.load_index
+
+    def long_reads_default_to_hifi() -> dict:
+        index = real()
+        index["read_modality_defaults"]["long"] = {"bam": "pacbio-hifi-bam-hg38"}
+        return index
+
+    monkeypatch.setattr(datasets_lib, "load_index", long_reads_default_to_hifi)
+    r = dr.detect_input_type("# Tool\n\nDesigned for long reads.\n", [], command="tool --bam s.bam -o out.vcf")
+    assert r["best"] == "pacbio-hifi-bam-hg38" and r["platform"] == "pacbio"
+    assert r["platform_basis"] == "modality" and r["modality"] == "long"
+    assert ar._modality_alternates({"input_type": r}, r["best"]) == ["ont-bam-hg38"]

@@ -191,6 +191,15 @@ def _build(proposal: dict, slug: str, submitted_by: str = "third_party",
                 quote = re.sub(r"[*_`]+", "", rec["text"])[:90]
                 input_note += (f" The author recommends {rec['kind'].upper()} "
                                f"(line {rec['line']}: \"{quote}\").")
+        if it.get("platform_basis") == "modality" and it.get("modality") and input_note:
+            md = it["modality"]
+            kind = "bam" if "bam" in input_type else "fastq" if "fastq" in input_type else None
+            default = datasets_lib.modality_default(md, kind)
+            input_note += (f" The documentation states {md} reads and names no sequencing platform; "
+                           + (f"{input_type} is the dataset registry's {md}-read default."
+                              if default == input_type else
+                              f"the platform is that of the dataset registry's {md}-read default (`{default}`)."
+                              if default else "the dataset registry holds no default for it."))
         if it.get("platform_how") == "multi_stated" and input_note:
             plats = ", ".join(p["platform"] for p in (it.get("supported_platforms") or []))
             if plats:
