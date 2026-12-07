@@ -604,3 +604,249 @@ def test_tool_specific_flag_wording_and_conda_conflict_interpretation():
     assert "UnsatisfiableError" in interp[1][1]
 
 
+def test_remote_git_pip_replaced_by_local_pip_install_in_level2():
+    readme = (
+        "# PyRepeatCaller\n\nThe input is an Oxford Nanopore BAM alignment file.\n\n"
+        "## Installation\n\n```bash\npip install git+https://github.com/example-org/PyRepeatCaller.git@v0.4.0\n```\n\n"
+        "## Usage\n\n```bash\npyrepeatcaller --bam sample.bam --out calls.vcf\n```\n"
+    )
+    tree = {
+        "repo": "https://github.com/example-org/PyRepeatCaller",
+        "ref": "b" * 40,
+        "tree": [
+            {"path": "README.md", "type": "blob", "size": len(readme)},
+            {"path": "pyproject.toml", "type": "blob", "size": 200},
+            {"path": "pyrepeatcaller/__init__.py", "type": "blob", "size": 20},
+        ],
+        "truncated": False,
+    }
+    prop = dr.detect(
+        "example-org/PyRepeatCaller",
+        "b" * 40,
+        tree,
+        readme,
+        "README.md",
+        extras={"files": {"pyproject.toml": '[project]\nname = "pyrepeatcaller"\n[project.scripts]\npyrepeatcaller = "pyrepeatcaller:main"\n'}},
+    )
+    built = pm.build(prop, "trial-pyrepeatcaller")
+    rev = authorization.prepare_review(prop, built["manifest"], built["limitations"], built["manifest"].get("caveats", {}).get("items", []))
+    assert rev["install_ready"] is False
+    assert "SHA fidelity" in rev["installation"]["reason"]
+
+    plan = ar.plan_assisted_run(
+        prop,
+        built["manifest"],
+        rev,
+        installs_passed=False,
+        installs_attempted=False,
+        runs_passed=False,
+        io_passed=False,
+    )
+    assert plan is not None
+    assert "python -m pip install ." in plan["install_commands"]
+    adj = next(a for a in plan["adjustments"] if a["rule_id"] == "remote_git_pip_to_local")
+    assert "0 source-code files modified" in adj["adjustment_applied"]
+    assert "resolved dynamically" in adj["adjustment_applied"]
+    assert "pip install ." in adj["author_fix"] and "pin" in adj["author_fix"].lower()
+
+
+def test_undeclared_platform_pauses_level2_and_accepts_explicit_override():
+    readme = (
+        "# PlatformAgnosticCaller\n\nThe input is an aligned BAM file.\n\n"
+        "## Installation\n\n```bash\nmake\n```\n\n"
+        "## Usage\n\n```bash\n./caller --bam sample.bam --out calls.vcf\n```\n"
+    )
+    tree = {
+        "repo": "https://github.com/example-org/PlatformAgnosticCaller",
+        "ref": "c" * 40,
+        "tree": [
+            {"path": "README.md", "type": "blob", "size": len(readme)},
+            {"path": "Makefile", "type": "blob", "size": 50},
+        ],
+        "truncated": False,
+    }
+    prop = dr.detect("example-org/PlatformAgnosticCaller", "c" * 40, tree, readme, "README.md")
+    built = pm.build(prop, "trial-plat-agnostic")
+    assert built["manifest"]["inputs"] == {}
+    rev = built["procedure"]
+    assert rev["blocker"] == "input_platform_unproven"
+
+    # Without explicit override, Level 2 refuses to guess Illumina vs ONT and reports `platform_undeclared`
+    assert ar.plan_assisted_run(
+        prop, built["manifest"], rev,
+        installs_passed=False, installs_attempted=False, runs_passed=False, io_passed=False,
+    ) is None
+    code, reason = ar.explain_unassisted_reason(
+        prop, built["manifest"], rev,
+        installs_passed=False, installs_attempted=False,
+    )
+    assert code == "platform_undeclared"
+    assert "sequencing platform is undeclared" in reason
+    assert "no public reference sample is registered" not in reason
+
+    # With explicit override (`short_reads` or `long_reads`), Level 2 builds a deterministic plan
+    plan_sr = ar.plan_assisted_run(
+        prop, built["manifest"], rev,
+        installs_passed=False, installs_attempted=False, runs_passed=False, io_passed=False,
+        platform_override="short_reads",
+    )
+    assert plan_sr is not None
+    assert plan_sr["input_type"] == "illumina-bam-hg38"
+    assert plan_sr["platform_override"] == "short_reads"
+    assert any(a["rule_id"] == "explicit_platform_override" for a in plan_sr["adjustments"])
+
+    plan_lr = ar.plan_assisted_run(
+        prop, built["manifest"], rev,
+        installs_passed=False, installs_attempted=False, runs_passed=False, io_passed=False,
+        platform_override="long_reads",
+    )
+    assert plan_lr is not None
+    assert plan_lr["input_type"] == "ont-bam-hg38"
+    assert plan_lr["platform_override"] == "long_reads"
+
+
+def test_modality_boundary_takes_priority_over_dockerignore_and_interprets_cause():
+    proposal_st, manifest_st, review_st = _eval_snapshot("strique")
+    assert ".dockerignore" in set(proposal_st.get("tree_paths") or [])
+    code_st, reason_st = ar.explain_unassisted_reason(
+        proposal_st, manifest_st, review_st,
+        installs_passed=False, installs_attempted=False,
+    )
+    assert code_st == "unsupported_input_type"
+    assert "FAST5/POD5" in reason_st
+
+    cfg_ours = {
+        "gates": {"available": True, "installs": False, "runs": False, "io": False, "content": False},
+        "verdict": {"code": "undetermined", "basis": "recipe", "reason": review_st.get("reason", "")},
+        "step1": {"code": "ours"},
+        "procedure_review": review_st,
+        "assisted_run": ar._unassisted_record(code_st, reason_st, installs_passed=False),
+    }
+    interp_ours = ct.interpret_result_items_for(cfg_ours)
+    assert "FAST5/POD5" in interp_ours[0][1]
+    assert "GPU hardware, a graphical interface, a proprietary license" not in interp_ours[0][1]
+
+    # Secondary `.dockerignore` message (when modality/command/platform ARE supported) has clean spacing
+    prop_di, mf_di, rev_di = _eval_snapshot("hipstr")
+    prop_di = {**prop_di, "tree_paths": [*(prop_di.get("tree_paths") or []), ".dockerignore"]}
+    code_di, reason_di = ar.explain_unassisted_reason(
+        prop_di, mf_di, rev_di, installs_passed=False, installs_attempted=False,
+    )
+    assert code_di == "dockerignore_present"
+    assert "because.dockerignore" not in reason_di
+
+
+def test_automatic_forensic_to_medical_slice_fallback_without_docker_rebuild(tmp_path):
+    proposal, manifest, _ = _eval_snapshot("hipstr")
+    manifest = {**manifest, "report": {"slug": "trial-med-fallback"}}
+    work = tmp_path / "work"
+    prop_dir = work / "proposal"
+    prop_dir.mkdir(parents=True)
+    mf_path = prop_dir / "manifest.yml"
+    df_path = prop_dir / "Dockerfile"
+    mf_path.write_text(yaml.safe_dump(manifest, sort_keys=False))
+    df_path.write_text("# carrier\n")
+    prop_json = tmp_path / "recipe_proposal.json"
+    prop_json.write_text(json.dumps(proposal, indent=2))
+
+    subprocess.run(
+        [sys.executable, str(ROOT / "harness" / "prepare.py"), "trial-med-fallback",
+         "--work", str(work), "--proposal", str(prop_json), "--plan-out", str(work / "plan.json")],
+        cwd=str(ROOT), capture_output=True, text=True, check=True,
+    )
+    ref_dir = work / "ref"
+    ref_dir.mkdir(parents=True, exist_ok=True)
+    (ref_dir / "hg38.fa").write_text(">chr4\nACGT\n")
+    (tmp_path / "datasets").symlink_to(ROOT / "datasets")
+    (tmp_path / "harness").symlink_to(ROOT / "harness")
+
+    class MedicalFallbackFake:
+        def __init__(self):
+            self.calls = []
+
+        def run(self, argv, *, log=None, timeout=None, cwd=None, env=None):
+            self.calls.append(list(argv))
+            if argv[0] == "git" and "clone" in argv:
+                dst = pathlib.Path(cwd) / argv[-1]
+                dst.mkdir(parents=True, exist_ok=True)
+                for p in proposal.get("tree_paths") or []:
+                    fp = dst / p
+                    fp.parent.mkdir(parents=True, exist_ok=True)
+                    fp.write_text(proposal["readme_text"] if p == "README.md" else "x\n")
+            elif len(argv) >= 2 and pathlib.Path(argv[1]).stem == "fidelity":
+                si_idx = argv.index("--source-install-dockerfile")
+                pathlib.Path(cwd, argv[si_idx + 1]).write_text("# carrier\n")
+            elif argv[0] == "bash" and argv[1].endswith("run_container.sh"):
+                joined = " ".join(argv)
+                assert ":/app:ro" in joined
+                log_p = pathlib.Path(cwd) / argv[4]
+                log_p.parent.mkdir(parents=True, exist_ok=True)
+                log_p.write_text("container run ok\n")
+            elif len(argv) >= 2 and argv[1].endswith("check_io.py"):
+                j_out = pathlib.Path(argv[argv.index("--json") + 1])
+                if not j_out.is_absolute():
+                    j_out = pathlib.Path(cwd) / j_out
+                j_out.parent.mkdir(parents=True, exist_ok=True)
+                is_assisted = "/assisted/" in " ".join(argv)
+                j_out.write_text(json.dumps({
+                    "passed": True,
+                    "outputs": [{"path": "*.vcf*", "format": "vcf", "resolved": "calls.vcf.gz",
+                                 "called_records": 5 if is_assisted else 0,
+                                 "checks": {"exists": True, "non_empty": True, "confined": True, "parses_as_vcf": True}}],
+                }))
+            elif len(argv) >= 2 and argv[1].endswith("check_content.py"):
+                j_out = pathlib.Path(argv[argv.index("--json") + 1])
+                if not j_out.is_absolute():
+                    j_out = pathlib.Path(cwd) / j_out
+                j_out.parent.mkdir(parents=True, exist_ok=True)
+                panel_arg = argv[argv.index("--panel") + 1]
+                if "illumina-bam-hg38-med" in panel_arg:
+                    j_out.write_text(json.dumps({
+                        "passed": True,
+                        "outputs": [{"resolved": "calls.vcf.gz", "stats": {
+                            "rows": 5, "malformed_rows": 0, "distinct_str_loci": 5,
+                            "str_loci": ["HTT", "FMR1", "DMPK", "ATXN1", "FXN"],
+                            "total_reads": 150, "max_sequence_depth": 40,
+                            "top_loci_by_depth": [["HTT", 40]],
+                        }}],
+                    }))
+                else:
+                    # Forensic slice produced 0 recognized STR loci!
+                    j_out.write_text(json.dumps({
+                        "passed": False,
+                        "outputs": [{"resolved": "calls.vcf.gz", "stats": {
+                            "rows": 0, "malformed_rows": 0, "distinct_str_loci": 0, "str_loci": [],
+                        }}],
+                    }))
+            if log:
+                pathlib.Path(log).parent.mkdir(parents=True, exist_ok=True)
+                with open(log, "a") as fh:
+                    fh.write(f"$ {' '.join(argv)}\n")
+            return 0
+
+        def output(self, argv, cwd=None):
+            self.calls.append(list(argv))
+            if argv[0] == "git" and "rev-parse" in argv:
+                return 0, manifest["source"]["ref"] + "\n"
+            return 0, ""
+
+    plan_doc = json.loads((work / "plan.json").read_text())
+    plan_doc["manifest"] = str(mf_path)
+    plan_doc["proposal"] = str(prop_json)
+    fake = MedicalFallbackFake()
+    rec = runner.run(plan_doc, pathlib.Path("work"), tmp_path, exe=fake, results=tmp_path / "results")
+
+    # ZERO Docker rebuild: only Track 1's single `docker build` ran!
+    docker_builds = [c for c in fake.calls if c[0] == "bash" and c[1].endswith("record_terminal.sh")]
+    assert len(docker_builds) == 1
+    assert rec["assisted"]["attempted"] is True
+    assert rec["assisted"]["passed"] is True
+    assert rec["assisted"]["dataset_used"] == "illumina-bam-hg38-med"
+    assert rec["assisted"]["panel_fallback"] == {
+        "from_dataset": "illumina-bam-hg38",
+        "to_dataset": "illumina-bam-hg38-med",
+        "loci_detected": 5,
+    }
+    assert any(a["rule_id"] == "medical_panel_fallback" for a in rec["assisted"]["adjustments"])
+
+

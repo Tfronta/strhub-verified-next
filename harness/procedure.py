@@ -124,8 +124,12 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
                 == str(proposal.get("repo") or "").removesuffix(".git").rstrip("/"))
     if not identity or not citations or not all(c["verified"] for c in citations):
         amendments.append({"code": "command_evidence_missing", "what": "The complete command and prerequisite must be established at the cited lines of this same pinned upstream commit; wiki text or a recipe label is not proof."})
-    if transformation["limitations"]:
-        amendments.append({"code": "command_profile_unsupported", "what": " ".join(_sentence(item) for item in transformation["limitations"])})
+    cmd_lims = [
+        item for item in (transformation["limitations"] or [])
+        if not (not (manifest.get("inputs") or {}).get("type") and item == "no registered dataset for None")
+    ]
+    if cmd_lims:
+        amendments.append({"code": "command_profile_unsupported", "what": " ".join(_sentence(item) for item in cmd_lims)})
     if (manifest.get("inputs") or {}).get("type") and not transformation["read_bindings"]:
         amendments.append({"code": "input_not_substituted", "what": "This evaluator cannot establish that the cited command reads the declared reference input; no config or input list was rewritten to make it do so."})
     inputs = manifest.get("inputs") or {}
@@ -135,9 +139,29 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
     # by hand and in the open: it was not swapped or counted by a heuristic.
     if declared_type and inputs.get("type") != declared_type and not prepared:
         amendments.append({"code": "input_swapped", "what": "The effective input type differs from the one selected from the original documentation."})
-    if inputs.get("type") and input_evidence.get("platform_how") == "counted" and not prepared:
-        amendments.append({"code": "input_platform_unproven", "what": "Counting platform mentions does not establish which shared dataset this procedure reads."})
     signals = input_evidence.get("signals") or {}
+    stmts_in = ((input_evidence.get("statements") or {}).get("inputs") or [])
+    has_reads_input = bool(
+        inputs.get("type")
+        or any(i.get("kind") in ("bam", "fastq") for i in stmts_in if isinstance(i, dict))
+        or (input_evidence.get("how") == "command" and cited and re.search(r"\.(?:bam|cram|f(?:ast)?q)(?:\.gz)?\b|--?(?:bams?|crams?|f(?:ast)?q|reads?)\b", cited, re.I))
+        or signals.get("bam")
+        or signals.get("fastq")
+    )
+    if (
+        has_reads_input
+        and not input_evidence.get("unsupported")
+        and input_evidence.get("platform_how") == "counted"
+        and not prepared
+    ):
+        amendments.append({
+            "code": "input_platform_unproven",
+            "what": (
+                "Sequencing platform is undeclared in the documentation; no reference dataset was assigned automatically."
+                if not inputs.get("type")
+                else "Counting platform mentions does not establish which shared dataset this procedure reads."
+            ),
+        })
     asm = input_evidence.get("assembly") or {}
     if (re.search(r"-hg38(?:-|$)", inputs.get("type") or "")
             and (asm.get("incompatible_with_hg38") or (signals.get("hg19") and not signals.get("hg38")))):
@@ -170,7 +194,7 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
     # A data file that is still the path from the README was not pointed at
     # STRhub's sample, and if the repository does not ship those files either,
     # running that command would fail with "file not found" of our staging.
-    if cited and not has_shipped_example \
+    if cited and inputs.get("type") and not has_shipped_example \
             and re.search(r"\.(?:bam|cram|sam|fastq|fq|fasta|fa|bed|vcf)(?:\.gz)?\b|\b(?:bam|fastq|read|sample)[_-]?list\b", tool_cmd, re.I) \
             and "/data/in" not in tool_cmd and "/data/ref" not in tool_cmd:
         amendments.append({"code": "input_not_substituted",
@@ -376,6 +400,8 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
         blocker, basis = "ambiguous_regions_schema", "recipe"
     elif "documented_file_missing" in limitations:
         blocker, basis = "missing_file", "recipe"
+    elif any(a["code"] == "input_platform_unproven" for a in amendments):
+        blocker, basis = "input_platform_unproven", "recipe"
     elif any(a["code"] == "input_not_substituted" for a in amendments):
         blocker, basis = "input_not_substituted", "scope"
     elif "no_command" in limitations:
@@ -501,9 +527,8 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
                            + (f"; shipped catalog '{input_evidence['panel_match']['catalog_file']}' overlaps "
                               f"{input_evidence['panel_match']['medical_overlap']} medical panel loci and 0 forensic loci"
                               if input_evidence.get("panel_match") and dataset_id == input_evidence["panel_match"].get("dataset")
-                              else ""))
-                          if dataset_id else None,
-            } if dataset_id else None,
+                              else "")),
+            } if (dataset_id and (may_say_runs or plat_how != "counted")) else None,
             "platform": {
                 "selected": input_evidence.get("platform"),
                 "basis": ("harness_choice_from_supported" if plat_how == "multi_stated"

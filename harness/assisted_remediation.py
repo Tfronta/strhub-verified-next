@@ -98,6 +98,100 @@ _BUILD_LOG_APT_RULES: tuple[tuple[re.Pattern[str], tuple[str, ...], str], ...] =
 )
 
 _SAFE_REL_SUBDIR = re.compile(r"^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$")
+_REMOTE_PIP_DOC_RE = re.compile(
+    r"(?:python3?\s+-m\s+)?pip3?\s+install\b[^\n#]*(?:git\+(?:https?|ssh|git)://|git://|"
+    r"https?://(?:www\.)?(?:github|gitlab|bitbucket)\.(?:com|org)/[\w.-]+/[\w.-]+/(?:archive|tarball|zipball|-/archive)/)\S+",
+    re.I,
+)
+_VALID_PLATFORM_OVERRIDES = {"short_reads", "long_reads"}
+
+
+def _normalize_platform_override(raw: str | None) -> str | None:
+    val = str(raw or "").strip().lower()
+    return val if val in _VALID_PLATFORM_OVERRIDES else None
+
+
+def _detect_read_kind(proposal: dict | None, manifest: dict | None, raw_run_cmd: str) -> str | None:
+    it = ((proposal or {}).get("input_type") or {}) if isinstance(proposal, dict) else {}
+    if it.get("unsupported"):
+        return None
+    stmts_in = ((it.get("statements") or {}).get("inputs") or [])
+    for entry in stmts_in:
+        if isinstance(entry, dict) and entry.get("kind") in ("bam", "fastq"):
+            return str(entry["kind"])
+    if raw_run_cmd:
+        if re.search(r"\.(?:bam|cram)\b|--?(?:bams?|crams?)\b|\bfrom_bam\b", raw_run_cmd, re.I):
+            return "bam"
+        if re.search(r"\.f(?:ast)?q(?:\.gz)?\b|--?(?:f(?:ast)?qs?\d?)\b|\bfrom_fastq\b", raw_run_cmd, re.I):
+            return "fastq"
+    inp_t = str((((manifest or {}).get("inputs") or {}).get("type")) or "")
+    if "bam" in inp_t:
+        return "bam"
+    if "fastq" in inp_t:
+        return "fastq"
+    sig = it.get("signals") or {}
+    if sig.get("bam") or sig.get("fastq"):
+        return "bam" if (sig.get("bam") or 0) >= (sig.get("fastq") or 0) else "fastq"
+    return None
+
+
+def _is_platform_undeclared(
+    proposal: dict | None,
+    manifest: dict | None,
+    review: dict | None,
+    read_kind: str | None,
+) -> bool:
+    if read_kind not in ("bam", "fastq"):
+        return False
+    it = ((proposal or {}).get("input_type") or {}) if isinstance(proposal, dict) else {}
+    if it.get("unsupported"):
+        return False
+    if it.get("platform_how") == "counted":
+        return True
+    rev = review if isinstance(review, dict) else {}
+    if rev.get("blocker") == "input_platform_unproven":
+        return True
+    if any(isinstance(a, dict) and a.get("code") == "input_platform_unproven" for a in (rev.get("amendments") or [])):
+        return True
+    inp_t = (((manifest or {}).get("inputs") or {}).get("type")) if isinstance(manifest, dict) else None
+    if not inp_t and it.get("platform_how") not in ("stated", "multi_stated"):
+        return True
+    return False
+
+
+def _resolve_override_input_type(norm_override: str, read_kind: str) -> str:
+    if norm_override == "long_reads":
+        return "ont-bam-hg38" if read_kind == "bam" else "ont-fastq"
+    return "illumina-bam-hg38" if read_kind == "bam" else "illumina-str-fastq"
+
+
+def _detect_remote_git_pip_in_docs(proposal: dict | None, inst_info: dict | None) -> str | None:
+    if isinstance(inst_info, dict) and isinstance(inst_info.get("remote_git_install"), dict):
+        txt = str(inst_info["remote_git_install"].get("text") or "").strip()
+        if txt:
+            return txt
+    if not isinstance(proposal, dict):
+        return None
+    for doc in proposal.get("source_documents") or []:
+        if not isinstance(doc, dict) or doc.get("origin") == "wiki":
+            continue
+        m = _REMOTE_PIP_DOC_RE.search(str(doc.get("text") or ""))
+        if m:
+            return " ".join(m.group(0).strip().split())
+    m_rd = _REMOTE_PIP_DOC_RE.search(str(proposal.get("readme_text") or ""))
+    if m_rd:
+        return " ".join(m_rd.group(0).strip().split())
+    return None
+
+
+def _distinct_loci_from_content(ct_doc: dict | None) -> int:
+    if not isinstance(ct_doc, dict):
+        return 0
+    outs = ct_doc.get("outputs") or []
+    if not outs or not isinstance(outs[0], dict):
+        return 0
+    st = outs[0].get("stats") or {}
+    return int(st.get("distinct_str_loci") or st.get("distinct_loci") or 0)
 
 
 def _dedupe(items: list[str]) -> list[str]:
@@ -431,24 +525,35 @@ def _output_parent_dirs(unwrapped_cmd: str) -> list[str]:
     return _dedupe(dirs)
 
 
-def needs_reference_genome(proposal: dict | None, manifest: dict | None) -> dict | None:
+def needs_reference_genome(
+    proposal: dict | None,
+    manifest: dict | None,
+    *,
+    platform_override: str = "",
+) -> dict | None:
     """Return the dataset's `reference_genome` metadata when a potential Track 2
     assisted command references hg38 / a FASTA mount even though Track 1's
     `procedure_ready` was False (allowing `verify.yml` to cache/stage `work/ref`)."""
     if not isinstance(manifest, dict):
         return None
+    raw_cmd, _ = unwrap_example((manifest.get("run") or {}).get("cmd") or "")
     inputs = manifest.get("inputs") or {}
     input_type = inputs.get("type")
+    norm_override = _normalize_platform_override(platform_override)
+    if not input_type and norm_override:
+        rk = _detect_read_kind(proposal, manifest, raw_cmd)
+        if rk in ("bam", "fastq"):
+            input_type = _resolve_override_input_type(norm_override, rk)
     if not input_type:
         return None
     ds = datasets_lib.resolve(input_type)
     if not ds:
         return None
-    raw_cmd, _ = unwrap_example((manifest.get("run") or {}).get("cmd") or "")
     tree_paths = set((proposal or {}).get("tree_paths") or [])
     repo_url = (manifest.get("source") or {}).get("repo") or (proposal or {}).get("repo") or ""
+    regions = inputs.get("regions") or (fidelity.documented_regions(proposal) if isinstance(proposal, dict) else None)
     candidate_cmd, _, _ = _assisted_rewrite_command(
-        raw_cmd, input_type, inputs.get("regions"), tree_paths=tree_paths, repo_url=repo_url
+        raw_cmd, input_type, regions, tree_paths=tree_paths, repo_url=repo_url
     )
     return input_provenance.reference_for(ds, candidate_cmd)
 
@@ -585,13 +690,16 @@ def plan_assisted_run(
     installs_attempted: bool,
     runs_passed: bool,
     io_passed: bool,
+    content_passed: bool = True,
+    forensic_zero_loci: bool = False,
+    platform_override: str = "",
     build_log_text: str = "",
 ) -> dict | None:
     """Pure planner: inspect Track 1's outcome and return a deterministic Track 2
-    plan if and only if at least one of the 6 closed generic rules applies."""
+    plan if and only if at least one of the closed generic rules applies."""
     if not isinstance(proposal, dict) or not isinstance(manifest, dict) or not isinstance(review, dict):
         return None
-    if runs_passed and io_passed:
+    if runs_passed and io_passed and content_passed and not forensic_zero_loci:
         return None
 
     # Never retry hardware/licensing ceilings in Track 2.
@@ -615,10 +723,55 @@ def plan_assisted_run(
     inputs = manifest.get("inputs") or {}
     input_type = inputs.get("type")
     regions = inputs.get("regions")
-    if not input_type or not datasets_lib.resolve(input_type):
-        return None
+    norm_override = _normalize_platform_override(platform_override)
+    read_kind = _detect_read_kind(proposal, manifest, raw_run_cmd)
+    platform_undeclared = _is_platform_undeclared(proposal, manifest, review, read_kind)
 
     adjustments: list[dict] = []
+    if platform_undeclared:
+        if not norm_override or read_kind not in ("bam", "fastq"):
+            return None
+        input_type = _resolve_override_input_type(norm_override, read_kind)
+        if not regions:
+            regions = fidelity.documented_regions(proposal)
+        plat_human = "Illumina short reads" if norm_override == "short_reads" else "Oxford Nanopore long reads"
+        adjustments.append({
+            "rule_id": "explicit_platform_override",
+            "category": "cli_invocation",
+            "what_failed_strict": (
+                f"Repository documentation takes `{read_kind.upper()}` input without declaring the expected "
+                "sequencing platform (Illumina, Oxford Nanopore, or PacBio HiFi)."
+            ),
+            "adjustment_applied": (
+                f"Applied explicit user-selected sequencing platform override (`{norm_override}` -> "
+                f"{plat_human}, dataset `{input_type}`) for Level 2 evaluation."
+            ),
+            "author_fix": (
+                f"Declare the expected sequencing platform (for example {plat_human}) alongside "
+                "the example command in `README.md`."
+            ),
+        })
+    elif norm_override and read_kind in ("bam", "fastq"):
+        override_ds = _resolve_override_input_type(norm_override, read_kind)
+        if override_ds != input_type:
+            input_type = override_ds
+            plat_human = "Illumina short reads" if norm_override == "short_reads" else "Oxford Nanopore long reads"
+            adjustments.append({
+                "rule_id": "explicit_platform_override",
+                "category": "cli_invocation",
+                "what_failed_strict": "Explicit sequencing platform selection requested for Level 2.",
+                "adjustment_applied": (
+                    f"Applied explicit user-selected sequencing platform override (`{norm_override}` -> "
+                    f"{plat_human}, dataset `{input_type}`)."
+                ),
+                "author_fix": (
+                    f"Declare the expected sequencing platform (for example {plat_human}) alongside "
+                    "the example command in `README.md`."
+                ),
+            })
+
+    if not input_type or not datasets_lib.resolve(input_type):
+        return None
     inst_info = review.get("installation") or {}
     base_cond = inst_info.get("base_condition") or {}
     doc_cmds = [c["text"] for c in (inst_info.get("commands") or []) if isinstance(c, dict) and c.get("text")]
@@ -724,20 +877,50 @@ def plan_assisted_run(
             })
         elif "pyproject.toml" in tree_paths or "setup.py" in tree_paths:
             pkg_file = "pyproject.toml" if "pyproject.toml" in tree_paths else "setup.py"
-            install_commands = [
-                "python3 -m venv .strhub-venv",
-                "source .strhub-venv/bin/activate",
-                "python -m pip install .",
-            ]
-            uses_conda = False
-            venv_activate = "/opt/tool/.strhub-venv/bin/activate"
-            adjustments.append({
-                "rule_id": "standard_manifest_in_root",
-                "category": "environment",
-                "what_failed_strict": "No literally copyable installation code block was admitted from README.md.",
-                "adjustment_applied": f"Installed Python package in a clean virtualenv from root `{pkg_file}`.",
-                "author_fix": "Add a copyable installation block to README.md:\n`python3 -m venv .venv && source .venv/bin/activate && pip install .`.",
-            })
+            remote_git_cmd = _detect_remote_git_pip_in_docs(proposal, inst_info)
+            if remote_git_cmd:
+                ref_short = str((manifest.get("source") or {}).get("ref") or proposal.get("ref") or "")[:12] or "HEAD"
+                install_commands = [
+                    "python3 -m venv .strhub-venv",
+                    "source .strhub-venv/bin/activate",
+                    "python -m pip install --upgrade pip",
+                    "python -m pip install .",
+                ]
+                uses_conda = False
+                venv_activate = "/opt/tool/.strhub-venv/bin/activate"
+                adjustments.append({
+                    "rule_id": "remote_git_pip_to_local",
+                    "category": "environment",
+                    "what_failed_strict": (
+                        f"Documentation installs from a remote Git URL (`{remote_git_cmd}`), which can resolve "
+                        f"to code different from the audited commit ({ref_short})."
+                    ),
+                    "adjustment_applied": (
+                        f"Installed the exact pinned commit locally (`python -m pip install .` from `{pkg_file}` "
+                        "in an isolated Ubuntu 22.04 virtualenv; 0 source-code files modified, current dependencies "
+                        "resolved dynamically)."
+                    ),
+                    "author_fix": (
+                        "Document local installation from a cloned checkout (`python3 -m venv .venv && "
+                        "source .venv/bin/activate && pip install .`) and pin critical dependency versions "
+                        f"in `{pkg_file}` or `requirements.txt`."
+                    ),
+                })
+            else:
+                install_commands = [
+                    "python3 -m venv .strhub-venv",
+                    "source .strhub-venv/bin/activate",
+                    "python -m pip install .",
+                ]
+                uses_conda = False
+                venv_activate = "/opt/tool/.strhub-venv/bin/activate"
+                adjustments.append({
+                    "rule_id": "standard_manifest_in_root",
+                    "category": "environment",
+                    "what_failed_strict": "No literally copyable installation code block was admitted from README.md.",
+                    "adjustment_applied": f"Installed Python package in a clean virtualenv from root `{pkg_file}`.",
+                    "author_fix": "Add a copyable installation block to README.md:\n`python3 -m venv .venv && source .venv/bin/activate && pip install .`.",
+                })
         elif "Makefile" in tree_paths and "CMakeLists.txt" not in tree_paths:
             install_commands = ["make"]
             extra_apt = list(_STANDARD_NATIVE_CPP_APT)
@@ -973,6 +1156,37 @@ def plan_assisted_run(
                 "author_fix": "Ensure README.md includes `mkdir -p " + " ".join(mkdir_dirs) + "` or create output directories automatically.",
             })
 
+    panel_fallback_origin: str | None = None
+    if (
+        not adjustments
+        and installs_passed
+        and runs_passed
+        and (not io_passed or not content_passed or forensic_zero_loci)
+        and input_type
+        and not str(input_type).endswith("-med")
+        and datasets_lib.resolve(f"{input_type}-med")
+    ):
+        panel_fallback_origin = str(input_type)
+        med_type = f"{input_type}-med"
+        input_type = med_type
+        ds = datasets_lib.resolve(input_type) or ds
+        adjustments.append({
+            "rule_id": "medical_panel_fallback",
+            "category": "cli_invocation",
+            "what_failed_strict": (
+                f"Execution on the default forensic STR slice (`{panel_fallback_origin}`) produced 0 recognized "
+                "forensic panel loci."
+            ),
+            "adjustment_applied": (
+                f"Retried execution in the same built container (without rebuilding Docker) against the "
+                f"matching medical STR reference slice (`{med_type}`)."
+            ),
+            "author_fix": (
+                "Declare the target STR panel or expected locus catalog (for example forensic CODIS vs "
+                "disease-associated expansion loci) in `README.md`."
+            ),
+        })
+
     if not adjustments:
         return None
 
@@ -1013,6 +1227,8 @@ def plan_assisted_run(
         "input_bound": input_bound,
         "regions": regions,
         "needs_reference": bool(ref_genome),
+        **({"platform_override": norm_override} if norm_override else {}),
+        **({"panel_fallback_origin": panel_fallback_origin} if panel_fallback_origin else {}),
         "readme_suggestion": _build_readme_suggestion(
             repo_url, init_submodules, extra_apt, git_https_rewrite,
             install_commands, mkdir_dirs, raw_run_cmd,
@@ -1048,19 +1264,40 @@ def explain_unassisted_reason(
             )
 
     tree_paths = set((proposal or {}).get("tree_paths") or []) if isinstance(proposal, dict) else set()
-    if ".dockerignore" in tree_paths:
+    raw_run_cmd, _ = unwrap_example(((manifest or {}).get("run") or {}).get("cmd") or "") if isinstance(manifest, dict) else ("", "")
+    it_prop = ((proposal or {}).get("input_type") or {}) if isinstance(proposal, dict) else {}
+
+    # Priority 1: Unsupported input modality (for example raw FAST5 signal, cohort, VCF, MAF)
+    # takes precedence over secondary container-context checks such as `.dockerignore`.
+    if it_prop.get("unsupported"):
+        unsup_kinds = list((it_prop.get("unsupported") or {}).get("kinds") or [])
+        kind_desc = {
+            "signal": "raw nanopore signal data (FAST5/POD5)",
+            "cohort": "multi-sample case-control cohort inputs",
+            "vcf": "pre-called variant files (VCF)",
+            "maf": "multiple-alignment files (MAF)",
+        }.get(unsup_kinds[0] if unsup_kinds else "", "the documented input modality")
         return (
-            "dockerignore_present",
-            "Automated Run 2 was evaluated and skipped because `.dockerignore` excludes files "
-            "from the container build context.",
+            "unsupported_input_type",
+            f"Automated Run 2 was evaluated, and no public single-sample reference dataset is registered "
+            f"for {kind_desc}.",
         )
 
-    raw_run_cmd, _ = unwrap_example(((manifest or {}).get("run") or {}).get("cmd") or "") if isinstance(manifest, dict) else ("", "")
     if not raw_run_cmd or raw_run_cmd.strip().startswith("true"):
         return (
             "no_run_command",
             "Automated Run 2 was evaluated, and no concrete command-line invocation was found in "
             "the public documentation to execute without inventing commands.",
+        )
+
+    read_kind = _detect_read_kind(proposal, manifest, raw_run_cmd)
+    if _is_platform_undeclared(proposal, manifest, review, read_kind):
+        rk_lbl = (read_kind or "BAM/FASTQ").upper()
+        return (
+            "platform_undeclared",
+            f"Automated Run 2 was evaluated and paused because the sequencing platform is undeclared "
+            f"for the documented {rk_lbl} input (for example Illumina short reads, Oxford Nanopore, or "
+            "PacBio HiFi), rather than guessing a platform automatically.",
         )
 
     inputs = ((manifest or {}).get("inputs") or {}) if isinstance(manifest, dict) else {}
@@ -1071,6 +1308,13 @@ def explain_unassisted_reason(
             "unsupported_input_type",
             "Automated Run 2 was evaluated, and no public reference sample is registered for the "
             "input format expected by this procedure.",
+        )
+
+    if ".dockerignore" in tree_paths:
+        return (
+            "dockerignore_present",
+            "Automated Run 2 was evaluated and skipped because a .dockerignore file in the repository "
+            "excludes paths from the container build context.",
         )
 
     std_manifests = {
@@ -1085,6 +1329,14 @@ def explain_unassisted_reason(
         )
 
     if installs_attempted and not installs_passed:
+        if build_log_text:
+            b_ids = {i.get("id") for i in diagnose_log.diagnose(build_log_text)}
+            if "build_download_failed" in b_ids:
+                return (
+                    "unrecognized_build_failure",
+                    "Automated Run 2 inspected the Run 1 build log, and compilation stopped while downloading "
+                    "or extracting a remote third-party archive URL declared in the upstream build files.",
+                )
         return (
             "unrecognized_build_failure",
             "Automated Run 2 inspected the Run 1 build log, and the compilation failure did not match "
@@ -1152,19 +1404,23 @@ def execute_assisted_run(
     installs_attempted: bool,
     runs_passed: bool,
     io_passed: bool,
+    content_passed: bool = True,
+    forensic_zero_loci: bool = False,
+    platform_override: str = "",
 ) -> dict | None:
     """Execute at most `MAX_ASSISTED_ATTEMPTS` (1) isolated Track 2 pass under
-    `work/assisted/` when Track 1 did not reach `runs and io`."""
+    `work/assisted/` when Track 1 did not reach `runs + io + content`."""
     try:
         from harness.engine import stages
     except ImportError:
         from engine import stages
 
-    if not available_passed or (runs_passed and io_passed):
+    if not available_passed or (runs_passed and io_passed and content_passed and not forensic_zero_loci):
         return None
 
     build_log_path = ctx.work_abs / "log_build.txt"
     build_log_text = build_log_path.read_text(errors="replace") if build_log_path.is_file() else ""
+    eff_override = platform_override or str(ctx.plan.get("platform_override") or "")
 
     plan = plan_assisted_run(
         proposal,
@@ -1174,9 +1430,14 @@ def execute_assisted_run(
         installs_attempted=installs_attempted,
         runs_passed=runs_passed,
         io_passed=io_passed,
+        content_passed=content_passed,
+        forensic_zero_loci=forensic_zero_loci,
+        platform_override=eff_override,
         build_log_text=build_log_text,
     )
     if plan is None:
+        if runs_passed and io_passed:
+            return None
         code, reason = explain_unassisted_reason(
             proposal,
             manifest,
@@ -1324,6 +1585,130 @@ def execute_assisted_run(
         )
         io_doc = stages._load(io_json_abs)
         ct_doc = stages._load(ct_json_abs)
+    effective_dataset = str(plan["input_type"])
+    panel_fallback_info: dict | None = None
+    if plan.get("panel_fallback_origin"):
+        orig_ds = str(plan["panel_fallback_origin"])
+        det_loci = _distinct_loci_from_content(ct_doc)
+        ct_passed_now = bool(ct_doc and ct_doc.get("passed"))
+        if runs_passed and io_passed and not ct_passed_now and det_loci == 0:
+            # Track 1 already passed IO on the forensic slice, and the medical slice
+            # did not match any STR loci either: keep Track 1's forensic result clean.
+            return None
+        panel_fallback_info = {
+            "from_dataset": orig_ds,
+            "to_dataset": effective_dataset,
+            "loci_detected": det_loci,
+        }
+        if det_loci > 0:
+            for adj in plan["adjustments"]:
+                if adj.get("rule_id") == "medical_panel_fallback":
+                    adj["adjustment_applied"] = (
+                        f"Retried execution in the same built container (without rebuilding Docker) against "
+                        f"the matching medical STR reference slice (`{effective_dataset}`), detecting "
+                        f"{det_loci} valid STR {'locus' if det_loci == 1 else 'loci'}."
+                    )
+    elif (
+        runs_ok
+        and plan.get("input_bound", True)
+        and not effective_dataset.endswith("-med")
+        and datasets_lib.resolve(f"{effective_dataset}-med")
+        and (
+            not io_doc
+            or not io_doc.get("passed")
+            or not ct_doc
+            or not ct_doc.get("passed")
+            or _distinct_loci_from_content(ct_doc) == 0
+        )
+    ):
+        med_type = f"{effective_dataset}-med"
+        in_med_abs = assisted_abs / "in_external_med"
+        out_med_rel = assisted_rel / "out_external_med"
+        out_med_abs = assisted_abs / "out_external_med"
+        out_med_abs.mkdir(parents=True, exist_ok=True)
+        out_med_abs.chmod(0o777)
+        try:
+            _, med_dataset, med_files = input_provenance._plan(ds_root, med_type, plan["regions"])
+            in_med_abs.mkdir(parents=True, exist_ok=True)
+            import gzip as _gzip
+            for source, fname, unpack in med_files:
+                opener = _gzip.open if unpack else open
+                with opener(source, "rb") as s_fh, (in_med_abs / fname).open("xb") as d_fh:
+                    shutil.copyfileobj(s_fh, d_fh)
+            med_log_rel = assisted_rel / "log_external_med.txt"
+            med_log_abs = assisted_abs / "log_external_med.txt"
+            med_mounts = [
+                "-v", f"{src_abs}:/app:ro",
+                "-v", f"{in_med_abs}:/data/in:ro",
+            ]
+            if ref_dir_abs is not None:
+                med_mounts += ["-v", f"{ref_dir_abs}:/data/ref:ro"]
+            med_mounts += ["-v", f"{out_med_abs}:/data/out"]
+            argv_med = [
+                "bash", ctx.harness("run_container.sh"),
+                f"{ctx.container_prefix}_assisted_med",
+                str(ctx.plan["timeout"]),
+                str(med_log_rel),
+                *stages.HARDENING,
+                *med_mounts,
+                assisted_image,
+                plan["wrapped_run_cmd"],
+            ]
+            rc_med = ctx.exe.run(argv_med, timeout=int(ctx.plan["step_timeout"]) * 60, cwd=ctx.root)
+            if rc_med == 0:
+                io_med_abs = assisted_abs / "io_external_med.json"
+                ct_med_abs = assisted_abs / "content_external_med.json"
+                ctx.exe.run(
+                    [ctx.python, ctx.harness("check_io.py"), ctx.manifest, str(out_med_rel), "--json", str(io_med_abs)],
+                    cwd=ctx.root,
+                )
+                ctx.exe.run(
+                    [ctx.python, ctx.harness("check_content.py"), ctx.manifest, str(out_med_rel),
+                     "--json", str(ct_med_abs), "--panel", med_dataset.get("supported_loci", "")],
+                    cwd=ctx.root,
+                )
+                med_io_doc = stages._load(io_med_abs)
+                med_ct_doc = stages._load(ct_med_abs)
+                med_loci = _distinct_loci_from_content(med_ct_doc)
+                forensic_loci = _distinct_loci_from_content(ct_doc)
+                med_io_ok = bool(med_io_doc and med_io_doc.get("passed"))
+                orig_io_ok = bool(io_doc and io_doc.get("passed"))
+                if (med_ct_doc and med_ct_doc.get("passed")) or med_loci > forensic_loci or (med_io_ok and not orig_io_ok):
+                    orig_ds = effective_dataset
+                    effective_dataset = med_type
+                    io_doc = med_io_doc
+                    ct_doc = med_ct_doc
+                    log_ext_abs = med_log_abs
+                    out_abs = out_med_abs
+                    panel_fallback_info = {
+                        "from_dataset": orig_ds,
+                        "to_dataset": med_type,
+                        "loci_detected": med_loci,
+                    }
+                    loci_clause = (
+                        f", detecting {med_loci} valid STR {'locus' if med_loci == 1 else 'loci'}"
+                        if med_loci > 0
+                        else ""
+                    )
+                    plan["adjustments"].append({
+                        "rule_id": "medical_panel_fallback",
+                        "category": "cli_invocation",
+                        "what_failed_strict": (
+                            f"Execution on the default forensic STR slice (`{orig_ds}`) produced 0 recognized "
+                            "forensic panel loci."
+                        ),
+                        "adjustment_applied": (
+                            f"Retried execution in the same built container (without rebuilding Docker) against "
+                            f"the matching medical STR reference slice (`{med_type}`){loci_clause}."
+                        ),
+                        "author_fix": (
+                            "Declare the target STR panel or expected locus catalog (for example forensic CODIS vs "
+                            "disease-associated expansion loci) in `README.md`."
+                        ),
+                    })
+        except Exception:  # noqa: BLE001
+            pass
+
     return _assemble_record(
         plan,
         installs_ok=True,
@@ -1333,6 +1718,8 @@ def execute_assisted_run(
         log_build=str(log_build_abs),
         log_ext=str(log_ext_abs),
         out_ext=str(out_abs),
+        dataset_used=effective_dataset,
+        panel_fallback=panel_fallback_info,
     )
 
 
@@ -1346,6 +1733,8 @@ def _assemble_record(
     log_build: str,
     log_ext: str,
     out_ext: str,
+    dataset_used: str = "",
+    panel_fallback: dict | None = None,
 ) -> dict:
     ext_runs_ok = bool(runs_ok and plan.get("input_bound", True))
     io_ok = bool(ext_runs_ok and io_doc and io_doc.get("passed"))
@@ -1383,6 +1772,9 @@ def _assemble_record(
             "dockerfile": plan["dockerfile"],
         },
         "readme_suggestion": plan["readme_suggestion"],
+        "dataset_used": dataset_used or str(plan.get("input_type") or ""),
+        **({"platform_override": plan["platform_override"]} if plan.get("platform_override") else {}),
+        **({"panel_fallback": panel_fallback} if panel_fallback else {}),
         "io_detail": io_doc or {},
         "content_detail": ct_doc or {},
         "paths": {

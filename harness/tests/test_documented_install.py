@@ -291,3 +291,34 @@ def test_a_file_the_install_names_that_vanished_from_the_checkout_stops_the_buil
     (tmp_path / "README.md").write_text(p["source_documents"][0]["text"])
     with pytest.raises(ValueError, match="does not match"):
         fidelity.verify_checkout(tmp_path, review, m)
+
+
+def test_remote_git_pip_and_checkout_mismatch_stop_with_sha_fidelity_reason():
+    # 1. Standalone remote Git pip install (only install documented) stops with clear SHA-fidelity reason
+    for cmd_line in (
+        "pip install git+https://github.com/example/tool.git",
+        "pip install -U git+https://github.com/example/tool.git@v1.2.0#egg=tool",
+        "python3 -m pip install --user https://github.com/example/tool/archive/refs/heads/main.zip",
+        "pip install git+https://github.com/other-org/forked-dep.git@v0.2",
+    ):
+        plan_rem = di.discover(proposal(block(cmd_line)))
+        assert not plan_rem["ready"], cmd_line
+        assert "outside this profile" not in plan_rem["reason"]
+        assert "audited commit" in plan_rem["reason"] and "SHA fidelity" in plan_rem["reason"]
+        assert plan_rem.get("remote_git_install", {}).get("text") == cmd_line
+
+    # 2. Optional remote Git pip alternative alongside a valid local source block stays ready
+    combo = CONDA + "\n\nOr via pip from Git:\n\n" + block("pip install -U git+https://github.com/example/tool.git@v1.2.0")
+    plan_combo = di.discover(proposal(combo))
+    assert plan_combo["ready"] is True
+    assert any("git+https://" in a["text"] for a in plan_combo["published_alternatives"])
+
+    # 3. `git checkout <tag>` distinct from audited SHA stops with SHA-fidelity reason; exact SHA is given
+    plan_tag = di.discover(proposal(block("git checkout v1.0.0", "make")))
+    assert not plan_tag["ready"]
+    assert "outside this profile" not in plan_tag["reason"]
+    assert "checks out a tag or branch" in plan_tag["reason"]
+
+    plan_exact = di.discover(proposal(block("git checkout " + "a" * 40, "make")))
+    assert plan_exact["ready"] is True
+    assert [c["text"] for c in plan_exact["commands"]] == ["make"]

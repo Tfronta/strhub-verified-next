@@ -1357,6 +1357,8 @@ def _type_for(kind: str, platform: str, ystr: bool) -> str | None:
         return "pacbio-hifi-bam-hg38" if kind == "bam" else None
     if kind == "fsa":
         return "ce-fsa"
+    if platform is None:
+        return None
     if kind == "bam":
         if platform == "ont":
             return "ont-bam-hg38"
@@ -1580,9 +1582,14 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
         and re.search(r"\boutlier\b", readme, re.I)
     )
     supported_platforms = _supported_platforms(statements, statements_file, readme_name)
+    def _counted_platform() -> str | None:
+        if hits["ont"] == 0 and hits["illumina"] == 0:
+            return None
+        return "ont" if hits["ont"] > hits["illumina"] else "illumina"
+
     if cohort_only:
         stated = _select_platform(supported_platforms, [], ystr)
-        platform = stated or ("ont" if hits["ont"] > hits["illumina"] else "illumina")
+        platform = stated or (_counted_platform() or "illumina")
         platform_how = ("multi_stated" if len(supported_platforms) > 1 else "stated") if stated else "counted"
         ranked = []
         how = "read"
@@ -1593,13 +1600,13 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
         # input of the lastal step before it. Handing it reads would stage a
         # file its command never opens.
         stated = _select_platform(supported_platforms, [], ystr)
-        platform = stated or ("ont" if hits["ont"] > hits["illumina"] else "illumina")
+        platform = stated or (_counted_platform() or "illumina")
         platform_how = ("multi_stated" if len(supported_platforms) > 1 else "stated") if stated else "counted"
         ranked = []
         how = "command"
     elif cmd_kind and (not statements["determined"] or only_aux):
         stated = _select_platform(supported_platforms, [cmd_kind], ystr)
-        platform = stated or ("ont" if hits["ont"] > hits["illumina"] else "illumina")
+        platform = stated if stated else _counted_platform()
         platform_how = ("multi_stated" if len(supported_platforms) > 1 else "stated") if stated else "counted"
         ranked = [t for t in [_type_for(cmd_kind, platform, ystr)] if t]
         how = "command"
@@ -1615,7 +1622,7 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
             platform = stated
             platform_how = "multi_stated" if len(supported_platforms) > 1 else "stated"
         else:
-            platform, platform_how = ("ont" if hits["ont"] > hits["illumina"] else "illumina"), "counted"
+            platform, platform_how = _counted_platform(), "counted"
         ranked = [t for t in (_type_for(k, platform, ystr) for k in order) if t]
         how = "read"
     else:
@@ -1627,7 +1634,7 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
             hits["fastq"] += 3
         if "fsa" in kinds:
             hits["ce"] += 3
-        platform, platform_how = ("ont" if hits["ont"] > hits["illumina"] else "illumina"), "counted"
+        platform, platform_how = _counted_platform(), "counted"
         ranked = []
         if hits["ce"] and hits["ce"] >= max(hits["bam"], hits["fastq"]):
             ranked.append("ce-fsa")
@@ -1645,7 +1652,15 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
         unsupported = {"kinds": ["cohort"], "platform": platform}
     elif not_reads:
         unsupported = {"kinds": [cmd_kind], "platform": platform}
-    elif statements["determined"] and not ranked and how != "command":
+    elif (
+        statements["determined"]
+        and not ranked
+        and how != "command"
+        and not (
+            platform is None
+            and any(i["kind"] in ("bam", "fastq") for i in statements["inputs"])
+        )
+    ):
         unsupported = {"kinds": [i["kind"] for i in statements["inputs"]], "platform": platform}
     return {"best": ranked[0] if ranked else None, "candidates": ranked, "signals": hits,
             "warnings": warnings, "unsupported": unsupported, "statements_file": statements_file,

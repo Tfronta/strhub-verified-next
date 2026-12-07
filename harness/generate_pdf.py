@@ -422,11 +422,12 @@ def build_cover(cfg):
         commit_display += f'  <font color="#6b7280" size="7.5">({esc(cfg["upstream_note"])})</font>'
     n_lit = sum(1 for k, _, _ in GATE_DISPLAY if (cfg.get("gates") or {}).get(k))
     lit_summary = f'{esc(LEVEL_LABEL.get(cfg["level"], "Not run"))} ({n_lit}/5 gates passed)'
+    env_panel_lbl = cfg.get("panel") or cfg.get("no_dataset_label") or "No reference dataset assigned"
     meta_rows = [
         ("Verification date",  ver_dt_str),
         ("Repository",         link(cfg["repo_url"]) if cfg.get("repo_url") else "-"),
         ("Repository commit",  commit_display),
-        ("Environment",        f'{esc(cfg.get("container_os", "ubuntu-22.04"))}  ·  {esc(cfg.get("panel", "STR"))}'),
+        ("Environment",        f'{esc(cfg.get("container_os", "ubuntu-22.04"))}  ·  {esc(env_panel_lbl)}'),
         ("Result",             f'<font color="{res_color}"><b>{esc(result_label)}</b></font>'),
         ("1. As documented",   lit_summary),
     ]
@@ -586,7 +587,8 @@ def _clean_prose_raw(text: str) -> str:
 
 def _plain_inline(text: str) -> str:
     """Plain escaped text without mid-line font switches, em-dashes, or ampersands."""
-    stripped = re.sub(r"`([^`]+)`", r"\1", str(text or "-"))
+    raw_in = re.sub(r"([A-Za-z0-9])`([^`]+)`", r"\1 `\2`", str(text or "-"))
+    stripped = re.sub(r"`([^`]+)`", r"\1", raw_in)
     return esc(_clean_prose_raw(stripped))
 
 
@@ -1183,15 +1185,49 @@ def _author_suggestions_for_pdf(cfg: dict, active_term: list[str] | None = None)
                 "(for example out.vcf or results.tsv) in README.md."
             )
 
+    assisted_rules = {
+        str(a.get("rule_id") or "")
+        for a in (assisted.get("adjustments") or [])
+        if isinstance(a, dict)
+    }
+    suppressed_diag_ids = (
+        {"cmake_package_missing", "missing_header", "missing_library", "cmd_not_found"}
+        if "missing_apt_build_tool" in assisted_rules
+        else set()
+    )
     for issue in ((cfg.get("install_detail") or {}).get("diagnostics") or []):
-        if isinstance(issue, dict) and issue.get("suggestion"):
-            _add(issue["suggestion"])
+        if not isinstance(issue, dict) or not issue.get("suggestion"):
+            continue
+        iid = str(issue.get("id") or "")
+        if iid in suppressed_diag_ids:
+            continue
+        sug_txt = str(issue["suggestion"])
+        if "dockerfile" in sug_txt.lower() and not cfg.get("has_repo_dockerfile"):
+            continue
+        _add(sug_txt)
 
     joined_term = "\n".join(active_term or [])
     if re.search(r"UnsatisfiableError|LibMambaUnsatisfiableError|Could not solve for environment specs", joined_term, re.I):
         _add(
             "Pin mutually compatible package versions (or export a tested Conda environment file) "
             "so fresh Linux installations resolve without solver conflicts."
+        )
+    if (
+        any(
+            isinstance(i, dict) and i.get("id") == "build_download_failed"
+            for i in ((cfg.get("install_detail") or {}).get("diagnostics") or [])
+        )
+        or re.search(
+            r"Problem extracting tar|extract of ['\"][^'\"]+['\"] failed|DOWNLOAD HASH mismatch|"
+            r"Download failed\.\s+Status:|gzip:\s*stdin:\s*not in gzip format|bzip2:[^\n]*is not a bzip2 file|"
+            r"tar:\s*This does not look like a tar archive",
+            joined_term,
+            re.I,
+        )
+    ):
+        _add(
+            "Update retired or broken third-party archive download URLs in CMakeLists.txt or build scripts "
+            "(or vendor dependencies via Git submodules) and pin archive SHA-256 checksums."
         )
 
     gates_now = cfg.get("gates") or {}
@@ -1827,12 +1863,18 @@ def build_executive_summary_pdf(cfg: dict) -> list:
     elif v_code == "out_of_scope" or s1_code == "ours" or verdict.get("basis") in ("strhub_infra", "scope", "strhub"):
         exec_outcome_label, exec_outcome_color = "Outside automated scope", "#64748b"
     else:
-        exec_outcome_label, exec_outcome_color = "Could not start (missing steps)", "#dc2626"
+        exec_outcome_label, exec_outcome_color = "Could not start (missing steps)", "#64748b"
 
     commit_short = (cfg.get("commit") or "")[:12]
     commit_link = link(cfg["commit_url"], esc(cfg.get("commit") or "-")) if cfg.get("commit_url") else esc(commit_short)
     ds_full = dataset_full_description(cfg.get("dataset"), cfg.get("input_type"))
-    ds_name = _clean_prose_raw(ds_full or (cfg.get("dataset") or {}).get("name") or cfg.get("panel") or "-")
+    ds_name = _clean_prose_raw(
+        ds_full
+        or (cfg.get("dataset") or {}).get("name")
+        or cfg.get("no_dataset_label")
+        or cfg.get("panel")
+        or "No reference dataset assigned"
+    )
     web_url = cfg.get("web_url") or "https://strhub.app/verified"
 
     meta_rows = [
@@ -2126,9 +2168,10 @@ def build_executive_summary_pdf(cfg: dict) -> list:
 
     # ── Natural Flow: Executed Command, Output & Input Evidence, Verification Data ─
     eff_gates_exec = (assisted.get("gates") or {}) if assisted.get("attempted") else gates_dict
+    executed_any = bool(gates_dict.get("installs") or assisted.get("attempted"))
     cmd_els = _build_executed_command_box(cfg)
     has_output_ev = bool(eff_gates_exec.get("runs") or eff_gates_exec.get("content"))
-    vd_tbl = _build_verification_data_table(cfg)
+    vd_tbl = _build_verification_data_table(cfg) if executed_any else None
 
     if cmd_els:
         els.append(KeepTogether([_exec_sec_hdr("Executed Command", "ex_scmd", space_before=14.0), *cmd_els]))
@@ -2139,7 +2182,7 @@ def build_executive_summary_pdf(cfg: dict) -> list:
             _build_output_and_input_evidence_table(cfg),
         ]))
 
-    if vd_tbl is not None and (cmd_els or has_output_ev or cfg.get("input_type")):
+    if vd_tbl is not None and executed_any and (cmd_els or has_output_ev or cfg.get("input_type")):
         els.append(KeepTogether([
             _exec_sec_hdr("Verification Data", "ex_svd", space_before=14.0),
             vd_tbl,
@@ -3236,14 +3279,31 @@ def load_config(manifest_path: str, datasets_path: str | None = None,
     cmd_lines = [env_note, ""] + _format_cmd(display_strict_cmd)
 
     # Dataset
+    assisted_doc_pre = report.get("assisted_run") or {}
     input_type = (
-        m.get("inputs", {}).get("type")
+        (assisted_doc_pre.get("dataset_used") if assisted_doc_pre.get("attempted") and assisted_doc_pre.get("dataset_used") else "")
+        or m.get("inputs", {}).get("type")
         or (report.get("input_contract") or {}).get("type")
         or report.get("procedure_review", {}).get("input_type")
         or next((d.get("type") for d in (report.get("datasets") or []) if d.get("type")), "")
         or (report.get("dataset") or {}).get("type")
         or ""
     )
+    proc_rev_cfg = report.get("procedure_review") or {}
+    ev_prop_cfg = ((proc_rev_cfg.get("evidence") or {}).get("proposal") or {}) if isinstance(proc_rev_cfg, dict) else {}
+    it_prop_cfg = (ev_prop_cfg.get("input_type") or {}) if isinstance(ev_prop_cfg, dict) else {}
+    has_repo_dockerfile = "Dockerfile" in set(ev_prop_cfg.get("tree_paths") or [])
+    if not input_type:
+        skip_c = str(assisted_doc_pre.get("skip_reason_code") or "")
+        blk_c = str(proc_rev_cfg.get("blocker") or "")
+        if it_prop_cfg.get("unsupported") or blk_c == "missing_input" or skip_c == "unsupported_input_type":
+            no_dataset_label = "No reference dataset assigned (unsupported input modality)"
+        elif blk_c == "input_platform_unproven" or skip_c == "platform_undeclared" or it_prop_cfg.get("platform_how") == "counted":
+            no_dataset_label = "No reference dataset assigned (platform undeclared)"
+        else:
+            no_dataset_label = "No reference dataset assigned"
+    else:
+        no_dataset_label = ""
     ds_file = pathlib.Path(datasets_path) if datasets_path else pathlib.Path("datasets/index.json")
     dataset: dict = {}
     if ds_file.exists():
@@ -3337,12 +3397,13 @@ def load_config(manifest_path: str, datasets_path: str | None = None,
                  "output_file": outputs[0].get("resolved", declared_output),
                  "format": declared_format}
 
-    # Effective output stats (Track 1 if present, else passing Track 2 assisted_run)
+    # Effective output stats (Track 1 if it detected loci or passed without medical fallback, else passing Track 2 assisted_run)
     effective_stats = dict(stats)
     effective_io_detail = report.get("io_detail") or {}
     effective_content_detail = report.get("content_detail") or {}
     effective_output_preview = report.get("output_preview")
-    if not effective_stats and assisted_doc.get("passed"):
+    track1_zero_loci = int(stats.get("distinct_str_loci") or 0) == 0
+    if (not effective_stats or (track1_zero_loci and assisted_doc.get("panel_fallback"))) and assisted_doc.get("passed"):
         a_outs = ((assisted_doc.get("content_detail") or {}).get("outputs") or [])
         if a_outs and isinstance(a_outs[0], dict) and a_outs[0].get("stats"):
             effective_stats = {
@@ -3494,7 +3555,10 @@ def load_config(manifest_path: str, datasets_path: str | None = None,
         "command_presentation": command_presentation(recorded_run),
         "container_os":   (m.get("environment", {}).get("os") or ["ubuntu-22.04"])[0],
         "input_type":     input_type,
-        "panel":          PANEL_MAP.get(input_type, input_type or "STR"),
+        "no_dataset_label": no_dataset_label,
+        "has_repo_dockerfile": has_repo_dockerfile,
+        "procedure_review": proc_rev_cfg,
+        "panel":          PANEL_MAP.get(input_type, input_type or no_dataset_label or "No reference dataset assigned"),
         "stats":          stats,
         "effective_stats": effective_stats,
         "io_detail":      report.get("io_detail") or {},

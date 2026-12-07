@@ -88,12 +88,12 @@ BLOCKERS = {
         },
     },
     "install_method_unknown": {
-        "what": "No way to install the tool was found: no Dockerfile, environment file, "
+        "what": "No way to install the tool was found: no environment file, "
                 "requirements, setup script, Makefile or CMake, and no install command in the README.",
         "ask_owner": {
             "title": "Document how to install the tool",
             "body": "STRhub Verified could not work out how to install the tool from the repository: "
-                    "no Dockerfile, environment.yml, requirements.txt, setup script, Makefile or "
+                    "no environment.yml, requirements.txt, pyproject.toml, setup script, Makefile or "
                     "CMakeLists, and no install command in the README. Any one of those would let a "
                     "stranger build it and let STRhub verify it automatically.",
         },
@@ -275,7 +275,7 @@ def _decide(gates: dict, diagnostics: dict[str, list[dict]] | None = None,
         return {"code": "undetermined", "title": TITLES["undetermined"], "basis": "readme",
                 "reason": "STRhub could not work out how to install or run this tool from "
                           "its repository. The repository documentation (README, linked docs, and build files) "
-                          "does not say enough for a stranger to run it; each missing item is listed below.",
+                          "does not say enough for a stranger to run it.",
                 "readme_gaps": gaps}
 
     # When the documented installation was authorized (`install_ready` is True)

@@ -241,7 +241,8 @@ def upstream_build_command(manifest: dict, review: dict, checkout: pathlib.Path,
 
 
 def build_local_trial(repo_url: str, ref: str, ref_label: str, out_dir: pathlib.Path,
-                      prefer_offline: bool = False, run_docker: bool = False, exe=None) -> dict:
+                      prefer_offline: bool = False, run_docker: bool = False, exe=None,
+                      platform_override: str = "") -> dict:
     slug = dr.repo_slug(repo_url)
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     snap = _find_benchmark_snapshot(slug)
@@ -284,9 +285,14 @@ def build_local_trial(repo_url: str, ref: str, ref_label: str, out_dir: pathlib.
         proposal_json.write_text(json.dumps(proposal, indent=2))
 
         # --- Step 1: Pre-flight (prepare.py), which also writes the plan the engine runs ---
+        prep_cmd = [
+            sys.executable, str(ROOT / "harness" / "prepare.py"), run_slug, "--work", str(work_dir),
+            "--proposal", str(proposal_json), "--plan-out", str(work_dir / "plan.json"),
+        ]
+        if platform_override.strip():
+            prep_cmd += ["--platform-override", platform_override.strip()]
         prep_res = subprocess.run(
-            [sys.executable, str(ROOT / "harness" / "prepare.py"), run_slug, "--work", str(work_dir),
-             "--proposal", str(proposal_json), "--plan-out", str(work_dir / "plan.json")],
+            prep_cmd,
             cwd=str(ROOT), capture_output=True, text=True, check=True,
         )
         preflight = _parse_kv_output(prep_res.stdout)
@@ -319,6 +325,7 @@ def build_local_trial(repo_url: str, ref: str, ref_label: str, out_dir: pathlib.
                     installs_attempted=preflight.get("install_ready") == "1",
                     runs_passed=False,
                     io_passed=False,
+                    platform_override=platform_override.strip(),
                 )
                 is not None
             )
@@ -445,6 +452,8 @@ def main() -> int:
     ap.add_argument("--prefer-offline", action="store_true")
     ap.add_argument("--docker", action="store_true",
                     help="build the Docker image and run the container with --network none")
+    ap.add_argument("--platform-override", default="",
+                    help="optional explicit Level 2 platform selection: short_reads or long_reads")
     ap.add_argument("--resolve-only", action="store_true")
     args = ap.parse_args()
     slug = dr.repo_slug(args.repo)
@@ -453,7 +462,8 @@ def main() -> int:
         print(json.dumps({"ok": True, "sha": sha, "label": label, "how": how}))
         return 0
     report = build_local_trial(args.repo, args.ref, args.ref_label, pathlib.Path(args.out_dir),
-                               prefer_offline=args.prefer_offline, run_docker=args.docker)
+                               prefer_offline=args.prefer_offline, run_docker=args.docker,
+                               platform_override=args.platform_override)
     print(json.dumps({
         "ok": True,
         "slug": (report.get("report") or {}).get("slug") or report["tool"]["name"],

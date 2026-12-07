@@ -428,9 +428,130 @@ def test_scenario_4_level1_pre_container_doc_blocker(tmp_path: pathlib.Path) -> 
     _assert_common_pdf_invariants(pages, full_text)
 
     flat_all = re.sub(r"\s+", " ", full_text)
+    flat_p0 = re.sub(r"\s+", " ", pages[0])
     assert len(pages) == 2, f"Expected compact 2-page report for pre-container blocker, got {len(pages)}"
-    assert "Could not start (missing steps)" in re.sub(r"\s+", " ", pages[0])
+    assert "SKIPPED Could not start (missing steps)" in flat_p0
+    assert "FAIL Could not start" not in flat_p0
+    assert "No reference dataset assigned" in flat_p0
+    assert "ubuntu-22.04 · STR" not in flat_p0
+    assert "Verification Data" not in full_text
+    assert "each missing item is listed below" not in full_text
     assert "Absence of execution terminal transcript" in flat_all
     assert "Suggestions for the Author" in full_text
     assert "copyable installation code block in README.md" in flat_all
     assert "runnable command-line invocation in a code block in README.md" in flat_all
+
+
+def test_scenario_5_undeclared_platform_modality_and_tarball_diagnostics_in_pdf(tmp_path: pathlib.Path) -> None:
+    sha = "1234567890abcdef1234567890abcdef12345678"
+    # 5a. Undeclared sequencing platform pre-container pause: explicit dataset label + neutral SKIPPED pill
+    slug_plat = "undeclared-plat-tool"
+    manifest_plat = {
+        "tool": {"name": "UndeclaredPlatTool", "version": "1.0"},
+        "report": {"slug": slug_plat},
+        "source": {"repo": "https://github.com/example-org/UndeclaredPlatTool", "ref": sha},
+        "environment": {"os": ["ubuntu-22.04"], "source": "documented"},
+        "inputs": {},
+        "run": {"cmd": "./caller --bam sample.bam --out calls.vcf"},
+        "outputs": [{"path": "calls.vcf", "format": "vcf"}],
+    }
+    report_plat = {
+        "schema": "strhub-verified/1",
+        "mode": "trial",
+        "generated": "2026-12-06T20:00:00+00:00",
+        "source": {"repo": "https://github.com/example-org/UndeclaredPlatTool", "ref": sha, "ref_resolved": sha},
+        "gates": {"available": True, "installs": False, "runs": False, "io": False, "content": False},
+        "level": "available",
+        "procedure_review": {"blocker": "input_platform_unproven"},
+        "verdict": {
+            "code": "undetermined",
+            "title": "Could not be determined",
+            "basis": "recipe",
+            "reason": "Sequencing platform is undeclared in the documentation; no reference dataset was assigned automatically.",
+        },
+        "assisted_run": {
+            "schema": "strhub-assisted-remediation/1",
+            "attempted": False,
+            "evaluated": True,
+            "passed": False,
+            "skip_reason_code": "platform_undeclared",
+            "skip_reason": "Automated Run 2 was evaluated and paused because the sequencing platform is undeclared for the documented BAM input.",
+        },
+    }
+    _, pages_plat, full_plat = _render_and_extract(tmp_path / "plat", slug_plat, manifest_plat, report_plat)
+    _assert_common_pdf_invariants(pages_plat, full_plat)
+    flat_plat_p0 = re.sub(r"\s+", " ", pages_plat[0])
+    assert "No reference dataset assigned (platform undeclared)" in flat_plat_p0
+    assert "SKIPPED Could not start (missing steps)" in flat_plat_p0
+    assert "Verification Data" not in full_plat
+
+    # 5b. Build failure on corrupted third-party tarball with Level 2 apt adjustment deduplicating diagnostics
+    slug_tar = "tarball-fail-tool"
+    term_name = f"{slug_tar}.terminal-assisted-build.txt"
+    manifest_tar = {
+        "tool": {"name": "TarballFailTool", "version": "5.0.0"},
+        "report": {"slug": slug_tar},
+        "source": {"repo": "https://github.com/example-org/TarballFailTool", "ref": sha},
+        "environment": {"os": ["ubuntu-22.04"], "source": "documented"},
+        "inputs": {"type": "illumina-bam-hg38"},
+        "run": {"cmd": "TarballFailTool --reads /data/in/input.bam --out out.vcf"},
+        "outputs": [{"path": "out.vcf", "format": "vcf"}],
+    }
+    report_tar = {
+        "schema": "strhub-verified/1",
+        "mode": "trial",
+        "generated": "2026-12-06T20:10:00+00:00",
+        "source": {"repo": "https://github.com/example-org/TarballFailTool", "ref": sha, "ref_resolved": sha},
+        "gates": {"available": True, "installs": False, "runs": False, "io": False, "content": False},
+        "level": "available",
+        "verdict": {"code": "fails", "title": "Does not run as documented", "basis": "gates", "reason": "Build failed."},
+        "install_detail": {
+            "passed": False,
+            "diagnostics": [
+                {
+                    "id": "cmake_package_missing",
+                    "severity": "error",
+                    "title": "CMake could not find a required system library: ZLIB",
+                    "suggestion": "Observed: CMake reported missing 'ZLIB' development components.",
+                },
+                {
+                    "id": "build_download_failed",
+                    "severity": "error",
+                    "title": "A download or archive extraction in the build failed: boost_1_73_0.tar.bz2",
+                    "suggestion": "Observed: during compilation, extracting external dependency archive 'boost_1_73_0.tar.bz2' failed.",
+                },
+            ],
+        },
+        "assisted_run": {
+            "schema": "strhub-assisted-remediation/1",
+            "attempted": True,
+            "evaluated": True,
+            "passed": False,
+            "level": "available",
+            "gates": {"available": True, "installs": False, "runs": False, "io": False, "content": False},
+            "adjustments": [{
+                "rule_id": "missing_apt_build_tool",
+                "category": "environment",
+                "what_failed_strict": "Build failed due to undeclared system packages (zlib1g-dev).",
+                "adjustment_applied": "Installed standard Ubuntu 22.04 build packages: `cmake zlib1g-dev`.",
+                "author_fix": "Add `sudo apt-get update && sudo apt-get install -y cmake zlib1g-dev` to README.md.",
+            }],
+            "terminals": {"assisted-build": term_name},
+        },
+    }
+    tar_log = (
+        "$ cmake --build build -j2\n"
+        "bzip2: (stdin) is not a bzip2 file.\n"
+        "CMake Error at extract-boost.cmake:42: error: extract of '/opt/tool/build/boost_1_73_0.tar.bz2' failed\n"
+        "[exit 2]\n"
+    )
+    _, pages_tar, full_tar = _render_and_extract(
+        tmp_path / "tar", slug_tar, manifest_tar, report_tar, terminals={term_name: tar_log},
+    )
+    _assert_common_pdf_invariants(pages_tar, full_tar)
+    flat_tar = re.sub(r"\s+", " ", full_tar)
+    assert "FAIL Stopped at Installation" in re.sub(r"\s+", " ", pages_tar[0])
+    assert "fetching or extracting an external dependency archive" in flat_tar
+    assert "Update retired or broken third-party archive download URLs" in flat_tar
+    # `cmake_package_missing` verbose paragraph is deduplicated because Level 2 already gave the apt-get command
+    assert "CMake reported missing 'ZLIB' development components" not in flat_tar

@@ -260,8 +260,9 @@ _rule(
     r"(\S+):\s+command not found|exec: ['\"]?([^'\"\s]+)['\"]?: executable file not found|(?:^|/)sh:\s+\d+:\s+(\S+):\s+not found",
     "error", "cmd_not_found",
     "Command not found: {0}",
-    "No '{0}' executable was found on the container's PATH. The image is the "
-    "one the review admits; nothing was added to it.",
+    "Observed: '{0}' was not found on PATH after running the documented installation "
+    "steps. Declare the package providing '{0}' or add its install directory to PATH "
+    "in the installation instructions.",
 )
 # The docker form of cmd_not_found captures in group 2; fold it into group 1 so
 # the title, observation and examples read the same either way.
@@ -272,16 +273,18 @@ _rule(
     r"ModuleNotFoundError:\s+No module named ['\"](\S+)['\"]",
     "error", "missing_module",
     "Python module not found: {0}",
-    "The Python module '{0}' is not installed in the image. The image is the one "
-    "the review admits; nothing was added to it.",
+    "Observed: Python module '{0}' was not installed in the active environment after "
+    "running the documented installation steps. Declare '{0}' in the dependency "
+    "specification or installation commands.",
 )
 
 _rule(
     r"ImportError:\s+.*['\"](\S+)['\"]",
     "error", "import_error",
     "Import error: {0}",
-    "A library failed to import inside the image. The image is the one the "
-    "review admits; nothing was added to it.",
+    "Observed: importing '{0}' failed in the active environment after running the "
+    "documented installation steps. Pin compatible dependency and shared-library "
+    "versions in the installation instructions.",
 )
 
 _rule(
@@ -414,9 +417,8 @@ _rule(
     r"(?:manifest for \S+ not found|manifest unknown|pull access denied for (?!toolimg))",
     "error", "base_image_missing",
     "The base image could not be pulled",
-    "The base image named by the Dockerfile could not be pulled from the "
-    "registry. A pull that fails says nothing about the program; the run has "
-    "to be repeated.",
+    "The container base image could not be pulled from the registry. A pull "
+    "that fails says nothing about the program; the run has to be repeated.",
 )
 
 _rule(
@@ -433,19 +435,23 @@ _rule(
 )
 
 _rule(
-    r"CMake Error: Problem extracting tar:\s*(\S+)",
+    r"(?:CMake Error: Problem extracting tar:\s*(\S+)|error:\s*extract of\s*['\"]([^'\"]+)['\"]\s*failed)",
     "error", "build_download_failed",
-    "A download in the build failed: {0}",
-    "CMake fetched an external dependency archive that could not be extracted: "
-    "the download URL in CMakeLists.txt did not yield an archive.",
+    "A download or archive extraction in the build failed: {0}",
+    "Observed: during compilation, extracting external dependency archive '{0}' failed. "
+    "Inferred: the remote download URL returned an error page or truncated file instead of "
+    "a valid archive (for example from a retired mirror or moved release URL).",
 )
 
 _rule(
-    r"(?:file DOWNLOAD HASH mismatch|Download failed\.\s+Status:\s+\d+[^\n]*)",
+    r"(?:file DOWNLOAD HASH mismatch|Download failed\.\s+Status:\s+\d+[^\n]*|"
+    r"error:\s*downloading\s*['\"](https?://[^'\"]+)['\"]\s*failed|"
+    r"gzip:\s*stdin:\s*not in gzip format|bzip2:\s*[^\n]*is not a bzip2 file|"
+    r"tar:\s*This does not look like a tar archive)",
     "error", "build_download_failed",
     "A download in the build failed: {0}",
-    "Observed: during compilation, CMake attempted to fetch an external "
-    "dependency from '{0}' and received an HTTP or hash-mismatch error. "
+    "Observed: during compilation, CMake or the build script attempted to fetch or unpack an external "
+    "dependency from '{0}' and received an HTTP, hash-mismatch, or invalid-archive error. "
     "Inferred: the remote URL may be unavailable or hosted on a retired service "
     "(such as dl.bintray.com, which shut down in May 2021). Not determined "
     "automatically: whether the outage is transient or permanent.",
@@ -495,7 +501,10 @@ _HELP_LINE = re.compile(r"^(?:usage:|options?:|arguments?:|-{1,2}[a-z])", re.IGN
 _WARN_LINE = re.compile(r"^\W*warn(?:ing)?\b", re.IGNORECASE)
 
 
-_DOWNLOADING_URL = re.compile(r"\bDownloading\b[^\n]*?\bfrom\s+(https?://\S+)", re.IGNORECASE)
+_DOWNLOADING_URL = re.compile(
+    r"(?:\bDownloading\b[^\n]*?\bfrom\s+(https?://\S+)|Using\s+src=['\"](https?://[^'\"]+)['\"]|\bURL\s+['\"]?(https?://[^'\"\s]+))",
+    re.IGNORECASE,
+)
 
 
 def diagnose(log_text: str) -> list[dict]:
@@ -516,7 +525,9 @@ def diagnose(log_text: str) -> list[dict]:
             continue
         m_dl = _DOWNLOADING_URL.search(line)
         if m_dl:
-            last_download_url = _clean(m_dl.group(1))
+            captured_url = next((g for g in m_dl.groups() if g), None)
+            if captured_url:
+                last_download_url = _clean(captured_url)
         warned = bool(_WARN_LINE.match(line))
         for pattern, severity, rid, title_tmpl, observation_tmpl in _RULES:
             m = pattern.search(line)
@@ -525,8 +536,9 @@ def diagnose(log_text: str) -> list[dict]:
             groups = tuple(_clean(g) if isinstance(g, str) else g for g in m.groups())
             if rid == _CMD_NOT_FOUND_FOLD:
                 groups = (next((g for g in groups if g), ""),)
-            elif rid == "build_download_failed" and not groups:
-                groups = (last_download_url or "external URL",)
+            elif rid == "build_download_failed":
+                non_empty = next((g for g in groups if g), "")
+                groups = (non_empty or last_download_url or "external archive URL",)
             sev = "warning" if warned and severity == "error" else severity
             entry = by_rule.get(rid)
             if entry is None:

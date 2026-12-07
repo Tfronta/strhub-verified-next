@@ -45,6 +45,11 @@ on:
         type: string
         required: false
         default: "false"
+      platform_override:
+        description: "Optional explicit Level 2 platform selection (short_reads or long_reads) when README omits platform"
+        type: string
+        required: false
+        default: ""
 
 # Granted per job, to the least it needs. Two jobs, on two machines, because
 # installing and running a stranger's tool means executing a stranger's code
@@ -123,9 +128,12 @@ jobs:
 
       - id: m
         name: Prepare the procedure and the shared dataset
+        env:
+          PLATFORM_OVERRIDE: ${{ inputs.platform_override }}
         run: |
           python harness/prepare.py "$TOOL" --work work --mode "$MODE" \
-            --proposal recipe_proposal.json --plan-out work/plan.json >> "$GITHUB_OUTPUT"
+            --proposal recipe_proposal.json --platform-override "$PLATFORM_OVERRIDE" \
+            --plan-out work/plan.json >> "$GITHUB_OUTPUT"
 
       # --- Reference genome ------------------------------------------------------
       # Only when the documented command names a reference genome and the

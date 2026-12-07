@@ -132,6 +132,8 @@ def main() -> int:
                     help="path to recipe_proposal.json, the reading of the repository this run rests on")
     ap.add_argument("--plan-out", default="",
                     help="also write the step outputs as JSON: the plan harness/engine runs")
+    ap.add_argument("--platform-override", default="",
+                    help="optional explicit Level 2 platform selection: short_reads or long_reads")
     args = ap.parse_args()
 
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", args.tool):
@@ -187,12 +189,14 @@ def main() -> int:
             input_failure = f"shared dataset staging could not be verified: {exc}"
             print(f"::error::{input_failure}", file=sys.stderr)
             install_ready = procedure_ready = False
-    elif not procedure_ready and not input_failure and input_type:
+    elif not procedure_ready and not input_failure and (input_type or args.platform_override.strip()):
         # Track 1 remains strictly `external_ready=0` (never staging `in_external`),
         # while allowing `verify.yml` to cache/download `work/ref` if Track 2's
         # deterministic assisted invocation requires the dataset's reference genome.
         import assisted_remediation
-        reference = assisted_remediation.needs_reference_genome(proposal_data, m) or {}
+        reference = assisted_remediation.needs_reference_genome(
+            proposal_data, m, platform_override=args.platform_override.strip()
+        ) or {}
 
     # The repository's own example needs the documented install and nothing of
     # STRhub's: it runs whether or not the run on STRhub's sample can.
@@ -225,6 +229,7 @@ def main() -> int:
         "ref_genome_filename": reference.get("filename", ""),
         "input_failure": input_failure,
         "supported_loci": supported_loci,
+        **({"platform_override": args.platform_override.strip()} if args.platform_override.strip() else {}),
         **({"proposal": args.proposal} if args.proposal else {}),
     }
     # Every value is flattened to one line: this goes to $GITHUB_OUTPUT, where a

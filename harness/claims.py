@@ -68,7 +68,6 @@ REGISTER: dict[str, tuple[str, str]] = {
     "24a749985c9f": ("diagnose_log", "log"),  # Observed in the build log: the build stopped on missing packages, headers, or declared build steps d
     "dc6dbb4a5df8": ("generate_pdf", "tree"),  # Recorded automatically from the tool's public files when this run was configured. Not verified 
     "d4faa91634f1": ("generate_pdf", "tree"),  # This tool ships no demo or test data of its own.
-    "c3b2bcd382dc": ("propose_manifest", "readme"),  # Planned command, subject to full source citation and procedure review.
     "70be7a8f1331": ("propose_manifest", "readme"),  # true # no command found in the README; nothing to run
     "4febb7603b17": ("report", "policy"),  # <br><br> This is <b>not</b> a claim that the genotypes are correct, nor that the tool is fit for cas
     "316572e47dc0": ("report", "tree"),  # Recorded automatically from the tool's public files when this run was configured. **Not verifie
@@ -77,11 +76,11 @@ REGISTER: dict[str, tuple[str, str]] = {
     "8abb5c27a292": ("report", "policy"),  # This is **not** a claim that the genotypes are correct, nor that the tool is fit for casework o
     "36231f28bb59": ("report", "readme"),  # What the README does not say:
     "f48849517921": ("verdict", "readme"),  # No command line invoking the tool was found in the README.
-    "dc452ca7ae85": ("verdict", "tree"),  # No way to install the tool was found: no Dockerfile, environment file, requirements, setup scri
+    "483574fb063b": ("verdict", "tree"),  # No way to install the tool was found: no environment file, requirements, setup script, Makefile or C
     "6fbca0b9cb26": ("verdict", "run"),  # STRhub Verified could not run the tool: it holds no public reference sample of the input type t
     "570d333e2c0e": ("verdict", "gates"),  # STRhub Verified installed the tool from a clean checkout at the pinned commit and ran the comma
     "e134d3bb2a39": ("verdict", "gates"),  # STRhub Verified ran the tool to completion in a clean environment, but no output file in the do
-    "41769920da25": ("verdict", "readme"),  # STRhub could not work out how to install or run this tool from its repository. The repository do
+    "cd12ada9a178": ("verdict", "readme"),  # STRhub could not work out how to install or run this tool from its repository. The repository docume
     "936deb76fffd": ("verdict", "run"),  # STRhub has no reference sample of the kind this tool reads, and the repository ships no example
     "ae2a210ac6f3": ("verdict", "run"),  # STRhub holds no reference sample of the kind this tool reads and the repository ships no exampl
     "4b044277e315": ("verdict", "manifest"),  # The tool needs something the automated runner cannot provide:

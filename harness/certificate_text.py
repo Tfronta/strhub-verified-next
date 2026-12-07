@@ -443,6 +443,21 @@ def test_data_item(cfg: dict, ds_name: str) -> tuple[str, str]:
     attempted = bool(gates.get("installs") or assisted.get("passed"))
     td = cfg.get("repo_test_data") or {}
     if not attempted:
+        has_real_ds = bool(
+            cfg.get("input_type")
+            or (cfg.get("dataset") or {}).get("name")
+            or (ds_name and ds_name != "a public reference dataset")
+        )
+        if not has_real_ds:
+            selected = "No public reference dataset was assigned because automatic execution stopped before container staging."
+            if not td.get("known"):
+                return ("No reference dataset assigned", selected)
+            if td.get("present"):
+                n = td.get("count") or 0
+                return ("Repository test data not used",
+                        f"The repository ships example data ({n} file(s)), which was not used. {selected}")
+            return ("No bundled demo data",
+                    f"{cfg['tool_name']} ships no test or demo data of its own. {selected}")
         selected = (f"STRhub Verified selected {ds_name} as the reference dataset, "
                     "but it was not processed because the installation did not complete.")
         if not td.get("known"):
@@ -887,8 +902,23 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
         if m_missing and not m_missing.group(1).startswith("/etc/ssl/"):
             missing_file = _re.sub(r"^/(?:opt/tool|app)/", "", m_missing.group(1).strip("'\"`(),.;:"))
 
+        archive_dl_fail = bool(
+            _re.search(
+                r"Problem extracting tar|extract of ['\"][^'\"]+['\"] failed|DOWNLOAD HASH mismatch|"
+                r"Download failed\.\s+Status:|error:\s*downloading\s*['\"]https?://|"
+                r"gzip:\s*stdin:\s*not in gzip format|bzip2:[^\n]*is not a bzip2 file|"
+                r"tar:\s*This does not look like a tar archive",
+                term_blob,
+                _re.I,
+            )
+        )
         if not eff_installs:
-            if conda_conflict:
+            if archive_dl_fail:
+                cause = (
+                    "Installation stopped during compilation while fetching or extracting an external dependency "
+                    "archive declared in the upstream build files (for example a retired download mirror or invalid tarball)."
+                )
+            elif conda_conflict:
                 cause = (
                     "Installation stopped during environment resolution: the repository's Conda specification "
                     "(`environment.yml`) declares version constraints that currently conflict (`UnsatisfiableError`) "
@@ -944,15 +974,60 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
         or verdict.get("basis") in ("strhub_infra", "scope", "strhub")
     )
     if ours:
+        v_reason_ours = str(verdict.get("reason") or "").strip()
+        v_low = v_reason_ours.lower()
+        skip_code_ours = str(assisted.get("skip_reason_code") or "")
+        skip_reason_ours = str(assisted.get("skip_reason") or "").strip()
+        proc_rev = cfg.get("procedure_review") or {}
+        blocker_ours = str(proc_rev.get("blocker") or "")
+        ev_prop = ((proc_rev.get("evidence") or {}).get("proposal") or {}) if isinstance(proc_rev, dict) else {}
+        unsup_info = ((ev_prop.get("input_type") or {}).get("unsupported") or {}) if isinstance(ev_prop, dict) else {}
+        unsup_kinds = list(unsup_info.get("kinds") or []) if isinstance(unsup_info, dict) else []
+
+        if unsup_kinds or blocker_ours == "missing_input" or skip_code_ours == "unsupported_input_type" or "no reference sample" in v_low:
+            kind_map = {
+                "signal": "raw nanopore signal data (FAST5/POD5)",
+                "cohort": "multi-sample case-control cohort inputs",
+                "vcf": "pre-called variant files (VCF)",
+                "maf": "multiple-alignment files (MAF)",
+            }
+            modality_txt = kind_map.get(unsup_kinds[0] if unsup_kinds else "", "an unsupported input modality")
+            ours_body = (
+                f"Automated execution was not initiated because the documented procedure operates on {modality_txt}, "
+                "for which no public single-sample reference dataset is registered in the standardized runner."
+            )
+        elif "requires_gpu" in v_low or "cuda" in v_low or "gpu" in v_low:
+            ours_body = (
+                "Automated execution was not initiated because the procedure requires GPU hardware outside "
+                "the standardized CPU-only evaluation runner."
+            )
+        elif "requires_gui" in v_low or "graphical" in v_low or "display" in v_low:
+            ours_body = (
+                "Automated execution was not initiated because the procedure requires an interactive graphical "
+                "display outside the headless evaluation runner."
+            )
+        elif "requires_license" in v_low or "license" in v_low:
+            ours_body = (
+                "Automated execution was not initiated because the procedure requires proprietary licensing "
+                "or restricted reference assets."
+            )
+        elif v_reason_ours:
+            ours_body = f"Automated execution was not initiated due to an evaluator scope boundary: {v_reason_ours}"
+        elif skip_reason_ours:
+            ours_body = f"Automated execution was not initiated. {skip_reason_ours}"
+        else:
+            ours_body = (
+                "Automated execution was not initiated due to a scope boundary of the standardized "
+                "container evaluation environment."
+            )
         return [
             (
                 "Absence of execution terminal transcript",
-                "Automated execution was not initiated because the procedure requires resources outside the standardized CPU "
-                "evaluation environment (such as GPU hardware, a graphical interface, a proprietary license, or an unsupported input modality).",
+                ours_body,
             ),
             (
                 "Implications for reproducibility and technical review",
-                "This outcome reflects an infrastructure boundary of the automated runner rather than a defect in the software.",
+                "This outcome reflects an infrastructure or dataset boundary of the automated runner rather than a defect in the software.",
             ),
         ]
 

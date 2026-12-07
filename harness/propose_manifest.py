@@ -41,6 +41,7 @@ import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import datasets as datasets_lib  # noqa: E402
+import detect_recipe as dr  # noqa: E402
 import _manifest  # noqa: E402
 from prepare import example_wrapper  # noqa: E402
 
@@ -164,16 +165,25 @@ def _build(proposal: dict, slug: str, submitted_by: str = "third_party",
         if it.get("how") == "command" and commands:
             top = commands[0]
             kind = "BAM" if "bam" in input_type else "FASTQ"
-            input_note = (f"Input: the documented command takes {kind} ({top.get('file') or 'README.md'}, "
-                          f"line {top.get('line')}); no sentence says so, so the command is what was read. "
-                          f"This plan selects STRhub's {input_type} reference data.")
+            if it.get("platform_how") == "counted":
+                input_note = (f"Input: the documented command takes {kind} ({top.get('file') or 'README.md'}, "
+                              f"line {top.get('line')}); no sequencing platform was established from a documented statement.")
+            else:
+                input_note = (f"Input: the documented command takes {kind} ({top.get('file') or 'README.md'}, "
+                              f"line {top.get('line')}); no sentence says so, so the command is what was read. "
+                              f"This plan selects STRhub's {input_type} reference data.")
         elif it.get("how") == "read":
             docs = stmts.get("inputs") or []
             kinds = " and ".join(i["kind"].upper() for i in docs)
             line = docs[0]["line"] if docs else None
+            plan_tail = (
+                "; no sequencing platform was established from a documented statement."
+                if it.get("platform_how") == "counted"
+                else f"; this plan selects STRhub's {input_type} reference data."
+            )
             input_note = (f"Input: the README documents {kinds}"
                           + (f" (line {line})" if line else "")
-                          + f"; this plan selects STRhub's {input_type} reference data.")
+                          + plan_tail)
             rec = stmts.get("recommendation")
             if rec:
                 quote = re.sub(r"[*_`]+", "", rec["text"])[:90]
@@ -186,6 +196,25 @@ def _build(proposal: dict, slug: str, submitted_by: str = "third_party",
         if not input_note:
             input_note = (f"Input: no sentence in the README says what the tool takes; "
                           f"{input_type} is only a guess from mentions; it is not authorization to execute.")
+            limitations.append("input_type_guessed")
+    elif not it.get("unsupported"):
+        sig_hits = it.get("signals") or {}
+        if it.get("how") == "command" and commands:
+            top = commands[0]
+            cmd_k = (dr.kind_from_command(top.get("cmd") or "") or "BAM").upper()
+            input_note = (f"Input: the documented command takes {cmd_k} ({top.get('file') or 'README.md'}, "
+                          f"line {top.get('line')}); sequencing platform is undeclared, so no reference dataset was assigned.")
+        elif it.get("how") == "read" and (stmts.get("inputs") or []):
+            docs = stmts.get("inputs") or []
+            kinds = " and ".join(i["kind"].upper() for i in docs)
+            line = docs[0]["line"] if docs else None
+            input_note = (f"Input: the README documents {kinds}"
+                          + (f" (line {line})" if line else "")
+                          + "; sequencing platform is undeclared, so no reference dataset was assigned.")
+        elif it.get("how") == "counted" and (sig_hits.get("bam") or sig_hits.get("fastq")):
+            guessed_k = "BAM" if (sig_hits.get("bam") or 0) >= (sig_hits.get("fastq") or 0) else "FASTQ"
+            input_note = (f"Input: no sentence in the README says what the tool takes; "
+                          f"{guessed_k} is only a guess from mentions; it is not authorization to execute.")
             limitations.append("input_type_guessed")
     caveat_items: list[str] = []
     import fidelity
@@ -252,16 +281,21 @@ def _build(proposal: dict, slug: str, submitted_by: str = "third_party",
         caveat_items += notes
         run_cmd = example_wrapper(rewritten, cwd)
         top = commands[0]
+        rw_clause = (
+            "rewritten to STRhub's mounts"
+            if rewritten != best
+            else "unchanged (no mount substitutions applied)"
+        )
         if top.get("origin", "readme") == "readme":
-            caveat_items.append("Run command: the README's own command, rewritten to STRhub's mounts; "
+            caveat_items.append(f"Run command: the README's own command, {rw_clause}; "
                                 "the capture wrapper is planned only if the procedure review passes.")
         elif top.get("origin") == "wiki":
             caveat_items.append(f"Run command: the one documented on the wiki ({top['file']}, line {top['line']}), "
-                                "rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes. "
+                                f"{rw_clause}; the capture wrapper is planned only if the procedure review passes. "
                                 "A wiki is not versioned with the code: it was read as it is today.")
         else:
             caveat_items.append(f"Run command: the one documented in {top['file']} (line {top['line']}), "
-                                "rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes.")
+                                f"{rw_clause}; the capture wrapper is planned only if the procedure review passes.")
     if best and input_type and datasets_lib.resolve(input_type):
         limitations += check_documented_files(run_cmd, proposal, input_type, caveat_items)
     # --- outputs
@@ -293,7 +327,18 @@ def _build(proposal: dict, slug: str, submitted_by: str = "third_party",
     # Nothing to run on at all: no STRhub data for the input type and no
     # example in the repository. Every run leg is then N/A, and a verdict read
     # off the gates would call that "fails" — it is nothing of the kind.
-    if not (input_type and datasets_lib.resolve(input_type)) and not ex:
+    sig_hits_all = it.get("signals") or {}
+    undeclared_reads_platform = bool(
+        not input_type
+        and not it.get("unsupported")
+        and it.get("platform_how") == "counted"
+        and (
+            it.get("how") in ("read", "command")
+            or sig_hits_all.get("bam")
+            or sig_hits_all.get("fastq")
+        )
+    )
+    if not (input_type and datasets_lib.resolve(input_type)) and not ex and not undeclared_reads_platform:
         limitations.append("no_reference_dataset")
     warnings = (proposal.get("input_type") or {}).get("warnings") or []
     caveat_items += warnings

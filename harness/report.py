@@ -321,6 +321,32 @@ def recommendations_for(report: dict, proposal: dict | None) -> list[dict]:
                 "the code would make the documented command self-contained."
             ),
         })
+    assisted_rep = report.get("assisted_run") or {}
+    proc_rev = report.get("procedure_review") or {}
+    it_prop = (proposal or {}).get("input_type") or {}
+    if (
+        not it_prop.get("unsupported")
+        and (
+            assisted_rep.get("skip_reason_code") == "platform_undeclared"
+            or assisted_rep.get("platform_override")
+            or proc_rev.get("blocker") == "input_platform_unproven"
+        )
+    ):
+        out.append({
+            "code": "declare_sequencing_platform",
+            "text": (
+                "Declare the expected sequencing platform (such as Illumina short reads, Oxford Nanopore, "
+                "or PacBio HiFi) alongside the example command in README.md."
+            ),
+        })
+    if assisted_rep.get("panel_fallback"):
+        out.append({
+            "code": "declare_target_panel",
+            "text": (
+                "Declare the target STR panel or expected locus catalog (such as forensic CODIS markers vs "
+                "disease-associated repeat expansion loci) in README.md."
+            ),
+        })
     return [r for r in out if r["text"]]
 
 
@@ -1290,6 +1316,7 @@ def _certificate_cfg(report: dict, m: dict) -> dict:
         "dataset": ds_entry,
         "repo_test_data": report.get("repo_test_data") or {},
         "assisted_run": report.get("assisted_run") or {},
+        "procedure_review": report.get("procedure_review") or {},
     }
 
 
@@ -1696,6 +1723,13 @@ def main() -> int:
             else item
             for item in report["needed_beyond_repo"]
         ]
+    if procedure.get("may_say_runs") is not True and not gates.get("installs") and report.get("needed_beyond_repo"):
+        report["needed_beyond_repo"] = [
+            item for item in report["needed_beyond_repo"]
+            if not item.startswith("Test data: a public reference sample was selected,")
+        ]
+        if not report["needed_beyond_repo"]:
+            report.pop("needed_beyond_repo", None)
     report["procedure_validation"] = {"schema": authorization.SCHEMA, "valid": review_validation.valid,
                                       "reason": review_validation.reason}
     if args.mounted_inputs and args.runs in ("success", "failure", "pass", "fail"):
@@ -1833,6 +1867,9 @@ def main() -> int:
             "adjustments": assisted_raw.get("adjustments") or [],
             "verified_commands": assisted_raw.get("verified_commands") or {},
             "readme_suggestion": assisted_raw.get("readme_suggestion", ""),
+            **({"dataset_used": assisted_raw["dataset_used"]} if assisted_raw.get("dataset_used") else {}),
+            **({"platform_override": assisted_raw["platform_override"]} if assisted_raw.get("platform_override") else {}),
+            **({"panel_fallback": assisted_raw["panel_fallback"]} if assisted_raw.get("panel_fallback") else {}),
             "io_detail": a_io,
             "content_detail": assisted_raw.get("content_detail") or {},
             **({"output_preview": a_preview} if a_preview is not None else {}),
@@ -1843,6 +1880,7 @@ def main() -> int:
 
         if report["assisted_run"]["passed"]:
             vc = report["assisted_run"].get("verified_commands") or {}
+            a_rules = {str(a.get("rule_id") or "") for a in (report["assisted_run"].get("adjustments") or []) if isinstance(a, dict)}
             cur_needed = list(report.get("needed_beyond_repo") or [])
             updated_needed: list[str] = []
             has_test_data = False
@@ -1865,7 +1903,9 @@ def main() -> int:
                         extra_bits.append("HTTPS Git URL rewrite for public GitHub dependencies")
                     if vc.get("init_submodules"):
                         extra_bits.append("initialized Git submodules")
-                    if any("pip install" in str(c) for c in (vc.get("install") or [])):
+                    if "remote_git_pip_to_local" in a_rules:
+                        extra_bits.append("local `pip install .` on the unmodified pinned commit with current Python dependencies resolved dynamically")
+                    elif any("pip install" in str(c) for c in (vc.get("install") or [])):
                         extra_bits.append("Python package installation in the active environment")
                     env_detail = ", ".join(extra_bits) if extra_bits else (base_desc or "Ubuntu 22.04 baseline tools")
                     updated_needed.append(
@@ -1876,6 +1916,7 @@ def main() -> int:
                     updated_needed.append(item)
             if not has_test_data and (
                 (m.get("inputs") or {}).get("type")
+                or report["assisted_run"].get("dataset_used")
                 or any(d.get("leg") == "external" for d in (datasets or []))
             ):
                 updated_needed.insert(
@@ -1893,14 +1934,17 @@ def main() -> int:
                     extra_bits.append("HTTPS Git URL rewrite for public GitHub dependencies")
                 if vc.get("init_submodules"):
                     extra_bits.append("initialized Git submodules")
+                if "remote_git_pip_to_local" in a_rules:
+                    extra_bits.append("local `pip install .` on the unmodified pinned commit with current Python dependencies resolved dynamically")
                 env_detail = ", ".join(extra_bits) if extra_bits else "Ubuntu 22.04 baseline tools"
                 updated_needed.append(
                     f"Base environment and assisted adjustments: STRhub ran the assisted verification on "
                     f"Ubuntu 22.04 with {env_detail}. Unpinned system and package versions can vary over time."
                 )
             run_str = str(vc.get("run") or "")
+            eff_ds_id = str(report["assisted_run"].get("dataset_used") or (m.get("inputs") or {}).get("type") or "")
             if "/data/ref/" in run_str and not any("reference genome" in x.lower() for x in updated_needed):
-                ds_info = datasets_lib.resolve((m.get("inputs") or {}).get("type") or "") or {}
+                ds_info = datasets_lib.resolve(eff_ds_id) or {}
                 ref_g = ds_info.get("reference_genome") or {}
                 assembly = ref_g.get("assembly") or ds_info.get("reference") or "GRCh38 / hg38"
                 updated_needed.append(

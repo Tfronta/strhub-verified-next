@@ -183,3 +183,29 @@ def test_cmake_missing_package_bintray_download_and_linker_missing_library():
     assert "missing_library" in ld_got
     assert ld_got["missing_library"]["examples"] == ["hts"]
     assert d.fault_of("missing_library") == "author"
+
+
+def test_broken_tarball_extract_and_clean_path_messages():
+    ext_log = (
+        "-- Downloading...\n"
+        "-- Using src='https://boostorg.jfrog.io/artifactory/main/release/1.73.0/source/boost_1_73_0.tar.bz2'\n"
+        "bzip2: (stdin) is not a bzip2 file.\n"
+        "CMake Error at extract-boost.cmake:42 (message): error: extract of '/opt/tool/build/boost_1_73_0.tar.bz2' failed\n"
+    )
+    got_ext = ids(ext_log)
+    assert "build_download_failed" in got_ext
+    assert any("boost_1_73_0.tar.bz2" in ex for ex in got_ext["build_download_failed"]["examples"])
+
+    gz_log = "gzip: stdin: not in gzip format\ntar: This does not look like a tar archive\n"
+    assert "build_download_failed" in ids(gz_log)
+
+    for sample_log, rule_id in (
+        ("bash: line 1: mybin: command not found\n", "cmd_not_found"),
+        ("ModuleNotFoundError: No module named 'pysam'\n", "missing_module"),
+        ("ImportError: cannot import name 'foo' from 'bar'\n", "import_error"),
+        ("docker: Error response from daemon: pull access denied for ghcr.io/x/y\n", "base_image_missing"),
+    ):
+        diag = ids(sample_log)[rule_id]
+        sug = diag.get("suggestion", "")
+        assert "nothing was added to it" not in sug
+        assert "Dockerfile" not in sug

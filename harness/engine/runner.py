@@ -54,7 +54,7 @@ def run(plan: dict, work: pathlib.Path, root: pathlib.Path, exe: Executor | None
     keep(stages.check_example(ctx))
     ext = keep(stages.runs_external(ctx, ins))
     io_stage = keep(stages.check_io(ctx, ext))
-    keep(stages.check_content(ctx, ext))
+    ct_stage = keep(stages.check_content(ctx, ext))
     legs = stages.matrix(ctx)
 
     # The badge ladder rests on the external leg; a leg whose mount was not
@@ -69,7 +69,24 @@ def run(plan: dict, work: pathlib.Path, root: pathlib.Path, exe: Executor | None
     assisted_record = None
     io_doc = stages._load(ctx.result_abs("io_external.json"))
     io_ok = bool(io_doc.get("passed")) if isinstance(io_doc, dict) else io_stage.passed
-    track1_passed = verified and ext.passed and io_ok
+    ct_doc = stages._load(ctx.result_abs("content_external.json"))
+    ct_ok = bool(ct_doc.get("passed")) if isinstance(ct_doc, dict) else ct_stage.passed
+    ct_outs = (ct_doc.get("outputs") or []) if isinstance(ct_doc, dict) else []
+    ct_stats = (ct_outs[0].get("stats") or {}) if (ct_outs and isinstance(ct_outs[0], dict)) else {}
+    forensic_zero_loci = bool(
+        isinstance(ct_doc, dict)
+        and int(ct_stats.get("distinct_str_loci") or ct_stats.get("distinct_loci") or 0) == 0
+    )
+    plan_in_type = str(ctx.plan.get("input_type") or "")
+    med_fallback_candidate = bool(
+        verified
+        and ext.passed
+        and io_ok
+        and (not ct_ok or forensic_zero_loci)
+        and plan_in_type
+        and not plan_in_type.endswith("-med")
+    )
+    track1_passed = verified and ext.passed and io_ok and not med_fallback_candidate
     if not infra and av.passed and not track1_passed:
         prop_raw = ctx.plan.get("proposal") or ""
         prop_path = pathlib.Path(prop_raw) if prop_raw else (ctx.root / "recipe_proposal.json")
@@ -102,6 +119,9 @@ def run(plan: dict, work: pathlib.Path, root: pathlib.Path, exe: Executor | None
                 installs_attempted=ins.status != "not_run",
                 runs_passed=bool(verified and ext.passed),
                 io_passed=io_ok,
+                content_passed=ct_ok,
+                forensic_zero_loci=forensic_zero_loci,
+                platform_override=str(ctx.plan.get("platform_override") or ""),
             )
 
     out_rec = {

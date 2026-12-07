@@ -181,7 +181,37 @@ _GITHUB_URL_RE = re.compile(
 _GITHUB_SELF_ARCHIVE_RE = re.compile(
     r"^https?://(?:www\.)?github\.com/[\w.-]+/([\w.-]+?)/(?:archive|zipball|tarball)/([\w./-]+)$"
 )
+_REMOTE_PIP_TARGET_RE = re.compile(
+    r"^(?:[\w.-]+(?:\[[^\]]+\])?\s*@\s*)?(?:git\+(?:https?|ssh|git)://|git://|"
+    r"https?://(?:www\.)?(?:github|gitlab|bitbucket)\.(?:com|org)/[\w.-]+/[\w.-]+/(?:archive|tarball|zipball|-/archive)/)\S+$",
+    re.I,
+)
+_PIP_INSTALL_PREFIX_RE = re.compile(r"^(?:python3? -m )?pip3? install\b", re.I)
+_GIT_CHECKOUT_RE = re.compile(r"^git (?:checkout|switch)(?: (?:-q|--quiet|-d|--detach))* (\S+)$")
 _TOK_RE = re.compile(rf"^{TOK}$")
+
+
+def _extract_remote_pip_target(command: str) -> str | None:
+    """Return the remote Git/archive target when `command` is a `pip install` from a remote URL."""
+    if not _PIP_INSTALL_PREFIX_RE.match(command):
+        return None
+    tokens = command.split()
+    idx = 4 if tokens[:2] in (["python", "-m"], ["python3", "-m"]) else 2
+    while idx < len(tokens):
+        tok = tokens[idx]
+        if tok in ("-r", "--requirement", "-c", "--constraint", "-i", "--index-url", "--extra-index-url", "-f", "--find-links", "-t", "--target", "--prefix"):
+            idx += 2
+            continue
+        if tok == "-e" or tok == "--editable":
+            idx += 1
+            continue
+        if tok.startswith("-"):
+            idx += 1
+            continue
+        if _REMOTE_PIP_TARGET_RE.fullmatch(tok):
+            return tok
+        idx += 1
+    return None
 
 
 def _self_archive_saved_name(command: str, name: str) -> str | None:
@@ -286,11 +316,12 @@ def _classify_git_clone(command: str, name: str) -> str | None:
     return "given_submodules" if recursive else "given"
 
 
-def _kind(command: str, repo_slug: str) -> str:
+def _kind(command: str, repo_slug: str, ref: str = "") -> str:
     """`step` (admitted), `given` / `given_submodules` (already true of the
     checkout), `non_ubuntu_pkg` (`yum`/`dnf`/`brew` install requiring an
     explicit Debian/Ubuntu `apt` equivalent), `published` (installs a released
-    copy, not this commit) or `outside`."""
+    copy, not this commit), `remote_git_self` / `remote_git_other` / `git_ref_mismatch`
+    (remote Git URL or tag/branch distinct from the audited SHA), or `outside`."""
     owner, name = repo_slug.lower().split("/")
     lowered = command.lower()
     # Cloning this project, over HTTPS or SSH, from wherever it lives today
@@ -299,6 +330,12 @@ def _kind(command: str, repo_slug: str) -> str:
     clone_kind = _classify_git_clone(command, name)
     if clone_kind is not None:
         return clone_kind
+    m_co = _GIT_CHECKOUT_RE.fullmatch(command)
+    if m_co:
+        target_ref = m_co.group(1)
+        if ref and (target_ref.lower() == ref.lower() or (len(target_ref) >= 7 and ref.lower().startswith(target_ref.lower()) and re.fullmatch(r"[0-9a-fA-F]+", target_ref))):
+            return "given"
+        return "git_ref_mismatch"
     if _self_archive_saved_name(command, name) is not None:
         return "given"
     if re.fullmatch(rf"cd {re.escape(name)}/?", lowered):
@@ -317,12 +354,27 @@ def _kind(command: str, repo_slug: str) -> str:
         return "given"
     if re.match(r"docker (?:pull|run|build)\b", command):
         return "published"
-    package = re.fullmatch(rf"(?:(?:python3? -m )?pip3? install|(?:conda|mamba) install(?: -y)?(?: -c {TOK})*) (\S+)", command)
+    remote_pip = _extract_remote_pip_target(command)
+    if remote_pip is not None:
+        low_target = remote_pip.lower()
+        norm = name.replace("-", "_")
+        is_self = (
+            f"{owner}/{name}" in low_target
+            or re.search(rf"/{re.escape(name)}(?:\.git|/|@|#|$)", low_target) is not None
+            or f"egg={name}" in low_target
+            or f"egg={norm}" in low_target
+        )
+        return "remote_git_self" if is_self else "remote_git_other"
+    package = re.fullmatch(
+        rf"(?:(?:python3? -m )?pip3? install(?: (?:-U|--upgrade|--user|--no-cache-dir|-q|--quiet))*|"
+        rf"(?:conda|mamba) install(?: -y)?(?: -c {TOK})*) (\S+)",
+        command,
+    )
     if package:
         pkg = package[1].lower()
         base = pkg.rsplit("/", 1)[-1]
         norm = name.replace("-", "_")
-        if (pkg.split("=")[0].split("[")[0] == name
+        if (pkg.split("=")[0].split("[")[0] in (name, norm)
                 or f"{owner}/{name}" in pkg
                 or (base.endswith(".whl") and (base.startswith(f"{name}-") or base.startswith(f"{norm}-")))):
             return "published"
@@ -346,9 +398,52 @@ def _documents(proposal: dict) -> list[dict]:
             and "<!--" not in d["text"] and "-->" not in d["text"]]
 
 
-def _scan_docs(docs: list[dict], slug: str) -> tuple[list[dict], list[dict], list[dict], bool, str | None]:
+def _remote_git_reason(file_path: str, line_no: int, cmd_text: str, ref: str, *, checkout_mismatch: bool = False) -> str:
+    short_ref = ref[:12] if ref else "HEAD"
+    if checkout_mismatch:
+        return (
+            f"Documented installation checks out a tag or branch ({file_path}, line {line_no}: `{cmd_text}`) "
+            f"that can differ from the audited commit ({short_ref}); Level 1 stops to preserve exact commit SHA fidelity."
+        )
+    return (
+        f"Documented installation installs from a remote Git URL or ref ({file_path}, line {line_no}: `{cmd_text}`) "
+        f"that can resolve to code different from the audited commit ({short_ref}); "
+        "Level 1 stops to preserve exact commit SHA fidelity."
+    )
+
+
+def _scan_raw_remote_git_in_docs(docs: list[dict], slug: str, ref: str) -> dict | None:
+    """Fallback scan for indented or Setext-headed `pip install git+...` / `git checkout` lines
+    when `_scan_docs` found no ATX-headed installation commands."""
+    for doc in docs:
+        in_fence = False
+        for line_no, raw in enumerate(doc["text"].splitlines(), 1):
+            if re.match(r"^\s*(`{3,}|~{3,})", raw):
+                in_fence = not in_fence
+                continue
+            is_code = in_fence or raw.startswith("    ") or raw.startswith("\t")
+            if not is_code:
+                continue
+            for step in _steps(raw):
+                if not step or step.startswith("#"):
+                    continue
+                k = _kind(step, slug, ref)
+                if k in ("remote_git_self", "remote_git_other", "git_ref_mismatch"):
+                    return {
+                        "file": doc["file"],
+                        "line": line_no,
+                        "text": step,
+                        "kind": k,
+                    }
+    return None
+
+
+def _scan_docs(
+    docs: list[dict], slug: str, ref: str = ""
+) -> tuple[list[dict], list[dict], list[dict], bool, str | None, dict | None]:
     """Scan a group of documents for installation blocks."""
     commands, published, scanned = [], [], []
+    remote_self_alternatives: list[dict] = []
     clone_submodules = False
     for doc in docs:
         scanned.append({"path": doc["file"], "sha256": digest(doc["text"])})
@@ -384,7 +479,36 @@ def _scan_docs(docs: list[dict], slug: str) -> tuple[list[dict], list[dict], lis
                     if re.fullmatch(rf"cd {re.escape(repo_name)}-[\w.-]+/?", c.lower()):
                         kinds.append("given")
                         continue
-                kinds.append(_kind(c, slug))
+                kinds.append(_kind(c, slug, ref))
+            if "git_ref_mismatch" in kinds:
+                n, c = next((row for row, k in zip(rows, kinds) if k == "git_ref_mismatch"))
+                meta = {"file": doc["file"], "line": n, "text": c, "kind": "git_ref_mismatch"}
+                return commands, published, scanned, clone_submodules, _remote_git_reason(
+                    doc["file"], n, c, ref, checkout_mismatch=True
+                ), meta
+            if "remote_git_other" in kinds:
+                n, c = next((row for row, k in zip(rows, kinds) if k == "remote_git_other"))
+                meta = {"file": doc["file"], "line": n, "text": c, "kind": "remote_git_other"}
+                return commands, published, scanned, clone_submodules, _remote_git_reason(
+                    doc["file"], n, c, ref
+                ), meta
+            if "remote_git_self" in kinds:
+                # If mixed with local build steps in the same block, refuse immediately;
+                # if standalone (like an optional `pip install git+...@tag` block alongside
+                # a local `conda env create` block), defer until we see whether local commands exist.
+                non_remote = [k for k in kinds if k not in ("remote_git_self", "given", "given_submodules")]
+                if non_remote:
+                    n, c = next((row for row, k in zip(rows, kinds) if k == "remote_git_self"))
+                    meta = {"file": doc["file"], "line": n, "text": c, "kind": "remote_git_self"}
+                    return commands, published, scanned, clone_submodules, _remote_git_reason(
+                        doc["file"], n, c, ref
+                    ), meta
+                for (n, c), k in zip(rows, kinds):
+                    if k == "remote_git_self":
+                        entry = {"file": doc["file"], "line": n, "text": c}
+                        published.append(entry)
+                        remote_self_alternatives.append({**entry, "kind": "remote_git_self"})
+                continue
             if "published" in kinds:
                 # An alternative to building this commit: named, never run.
                 published += [{"file": doc["file"], "line": n, "text": c}
@@ -395,7 +519,7 @@ def _scan_docs(docs: list[dict], slug: str) -> tuple[list[dict], list[dict], lis
                 return commands, published, scanned, clone_submodules, (
                     f"An installation step is outside this profile ({doc['file']}, line {n}: `{c}`); "
                     "STRhub does not interpret, complete or skip it."
-                )
+                ), None
             if "given_submodules" in kinds:
                 clone_submodules = True
             doc_non_ubuntu += [(n, c) for (n, c), k in zip(rows, kinds) if k == "non_ubuntu_pkg"]
@@ -406,9 +530,10 @@ def _scan_docs(docs: list[dict], slug: str) -> tuple[list[dict], list[dict], lis
             return commands, published, scanned, clone_submodules, (
                 f"An installation step uses a non-Debian/Ubuntu package manager with no documented apt equivalent "
                 f"({doc['file']}, line {n}: `{c}`); STRhub does not translate or skip it."
-            )
+            ), None
         commands += doc_commands
-    return commands, published, scanned, clone_submodules, None
+    remote_only = remote_self_alternatives[0] if (not commands and remote_self_alternatives) else None
+    return commands, published, scanned, clone_submodules, None, remote_only
 
 
 def discover(proposal: dict) -> dict:
@@ -441,17 +566,31 @@ def discover(proposal: dict) -> dict:
     primary_docs = [d for d in all_docs if _PRIMARY_INSTALL_DOC.search(d["file"])]
     other_docs = [d for d in all_docs if not _PRIMARY_INSTALL_DOC.search(d["file"])]
 
-    commands, published, documents, clone_submodules, err = _scan_docs(primary_docs, slug)
+    commands, published, documents, clone_submodules, err, remote_meta = _scan_docs(primary_docs, slug, ref)
     if err:
         result["reason"] = err
+        if remote_meta:
+            result["remote_git_install"] = remote_meta
         return result
     if not commands and not published and other_docs:
-        commands, published, other_scanned, clone_submodules, err = _scan_docs(other_docs, slug)
+        commands, published, other_scanned, clone_submodules, err, remote_meta = _scan_docs(other_docs, slug, ref)
         documents += other_scanned
         if err:
             result["reason"] = err
+            if remote_meta:
+                result["remote_git_install"] = remote_meta
             return result
     if not commands:
+        fallback_remote = remote_meta or _scan_raw_remote_git_in_docs(all_docs, slug, ref)
+        if fallback_remote:
+            result["reason"] = _remote_git_reason(
+                fallback_remote["file"],
+                fallback_remote["line"],
+                fallback_remote["text"],
+                ref,
+                checkout_mismatch=(fallback_remote.get("kind") == "git_ref_mismatch"),
+            )
+            result["remote_git_install"] = fallback_remote
         return result
     builders = [
         c["text"] for c in commands
