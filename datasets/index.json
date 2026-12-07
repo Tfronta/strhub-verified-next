@@ -16,7 +16,8 @@
       "read_length": 351,
       "platform": "illumina",
       "platform_label": "Illumina",
-      "read_modality": "short"
+      "read_modality": "short",
+      "panel_label": "target forensic STR loci"
     },
     "ont-bam-hg38": {
       "dir": "datasets/ont-bam-hg38",
@@ -53,6 +54,7 @@
       "platform": "ont",
       "platform_label": "Oxford Nanopore",
       "read_modality": "long",
+      "panel_label": "target forensic STR loci",
       "panel": "forensic",
       "slice_alternates": [
         "ont-bam-hg38-med"
@@ -93,6 +95,7 @@
       "platform": "pacbio",
       "platform_label": "PacBio HiFi",
       "read_modality": "long",
+      "panel_label": "target forensic STR loci",
       "panel": "forensic",
       "slice_alternates": [
         "pacbio-hifi-bam-hg38-med"
@@ -130,7 +133,8 @@
       },
       "platform": "ont",
       "platform_label": "Oxford Nanopore",
-      "read_modality": "long"
+      "read_modality": "long",
+      "panel_label": "target forensic STR loci"
     },
     "illumina-bam-hg38": {
       "dir": "datasets/illumina-bam-hg38",
@@ -168,6 +172,7 @@
       "platform": "illumina",
       "platform_label": "Illumina",
       "read_modality": "short",
+      "panel_label": "target forensic STR loci",
       "panel": "forensic",
       "slice_alternates": [
         "illumina-bam-hg38-med"
@@ -209,6 +214,7 @@
       "platform": "illumina",
       "platform_label": "Illumina",
       "read_modality": "short",
+      "panel_label": "Y-STR loci",
       "panel": "y_str"
     },
     "ont-bam-hg38-med": {

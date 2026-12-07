@@ -54,7 +54,8 @@ OUTPUT_GLOB = {
 
 def rewrite_for_strhub(cmd: str, input_type: str | None, regions: str | None = None,
                        one_sample: bool = False, *, tree_paths=None,
-                       paired_roles: dict[str, str] | None = None) -> tuple[str, list[str]]:
+                       paired_roles: dict[str, str] | None = None,
+                       option_roles: dict[str, str] | None = None) -> tuple[str, list[str]]:
     """Apply only the closed, independently checked substitution profile."""
     import fidelity
     review = fidelity.rewrite(
@@ -64,6 +65,7 @@ def rewrite_for_strhub(cmd: str, input_type: str | None, regions: str | None = N
         one_sample=one_sample,
         tree_paths=tree_paths,
         paired_roles=paired_roles,
+        option_roles=option_roles,
     )
     notes = [f"{item['role']}: {item['original']} -> {item['replacement']}."
              for item in review['substitutions']]
@@ -264,6 +266,7 @@ def _build(proposal: dict, slug: str, submitted_by: str = "third_party",
             one_sample=doc_one_sample,
             tree_paths=proposal.get("tree_paths"),
             paired_roles=paired_roles,
+            option_roles=fidelity.documented_option_roles(proposal),
         )
         if doc_regions and "/data/in/regions." in rewritten:
             used_regions = doc_regions

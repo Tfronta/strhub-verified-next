@@ -65,6 +65,7 @@ REGISTER: dict[str, tuple[str, str]] = {
     # diagnostic now states what the log establishes, in STRhub's own voice).
     "a1ac00cc3c30": ("diagnose_log", "log"),  # A COPY/ADD line names a file the build context does not hold. The context is the repository checkout…
     "86baeea971be": ("diagnose_log", "run"),  # At least one cause is STRhub's, not the tool's: the container recipe for a generated environmen
+    "fdb5f5379be7": ("diagnose_log", "log"),  # Observed: pip could not clone the version-control requirement '{0}' that the installation names…
     "24a749985c9f": ("diagnose_log", "log"),  # Observed in the build log: the build stopped on missing packages, headers, or declared build steps d
     "dc6dbb4a5df8": ("generate_pdf", "tree"),  # Recorded automatically from the tool's public files when this run was configured. Not verified 
     "d4faa91634f1": ("generate_pdf", "tree"),  # This tool ships no demo or test data of its own.

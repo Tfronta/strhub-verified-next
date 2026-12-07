@@ -41,6 +41,7 @@ import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import fidelity  # noqa: E402
+import pip_targets  # noqa: E402
 
 RAW = "https://raw.githubusercontent.com"
 API = "https://api.github.com"
@@ -945,8 +946,22 @@ HELPER_VERBS = {"help", "gui", "install", "update", "download", "setup", "versio
                 "format", "sort", "annotate", "filter", "concat"}
 #: Subcommands that are the analysis itself.
 MAIN_VERBS = {"call", "genotype", "genotyping", "run", "analyze", "analyse", "predict",
-              "detect", "profile", "count", "type", "search", "scan", "quantify", "from_bam",
-              "from_fastq"}
+              "detect", "profile", "count", "type", "search", "scan", "quantify"}
+#: A subcommand whose name says which reads it takes (`from_bam`, `fastq-mode`,
+#: `BAMinput`) is the analysis on those reads, in whatever words it is named.
+_READ_FORMAT_PART = re.compile(r"(?P<bam>bam|cram)s?(?:input|in|mode)?|(?P<fastq>f(?:ast)?q)s?(?:input|in|mode)?",
+                               re.I)
+
+
+def subcommand_read_kind(sub: str | None) -> str | None:
+    """`bam` or `fastq` when a subcommand's name says which reads it takes
+    (`from_bam`, `BAMinput`, `fq-mode`), else None."""
+    kinds = {m.lastgroup for p in fidelity._name_parts(sub or "") if (m := _READ_FORMAT_PART.fullmatch(p))}
+    return kinds.pop() if len(kinds) == 1 else None
+
+
+def _subcommand_reads(sub: str | None) -> bool:
+    return subcommand_read_kind(sub) is not None
 HELP_ONLY = re.compile(r"^\S+(?:\s+\S+)?\s+(?:-h|--help|-help|help|--version|-v|-V|version)(?:\s+\S+)?\s*$", re.I)
 #: An argparse usage line: `tool [-h] {BAMinput,FASTQinput,Scan} ...`. It says
 #: which subcommands exist, not how to run one.
@@ -956,15 +971,171 @@ INSTALLER = re.compile(r"^(?:install|setup|configure|build|bootstrap|get[-_]deps
 #: A program whose NAME says it is a helper (`tandem-genotypes-merge`).
 HELPER_NAME = re.compile(r"[-_](?:merge|join|plot|convert|compare|view|viz|stats|summary|install|setup|test)(?:\.\w+)?$", re.I)
 IN_FLAG = re.compile(
-    r"--?(?:[\w-]*[-_])?(?:bams?|crams?|f(?:ast)?qs?\d?|inputs?|in|reads?\d?|archivos?|muestras?)"
+    r"--?(?:[\w-]*[-_])?(?:bams?|crams?|f(?:ast)?qs?\d?|inputs?|in|reads?\d?)"
     r"(?:[-_](?:files?|paths?|dirs?|bams?|f(?:ast)?q|\d+))?(?![\w-])"
     r"|--?(?:i|b)(?![\w-])"
     r"|\.(?:bam|cram|f(?:ast)?q)(?:\.gz)?\b"
     r"|(?<![\w-])[<\[]?\w*(?:fastq|fq|bam|cram|reads?|inputs?|samples?)\w*[>\]]?(?![\w-])",
     re.I,
 )
-OUT_FLAG = re.compile(r"--?(?:out(?:put)?(?:[-_]?\w+)?|o|str-vcf|tr-vcf|vcf|json|prefix|vcf-out|working_path)(?![\w])"
-                      r"|\s>\s", re.I)
+
+
+# --- Option roles a repository's documentation states ------------------------
+# A definition line names an option and says what it is: a Markdown bullet
+# (`* **str-vcf** : The output path for the STR genotypes`), a table row
+# (`| --working_path | str | null | The working path |`), a help listing
+# (`  --out-dir DIR    Directory for output files`) or a synopsis metavar
+# (`--output-prefix <Prefix for the output files>`). The role is read from the
+# description's first role word, in whatever wording: an input, an output, the
+# reference genome or the regions. It is used where the option's name does not
+# show it (fidelity.flag_role).
+_OPT_DEF_MARKED = re.compile(
+    r"^\s*(?:[*+-]\s+|\d+[.)]\s+)?(?:\*\*|__|`)(?P<name>-{0,2}[A-Za-z][\w-]*)"
+    r"(?:[ =](?:<[^<>`*]+>|\[[^\[\]`*]+\]|[A-Z#][A-Z0-9_#]*))?(?:\*\*|__|`)"
+    r"(?:\s*(?:,|/|\bor\b)\s*(?:\*\*|__|`)[^`*]+(?:\*\*|__|`))*"   # aliases: `--snv [path]`
+    r"\s*(?::|\s[-–—]\s)\s*(?P<desc>\S.*)$")
+_OPT_DEF_HELP = re.compile(
+    r"^\s*(?:[*+-]\s+)?(?:-[A-Za-z],\s*)?(?P<name>--?[A-Za-z][\w-]*)"
+    r"(?:[ =](?:<[^<>]+>|\[[^\[\]]+\]|[A-Z][A-Z0-9_]*))?"
+    r"(?:\s{2,}|\s*:\s+|\s+[-–—]\s+)(?P<desc>[^\s|].*)$")
+_OPT_DEF_ROW = re.compile(
+    r"^\s*\|\s*(?:\*\*|`)?(?P<name>-{0,2}[A-Za-z][\w-]*)(?:\*\*|`)?[^|]*\|(?P<cells>.*?)\|?\s*$")
+_OPT_DEF_METAVAR = re.compile(r"(?<![\w-])(?P<name>--?[A-Za-z][\w-]*)[ =]<(?P<desc>[^<>]*\s[^<>]*)>")
+_DESC_LEAD = re.compile(r"^(?:\((?:must|required|optional|mandatory)\)|(?:required|optional|mandatory)\b[.:]?)\s*", re.I)
+#: The first of these in an option's description says its role; `input`
+#: settles that it is none of the three.
+_ROLE_CUES = re.compile(
+    r"\b(?P<input>inputs?)\b"
+    r"|\b(?P<output>outputs?|write|writes|written|writing|save|saves|saved|destination)\b"
+    r"|\b(?P<reference>reference|fasta|genome)\b"
+    r"|\b(?P<regions>regions?|loci|locus|catalog(?:ue)?|intervals?)\b", re.I)
+#: The option names a file: its description speaks of one.
+_FILE_NOUN = re.compile(r"\b(?:files?|paths?|director(?:y|ies)|dir|folder|location|"
+                        r"vcf|bed|json|fasta|tsv|csv|bam|cram)\b", re.I)
+#: The option is a setting about something, not the file itself.
+_SETTING_NOUN = re.compile(r"\b(?:number|level|amount|count|size|length|minimum|maximum|threshold|"
+                           r"fraction|percentage|whether|enable|disable)\b", re.I)
+#: How many words into a description its role is looked for.
+_ROLE_CUE_WORDS = 6
+
+
+def _description_lead(desc: str) -> str:
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", desc or "")   # Markdown link text
+    text = re.sub(r"[*_`]", "", text).strip()
+    text = _DESC_LEAD.sub("", text)
+    return " ".join(text.split()[:_ROLE_CUE_WORDS])
+
+
+def _description_role(desc: str) -> str | None:
+    """The role an option's description states for the FILE the option
+    names: its lead speaks of a file or path and of no setting. A switch
+    ("Write why calls were filtered"), a count ("The number of repeat
+    regions") or prose ("Region around prefix and suffix to plot") has none."""
+    lead = _description_lead(desc)
+    if not _FILE_NOUN.search(lead) or _SETTING_NOUN.search(lead):
+        return None
+    m = _ROLE_CUES.search(lead)
+    if not m or m.lastgroup == "input":
+        return None
+    return m.lastgroup
+
+
+def _option_definitions(text: str):
+    """(line_no, name, role, line) for each option-definition line of `text`
+    whose description states a role; `name` as written (`str-vcf`, `--out`)."""
+    for n, line in enumerate((text or "").splitlines(), 1):
+        found: list[tuple[str, str]] = []
+        m = _OPT_DEF_MARKED.match(line) or _OPT_DEF_HELP.match(line)
+        if m:
+            found.append((m.group("name"), m.group("desc")))
+        elif (row := _OPT_DEF_ROW.match(line)):
+            cells = [c.strip() for c in row.group("cells").split("|") if c.strip()]
+            if cells and not re.fullmatch(r"[-:\s]+", cells[-1]):
+                found.append((row.group("name"), cells[-1]))
+        for mv in _OPT_DEF_METAVAR.finditer(line):
+            found.append((mv.group("name"), mv.group("desc")))
+        for name, desc in found:
+            role = _description_role(desc)
+            if role:
+                yield n, name, role, line
+
+
+def _option_flag(name: str, all_text: str) -> str | None:
+    """The option a definition names: as written when it starts with a dash,
+    else the dashed form the documentation uses somewhere (`str-vcf` ->
+    `--str-vcf`). A bare word the documentation never passes as an option is
+    not one."""
+    if name.startswith("-"):
+        return name
+    for dashed in (f"--{name}", f"-{name}"):
+        if re.search(rf"(?<![\w-]){re.escape(dashed)}(?![\w-])", all_text):
+            return dashed
+    return None
+
+
+def detect_option_roles(sources: list[dict]) -> list[dict]:
+    """The options whose role (`output`, `reference`, `regions`) the
+    repository's own documentation states, each with the line it is stated on:
+    [{"flag", "role", "evidence_source", "text"}]. An option documented with
+    two different roles has none, and a setting (`--min-reads`) has none
+    whatever its description says."""
+    readable = [src for src in sources or [] if src.get("origin") != "wiki"]
+    all_text = "\n".join(src.get("text") or "" for src in readable)
+    entries: dict[str, dict] = {}
+    conflicting: set[str] = set()
+    for src in readable:
+        for n, name, role, line in _option_definitions(src.get("text") or ""):
+            flag = _option_flag(name, all_text)
+            # A setting (`--min-reads`) names no file, and a name that says
+            # reads (`--fastq`, `--bams`) is a read input whatever its
+            # description calls the sequences.
+            if (not flag or set(fidelity.flag_words(flag)) & fidelity._NOT_THE_FILE
+                    or fidelity._input_flag_kind(flag) is not None):
+                continue
+            key = flag.lower()
+            if key in entries and entries[key]["role"] != role:
+                conflicting.add(key)
+            entries.setdefault(key, {"flag": flag, "role": role,
+                                     "evidence_source": f"{src['file']}:L{n}", "text": line.strip()})
+    return [e for k, e in entries.items() if k not in conflicting]
+
+
+def option_role_map(texts: list[str]) -> dict[str, str]:
+    """`{option: role}` the documentation states, from its texts alone (no
+    citation): what detection reads commands against."""
+    entries = detect_option_roles([{"file": f"doc{i}", "origin": "doc", "text": t}
+                                   for i, t in enumerate(texts) if t])
+    return {e["flag"].lower(): e["role"] for e in entries}
+
+
+def _writes(opt: str | None, option_roles: dict[str, str] | None = None) -> bool:
+    """Whether `opt` (an option, or a shell redirection) names what a command
+    WRITES."""
+    if not opt:
+        return False
+    if opt in (">", ">>", "2>", "&>"):
+        return True
+    return fidelity.flag_role(opt, option_roles) == "output"
+
+
+def _has_output(text: str, option_roles: dict[str, str] | None = None) -> bool:
+    return any(_writes(t.split("=", 1)[0], option_roles) for t in text.split())
+
+
+def _written_values(cmd: str, option_roles: dict[str, str] | None = None) -> list[tuple[str, str]]:
+    """(option, value) for every value `cmd` WRITES: after an output option or
+    a redirection, `--out=x` split."""
+    toks = cmd.split()
+    out: list[tuple[str, str]] = []
+    for i, t in enumerate(toks):
+        opt, _, val = t.partition("=")
+        if val and _writes(opt, option_roles):
+            out.append((opt, val))
+        elif _writes(t, option_roles) and i + 1 < len(toks) and not toks[i + 1].startswith("-"):
+            out.append((t, toks[i + 1]))
+        elif t.startswith(">") and t.lstrip(">"):
+            out.append((">", t.lstrip(">")))
+    return out
 
 
 def command_sources(readme: str, readme_name: str | None, docs: list[dict] | None) -> list[dict]:
@@ -981,15 +1152,63 @@ def _subcommand(text: str, prog: str) -> str | None:
     return after[0] if after and re.match(r"^[a-z][a-z0-9_-]*$", after[0]) else None
 
 
-_STANDARD_FILE_FLAGS = {
-    "--in", "--input", "--bam", "--bams", "--reads", "--fastq", "--fq", "--fq1", "--fq2", "-i", "-b",
-    "--out", "--output", "--output-prefix", "--out-dir", "-o", "--str-vcf", "--tr-vcf", "--vcf", "--vcf-out",
-    "--fasta", "--ref", "--reference", "--genome", "--ref-fasta", "--reference-fasta", "--fasta-ref", "-r", "-R", "-f", "-g",
-    "--regions", "--region", "--loci", "--repeats", "--variant-catalog", "--catalog", "--ref_bed", "--ref-bed", "--bed", "--targets", "-l",
-}
+#: Shell words that open or close a construct rather than run a program.
+_SHELL_KEYWORDS = {"if", "then", "else", "elif", "fi", "for", "while", "until", "do", "done", "case", "esac",
+                   "function", "in", "select", "time", "!", "{", "}", "[", "[[", "]]", "return", "exit",
+                   "export", "local", "declare", "readonly", "set", "unset", "shift", "sudo", "exec", "eval",
+                   "echo", "printf", "cd", "pushd", "popd", "source", ".", "true", "false", "test"}
 
 
-def _needs_external_aux_file(cmd: str, tree_paths: set[str] | None = None) -> bool:
+def script_commands(text: str) -> dict:
+    """What a shell script runs, read from its text: the programs its
+    commands start with (`wget`, `make`, `java`), and what the files it
+    handles need (`bzip2` for a `.tar.bz2` or `tar -j`, `xz` for `.tar.xz` or
+    `tar -J`, `jar` for a Java archive it fetches or links). Facts about the
+    script, not about any tool: assisted_remediation maps them to packages."""
+    programs: set[str] = set()
+    needs: set[str] = set()
+    for raw in (text or "").splitlines():
+        line = re.sub(r"(?:^|\s)#.*$", "", raw).strip()
+        if not line:
+            continue
+        for seg in re.split(r"\s*(?:&&|\|\||;|\||\$\(|`|\))\s*", line):
+            words = seg.split()
+            while words and (re.fullmatch(r"[A-Za-z_]\w*=\S*", words[0]) or words[0] in _SHELL_KEYWORDS):
+                words = words[1:]
+            if not words:
+                continue
+            prog = words[0].rsplit("/", 1)[-1]
+            if re.fullmatch(r"[A-Za-z][\w.+-]*", prog) and not prog.endswith(("()", ".sh")):
+                programs.add(prog)
+            if prog == "tar":
+                flags = " ".join(w for w in words[1:] if w.startswith("-") or re.fullmatch(r"[a-zA-Z]+", w))
+                if re.search(r"(?:^|\s)-?[a-zA-Z]*j|--bzip2", flags):
+                    needs.add("bzip2")
+                if re.search(r"(?:^|\s)-?[a-zA-Z]*J|--xz", flags):
+                    needs.add("xz")
+        if re.search(r"\.(?:tar\.bz2|tbz2?)\b", line, re.I):
+            needs.add("bzip2")
+        if re.search(r"\.(?:tar\.xz|txz)\b", line, re.I):
+            needs.add("xz")
+        if re.search(r"\.jar\b", line, re.I):
+            needs.add("jar")
+    return {"programs": sorted(programs), "needs": sorted(needs)}
+
+
+#: Repository scripts that install or build, whose contents travel with the
+#: proposal as what they run (`script_commands`).
+_INSTALL_SCRIPT = re.compile(r"(?:^|/)(?:install|setup|build|bootstrap)[\w.-]*\.sh$", re.I)
+
+
+def _standard_file_flag(flag: str, option_roles: dict[str, str] | None = None) -> bool:
+    """An option of the standard families, read from its name or the role its
+    documentation states: the reads, an output, the reference genome or the
+    regions (fidelity.flag_role)."""
+    return _is_read_input_flag(flag) or fidelity.flag_role(flag, option_roles) in ("output", "reference", "regions")
+
+
+def _needs_external_aux_file(cmd: str, tree_paths: set[str] | None = None,
+                             option_roles: dict[str, str] | None = None) -> bool:
     """True when `cmd` passes an unshipped auxiliary data file (.vcf/.bcf/.bed/.tsv/.json)
     to an option outside the standard read/output/reference/regions flag families."""
     tree_set = tree_paths or set()
@@ -1003,7 +1222,7 @@ def _needs_external_aux_file(cmd: str, tree_paths: set[str] | None = None) -> bo
         elif tok.startswith("-") and i + 1 < len(toks) and not toks[i + 1].startswith("-"):
             flag, val = tok, toks[i + 1]
             i += 1
-        if flag and val and flag.lower() not in _STANDARD_FILE_FLAGS and not OUT_FLAG.fullmatch(flag):
+        if flag and val and not _standard_file_flag(flag, option_roles):
             clean = val.strip("'\"").lstrip("./")
             if clean not in tree_set and re.search(r"\.(?:vcf|bcf|bed|tsv|json)(?:\.gz)?$", clean, re.I):
                 return True
@@ -1065,7 +1284,7 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
             if small >= 3 and not re.search(r"(?:^|\s)--?\w", text):
                 continue
             named = _named(prog)
-            has_in, has_out = bool(IN_FLAG.search(text)), bool(OUT_FLAG.search(text))
+            has_in, has_out = bool(IN_FLAG.search(text)), _has_output(text, workflow["option_roles"])
             # Either the program is one of the repository's own, or the line plainly
             # takes an input and writes an output (a binary the tree did not name).
             if not named and not (has_in and has_out):
@@ -1096,7 +1315,7 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
                 # Several samples' reads in one invocation (`--bams a,b,c`):
                 # the same step for one sample, when documented, comes first.
                 "multi_sample_reads": read_sample_count(text) >= 2,
-                "main_verb": sub in MAIN_VERBS,
+                "main_verb": sub in MAIN_VERBS or _subcommand_reads(sub),
                 # A usage synopsis (`tool <in> [--opt1 X] [--opt2 Y] ...`) is not
                 # a worked example command: when the documentation also shows a
                 # concrete invocation without optional-argument brackets, that
@@ -1109,17 +1328,15 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
                 # repository or STRhub's mounts (e.g. a dbSNP VCF or a genome-scan
                 # exclusion list) is ranked below an equally valid example that
                 # runs on reads, reference and loci alone.
-                "needs_external_aux": _needs_external_aux_file(text, tree_set),
+                "needs_external_aux": _needs_external_aux_file(text, tree_set, workflow["option_roles"]),
                 "source_rank": rank,
                 "rst": rst,
             })
-    # A multi-utility post-processing toolkit (5+ packaged entry points) whose
-    # documented commands operate exclusively on variant calls (.vcf/.bcf)
-    # rather than sequencing reads has no single read-genotyping command to propose.
+    # A post-processing toolkit: every documented command operates on variant
+    # calls (.vcf/.bcf) and none on sequencing reads. However many entry points
+    # it packages, it has no read-genotyping command to propose.
     non_help = [c for c in cands if not c["help_only"]]
-    if (len(executables or []) >= 5 and non_help
-            and not any(kind_from_command(c["cmd"]) in ("bam", "fastq") for c in non_help)
-            and any(kind_from_command(c["cmd"]) == "vcf" for c in non_help)):
+    if non_help and all(kind_from_command(c["cmd"]) == "vcf" for c in non_help):
         return []
     # Best first: the tool's own program; not a help, drawing or conversion
     # command; the analysis verb when the tool has subcommands; a concrete
@@ -1213,10 +1430,11 @@ def prefer_input_kind(commands: list[dict], kind: str | None) -> list[dict]:
     BAM went into `--fq1` because from_fastq came first."""
     if not kind or not commands:
         return commands
-    want = {"bam": re.compile(r"\bbams?\b|\.bam\b|\bcram|from_bam|--bams?\b", re.I),
-            "fastq": re.compile(r"f(?:ast)?q\b|from_fastq|--fq\d?\b", re.I)}.get(kind)
-    other = {"bam": want and re.compile(r"f(?:ast)?q\b|from_fastq|--fq\d?\b", re.I),
-             "fastq": want and re.compile(r"\bbams?\b|\.bam\b|from_bam|--bams?\b", re.I)}.get(kind)
+    # A word part names the format (`--bams`, `x.bam`, a `from_bam` subcommand).
+    bam_rx = re.compile(r"(?<![A-Za-z0-9])(?:bams?|crams?)(?![A-Za-z0-9])", re.I)
+    fastq_rx = re.compile(r"(?<![A-Za-z0-9])(?:f(?:ast)?qs?|fq\d)(?![A-Za-z0-9])", re.I)
+    want = {"bam": bam_rx, "fastq": fastq_rx}.get(kind)
+    other = {"bam": fastq_rx, "fastq": bam_rx}.get(kind)
     if want is None:
         return commands
     def mismatch(c):
@@ -1609,11 +1827,6 @@ def detect_assembly(readme: str, docs: list[dict] | None = None,
     }
 
 
-#: An option, or a redirection, that names what a command WRITES.
-_WRITES = re.compile(r"^(?:>>?|--?(?:o|out|output|out[-_]?file|output[-_]?file|prefix|output[-_]?prefix|"
-                     r"(?:str|tr)[-_]?vcf|vcf[-_]?out|out(?:put)?[-_]?vcf))$", re.I)
-
-
 #: A read file by its extension: aligned (BAM/CRAM), FASTQ, or reads kept as FASTA.
 _READ_FILE_EXT = (("bam", re.compile(r"\.(?:bam|cram)$", re.I)),
                   ("fastq", re.compile(r"\.f(?:ast)?q(?:\.gz)?$", re.I)))
@@ -1639,11 +1852,11 @@ def _bare(value: str) -> str:
     return value.strip("'\"").strip("<>[]")
 
 
-def _command_args(cmd: str) -> list[tuple[str | None, str]]:
+def _command_args(cmd: str, option_roles: dict[str, str] | None = None) -> list[tuple[str | None, str]]:
     """(option, value) for every value the command passes, `None` for a
     positional one; `--opt=value` is split. The values an option writes
-    (`-o out.vcf`, `> log`) are left out: what a command writes is not what it
-    reads."""
+    (`-o out.vcf`, `> log`, an option documented as an output) are left out:
+    what a command writes is not what it reads."""
     pairs: list[tuple[str | None, str]] = []
     toks = cmd.split()
     pending: str | None = None
@@ -1664,10 +1877,10 @@ def _command_args(cmd: str) -> list[tuple[str | None, str]]:
             continue
         pairs.append((pending, t))
         pending = None
-    return [(o, v) for o, v in pairs if not (o and _WRITES.match(o))]
+    return [(o, v) for o, v in pairs if not _writes(o, option_roles)]
 
 
-def command_read_items(cmd: str) -> list[tuple[str, str]]:
+def command_read_items(cmd: str, option_roles: dict[str, str] | None = None) -> list[tuple[str, str]]:
     """The sequencing-read files a documented command reads, as (kind, item):
     `bam` (BAM/CRAM), `fastq`, or `fasta` (reads kept as FASTA, given to a
     read option). Read from the command's structure: a file's extension first,
@@ -1675,7 +1888,7 @@ def command_read_items(cmd: str) -> list[tuple[str, str]]:
     A number is never a file (`-b 32` is a batch size, not a BAM), and a
     reference FASTA (`--ref hg38.fa`) is not reads."""
     out: list[tuple[str, str]] = []
-    for opt, value in _command_args(cmd):
+    for opt, value in _command_args(cmd, option_roles):
         for item in (x for x in value.split(",") if x):
             bare = _bare(item)
             if not bare or re.fullmatch(r"[\d.]+[kKmMgG]?", bare):
@@ -1703,7 +1916,7 @@ def command_read_items(cmd: str) -> list[tuple[str, str]]:
     # `--reads X`, X naming no format: aligned reads next to the reference
     # they were aligned against, raw reads (FASTQ) without one.
     if not out:
-        args = _command_args(cmd)
+        args = _command_args(cmd, option_roles)
         kind = "bam" if any(o and _REFERENCE_FLAG.fullmatch(o) for o, _ in args) else "fastq"
         out += [(kind, _bare(v)) for o, v in args
                 if o and re.fullmatch(r"--?reads?", o, re.I) and not re.search(r"\.\w+$", _bare(v))]
@@ -1751,21 +1964,23 @@ def kind_from_command(cmd: str) -> str | None:
 
 def documented_workflow(texts: list[str]) -> dict:
     """What the documented code lines of a repository write and whether any of
-    them reads sequencing reads: the context a later step is read against."""
+    them reads sequencing reads: the context a later step is read against,
+    with the option roles the documentation states."""
+    roles = option_role_map(texts)
     outputs: set[str] = set()
     read_step = False
     for text in texts:
         for _, ln in _code_lines_numbered(text):
             toks = ln.strip().split()
             for i, t in enumerate(toks[:-1]):
-                if t == ">" or _WRITES.match(t.split("=", 1)[0]):
+                if _writes(t.split("=", 1)[0], roles):
                     val = t.split("=", 1)[1] if "=" in t else toks[i + 1]
-                    if val:
+                    if val and not val.startswith("-"):
                         outputs.add(pathlib.PurePosixPath(_bare(val)).name)
-            if command_read_items(ln):
+            if command_read_items(ln, roles):
                 read_step = True
     outputs.discard("")
-    return {"outputs": outputs, "read_step": read_step}
+    return {"outputs": outputs, "read_step": read_step, "option_roles": roles}
 
 
 def _consumes_output(value: str, outputs: set[str]) -> bool:
@@ -1785,16 +2000,17 @@ def _is_cohort_command(cmd: str, workflow: dict | None = None) -> bool:
     also has the read step it follows. A step that reads alignments or raw
     signal itself (`cat x.sam | tool ...`, `tool ... alignments.maf`) is a
     per-sample step, whatever else it takes."""
-    if command_read_items(cmd):
-        return False
     wf = workflow or {"outputs": set(), "read_step": False}
-    args = _command_args(cmd)
+    roles = wf.get("option_roles")
+    if command_read_items(cmd, roles):
+        return False
+    args = _command_args(cmd, roles)
     if any(_READ_LEVEL_EXT.search(_bare(x)) for _, v in args for x in v.split(",")):
         return False
     own_outputs = set()
     toks = cmd.split()
     for i, t in enumerate(toks[:-1]):
-        if t == ">" or _WRITES.match(t.split("=", 1)[0]):
+        if _writes(t.split("=", 1)[0], roles) and not toks[i + 1].startswith("-"):
             own_outputs.add(pathlib.PurePosixPath(_bare(t.split("=", 1)[1] if "=" in t else toks[i + 1])).name)
     others = wf["outputs"] - own_outputs
     for opt, value in args:
@@ -2073,7 +2289,7 @@ def _command_regions_info(command: str | None, tree_paths: set[str]) -> tuple[bo
         if clean in tree_paths and clean.lower().endswith((".bed", ".json")):
             explicit_repo_files.append(clean)
             continue
-        if prev in fidelity.REGION_FLAGS:
+        if fidelity.flag_role(prev) == "regions":
             angle = val.startswith("<") and val.endswith(">")
             if (fidelity.REGION_PATH.fullmatch(val) or angle) and not val.startswith("/data/"):
                 takes_external_placeholder = True
@@ -2289,7 +2505,8 @@ def _is_read_input_flag(flag: str) -> bool:
     ))
 
 
-def _comma_flag_values(command: str) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
+def _comma_flag_values(command: str, option_roles: dict[str, str] | None = None
+                       ) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
     """Extract `(input_comma_flags, aux_comma_flags)` generically for any option flag
     whose value is a comma-separated list."""
     if not command:
@@ -2311,7 +2528,7 @@ def _comma_flag_values(command: str) -> tuple[dict[str, list[str]], dict[str, li
             items = val.strip("'\"").split(",")
             if _is_read_input_flag(flag):
                 in_flags[flag] = items
-            elif flag not in _STANDARD_FILE_FLAGS and not OUT_FLAG.fullmatch(flag):
+            elif not _standard_file_flag(flag, option_roles):
                 aux_flags[flag] = items
         i += 1
     return in_flags, aux_flags
@@ -2398,7 +2615,7 @@ def detect_single_sample_bams(readme: str, docs: list[dict] | None = None,
     if not list_hit:
         return blocked
 
-    in_flags, aux_flags = _comma_flag_values(command or "")
+    in_flags, aux_flags = _comma_flag_values(command or "", option_role_map([t for _, t in sources]))
     if aux_flags:
         read_items = next((vals for vals in in_flags.values()), None)
         if read_items is None:
@@ -2454,10 +2671,11 @@ def detect_output(readme: str, commands: list[dict], docs: list[dict] | None = N
     # The command writes a file with an extension, or the documentation states
     # an explicit output glob (`logbam/RepBAM_*.log`): that settles it.
     if commands:
-        m = re.search(r"(?:--?(?:o|out|output|tr-vcf|str-vcf|vcf)\s+|>\s*)\S+\.(vcf|tsv|csv|json)(?:\.gz)?\b",
-                      commands[0]["cmd"], re.I)
-        if m:
-            best = m.group(1).lower()
+        roles = option_role_map([readme] + [d["text"] for d in docs or [] if d.get("text")])
+        written = next((m for opt, val in _written_values(commands[0]["cmd"], roles)
+                        if (m := re.fullmatch(r"\S+\.(vcf|tsv|csv|json)(?:\.gz)?", _bare(val), re.I))), None)
+        if written:
+            best = written.group(1).lower()
             c0 = commands[0]
             if c0.get("line"):
                 evidence_source = f"{c0.get('file') or rn}:L{c0['line']}"
@@ -2821,6 +3039,19 @@ def detect(slug: str, ref: str, tree_resp: dict, readme: str, readme_name: str |
     regions = detect_regions_format(readme, docs, readme_name)
     single_sample_bams = detect_single_sample_bams(readme, docs, readme_name,
                                                    commands[0]["cmd"] if commands else None)
+    # What the documentation says an option is for, where its name does not
+    # show it; fidelity uses an entry only with its citation verified.
+    option_roles = detect_option_roles(command_sources(readme, readme_name, docs))
+    # Requirements a requirements file or a conda environment's `pip:` list
+    # fetches from a URL: an installation that reads that file installs code
+    # other than this commit (documented_install).
+    install_scripts = {path: script_commands(text) for path, text in sorted(files.items())
+                       if _INSTALL_SCRIPT.search(path)}
+    remote_requirements = {
+        path: found for path, text in sorted(files.items())
+        if (re.search(r"(?:^|/)requirements[\w.-]*\.txt$", path, re.I) or CONDA_ENV_FILE.search(path))
+        and (found := pip_targets.remote_requirements(path, text))
+    }
     output = detect_output(readme, commands, docs, readme_name)
     rd = readme_gaps(readme_name, build, commands, input_type, output, examples)
     known = author_known_issues(readme)
@@ -2867,6 +3098,9 @@ def detect(slug: str, ref: str, tree_resp: dict, readme: str, readme_name: str |
         "input_type": input_type,
         "regions": regions,
         "single_sample_bams": single_sample_bams,
+        "option_roles": option_roles,
+        "remote_requirements": remote_requirements,
+        "install_scripts": install_scripts,
         "output": output,
         "inferences": inferences,
         "readme": rd,

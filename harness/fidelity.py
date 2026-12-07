@@ -15,10 +15,91 @@ import datasets as datasets_lib
 
 PROFILE = "strhub-upstream-procedure/1"
 TOKEN = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"|<[^<>\n]+>|\[[^\[\]\n]+\]|[^\s'\";&|<>()\[\]]+|[;&|<>()]+")
-INPUT_FLAGS = {"--in", "--input", "--bam", "--bams", "--reads", "--fastq", "-i", "-b"}
-OUTPUT_FLAGS = {"--out", "--output", "--output-prefix", "--out-dir", "--outdir", "-o",
-                "--str-vcf", "--tr-vcf", "--vcf-out", "--out-vcf", "--output-vcf"}
-CONFIG_FLAGS = {"-c", "--config", "--cfg", "--conf"}
+# --- What an option is for, read from its NAME ------------------------------
+# An option name is split into words (`--out-vcf` -> out, vcf; `--outDir` ->
+# out, dir) and its role is read from the words, never from a list of
+# particular tools' options. The documentation of a repository can state a
+# role the name does not show (`--snp-vcf`, `--str-vcf`): `option_roles`
+# carries that, and it is used only with a verified citation
+# (`documented_option_roles`).
+#: Trailing words that qualify the noun of an option without changing it.
+_FLAG_QUALIFIERS = {"file", "files", "path", "paths", "fn", "filename", "name", "loc", "location",
+                    "json", "tsv", "csv", "txt", "yaml", "yml", "gz"}
+_OUTPUT_WORDS = {"out", "output", "outs", "outputs", "outdir", "outfile", "outpath", "outprefix",
+                 "outname", "outbase", "prefix"}
+#: Leading words of a directory the tool works or writes in.
+_WORKDIR_LEADS = {"work", "working", "workdir", "workspace", "tmp", "temp", "tmpdir", "tempdir", "scratch"}
+_DIR_WORDS = {"dir", "dirs", "directory", "folder", "path", "root"}
+_REGION_WORDS = {"region", "regions", "loci", "locus", "repeat", "repeats", "catalog", "catalogue",
+                 "bed", "target", "targets", "interval", "intervals"}
+_REFERENCE_WORDS = {"ref", "reference", "fasta", "fa", "fna", "genome"}
+_CONFIG_WORDS = {"config", "cfg", "conf", "configuration"}
+#: Words that say an option takes no file of that role: a negation
+#: (`--exclude-regions`) or a setting about it (`--output-format`, `--min-repeats`).
+_NOT_THE_FILE = {"exclude", "excluded", "excl", "skip", "ignore", "blacklist", "mask", "no", "not", "without",
+                 "format", "fmt", "type", "mode", "level", "compression", "verbosity", "verbose",
+                 "min", "max", "minimum", "maximum", "num", "number", "count", "size", "length", "len",
+                 "threshold", "cutoff", "build", "version", "threads", "cores", "jobs"}
+_INPUT_LEADS = {"in", "input", "inputs", "read", "reads"}
+#: Single-letter options by the near-universal POSIX convention.
+_SHORT_ROLES = {"-o": "output", "-r": "reference", "-R": "reference", "-f": "reference", "-g": "reference",
+                "-l": "regions", "-c": "config"}
+FLAG_ROLES = ("output", "reference", "regions", "config")
+
+
+def flag_words(flag: str) -> list[str]:
+    """The words of an option name: `--out-vcf` -> ["out", "vcf"],
+    `--outDir` -> ["out", "dir"], `--working_path` -> ["working", "path"]."""
+    body = str(flag or "").split("=", 1)[0].lstrip("-")
+    body = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", body)
+    return [w for w in re.split(r"[-_.]+", body.lower()) if w]
+
+
+def flag_role(flag: str, option_roles: dict[str, str] | None = None) -> str | None:
+    """`output`, `reference`, `regions`, `config` or None for an option token.
+    A role the repository's documentation states for this option
+    (`option_roles`, verified by the caller) wins over its name."""
+    if not flag or not str(flag).startswith("-") or len(flag) < 2:
+        return None
+    name = str(flag).split("=", 1)[0]
+    documented = (option_roles or {}).get(name.lower())
+    if documented in FLAG_ROLES:
+        return documented
+    if re.fullmatch(r"-[A-Za-z]", name):
+        return _SHORT_ROLES.get(name)
+    words = flag_words(name)
+    if not words or _NOT_THE_FILE & set(words):
+        return None
+    noun = list(words)
+    while len(noun) > 1 and noun[-1] in _FLAG_QUALIFIERS:
+        noun.pop()
+    head = noun[-1]
+    if head in _REGION_WORDS:
+        return "regions"
+    if head in _REFERENCE_WORDS:
+        return "reference"
+    if head in _CONFIG_WORDS:
+        return "config"
+    if words[0] in _INPUT_LEADS:
+        return None
+    if words[0] in _OUTPUT_WORDS or head in _OUTPUT_WORDS:
+        return "output"
+    if words[0] in _WORKDIR_LEADS and (len(words) == 1 or words[-1] in _DIR_WORDS):
+        return "output"
+    return None
+
+
+def output_names_directory(flag: str) -> bool:
+    """Whether an output option names a DIRECTORY the tool writes into
+    (`--outdir`, `--out-dir`, `--working_path`, `--tmp-dir`) rather than a file
+    or a file prefix."""
+    words = flag_words(flag)
+    if not words:
+        return False
+    if words[0] in _WORKDIR_LEADS:
+        return True
+    return words[-1] in {"dir", "dirs", "directory", "folder", "outdir"} or (
+        len(words) == 1 and words[0].endswith("dir"))
 _SYMBOLIC_PLACEHOLDER = re.compile(
     r"(?:[a-z][A-Za-z0-9]*(?:File|Path|Dir)"
     r"|(?:in(?:put)?|reads?|seq|bam|cram|f(?:ast)?q|vcf|bed|cfg|conf(?:ig)?|data)[_-]?(?:file|path|dir))\Z"
@@ -34,15 +115,42 @@ _NON_READ_EXT = re.compile(
     r"ini|cfg|conf|config|ya?ml|toml|maf|bin|model|pkl|pa)(?:\.gz)?\Z",
     re.I,
 )
-_GENERIC_USER_POS_PLACEHOLDER = re.compile(
-    r"(?:"
-    r"(?:tu|tus|su|sus|mi|mis|your|my|our|input|in|sample|example|demo|test|user|file|reads?|data|seq|bam|cram|f(?:ast)?q)"
-    r"[_-][A-Za-z0-9_.-]+"
-    r"|(?:bam|cram|f(?:ast)?q|reads?|samples?|inputs?|files?|data)s?\d+"
-    r"|(?:in(?:put)?|reads?|seq|bam|cram|f(?:ast)?q|sample|example|data)s?[_-]?(?:file|path)s?\d*"
-    r")\Z",
-    re.I,
-)
+#: A part of a placeholder name that names read data: a read-file format, or
+#: the generic noun a synopsis uses for it, alone or with `file`/`path`
+#: (`bamfile`). Whatever else the name says (`your_reads`, `tu_bam`,
+#: `my_sample`, `bam1`) is not read: no word list of any one language decides.
+_READ_SLOT_PART = re.compile(r"(?:bams?|crams?|f(?:ast)?qs?|reads?|samples?|inputs?|seqs?|data)(?:files?|paths?)?", re.I)
+#: A part that names something other than reads: the reference, an output,
+#: the regions.
+_NON_READ_PART = re.compile(r"(?:ref(?:erence)?|fasta|genome|out(?:put)?s?|outdir|prefix|bed|loci|catalog)"
+                            r"(?:files?|paths?)?", re.I)
+
+
+def _name_parts(text: str) -> list[str]:
+    """`your_reads` -> [your, reads]; `bam1` -> [bam, 1]; `<BAM/CRAM file>` -> [BAM, CRAM, file]."""
+    return [p for p in re.split(r"[^A-Za-z0-9]+|(?<=[A-Za-z])(?=\d)|(?<=\d)(?=[A-Za-z])", text or "") if p]
+
+
+def _names_read_data(text: str) -> bool:
+    parts = _name_parts(text)
+    return (any(_READ_SLOT_PART.fullmatch(p) for p in parts)
+            or (bool(parts) and parts[0].lower() == "in" and len(parts) > 1))
+
+
+def _names_non_read(text: str) -> bool:
+    return any(_NON_READ_PART.fullmatch(p) for p in _name_parts(text))
+
+
+def _generic_read_placeholder(token: str) -> bool:
+    """A bare positional token shaped as a fill-in name for read data: an
+    extension-less identifier of two or more parts, or one word joined to
+    `file`/`path` (`bamfile`), with a part naming read data and none naming
+    the reference, an output or the regions."""
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]*", token or ""):
+        return False
+    if len(_name_parts(token)) < 2 and not re.fullmatch(r"[A-Za-z]+(?:files?|paths?)", token, re.I):
+        return False
+    return _names_read_data(token) and not _names_non_read(token)
 _NON_READ_POS_TAIL = re.compile(
     r"(?:^|[_-])(?:out(?:put)?|dir|prefix|ref(?:erence)?|fasta|genome|bed|loci|catalog|vcf|cfg|conf(?:ig)?)\d*\Z",
     re.I,
@@ -50,10 +158,9 @@ _NON_READ_POS_TAIL = re.compile(
 READ_PATH = re.compile(r"[\w./-]+\.(?:bam|cram|f(?:ast)?q)(?:\.gz)?\Z", re.I)
 #: A reference genome is a public, standard file the documentation names and no
 #: repository ships. When the registered dataset is aligned to one, the token
-#: that names it becomes that genome's read-only mount: after one of these
-#: flags, or anywhere when the file is called hg38/GRCh38.
-REFERENCE_FLAGS = {"--fasta", "--ref", "--reference", "--genome", "--ref-fasta", "--reference-fasta",
-                   "--fasta-ref", "-r", "-R", "-f", "-g"}
+#: that names it becomes that genome's read-only mount: after an option whose
+#: role is `reference` (`flag_role`), or anywhere when the file is called
+#: hg38/GRCh38.
 REFERENCE_PATH = re.compile(r"[\w./-]+\.(?:fa|fasta|fna)\Z", re.I)
 REFERENCE_OTHER_FORM = re.compile(r"[\w./-]+\.(?:(?:fa|fasta|fna)\.(?:gz|bgz)|2bit)\Z", re.I)
 HG38_NAME = re.compile(r"(?:hg38|grch38)", re.I)
@@ -128,8 +235,6 @@ def tokens(command: str) -> list[str]:
     return [m.group() for m in matches]
 
 
-REGION_FLAGS = {"--regions", "--region", "--loci", "--repeats", "--variant-catalog", "--catalog",
-                "--ref_bed", "--ref-bed", "--bed", "--targets", "-l"}
 REGION_PATH = re.compile(r"[\w./-]+\.(?:bed|json|tsv|txt)(?:\.gz)?\Z", re.I)
 
 
@@ -141,10 +246,13 @@ def _is_wrapped_placeholder(val: str) -> tuple[bool, str]:
     return False, val
 
 
-def _input_flag_kind(flag: str, *, strict_only: bool = False) -> str | None:
+def _input_flag_kind(flag: str, *, strict_only: bool = False,
+                     option_roles: dict[str, str] | None = None) -> str | None:
     if not flag.startswith("-"):
         return None
     low = flag.lower()
+    if flag_role(flag, option_roles) is not None:
+        return None
     if strict_only:
         if low in {"--bam", "--bams", "-b"}:
             return "bam"
@@ -159,8 +267,6 @@ def _input_flag_kind(flag: str, *, strict_only: bool = False) -> str | None:
         if low == "-i":
             return "any"
         return None
-    if low in (OUTPUT_FLAGS | REFERENCE_FLAGS | REGION_FLAGS | CONFIG_FLAGS):
-        return None
     body = low.lstrip("-")
     if _EXCLUDED_INPUT_FLAG_SUFFIX.search(body) and body not in ("in", "input", "inputs", "read", "reads"):
         return None
@@ -170,7 +276,7 @@ def _input_flag_kind(flag: str, *, strict_only: bool = False) -> str | None:
         return "cram"
     if re.search(r"(?:^|[-_])f(?:ast)?qs?\d?(?:[-_]?(?:files?|paths?|inputs?))?$", body, re.I) or re.search(r"f(?:ast)?q[-_]?file$", body, re.I):
         return "fastq"
-    if re.search(r"(?:^|[-_])(?:in(?:put)?s?|reads?\d?|archivos?|muestras?)(?:[-_]?(?:files?|paths?))?$", body, re.I):
+    if re.search(r"(?:^|[-_])(?:in(?:put)?s?|reads?\d?)(?:[-_]?(?:files?|paths?))?$", body, re.I):
         return "any"
     return None
 
@@ -270,7 +376,7 @@ def _is_user_read_slot_item(item: str, tree_set: set[str], *, after_input_flag: 
         if READ_PATH.fullmatch(inner):
             return True
         if wrapped:
-            return not re.search(r"ref(?:erence)?|fasta|genome|out(?:put)?|bed|loci|catalog", inner, re.I)
+            return not _names_non_read(inner)
         if clean in tree_set or _NON_READ_EXT.search(inner):
             return False
         return bool(re.fullmatch(r"[\w./-]+", inner))
@@ -280,16 +386,14 @@ def _is_user_read_slot_item(item: str, tree_set: set[str], *, after_input_flag: 
     if READ_PATH.fullmatch(inner):
         return True
     if wrapped:
-        return bool(
-            re.search(r"bam|cram|f(?:ast)?q|reads?|in(?:put)?|samples?|archivos?|muestras?", inner, re.I)
-            and not re.search(r"ref(?:erence)?|fasta|genome|out(?:put)?|prefix|bed|loci|catalog", inner, re.I)
-        )
+        return _names_read_data(inner) and not _names_non_read(inner)
     if "." not in pathlib.PurePosixPath(inner).name and not _NON_READ_POS_TAIL.search(inner):
-        return bool(_GENERIC_USER_POS_PLACEHOLDER.fullmatch(inner))
+        return _generic_read_placeholder(inner)
     return False
 
 
-def _has_unresolved_placeholder(rewritten: str, tree_paths=None) -> bool:
+def _has_unresolved_placeholder(rewritten: str, tree_paths=None,
+                                option_roles: dict[str, str] | None = None) -> bool:
     if re.search(r"<[^<>]+>|(?<!\w)path/to/\S+", rewritten, re.I):
         return True
     if re.search(r"\[[^\[\]\n]+\]", rewritten):
@@ -306,7 +410,7 @@ def _has_unresolved_placeholder(rewritten: str, tree_paths=None) -> bool:
             continue
         val = raw_tok[1:-1] if len(raw_tok) > 1 and raw_tok[0] == raw_tok[-1] and raw_tok[0] in "'\"" else raw_tok
         prev = rew_toks[idx - 1]
-        if (prev in OUTPUT_FLAGS or prev in (">", ">>", "2>", "|", "&&", ";")
+        if (flag_role(prev, option_roles) == "output" or prev in (">", ">>", "2>", "|", "&&", ";")
                 or val in (">", ">>", "2>", "|", "&&", ";")
                 or val.startswith(("-", "/data/"))
                 or re.fullmatch(r"\d+(?:\.\d+)?", val)):
@@ -314,14 +418,14 @@ def _has_unresolved_placeholder(rewritten: str, tree_paths=None) -> bool:
         if val.lstrip("./") in tree_set:
             continue
         if "." not in pathlib.PurePosixPath(val).name:
-            if prev in CONFIG_FLAGS or _SYMBOLIC_PLACEHOLDER.fullmatch(val):
+            if flag_role(prev, option_roles) == "config" or _SYMBOLIC_PLACEHOLDER.fullmatch(val):
                 return True
     return False
 
 
 def rewrite(command: str, input_type: str | None, regions: str | None = None, one_sample: bool = False,
             *, tree_paths=None, paired_roles: dict[str, str] | None = None,
-            strict_only: bool = False) -> dict:
+            strict_only: bool = False, option_roles: dict[str, str] | None = None) -> dict:
     """Only standalone read paths, the reference genome the registered dataset
     is aligned to, and explicit output placeholders.
 
@@ -330,8 +434,10 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
     samples is reduced to the one registered sample only when the caller says
     so (`one_sample`, which `rewrite_for` grants only with documentary
     backing), and a parallel list is reduced with it only when `paired_roles`
-    names it. Paired-end mates are never reduced. The original quoting,
-    operators and whitespace are otherwise preserved.
+    names it. Paired-end mates are never reduced. What an option is for is
+    read from its name (`flag_role`), or from `option_roles`, the roles the
+    repository documents (verified by `documented_option_roles`). The original
+    quoting, operators and whitespace are otherwise preserved.
     """
     result = {"profile": PROFILE, "cited": command, "command": command,
               "substitutions": [], "read_bindings": [], "limitations": []}
@@ -386,12 +492,17 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
     def _strip_quotes(raw_s: str) -> str:
         return raw_s[1:-1] if len(raw_s) > 1 and raw_s[0] == raw_s[-1] and raw_s[0] in "'\"" else raw_s
 
+    read_flag_in_command = any(
+        t.startswith("-") and _input_flag_kind(t.split("=", 1)[0], strict_only=strict_only,
+                                               option_roles=option_roles) is not None
+        for t in toks[1:])
+
     def _slot_flag_info(idx: int, val: str) -> tuple[bool, str | None, bool]:
         """Return `(after_input_flag, flag_kind, is_positional_slot)` for token `idx`."""
         if idx == 0:
             return False, None, False
         prev = toks[idx - 1]
-        fk = _input_flag_kind(prev, strict_only=strict_only)
+        fk = _input_flag_kind(prev, strict_only=strict_only, option_roles=option_roles)
         if fk is not None and not (prev == "-b" and val.lower().endswith(".bed")):
             return True, fk, False
         if prev.startswith("-") or prev in (">", ">>", "2>"):
@@ -402,7 +513,11 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
             is_subcmd_pos = idx == 1 or (
                 idx == 2 and re.search(r"\.(?:py|sh|pl|r|jar)\Z", _strip_quotes(toks[1]), re.I)
             )
-            if is_subcmd_pos and not READ_PATH.fullmatch(val) and not _GENERIC_USER_POS_PLACEHOLDER.fullmatch(val):
+            # A word where a subcommand goes is the subcommand, unless it is
+            # the command's only read input (`./caller your_reads -o out`);
+            # `pipeline.py from_bam --bam x.bam` already reads through `--bam`.
+            if is_subcmd_pos and not READ_PATH.fullmatch(val) and (
+                    read_flag_in_command or not _generic_read_placeholder(val)):
                 return False, None, False
         return False, None, True
 
@@ -420,7 +535,7 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
             rhs_val = val_tok
             if val_tok.startswith("-") and "=" in val_tok and not strict_only:
                 lhs, rhs = val_tok.split("=", 1)
-                eq_fk = _input_flag_kind(lhs, strict_only=False)
+                eq_fk = _input_flag_kind(lhs, strict_only=False, option_roles=option_roles)
                 rhs_val = _strip_quotes(rhs)
             after_in, fk, is_pos = _slot_flag_info(idx, val_tok)
             if eq_fk is not None:
@@ -484,6 +599,7 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
 
         value = _strip_quotes(raw)
         previous = toks[i - 1] if i else ""
+        prev_role = flag_role(previous, option_roles)
         target, role, card = None, None, None
         wrapped, inner = _is_wrapped_placeholder(value)
         after_in, fk, is_pos = _slot_flag_info(i, value)
@@ -493,7 +609,7 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
             lhs, rhs = value.split("=", 1)
             rq = rhs[0] if len(rhs) > 1 and rhs[0] == rhs[-1] and rhs[0] in "'\"" else ""
             rval = rhs[1:-1] if rq else rhs
-            eq_fk = _input_flag_kind(lhs, strict_only=False)
+            eq_fk = _input_flag_kind(lhs, strict_only=False, option_roles=option_roles)
             if eq_fk is not None and canonical:
                 if "," in rval and has_paired_mates(rval.split(",")):
                     result["limitations"].append(MATES_LIMITATION)
@@ -538,7 +654,8 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
                         result["limitations"].append("the declared sample does not have the documented read-file kind")
                 i += 1
                 continue
-            elif eff_one_sample and collapsed_list_len and "," in rval and lhs.lower() not in (OUTPUT_FLAGS | REGION_FLAGS | REFERENCE_FLAGS):
+            elif (eff_one_sample and collapsed_list_len and "," in rval
+                  and flag_role(lhs, option_roles) not in ("output", "regions", "reference")):
                 parts = rval.split(",")
                 p_role = (paired_roles or {}).get(lhs.lower())
                 if len(parts) == collapsed_list_len and all(re.fullmatch(r"[\w.-]+", p) for p in parts) and p_role:
@@ -584,8 +701,8 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
             elif after_in or read_list:
                 result["limitations"].append("input list cardinality is not changed to fit one available sample")
         elif (eff_one_sample and collapsed_list_len and previous.startswith("-")
-              and _input_flag_kind(previous, strict_only=strict_only) is None
-              and previous.lower() not in (OUTPUT_FLAGS | REGION_FLAGS | REFERENCE_FLAGS)
+              and _input_flag_kind(previous, strict_only=strict_only, option_roles=option_roles) is None
+              and prev_role not in ("output", "regions", "reference")
               and "," in value):
             parts = value.split(",")
             p_role = (paired_roles or {}).get(previous.lower())
@@ -597,14 +714,15 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
                 result["limitations"].append(UNDOCUMENTED_PARALLEL_LIMITATION)
             elif len(parts) >= 2:
                 result["limitations"].append("parallel comma-separated list cardinality does not match the input sample list")
-        elif regions_mount and previous in REGION_FLAGS and (REGION_PATH.fullmatch(value) or wrapped) \
+        elif regions_mount and prev_role == "regions" and (REGION_PATH.fullmatch(value) or wrapped) \
                 and value.lstrip("./") not in tree_set and not value.startswith("/data/"):
             target, role = regions_mount, "regions_path"
             regions_used = True
-        elif previous in OUTPUT_FLAGS and wrapped and re.search(r"output|out|prefix|directory|dir|file|archivo|salida", inner, re.I):
+        elif prev_role == "output" and wrapped:
+            # The option writes; what its placeholder is called does not matter.
             target, role = "sample", "output_placeholder"
-        elif ds and i and previous not in OUTPUT_FLAGS and not value.startswith("/data/") and (
-                (previous in REFERENCE_FLAGS and (REFERENCE_PATH.fullmatch(value) or REFERENCE_OTHER_FORM.fullmatch(value)
+        elif ds and i and prev_role != "output" and not value.startswith("/data/") and (
+                (prev_role == "reference" and (REFERENCE_PATH.fullmatch(value) or REFERENCE_OTHER_FORM.fullmatch(value)
                                                   or (wrapped and re.search(r"reference|ref|genome|fasta|\.fa\b", inner, re.I))))
                 or ((REFERENCE_PATH.fullmatch(value) or REFERENCE_OTHER_FORM.fullmatch(value))
                     and HG38_NAME.search(value.rsplit("/", 1)[-1]))):
@@ -615,7 +733,7 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
             else:
                 target, role = reference_mount, "reference_path"
                 reference_used = True
-        elif ds and i and previous not in OUTPUT_FLAGS and READ_PATH.fullmatch(value) and value != f"/data/in/{canonical}":
+        elif ds and i and prev_role != "output" and READ_PATH.fullmatch(value) and value != f"/data/in/{canonical}":
             # Reached when `strict_only=True` or when a read path sits after a non-input flag
             # or uses a different format from the mounted sample.
             if not strict_only and _read_kind(value) != ds_kind:
@@ -668,7 +786,7 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
     mounted_paths = set(re.findall(r"/data/(?:in|ref)(?:/[\w./-]+)?", rewritten))
     if mounted_paths - declared_paths:
         result["limitations"].append("the command requires a runner input outside the shared dataset; no catalog, regions file or configuration is supplied to fill that path")
-    if _has_unresolved_placeholder(rewritten, tree_paths=tree_paths):
+    if _has_unresolved_placeholder(rewritten, tree_paths=tree_paths, option_roles=option_roles):
         result["limitations"].append("unresolved placeholder; no value was invented")
     return result
 
@@ -787,14 +905,16 @@ def documented_regions(proposal: dict | None) -> str | None:
     return fmt if check["verified"] else None
 
 
-def _all_comma_flags(command: str) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
-    """Return `(input_comma_flags, aux_comma_flags)` for option flags with comma-separated values."""
+def _all_comma_flags(command: str, option_roles: dict[str, str] | None = None
+                     ) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
+    """Return `(input_comma_flags, aux_comma_flags)` for option flags with
+    comma-separated values: read inputs by their name, and every option that
+    is not an input, output, reference or regions option."""
     if not command:
         return {}, {}
     toks = command.split()
     in_out: dict[str, list[str]] = {}
     aux_out: dict[str, list[str]] = {}
-    non_aux = INPUT_FLAGS | OUTPUT_FLAGS | REGION_FLAGS | REFERENCE_FLAGS
     i = 0
     while i < len(toks):
         tok = toks[i]
@@ -807,9 +927,9 @@ def _all_comma_flags(command: str) -> tuple[dict[str, list[str]], dict[str, list
             i += 1
         if flag and val and "," in val:
             items = val.strip("'\"").split(",")
-            if flag in INPUT_FLAGS:
+            if _input_flag_kind(flag, option_roles=option_roles) is not None:
                 in_out[flag] = items
-            elif flag not in non_aux:
+            elif flag_role(flag, option_roles) not in ("output", "regions", "reference"):
                 aux_out[flag] = items
         i += 1
     return in_out, aux_out
@@ -836,7 +956,7 @@ def documented_single_sample(proposal: dict | None, command: str = "") -> bool:
         return False
     if not command:
         return True
-    in_flags, aux_flags = _all_comma_flags(command)
+    in_flags, aux_flags = _all_comma_flags(command, documented_option_roles(proposal))
     read_items = next(iter(in_flags.values()), None)
     paired = {str(p.get("flag") or "").lower(): p for p in ss.get("paired_flags") or []}
     for flag, vals in aux_flags.items():
@@ -860,6 +980,22 @@ def documented_parallel_roles(proposal: dict | None) -> dict[str, str]:
     return roles
 
 
+def documented_option_roles(proposal: dict | None) -> dict[str, str]:
+    """`{option: role}` for the options whose role (`output`, `reference`,
+    `regions`) the repository's documentation states on an option-definition
+    line (`* **--str-vcf** : The output path for the STR genotypes`), each with
+    a verified citation. An unverified entry gives no role."""
+    roles: dict[str, str] = {}
+    for entry in (proposal or {}).get("option_roles") or []:
+        flag = str(entry.get("flag") or "").lower()
+        role = entry.get("role")
+        if not flag.startswith("-") or role not in FLAG_ROLES:
+            continue
+        if verify_evidence_source(proposal, entry.get("evidence_source"), entry.get("text"))["verified"]:
+            roles[flag] = role
+    return roles
+
+
 def rewrite_for(manifest: dict, command: str, proposal: dict | None = None) -> dict:
     """`rewrite` with what the effective manifest says about the run: its
     dataset, the regions layout a preparation or verified repository
@@ -880,6 +1016,7 @@ def rewrite_for(manifest: dict, command: str, proposal: dict | None = None) -> d
         one_sample=one_sample,
         tree_paths=(proposal or {}).get("tree_paths") if proposal else None,
         paired_roles=paired_roles,
+        option_roles=documented_option_roles(proposal),
     )
 
 

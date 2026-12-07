@@ -31,6 +31,7 @@ import detect_recipe  # noqa: E402
 import diagnose_log  # noqa: E402
 import documented_install  # noqa: E402
 import fidelity  # noqa: E402
+import pip_targets  # noqa: E402
 import input_provenance  # noqa: E402
 from prepare import example_wrapper, unwrap_example  # noqa: E402
 
@@ -58,6 +59,36 @@ _CMD_TO_APT: dict[str, tuple[str, ...]] = {
 #: executable or header (`autoreconf` -> `zlib.h` -> `bzlib.h` -> `lzma.h` ->
 #: `curl/curl.h` -> `cmake` -> `GTest`), a single-pass (`MAX_ASSISTED_ATTEMPTS == 1`)
 #: native C/C++ build supplies this standard Debian/Ubuntu C/C++ bundle together.
+#: The Ubuntu 22.04 package that provides a program a repository script runs,
+#: or a kind of file it handles (`script_commands`), when the evaluator's base
+#: image (documented_install.BASELINE_PACKAGES) does not. Standard Debian
+#: packaging, keyed by program: no tool's own dependency list.
+_SCRIPT_PROGRAM_APT: dict[str, tuple[str, ...]] = {
+    "wget": ("wget",),
+    "unzip": ("unzip",),
+    "zip": ("zip",),
+    "bzip2": ("bzip2",),
+    "bunzip2": ("bzip2",),
+    "xz": ("xz-utils",),
+    "unxz": ("xz-utils",),
+    "java": ("default-jre-headless",),
+    "javac": ("default-jdk-headless",),
+    "ant": ("ant",),
+    "mvn": ("maven",),
+    "Rscript": ("r-base-core",),
+    "R": ("r-base-core",),
+    "go": ("golang-go",),
+    "rsync": ("rsync",),
+}
+_SCRIPT_NEED_APT: dict[str, tuple[str, ...]] = {
+    "bzip2": ("bzip2",),
+    "xz": ("xz-utils",),
+    # A Java archive is run by a Java runtime.
+    "jar": ("default-jre-headless",),
+}
+#: Programs that compile native code: the script needs the standard C/C++ bundle.
+_NATIVE_BUILD_PROGRAMS = {"make", "gcc", "g++", "cc", "c++", "cmake", "configure", "autoreconf", "ninja"}
+
 _STANDARD_NATIVE_CPP_APT: tuple[str, ...] = (
     "cmake",
     "autoconf",
@@ -71,6 +102,9 @@ _STANDARD_NATIVE_CPP_APT: tuple[str, ...] = (
     "libcurl4-openssl-dev",
     "libssl-dev",
     "libgtest-dev",
+    # Terminal headers: an autotools `configure` of a C command-line program
+    # checks for curses by default.
+    "libncurses5-dev",
 )
 _NATIVE_BUILD_CMD_RE = re.compile(r"\b(?:make|cmake|autoreconf|autoconf|configure|g\+\+|gcc|clang\+\+)\b")
 _GIT_SSH_LOG_RE = re.compile(
@@ -100,17 +134,29 @@ _BUILD_LOG_APT_RULES: tuple[tuple[re.Pattern[str], tuple[str, ...], str], ...] =
 )
 
 _SAFE_REL_SUBDIR = re.compile(r"^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$")
-_REMOTE_PIP_DOC_RE = re.compile(
-    r"(?:python3?\s+-m\s+)?pip3?\s+install\b[^\n#]*(?:git\+(?:https?|ssh|git)://|git://|"
-    r"https?://(?:www\.)?(?:github|gitlab|bitbucket)\.(?:com|org)/[\w.-]+/[\w.-]+/(?:archive|tarball|zipball|-/archive)/)\S+",
-    re.I,
-)
 _VALID_PLATFORM_OVERRIDES = {"short_reads", "long_reads"}
 
 
 def _normalize_platform_override(raw: str | None) -> str | None:
     val = str(raw or "").strip().lower()
     return val if val in _VALID_PLATFORM_OVERRIDES else None
+
+
+def _subcommand_read_kind(cmd: str) -> str | None:
+    """The read format a command's subcommand names (`pipeline.py from_bam`,
+    `tool fastq-mode`): `bam` for BAM/CRAM, `fastq` for FASTQ. Read from the
+    parts of the words before the first option, never from a list of
+    subcommands."""
+    kinds: set[str] = set()
+    for word in cmd.split()[1:]:
+        if word.startswith("-") or word in ("|", ">", ">>", "&&", ";"):
+            break
+        if "/" in word or "." in word:
+            continue   # the program or script, or a file
+        kind = detect_recipe.subcommand_read_kind(word)
+        if kind:
+            kinds.add(kind)
+    return kinds.pop() if len(kinds) == 1 else None
 
 
 def _detect_read_kind(proposal: dict | None, manifest: dict | None, raw_run_cmd: str) -> str | None:
@@ -127,10 +173,9 @@ def _detect_read_kind(proposal: dict | None, manifest: dict | None, raw_run_cmd:
         cmd_kind = detect_recipe.kind_from_command(raw_run_cmd)
         if cmd_kind in ("bam", "fastq"):
             return cmd_kind
-        if re.search(r"\bfrom_bam\b", raw_run_cmd, re.I):
-            return "bam"
-        if re.search(r"\bfrom_fastq\b", raw_run_cmd, re.I):
-            return "fastq"
+        sub_kind = _subcommand_read_kind(raw_run_cmd)
+        if sub_kind:
+            return sub_kind
     inp_t = str((((manifest or {}).get("inputs") or {}).get("type")) or "")
     if "bam" in inp_t:
         return "bam"
@@ -173,6 +218,26 @@ def _resolve_override_input_type(norm_override: str, read_kind: str) -> str:
     return datasets_lib.modality_default(modality, read_kind) or ""
 
 
+def _readme_file(proposal: dict | None) -> str:
+    """The repository's README as it is named (`README.rst`, `readme.md`)."""
+    for doc in (proposal or {}).get("source_documents") or []:
+        if isinstance(doc, dict) and doc.get("origin") == "readme" and doc.get("file"):
+            return str(doc["file"])
+    return "README.md"
+
+
+def _name_readme(adjustments: list[dict], proposal: dict | None) -> list[dict]:
+    """Name the repository's README as it is actually called in every message
+    of `adjustments` (they are written against `README.md`)."""
+    readme = _readme_file(proposal)
+    if readme != "README.md":
+        for adj in adjustments:
+            for key, val in list(adj.items()):
+                if isinstance(val, str):
+                    adj[key] = val.replace("README.md", readme)
+    return adjustments
+
+
 def _platform_fix_text(norm_override: str) -> str:
     """What to declare, by the platforms the registry holds for that read
     modality: long reads alone do not say which long-read platform."""
@@ -205,13 +270,10 @@ def _detect_remote_git_pip_in_docs(proposal: dict | None, inst_info: dict | None
     for doc in proposal.get("source_documents") or []:
         if not isinstance(doc, dict) or doc.get("origin") == "wiki":
             continue
-        m = _REMOTE_PIP_DOC_RE.search(str(doc.get("text") or ""))
-        if m:
-            return " ".join(m.group(0).strip().split())
-    m_rd = _REMOTE_PIP_DOC_RE.search(str(proposal.get("readme_text") or ""))
-    if m_rd:
-        return " ".join(m_rd.group(0).strip().split())
-    return None
+        found = pip_targets.find_remote_install(str(doc.get("text") or ""))
+        if found:
+            return found
+    return pip_targets.find_remote_install(str(proposal.get("readme_text") or ""))
 
 
 def _distinct_loci_from_content(ct_doc: dict | None) -> int:
@@ -241,6 +303,7 @@ def _assisted_rewrite_command(
     *,
     tree_paths: set[str] | None = None,
     repo_url: str = "",
+    option_roles: dict[str, str] | None = None,
 ) -> tuple[str, str | None, list[dict]]:
     """Apply generic CLI adjustments (parent-folder prefix resolution, `key=file`
     input/regions/reference bindings, and single- or multi-sample positional read
@@ -317,14 +380,16 @@ def _assisted_rewrite_command(
                     })
 
     strict_rw = fidelity.rewrite(
-        working_cmd, input_type, regions=eff_regions, one_sample=False, strict_only=True
+        working_cmd, input_type, regions=eff_regions, one_sample=False, strict_only=True,
+        option_roles=option_roles,
     )
     if f"/data/in/{canonical}" in strict_rw["command"] and not strict_rw["limitations"]:
         base_cmd = strict_rw["command"]
     else:
         # Case 5a: comma-separated sample list (`--bams a.bam,b.bam`) collapsed via one_sample=True
         one_rw = fidelity.rewrite(
-            working_cmd, input_type, regions=eff_regions, one_sample=True, strict_only=True
+            working_cmd, input_type, regions=eff_regions, one_sample=True, strict_only=True,
+            option_roles=option_roles,
         )
         if f"/data/in/{canonical}" in one_rw["command"] and not one_rw["limitations"]:
             adjustments.append({
@@ -459,7 +524,7 @@ def _assisted_rewrite_command(
             continue
         val = raw_tok[1:-1] if len(raw_tok) > 1 and raw_tok[0] == raw_tok[-1] and raw_tok[0] in "'\"" else raw_tok
         prev = toks[idx - 1] if idx else ""
-        if prev in fidelity.OUTPUT_FLAGS or val.startswith("/data/"):
+        if fidelity.flag_role(prev, option_roles) == "output" or val.startswith("/data/"):
             continue
         if fidelity.READ_PATH.fullmatch(val) and _read_kind(val) == _read_kind(canonical) and val.endswith(".gz") == canonical.endswith(".gz"):
             positional_matches.append((m.start(), m.end(), raw_tok, val, prev))
@@ -531,9 +596,11 @@ def _assisted_rewrite_command(
     return base_cmd, eff_regions, adjustments
 
 
-def _output_parent_dirs(unwrapped_cmd: str) -> list[str]:
+def _output_parent_dirs(unwrapped_cmd: str, option_roles: dict[str, str] | None = None) -> list[str]:
     """Detect relative parent directories written by explicit output flags or
-    shell `>` redirection so Track 2 can pre-create them with `mkdir -p`."""
+    shell `>` redirection so Track 2 can pre-create them with `mkdir -p`: the
+    directory itself after an option that names one (`--outdir`, a working
+    directory), the file's parent after any other output option."""
     try:
         toks = fidelity.tokens(unwrapped_cmd)
     except ValueError:
@@ -544,11 +611,12 @@ def _output_parent_dirs(unwrapped_cmd: str) -> list[str]:
         val = raw[1:-1] if len(raw) > 1 and raw[0] == raw[-1] and raw[0] in "'\"" else raw
         if val.startswith(("/", "-", "<")) or ".." in val.split("/"):
             continue
-        if prev in ("--out-dir", "--outdir", "--working_path", "--working-path"):
+        writes = fidelity.flag_role(prev, option_roles) == "output"
+        if writes and fidelity.output_names_directory(prev):
             clean = val.strip("/")
             if clean and _SAFE_REL_SUBDIR.fullmatch(clean):
                 dirs.append(clean)
-        elif prev in fidelity.OUTPUT_FLAGS or prev == ">":
+        elif writes or prev == ">":
             parent = str(pathlib.PurePosixPath(val).parent)
             if parent and parent != "." and _SAFE_REL_SUBDIR.fullmatch(parent):
                 dirs.append(parent)
@@ -583,7 +651,8 @@ def needs_reference_genome(
     repo_url = (manifest.get("source") or {}).get("repo") or (proposal or {}).get("repo") or ""
     regions = inputs.get("regions") or (fidelity.documented_regions(proposal) if isinstance(proposal, dict) else None)
     candidate_cmd, _, _ = _assisted_rewrite_command(
-        raw_cmd, input_type, regions, tree_paths=tree_paths, repo_url=repo_url
+        raw_cmd, input_type, regions, tree_paths=tree_paths, repo_url=repo_url,
+        option_roles=fidelity.documented_option_roles(proposal),
     )
     return input_provenance.reference_for(ds, candidate_cmd)
 
@@ -612,13 +681,39 @@ def _detect_missing_apt(build_log_text: str) -> tuple[list[str], list[str]]:
     return _dedupe(pkgs), _dedupe(reasons)
 
 
+def _script_prerequisites(script: dict | None) -> list[str]:
+    """The Ubuntu packages a repository script needs beyond the base image,
+    read from what it runs (`detect_recipe.script_commands`): the provider of
+    each program it calls and of each kind of file it handles, and the
+    standard C/C++ bundle when it compiles. Without the script's contents,
+    only the C/C++ bundle a build script is assumed to need."""
+    if not isinstance(script, dict):
+        return list(_STANDARD_NATIVE_CPP_APT)
+    programs = set(script.get("programs") or [])
+    pkgs: list[str] = []
+    if programs & _NATIVE_BUILD_PROGRAMS:
+        pkgs += list(_STANDARD_NATIVE_CPP_APT)
+    for prog in sorted(programs):
+        pkgs += list(_SCRIPT_PROGRAM_APT.get(prog, ()))
+    for need in sorted(set(script.get("needs") or [])):
+        pkgs += list(_SCRIPT_NEED_APT.get(need, ()))
+    return _dedupe(pkgs)
+
+
+#: python3 of the evaluator's Ubuntu 22.04 base: an environment STRhub builds
+#: for a newer floor is at least this.
+_BASE_PYTHON_MINOR = 10
+
+
 def _detect_python_floor_upgrade(commands: list[str], build_log_text: str) -> tuple[list[str], dict | None]:
     """If `conda create ... python=3.Y` failed because a dependency declared
     `Requires-Python >=3.X` (X > Y), bump `python=3.Y` to a compatible minor."""
     req_minors = [int(m.group(1)) for m in re.finditer(r"Requires-Python\s*>=\s*3\.(\d+)", build_log_text)]
     if not req_minors:
         return commands, None
-    needed_minor = max(10, min(max(req_minors), 11))
+    # The floor the dependencies declare, not a cap of our own: a package that
+    # requires Python >= 3.12 is not installed by 3.11.
+    needed_minor = max(_BASE_PYTHON_MINOR, max(req_minors))
     updated: list[str] = []
     changed_from: str | None = None
     for cmd in commands:
@@ -859,8 +954,10 @@ def plan_assisted_run(
     ssh_files = [str(f) for f in ((proposal.get("build") or {}).get("ssh_urls_in") or []) if f]
 
     repo_url = (manifest.get("source") or {}).get("repo") or proposal.get("repo") or ""
+    option_roles = fidelity.documented_option_roles(proposal)
     assisted_cmd, effective_regions, cli_adjs = _assisted_rewrite_command(
-        raw_run_cmd, input_type, regions, tree_paths=tree_paths, repo_url=repo_url
+        raw_run_cmd, input_type, regions, tree_paths=tree_paths, repo_url=repo_url,
+        option_roles=option_roles,
     )
     try:
         pre_toks = fidelity.tokens(assisted_cmd)
@@ -892,16 +989,15 @@ def plan_assisted_run(
         if "install.sh" in tree_paths and (not other_root_manifests or needs_repo_script_build):
             install_commands = ["bash install.sh"]
             uses_conda = bool("environment.yml" in tree_paths or "environment.yaml" in tree_paths)
-            extra_apt = _dedupe([
-                *_STANDARD_NATIVE_CPP_APT,
-                "wget", "unzip", "bzip2", "default-jre-headless", "libncurses5-dev",
-            ])
+            extra_apt = _script_prerequisites((proposal.get("install_scripts") or {}).get("install.sh"))
             adjustments.append({
                 "rule_id": "standard_manifest_in_root",
                 "category": "environment",
                 "what_failed_strict": "No literally copyable installation code block was admitted from README.md.",
                 "adjustment_applied": (
-                    "Executed root `install.sh` script shipped in the commit with standard Ubuntu 22.04 build packages."
+                    "Executed root `install.sh` script shipped in the commit with the standard Ubuntu 22.04 packages "
+                    "that provide the programs the script runs"
+                    + (f" ({', '.join(f'`{x}`' for x in extra_apt)})." if extra_apt else ".")
                 ),
                 "author_fix": "Add a copyable installation block directly to README.md.",
             })
@@ -1058,7 +1154,7 @@ def plan_assisted_run(
         # a single-pass native C/C++ build supplies the standard Ubuntu C/C++ bundle together.
         apt_pkgs, apt_reasons = _detect_missing_apt(build_log_text)
         is_native_build = any(_NATIVE_BUILD_CMD_RE.search(c) for c in install_commands)
-        native_pkg_hit = bool(set(apt_pkgs) & (set(_STANDARD_NATIVE_CPP_APT) | {"libhts-dev", "libncurses5-dev"}))
+        native_pkg_hit = bool(set(apt_pkgs) & (set(_STANDARD_NATIVE_CPP_APT) | {"libhts-dev"}))
         if apt_pkgs:
             extra_apt = (
                 _dedupe(list(_STANDARD_NATIVE_CPP_APT) + apt_pkgs)
@@ -1264,7 +1360,7 @@ def plan_assisted_run(
             ),
         })
 
-    mkdir_dirs = _output_parent_dirs(assisted_cmd)
+    mkdir_dirs = _output_parent_dirs(assisted_cmd, option_roles)
     if mkdir_dirs and (not runs_passed or not io_passed):
         # Only log Rule 6 as a primary adjustment if Track 1 already installed and failed at run/io,
         # or include mkdir defensively alongside other adjustments.
@@ -1300,7 +1396,7 @@ def plan_assisted_run(
         ds = datasets_lib.resolve(input_type) or ds
         t1_loci = track1_loci if track1_loci is not None else (0 if forensic_zero_loci else None)
         adjustments.append({
-            "rule_id": "medical_panel_fallback",
+            "rule_id": "alternate_slice_fallback",
             "category": "cli_invocation",
             "what_failed_strict": _slice_failure_text(
                 panel_fallback_origin, io_passed=io_passed, content_passed=content_passed, loci=t1_loci,
@@ -1338,6 +1434,7 @@ def plan_assisted_run(
     ref_genome = input_provenance.reference_for(ds, assisted_cmd)
 
     needs_rebuild = bool(not installs_passed or any(a["category"] == "environment" for a in adjustments))
+    _name_readme(adjustments, proposal)
 
     return {
         "schema": SCHEMA,
@@ -1478,7 +1575,8 @@ def explain_unassisted_reason(
 
     repo_url = (((manifest or {}).get("source") or {}).get("repo") or (proposal or {}).get("repo") or "")
     assisted_cmd, _, _ = _assisted_rewrite_command(
-        raw_run_cmd, input_type, inputs.get("regions"), tree_paths=tree_paths, repo_url=repo_url
+        raw_run_cmd, input_type, inputs.get("regions"), tree_paths=tree_paths, repo_url=repo_url,
+        option_roles=fidelity.documented_option_roles(proposal),
     )
     if re.search(r"\bpath/to/", assisted_cmd, re.I) or re.search(r"<[^<>]+>", assisted_cmd):
         return (
@@ -1742,7 +1840,8 @@ def execute_assisted_run(
             **({"from_loci_detected": int(from_loci)} if from_loci is not None else {}),
         }
         for adj in plan["adjustments"]:
-            if adj.get("rule_id") == "medical_panel_fallback":
+            # `medical_panel_fallback` is the id records written before it was named for what it does carry.
+            if adj.get("rule_id") in ("alternate_slice_fallback", "medical_panel_fallback"):
                 adj["adjustment_applied"] = adj["adjustment_applied"].rstrip(".") + (
                     f"; it recognized {_loci_phrase(det_loci)} of that panel"
                     + (f", against {_loci_phrase(int(from_loci))} on `{orig_ds}`" if from_loci is not None else "")
@@ -1839,7 +1938,7 @@ def execute_assisted_run(
                 "from_loci_detected": forensic_loci,
             }
             plan["adjustments"].append({
-                "rule_id": "medical_panel_fallback",
+                "rule_id": "alternate_slice_fallback",
                 "category": "cli_invocation",
                 "what_failed_strict": _slice_failure_text(
                     orig_ds, io_passed=orig_io_ok, content_passed=orig_ct_ok, loci=forensic_loci,
@@ -1855,6 +1954,7 @@ def execute_assisted_run(
                     "disease-associated expansion loci) in `README.md`."
                 ),
             })
+            _name_readme(plan["adjustments"], proposal)
             break
 
     return _assemble_record(

@@ -294,8 +294,8 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
             "supported_platforms": [p["platform"] for p in sup_plats] if sup_plats else ([selected_plat] if selected_plat else []),
         }
     reg = proposal.get("regions") or {}
-    cmd_uses_regions = any(t in fidelity.REGION_FLAGS or (t.split("=", 1)[0] in fidelity.REGION_FLAGS if "=" in t else False)
-                           for t in cited.split())
+    doc_roles = fidelity.documented_option_roles(proposal)
+    cmd_uses_regions = any(fidelity.flag_role(t, doc_roles) == "regions" for t in cited.split())
     if reg.get("ambiguous") and (inputs.get("regions") or cmd_uses_regions) and not prepared:
         cand_names = ", ".join(c["format"] for c in (reg.get("candidates") or []) if c.get("format"))
         amendments.append({

@@ -67,15 +67,22 @@ def test_output_without_content_claims_only_what_the_gate_established():
 
 
 def test_a_passing_run_still_reports_its_evidence():
+    # The panel is named as the registry declares it for the dataset the run used.
     cfg = _cfg(
         gates={"available": True, "installs": True, "runs": True, "io": True, "content": True},
         verdict={"title": "Runs", "reason": "The tool installed and its run produced its documented output."},
         stats={"distinct_str_loci": 24, "max_sequence_depth": 800, "top_loci_by_depth": [["D18S51", 800]]},
+        input_type="ont-bam-hg38",
     )
     text = " ".join(_conclusion(cfg))
     assert "Runs end-to-end" in text and "executes without error" in text
     assert "24 distinct recognizable loci (target forensic STR loci)" in text
     assert "Verdict: Runs" in text
+    med = " ".join(_conclusion({**cfg, "input_type": "ont-bam-hg38-med"}))
+    assert "(disease-associated STR loci)" in med
+    # No registry entry and no label: no panel is invented.
+    unknown = " ".join(_conclusion({**cfg, "input_type": "unregistered-type"}))
+    assert "(recognizable STR loci)" in unknown and "forensic" not in unknown.split("Verdict")[0]
 
 
 def test_absence_of_test_data_is_claimed_only_on_evidence():

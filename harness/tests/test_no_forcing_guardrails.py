@@ -32,6 +32,8 @@ AUTOMATIC_MODULES = (
     "harness/certificate_text.py",
     "harness/content_auto.py",
     "harness/assisted_remediation.py",
+    "harness/pip_targets.py",
+    "harness/generate_pdf.py",
     "harness/engine/runner.py",
     "harness/engine/stages.py",
 )
@@ -88,6 +90,29 @@ FORBIDDEN_ADHOC_PATTERNS = (
     "STRs are not genotyped",
     "--incorporate-snvs",
     "incorporate-snvs",
+    # Option names of individual tools: an option's role is read from its name
+    # or from the repository's own documentation (fidelity.flag_role).
+    "--str-vcf",
+    "str-vcf",
+    "--tr-vcf",
+    "tr-vcf",
+    "--variant-catalog",
+    "--ref_bed",
+    "ref_bed",
+    "--working_path",
+    "working_path",
+    "--fasta-ref",
+    # Subcommands of individual tools: a subcommand names its reads by its parts.
+    "from_bam",
+    "from_fastq",
+    # A word list of one language deciding what a placeholder is.
+    "tu|tus",
+    "mi|mis",
+    "archivos?",
+    "muestras?",
+    "archivo|salida",
+    # A STRhub panel read from a dataset slug's suffix instead of the registry's `panel`.
+    "-med",
 )
 
 

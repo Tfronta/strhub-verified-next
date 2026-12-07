@@ -457,6 +457,64 @@ _rule(
     "automatically: whether the outage is transient or permanent.",
 )
 
+# Download and unpacking failures, classified by PHASE rather than by the
+# build system that printed them: any download tool exiting with an error
+# (curl's `curl: (N)`, wget's `ERROR 404`, pip's clone of a VCS requirement)
+# and any decompressor saying the file is not in its format (gzip, bzip2, xz,
+# zstd, unzip, tar). One id, so every reader of the log
+# (`has_download_failure`) says the same thing.
+_rule(
+    r"curl:\s*\(\d+\)[^\n]*",
+    "error", "build_download_failed",
+    "A download in the build failed: {0}",
+    "Observed: curl exited with an error while fetching '{0}', a file the build or "
+    "the documented steps name. A dead link, a moved release and a server that "
+    "was down look the same here.",
+)
+
+_rule(
+    r"(?:\bERROR\s+[45]\d\d:\s[^\n]*|wget:\s*(?:unable to resolve host address|cannot\b|"
+    r"server returned error)[^\n]*)",
+    "error", "build_download_failed",
+    "A download in the build failed: {0}",
+    "Observed: wget did not get the file at '{0}'. A dead link, a moved release "
+    "and a server that was down look the same here.",
+)
+
+_rule(
+    r"git clone\b[^\n]*?((?:https?|ssh|git)://\S+)[^\n]*did not run successfully",
+    "error", "build_download_failed",
+    "A download in the build failed: {0}",
+    "Observed: pip could not clone the version-control requirement '{0}' that the "
+    "installation names. The repository may have moved, been deleted or made "
+    "private; the address is the installation's as written.",
+)
+
+_rule(
+    r"(?:\b(?:gzip|gunzip|bzip2|bunzip2|xz|unxz|lzma|zstd|unzip|tar)\b[^\n]*?"
+    r"(?:not in \S+ format|is not a \S+ file|file format not recognized|does not look like a \S+ archive|"
+    r"unknown header|invalid compressed data|unexpected end of (?:file|input))"
+    r"|End-of-central-directory signature not found|cannot find zipfile directory)",
+    "error", "build_download_failed",
+    "A download in the build failed: {0}",
+    "Observed: a decompressor rejected the file fetched from '{0}' as not in its "
+    "format. Inferred: the download returned an error page or a truncated file "
+    "instead of the archive.",
+)
+
+_rule(
+    # A script's first line asks `env` for an interpreter the environment does
+    # not have under that name (`#!/usr/bin/env python` on a base that has
+    # only `python3`: STRhub's base does not add the `python` alias).
+    r"/usr/bin/env:\s*['\"\u2018\u2019`]?([\w.+-]+)['\"\u2018\u2019`]?:\s*No such file or directory",
+    "error", "interpreter_missing",
+    "Interpreter not found: {0}",
+    "Observed: a script's first line runs '{0}' through /usr/bin/env, and no '{0}' "
+    "is installed under that name after the documented installation steps. Name "
+    "the interpreter that is installed (for example `python3`) in the script, or "
+    "declare the package that provides '{0}' in the installation instructions.",
+)
+
 _rule(
     # Docker Hub's anonymous pull quota is shared by every job on a runner IP.
     # Hitting it says nothing about the image or the tool.
@@ -502,7 +560,11 @@ _WARN_LINE = re.compile(r"^\W*warn(?:ing)?\b", re.IGNORECASE)
 
 
 _DOWNLOADING_URL = re.compile(
-    r"(?:\bDownloading\b[^\n]*?\bfrom\s+(https?://\S+)|Using\s+src=['\"](https?://[^'\"]+)['\"]|\bURL\s+['\"]?(https?://[^'\"\s]+))",
+    r"(?:\bDownloading\b[^\n]*?\bfrom\s+(https?://\S+)|Using\s+src=['\"](https?://[^'\"]+)['\"]|\bURL\s+['\"]?(https?://[^'\"\s]+)"
+    # wget's own line for each fetch: `--2024-05-01 10:00:00--  https://...`
+    r"|^--\d{4}-\d\d-\d\d \d\d:\d\d:\d\d--\s+((?:https?|ftp)://\S+)"
+    # curl/wget/git given the address on their command line
+    r"|\b(?:curl|wget|git clone)\b[^\n]*?((?:https?|ftp)://\S+))",
     re.IGNORECASE,
 )
 
@@ -518,6 +580,7 @@ def diagnose(log_text: str) -> list[dict]:
     order: list[str] = []
     by_rule: dict[str, dict] = {}
     last_download_url: str | None = None
+    vcs_clone_failed = False
 
     for line in log_text.splitlines():
         line = line.strip()
@@ -537,8 +600,11 @@ def diagnose(log_text: str) -> list[dict]:
             if rid == _CMD_NOT_FOUND_FOLD:
                 groups = (next((g for g in groups if g), ""),)
             elif rid == "build_download_failed":
-                non_empty = next((g for g in groups if g), "")
-                groups = (non_empty or last_download_url or "external archive URL",)
+                non_empty = next((g for g in groups if g and not str(g).isdigit()), "")
+                url_here = re.search(r"(?:https?|ssh|git|ftp)://[^\s'\"]+", line)
+                groups = (non_empty or (_clean(url_here.group(0)) if url_here else "")
+                          or last_download_url or "external archive URL",)
+                vcs_clone_failed = vcs_clone_failed or "git clone" in line
             sev = "warning" if warned and severity == "error" else severity
             entry = by_rule.get(rid)
             if entry is None:
@@ -567,7 +633,20 @@ def diagnose(log_text: str) -> list[dict]:
                 if sample and sample not in entry["examples"] and len(entry["examples"]) < MAX_EXAMPLES:
                     entry["examples"].append(sample)
 
+    if vcs_clone_failed and "checkout_failed" in by_rule:
+        # The `fatal: repository ... not found` lines belong to pip's clone of
+        # a requirement, not to the checkout of the pinned commit (which had
+        # to succeed for the installation to run at all).
+        order.remove("checkout_failed")
+        by_rule.pop("checkout_failed")
     return [by_rule[rid] for rid in order]
+
+
+def has_download_failure(text: str) -> bool:
+    """Whether a log shows a failed download or a fetched archive that would
+    not unpack (`build_download_failed`), the one reading of that every report
+    section shares."""
+    return any(i["id"] == "build_download_failed" for i in diagnose(text or ""))
 
 
 def diagnose_file(path: str | pathlib.Path) -> list[dict]:
@@ -627,6 +706,7 @@ REVIEW_LABELS = {
     "oom": "Ran out of memory",
     "run_timeout": "Did not finish in time",
     "build_download_failed": "A download in the build failed",
+    "interpreter_missing": "Interpreter named by a script not found",
     "cmake_package_missing": "CMake could not find a required system library",
     "missing_library": "C/C++ linker could not find a required library",
     "python_exception": "The tool raised a Python exception",
@@ -654,7 +734,7 @@ SAMPLE_ATTRIBUTABLE = {"zero_genotyped", "bad_bam", "no_read_groups"}
 # they are not ours. Ids in NEITHER set are genuinely ambiguous (could be STRhub's
 # staging, could be the tool) and get no note: the error table stands on its own.
 STRUCTURAL = {"cannot_open", "bad_option", "vcf_gz_required",
-              "cmd_not_found", "missing_module", "import_error"}
+              "cmd_not_found", "interpreter_missing", "missing_module", "import_error"}
 
 
 # --------------------------------------------------------------------------
@@ -671,7 +751,7 @@ STRUCTURAL = {"cannot_open", "bad_option", "vcf_gz_required",
 # have it verified again, for free. Routing them to a paid tier would be
 # monetising the repository's own friction, so they are named here explicitly
 # and can never trigger level 2.
-AUTHOR_FIXABLE = {"bad_option", "cmd_not_found", "missing_module", "import_error",
+AUTHOR_FIXABLE = {"bad_option", "cmd_not_found", "interpreter_missing", "missing_module", "import_error",
                   "vcf_gz_required", "file_not_found",
                   # Build failures that live in what the submission declared:
                   # its pins, its package names, its own Dockerfile lines.

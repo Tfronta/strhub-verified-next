@@ -8,6 +8,7 @@ decides whether it may be said at all.
 """
 from __future__ import annotations
 
+import datasets as datasets_lib
 import diagnose_log
 
 
@@ -607,15 +608,10 @@ def conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
     eff_loci = n_loci if gates.get("content") else (a_stats.get("distinct_str_loci") or a_stats.get("distinct_loci") or 0)
 
     if eff_content:
-        input_type = str(cfg.get("input_type") or "").lower()
-        panel_label = (cfg.get("dataset") or {}).get("panel_label")
-        if not panel_label:
-            if input_type.endswith("-med"):
-                panel_label = "disease-associated STR loci"
-            elif input_type.endswith("-y"):
-                panel_label = "Y-STR loci"
-            else:
-                panel_label = "target forensic STR loci"
+        # The panel the dataset covers, as the registry names it.
+        panel_label = ((cfg.get("dataset") or {}).get("panel_label")
+                       or (datasets_lib.resolve(str(cfg.get("input_type") or "")) or {}).get("panel_label")
+                       or "recognizable STR loci")
         produced_title = (
             "Produces plausible output"
             if gates.get("content")
@@ -902,16 +898,7 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
         if m_missing and not m_missing.group(1).startswith("/etc/ssl/"):
             missing_file = _re.sub(r"^/(?:opt/tool|app)/", "", m_missing.group(1).strip("'\"`(),.;:"))
 
-        archive_dl_fail = bool(
-            _re.search(
-                r"Problem extracting tar|extract of ['\"][^'\"]+['\"] failed|DOWNLOAD HASH mismatch|"
-                r"Download failed\.\s+Status:|error:\s*downloading\s*['\"]https?://|"
-                r"gzip:\s*stdin:\s*not in gzip format|bzip2:[^\n]*is not a bzip2 file|"
-                r"tar:\s*This does not look like a tar archive",
-                term_blob,
-                _re.I,
-            )
-        )
+        archive_dl_fail = diagnose_log.has_download_failure(term_blob)
         if not eff_installs:
             if archive_dl_fail:
                 cause = (
@@ -919,9 +906,13 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
                     "archive declared in the upstream build files (for example a retired download mirror or invalid tarball)."
                 )
             elif conda_conflict:
+                # The environment file the log shows being created, by its own path.
+                m_env = _re.search(r"(?:conda|mamba|micromamba)\s+env\s+(?:create|update)\b[^\n]*?(?:-f|--file)[ =]['\"]?([^\s'\"]+)",
+                                   term_blob)
+                env_file = f" (`{m_env.group(1)}`)" if m_env else ""
                 cause = (
-                    "Installation stopped during environment resolution: the repository's Conda specification "
-                    "(`environment.yml`) declares version constraints that currently conflict (`UnsatisfiableError`) "
+                    f"Installation stopped during environment resolution: the repository's Conda specification{env_file} "
+                    "declares version constraints that currently conflict (`UnsatisfiableError`) "
                     "and cannot be installed automatically on a clean system."
                 )
             elif dep_conflict:

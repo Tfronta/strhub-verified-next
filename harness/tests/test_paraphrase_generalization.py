@@ -373,7 +373,7 @@ def test_the_planned_fallback_never_claims_zero_loci_when_track_1_counted_some()
                                 installs_attempted=True, runs_passed=True, io_passed=True,
                                 content_passed=False, track1_loci=3)
     assert plan is not None and plan["input_type"] == "illumina-bam-hg38-med"
-    adj = next(a for a in plan["adjustments"] if a["rule_id"] == "medical_panel_fallback")
+    adj = next(a for a in plan["adjustments"] if a["rule_id"] == "alternate_slice_fallback")
     assert "recognized 3 loci of that panel" in adj["what_failed_strict"]
     assert "0 recognized" not in adj["what_failed_strict"]
     assert plan["track1_loci"] == 3

@@ -610,6 +610,7 @@ def test_tool_specific_flag_wording_and_conda_conflict_interpretation():
     interp = ct.interpret_result_items_for(
         cfg_conda_fail,
         [
+            "#7 [4/6] RUN conda env create -n tool -f environment.yml",
             "LibMambaUnsatisfiableError: Encountered problems while solving:",
             "  - nothing provides openssl >=1.1.1,<1.1.2.0a0",
             "[exit 1]",
@@ -618,6 +619,17 @@ def test_tool_specific_flag_wording_and_conda_conflict_interpretation():
     assert "`[exit 1]`" in interp[0][0]
     assert "environment.yml" in interp[1][1]
     assert "UnsatisfiableError" in interp[1][1]
+    # The environment file is named by the path the log shows, never assumed.
+    elsewhere = ct.interpret_result_items_for(
+        cfg_conda_fail,
+        ["RUN mamba env create --file setup/STRspy_2.0.yml",
+         "LibMambaUnsatisfiableError: Encountered problems while solving:", "[exit 1]"],
+    )
+    assert "`setup/STRspy_2.0.yml`" in elsewhere[1][1] and "environment.yml" not in elsewhere[1][1]
+    unnamed = ct.interpret_result_items_for(
+        cfg_conda_fail, ["LibMambaUnsatisfiableError: Encountered problems while solving:", "[exit 1]"],
+    )
+    assert "UnsatisfiableError" in unnamed[1][1] and "environment.yml" not in unnamed[1][1]
 
 
 def test_remote_git_pip_replaced_by_local_pip_install_in_level2():
@@ -865,7 +877,7 @@ def test_automatic_forensic_to_medical_slice_fallback_without_docker_rebuild(tmp
         "loci_detected": 5,
         "from_loci_detected": 0,
     }
-    adj = next(a for a in rec["assisted"]["adjustments"] if a["rule_id"] == "medical_panel_fallback")
+    adj = next(a for a in rec["assisted"]["adjustments"] if a["rule_id"] == "alternate_slice_fallback")
     assert "recognized 0 loci of that panel" in adj["what_failed_strict"]
     assert "recognized 5 loci of that panel, against 0 loci on `illumina-bam-hg38`" in adj["adjustment_applied"]
 

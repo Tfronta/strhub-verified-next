@@ -24,6 +24,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import datasets as datasets_lib  # noqa: E402
 import diagnose_log  # noqa: E402
 from command_record import presentation as command_presentation  # noqa: E402
 from certificate_text import (  # noqa: E402
@@ -1217,13 +1218,7 @@ def _author_suggestions_for_pdf(cfg: dict, active_term: list[str] | None = None)
             isinstance(i, dict) and i.get("id") == "build_download_failed"
             for i in ((cfg.get("install_detail") or {}).get("diagnostics") or [])
         )
-        or re.search(
-            r"Problem extracting tar|extract of ['\"][^'\"]+['\"] failed|DOWNLOAD HASH mismatch|"
-            r"Download failed\.\s+Status:|gzip:\s*stdin:\s*not in gzip format|bzip2:[^\n]*is not a bzip2 file|"
-            r"tar:\s*This does not look like a tar archive",
-            joined_term,
-            re.I,
-        )
+        or diagnose_log.has_download_failure(joined_term)
     ):
         _add(
             "Update retired or broken third-party archive download URLs in CMakeLists.txt or build scripts "
@@ -2192,16 +2187,10 @@ def build_executive_summary_pdf(cfg: dict) -> list:
     eff_interp = list(interp_items)
     author_suggestions = _author_suggestions_for_pdf(cfg, active_term)
     any_passed = bool(strict_passed or assisted.get("passed"))
+    # The read modality the registry declares for the dataset the run used.
     ds_obj = cfg.get("dataset") or {}
-    lr_hint = " ".join(
-        str(x or "") for x in (
-            cfg.get("input_type"),
-            ds_obj.get("chemistry"),
-            ds_obj.get("sequencer"),
-            ds_obj.get("name"),
-        )
-    ).lower()
-    is_long_read = any(tok in lr_hint for tok in ("ont", "nanopore", "pacbio", "hifi", "revio", "ccs"))
+    modality = ds_obj.get("read_modality") or (datasets_lib.resolve(str(cfg.get("input_type") or "")) or {}).get("read_modality")
+    is_long_read = modality == "long"
     dense_p3 = len(eff_interp) >= 4 or len(author_suggestions) >= 3 or is_long_read
     p3_sa = 4.0 if dense_p3 else 5.0
 

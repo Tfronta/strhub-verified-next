@@ -283,8 +283,8 @@ def test_explicit_short_read_modality_in_readme_or_linked_docs_assigns_short_rea
     # 1. Explicit short-read modality in README without naming Illumina assigns illumina-bam-hg38 / illumina-str-fastq.
     readme_sr_bam = (
         "# GenericSTR\n\n"
-        "Evaluates BAM/CRAM files containing alignments of short (100-200bp) reads.\n"
-        "The input is an aligned BAM file.\n"
+        "Designed for 150 bp short-read data mapped to GRCh38.\n"
+        "Pass it one sorted, indexed BAM per sample.\n"
     )
     res_bam = dr.detect_input_type(readme_sr_bam, [], command="genericstr --reads sample.bam --reference ref.fa --out out.json")
     assert res_bam["best"] == "illumina-bam-hg38"
@@ -310,7 +310,7 @@ def test_explicit_short_read_modality_in_readme_or_linked_docs_assigns_short_rea
         {
             "path": "docs/01_before_you_begin.md",
             "origin": "repo",
-            "text": "# Before you begin\n\nAll data should be aligned with the **same short-read aligner** to GRCh38.\n",
+            "text": "# Requirements\n\nEvery sample must come from short-read sequencing and be mapped with one mapper.\n",
         }
     ]
     res_linked = dr.detect_input_type(
