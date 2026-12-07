@@ -89,6 +89,35 @@ def flag_role(flag: str, option_roles: dict[str, str] | None = None) -> str | No
     return None
 
 
+#: What a file's own extension says it is, where neither the option's name nor
+#: the documentation says: a BED file names regions, a FASTA file the
+#: reference genome.
+_EXTENSION_ROLES = (
+    (re.compile(r"\.bed(?:\.gz)?\Z", re.I), "regions"),
+    (re.compile(r"\.(?:fa|fasta|fna)(?:\.gz)?\Z", re.I), "reference"),
+)
+
+
+def value_role(flag: str, value: str, option_roles: dict[str, str] | None = None) -> str | None:
+    """The role of the file `value` passed to option `flag`: what the
+    documentation or the option's name says (`flag_role`), else what the
+    value's extension says. A FASTA after an option that takes reads in any
+    format (`-i`, `--input`) stays a read input: FASTA reads are reads."""
+    role = flag_role(flag, option_roles)
+    if role is not None or not flag or not str(flag).startswith("-"):
+        return role
+    name = str(flag).split("=", 1)[0]
+    raw = str(value or "")
+    raw = raw[1:-1] if len(raw) > 1 and raw[0] == raw[-1] and raw[0] in "'\"" else raw
+    _, inner = _is_wrapped_placeholder(raw)
+    for pattern, ext_role in _EXTENSION_ROLES:
+        if pattern.search(inner):
+            if ext_role == "reference" and _input_flag_kind(name, option_roles=option_roles) == "any":
+                return None
+            return ext_role
+    return None
+
+
 def output_names_directory(flag: str) -> bool:
     """Whether an output option names a DIRECTORY the tool writes into
     (`--outdir`, `--out-dir`, `--working_path`, `--tmp-dir`) rather than a file
@@ -392,17 +421,24 @@ def _is_user_read_slot_item(item: str, tree_set: set[str], *, after_input_flag: 
     return False
 
 
-def _has_unresolved_placeholder(rewritten: str, tree_paths=None,
-                                option_roles: dict[str, str] | None = None) -> bool:
-    if re.search(r"<[^<>]+>|(?<!\w)path/to/\S+", rewritten, re.I):
-        return True
-    if re.search(r"\[[^\[\]\n]+\]", rewritten):
-        return True
+def unresolved_placeholders(command: str, tree_paths=None,
+                            option_roles: dict[str, str] | None = None) -> list[str]:
+    """The fill-in values a command still carries, as written: a wrapped
+    template (`<sample.bam>`, `[options]`), a `path/to/...` path, a value
+    after a configuration option that names no file in the commit, or a
+    symbolic name (`settingsFile`, `inputPath`). One criterion for every level:
+    a command that carries one is never run, since running it would only
+    report that value missing. An unparseable command is returned whole."""
+    found = [m.group() for m in re.finditer(r"<[^<>]+>|(?<!\w)path/to/\S+", command, re.I)]
+    found += [m.group() for m in re.finditer(r"\[[^\[\]\n]+\]", command)]
+    if found:
+        return list(dict.fromkeys(found))
     tree_set = {p.lstrip("./") for p in (tree_paths or ())}
     try:
-        rew_toks = tokens(rewritten)
+        rew_toks = tokens(command)
     except ValueError:
-        return True
+        return [command]
+    out: list[str] = []
     for idx, raw_tok in enumerate(rew_toks):
         if idx == 0:
             continue
@@ -419,8 +455,13 @@ def _has_unresolved_placeholder(rewritten: str, tree_paths=None,
             continue
         if "." not in pathlib.PurePosixPath(val).name:
             if flag_role(prev, option_roles) == "config" or _SYMBOLIC_PLACEHOLDER.fullmatch(val):
-                return True
-    return False
+                out.append(val)
+    return list(dict.fromkeys(out))
+
+
+def _has_unresolved_placeholder(rewritten: str, tree_paths=None,
+                                option_roles: dict[str, str] | None = None) -> bool:
+    return bool(unresolved_placeholders(rewritten, tree_paths=tree_paths, option_roles=option_roles))
 
 
 def rewrite(command: str, input_type: str | None, regions: str | None = None, one_sample: bool = False,
@@ -503,7 +544,9 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
             return False, None, False
         prev = toks[idx - 1]
         fk = _input_flag_kind(prev, strict_only=strict_only, option_roles=option_roles)
-        if fk is not None and not (prev == "-b" and val.lower().endswith(".bed")):
+        # A value whose extension names another role (`-b regions.bed`) is
+        # not read data, whatever the option is usually for.
+        if fk is not None and value_role(prev, val, option_roles) is None:
             return True, fk, False
         if prev.startswith("-") or prev in (">", ">>", "2>"):
             return False, None, False
@@ -599,7 +642,7 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
 
         value = _strip_quotes(raw)
         previous = toks[i - 1] if i else ""
-        prev_role = flag_role(previous, option_roles)
+        prev_role = value_role(previous, value, option_roles) if i else None
         target, role, card = None, None, None
         wrapped, inner = _is_wrapped_placeholder(value)
         after_in, fk, is_pos = _slot_flag_info(i, value)

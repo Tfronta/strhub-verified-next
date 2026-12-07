@@ -436,6 +436,32 @@ def is_documented_run(report: dict) -> bool:
             or (report.get("caveats") or {}).get("source") == "detect_recipe")
 
 
+def documented_run_executed(cfg: dict) -> bool:
+    """Whether the documented (Level 1) command was run at all.
+
+    Installing is not running. A command stopped before it ran — a value left
+    to fill in, a file neither the repository nor STRhub holds — leaves the
+    verdict undetermined, the run step skipped and no run log; a command the
+    tool rejected ran, and its log says so."""
+    gates = cfg.get("gates") or {}
+    if not gates.get("installs"):
+        return False
+    if gates.get("runs"):
+        return True
+    if cfg.get("run_step_outcome") == "skipped":
+        return False
+    if (cfg.get("verdict") or {}).get("code") != "undetermined":
+        return True
+    return bool((cfg.get("diagnostics") or {}).get("external"))
+
+
+def any_run_executed(cfg: dict) -> bool:
+    """A documented command ran in Level 1 or in the assisted Level 2 track."""
+    assisted = cfg.get("assisted_run") or {}
+    return bool(documented_run_executed(cfg) or assisted.get("passed")
+                or (assisted.get("attempted") and (assisted.get("gates") or {}).get("installs")))
+
+
 def test_data_item(cfg: dict, ds_name: str) -> tuple[str, str]:
     """What the run used (or selected, when installation stopped before execution)
     for input, and — only on evidence — whether the repository ships any of its own."""
@@ -461,6 +487,18 @@ def test_data_item(cfg: dict, ds_name: str) -> tuple[str, str]:
                     f"{cfg['tool_name']} ships no test or demo data of its own. {selected}")
         selected = (f"STRhub Verified selected {ds_name} as the reference dataset, "
                     "but it was not processed because the installation did not complete.")
+        if not td.get("known"):
+            return ("Reference dataset selected (not executed)", selected)
+        if td.get("present"):
+            n = td.get("count") or 0
+            return ("Repository test data not used",
+                    f"The repository ships example data ({n} file(s)), which was not used. {selected}")
+        return ("No bundled demo data",
+                f"{cfg['tool_name']} ships no test or demo data of its own. {selected}")
+
+    if not any_run_executed(cfg):
+        selected = (f"STRhub Verified selected {ds_name} as the reference dataset, "
+                    "but it was not processed because the documented command stopped before running.")
         if not td.get("known"):
             return ("Reference dataset selected (not executed)", selected)
         if td.get("present"):
@@ -736,6 +774,16 @@ def plain_conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
             "special hardware, visual interface, or input format). This is not a fault in the software."
         )
         t2 = "Our automated system could not check them from start to finish; manual review by a person may be needed."
+    elif code == "undetermined" and gates.get("installs") and not documented_run_executed(cfg):
+        t1 = (
+            "The software installed properly, but the documented command was not run: an input file "
+            "or a value it needs is missing from the public instructions (see Section 1). This does "
+            "not mean the software does not work."
+        )
+        t2 = (
+            "Not yet. The software installs from the public instructions, but the documented command "
+            "cannot run as written until the missing input or value is provided (see Section 1)."
+        )
     elif code == "undetermined":
         t1 = (
             "Not tested automatically yet because basic setup steps are missing from the public "

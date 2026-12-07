@@ -29,7 +29,7 @@ import diagnose_log  # noqa: E402
 from command_record import presentation as command_presentation  # noqa: E402
 from certificate_text import (  # noqa: E402
     conclusion_items_for, interpret_result_items_for, plain_conclusion_items_for, step1_says, install_meaning, headline, execution_finding_established,
-    stage_states, limitations_for, dataset_full_description,
+    stage_states, limitations_for, dataset_full_description, any_run_executed, documented_run_executed,
     AS_IS_HEADING, NOT_DOCUMENTED, display_name,
     PURPOSE, EXEC_SCOPE, NOT_EVALUATED, SCOPE_STATEMENT, SCOPE_NOT, DISCLAIMER, OUT_OF_SCOPE, LIMITATIONS,
 )
@@ -793,7 +793,7 @@ def _build_executed_command_box(cfg: dict) -> list | None:
             f"Exact container invocation executed in Level 2 on {cfg.get('container_os', 'ubuntu-22.04')} "
             "(repository mounted read-only, standard setup adjustments applied):"
         )
-    elif gates.get("installs") and cfg.get("execution_finding_established") is not False:
+    elif documented_run_executed(cfg) and cfg.get("execution_finding_established") is not False:
         clean_cmd = _strip_capture_wrapper(cfg.get("clean_strict_cmd") or "")
         caption = (
             f"Exact container invocation executed literally on {cfg.get('container_os', 'ubuntu-22.04')} "
@@ -828,8 +828,7 @@ def _build_verification_data_table(cfg: dict) -> Table | None:
     if not ds and not input_type:
         return None
 
-    assisted = cfg.get("assisted_run") or {}
-    executed_any = bool((cfg.get("gates") or {}).get("installs") or assisted.get("passed"))
+    executed_any = any_run_executed(cfg)
     ds_desc = _clean_prose_raw(dataset_full_description(ds, input_type) or str(ds.get("name") or "-"))
     tech = _plain_inline(ds.get("chemistry") or ds.get("sequencer") or str(ds.get("format") or "-").upper())
     src = str(ds.get("source") or "").strip()
@@ -850,9 +849,9 @@ def _build_verification_data_table(cfg: dict) -> Table | None:
         else:
             loci_markup = esc(f"{len(panel_loci)} loci in selected reference panel (not executed)")
     elif ds.get("kit"):
-        loci_markup = esc(f"{ds['kit']} amplicon STR panel")
+        loci_markup = esc(f"{ds['kit']} amplicon STR panel" + ("" if executed_any else " (not executed)"))
     else:
-        loci_markup = "-"
+        loci_markup = "-" if executed_any else "(not executed)"
 
     lbl_s = lambda k: Paragraph(
         esc(k),
@@ -1857,6 +1856,8 @@ def build_executive_summary_pdf(cfg: dict) -> list:
         exec_outcome_color = "#dc2626"
     elif v_code == "out_of_scope" or s1_code == "ours" or verdict.get("basis") in ("strhub_infra", "scope", "strhub"):
         exec_outcome_label, exec_outcome_color = "Outside automated scope", "#64748b"
+    elif v_code == "undetermined" and gates_dict.get("installs") and not any_run_executed(cfg):
+        exec_outcome_label, exec_outcome_color = "Installed, stopped before run", "#64748b"
     else:
         exec_outcome_label, exec_outcome_color = "Could not start (missing steps)", "#64748b"
 
@@ -2748,9 +2749,12 @@ def build_body(cfg):
     sec += 1
     ds = cfg.get("dataset", {})
     td = cfg.get("repo_test_data") or {}
-    executed_any = bool((cfg.get("gates") or {}).get("installs") or assisted.get("passed"))
+    executed_any = any_run_executed(cfg)
     if executed_any:
         ref_phrase = "STRhub executed the verification using the public reference dataset listed below."
+    elif (cfg.get("gates") or {}).get("installs") or (assisted.get("gates") or {}).get("installs"):
+        ref_phrase = ("STRhub selected the public reference dataset listed below, "
+                      "but it was not executed because the documented command stopped before running.")
     else:
         ref_phrase = ("STRhub selected the public reference dataset listed below, "
                       "but it was not executed because installation did not complete.")
@@ -3566,6 +3570,7 @@ def load_config(manifest_path: str, datasets_path: str | None = None,
         "install_detail": report.get("install_detail") or {},
         "verdict":        report.get("verdict") or {},
         "execution_finding_established": execution_finding_established(report),
+        "run_step_outcome": (report.get("run") or {}).get("step_outcome"),
         "step1":          step1_says(report) if report.get("verdict") else (report.get("step1") or {}),
         "repo_test_data": report.get("repo_test_data") or {},
         "author_known_issues": report.get("author_known_issues") or [],

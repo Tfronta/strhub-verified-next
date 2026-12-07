@@ -154,8 +154,12 @@ BLOCKERS = {
 }
 
 
-def blockers_for(gates: dict, limits: list[str], gaps: list[dict], ids: set[str]) -> list[dict]:
-    """The blockers that apply, most actionable first, at most three."""
+def blockers_for(gates: dict, limits: list[str], gaps: list[dict], ids: set[str],
+                 *, executed: bool = True) -> list[dict]:
+    """The blockers that apply, most actionable first, at most three.
+    `executed` is whether the documented command was run at all: a command
+    stopped before running neither failed, timed out nor wrote nothing, so
+    none of those is said of it."""
     out: list[str] = []
     for l in limits:
         if l in BLOCKERS:
@@ -167,9 +171,9 @@ def blockers_for(gates: dict, limits: list[str], gaps: list[dict], ids: set[str]
         out.append("no_command")
     if gates.get("available") and not gates.get("installs") and "install_method_unknown" not in out:
         out.append("build_failed")
-    elif gates.get("installs") and not gates.get("runs") and "no_command" not in out:
+    elif executed and gates.get("installs") and not gates.get("runs") and "no_command" not in out:
         out.append("run_stopped" if "run_timeout" in ids else "run_failed")
-    elif gates.get("runs") and not gates.get("io"):
+    elif executed and gates.get("runs") and not gates.get("io"):
         out.append("no_output")
     seen: list[str] = []
     for code in out:
@@ -453,7 +457,13 @@ def decide(gates: dict, diagnostics: dict[str, list[dict]] | None = None,
     proposal = evidence.get("proposal") or {}
     limits = [l for l in evidence.get("limitations", []) if l in LIMITATION_TEXT]
     gaps = [g for g in (proposal.get("readme") or {}).get("gaps", []) if g.get("item") != "example_data"]
-    v["blockers"] = blockers_for(gates or {}, limits, gaps, _ids(diagnostics))
+    # A verdict reached before execution can still follow a run that did
+    # happen (a proposed command the tool rejected): the run's own log is
+    # what says the command was executed.
+    executed = (v.get("failure_phase") != "pre_execution"
+                or bool((diagnostics or {}).get("external")))
+    v["blockers"] = blockers_for(gates or {}, limits, gaps, _ids(diagnostics),
+                                 executed=executed)
     if v.get("failure_phase") == "build" and any(b["code"] == "build_failed" for b in v["blockers"]):
         v["blockers"] = (
             [b for b in v["blockers"] if b["code"] == "build_failed"]

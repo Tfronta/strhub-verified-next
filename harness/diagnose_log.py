@@ -89,6 +89,20 @@ _rule(
     "the permissions or the format was the cause.",
 )
 
+_rule(
+    # The same failure on a name relative to where the program runs
+    # (`Failed to open settingsFile for reading`, `can't open sample.txt: No such
+    # file or directory`). Only where the line itself says it is a file: the
+    # open is for reading or writing, or the system reports no such file.
+    r"(?:cannot|can'?t|could\s*n[o']t|failed to|unable to)\s+open\s+(?:(?:input|output)\s+)?(?:file\s+)?"
+    r"['\"]?([^\s'\"/:][^\s'\":]*)['\"]?"
+    r"(?:\s+for\s+(?:reading|writing)\b|\s*:\s*No such file)",
+    "error", "cannot_open",
+    "Cannot open file: {0}",
+    "The program could not open '{0}'. This line does not say whether the path, "
+    "the permissions or the format was the cause.",
+)
+
 # --- BAM/CRAM issues -------------------------------------------------------
 _rule(
     r"(?:BAM|CRAM) files? (?:don'?t|do not) contain read groups",

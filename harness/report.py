@@ -1321,6 +1321,8 @@ def _certificate_cfg(report: dict, m: dict) -> dict:
         "gates": report.get("gates") or {},
         "verdict": report.get("verdict") or {},
         "execution_finding_established": execution_finding_established(report),
+        "run_step_outcome": (report.get("run") or {}).get("step_outcome"),
+        "diagnostics": report.get("diagnostics") or {},
         "stats": stats,
         "declared_format": (declared.get("format") or "—").upper(),
         "dataset": ds_entry,

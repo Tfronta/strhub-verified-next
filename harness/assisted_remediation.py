@@ -1423,7 +1423,9 @@ def plan_assisted_run(
     # Check remaining unresolvable placeholders or wrong assembly before deciding execution
     if re.search(r"(?:hg19|grch37|b37|hs37d5)(?![a-z0-9])", assisted_cmd, re.I) and ds.get("reference") == "hg38":
         return None
-    if re.search(r"(?:^|[\s=/'\"])path/to/", assisted_cmd, re.I) or re.search(r"<[^<>]+>", assisted_cmd):
+    # The same criterion Level 1 applies: a command that still carries a value
+    # to fill in is never run, so no run reports that value missing as a failure.
+    if fidelity.unresolved_placeholders(assisted_cmd, tree_paths=tree_paths, option_roles=option_roles):
         return None
 
     input_bound = f"/data/in/{canonical}" in assisted_cmd
@@ -1660,17 +1662,21 @@ def explain_unassisted_reason(
         raw_run_cmd, input_type, inputs.get("regions"), tree_paths=tree_paths, repo_url=repo_url,
         option_roles=fidelity.documented_option_roles(proposal),
     )
-    if re.search(r"\bpath/to/", assisted_cmd, re.I) or re.search(r"<[^<>]+>", assisted_cmd):
-        return (
-            "unresolved_placeholders",
-            "Automated Run 2 was evaluated, and the documented command contains unresolved template "
-            "placeholders (such as `path/to/...` or `<...>`) that cannot be filled without inventing paths.",
-        )
+    # In the order the plan applies them, so the reason given is the one that stopped it.
     if re.search(r"(?:hg19|grch37|b37|hs37d5)(?![a-z0-9])", assisted_cmd, re.I) and ds.get("reference") == "hg38":
         return (
             "assembly_mismatch",
             "Automated Run 2 was evaluated, and the documented command targets GRCh37/hg19 files "
             "while the staged reference sample is aligned to GRCh38/hg38.",
+        )
+    unresolved = fidelity.unresolved_placeholders(
+        assisted_cmd, tree_paths=tree_paths, option_roles=fidelity.documented_option_roles(proposal))
+    if unresolved:
+        named = ", ".join(f"`{u}`" for u in unresolved[:3])
+        return (
+            "unresolved_placeholders",
+            "Automated Run 2 was evaluated, and the documented command still carries values to fill in "
+            f"({named}) that cannot be supplied without inventing them, so it was not run.",
         )
     canonical = ds.get("canonical_input") or ""
     if not canonical or f"/data/in/{canonical}" not in assisted_cmd:

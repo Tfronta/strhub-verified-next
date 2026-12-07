@@ -555,3 +555,64 @@ def test_scenario_5_undeclared_platform_modality_and_tarball_diagnostics_in_pdf(
     assert "Update retired or broken third-party archive download URLs" in flat_tar
     # `cmake_package_missing` verbose paragraph is deduplicated because Level 2 already gave the apt-get command
     assert "CMake reported missing 'ZLIB' development components" not in flat_tar
+
+
+def test_scenario_6_installed_then_stopped_before_running(tmp_path: pathlib.Path) -> None:
+    """Installs PASS and the documented command was never run (a value left to
+    fill in): the cover, the gates, the dataset card and the conclusion say it
+    was installed and not run, never that it failed or that setup is missing."""
+    sha = "abcdefabcdefabcdefabcdefabcdefabcdefabcd"
+    slug = "installed-unrun-tool"
+    manifest = {
+        "tool": {"name": "PanelTally", "version": "2.1"},
+        "report": {"slug": slug},
+        "source": {"repo": "https://github.com/example-org/PanelTally", "ref": sha},
+        "environment": {"os": ["ubuntu-22.04"], "source": "documented"},
+        "inputs": {"type": "illumina-str-fastq"},
+        "run": {"cmd": "paneltally -k markerSheet /data/in/sample.fastq > alleles.txt"},
+        "outputs": [{"path": "alleles.txt", "format": "tsv"}],
+    }
+    report = {
+        "schema": "strhub-verified/1",
+        "mode": "trial",
+        "generated": "2026-12-07T10:00:00+00:00",
+        "source": {"repo": manifest["source"]["repo"], "ref": sha, "ref_resolved": sha},
+        "gates": {"available": True, "installs": True, "runs": False, "io": False, "content": False},
+        "level": "installs",
+        "verdict": {
+            "code": "undetermined",
+            "title": "Could not be determined",
+            "basis": "recipe",
+            "reason": "STRhub could not complete a way to run this tool: the documented command reads a "
+                      "file that neither the repository nor STRhub holds.",
+            "failure_phase": "pre_execution",
+            "blockers": [{"code": "documented_file_missing", "side": "commit"}],
+        },
+        "run": {"cmd": "paneltally -k markerSheet /data/in/sample.fastq > alleles.txt", "step_outcome": "skipped"},
+        "procedure_review": {"may_say_runs": False, "install_ready": True, "blocker": "documented_file_missing"},
+        "procedure_validation": {"schema": "strhub-procedure-validation/1", "valid": True},
+        "assisted_run": {
+            "schema": "strhub-assisted-remediation/1",
+            "attempted": False,
+            "evaluated": True,
+            "passed": False,
+            "skip_reason_code": "unresolved_placeholders",
+            "skip_reason": "Automated Run 2 was evaluated, and the documented command still carries values to "
+                           "fill in (`markerSheet`) that cannot be supplied without inventing them, so it was not run.",
+        },
+    }
+    _, pages, full_text = _render_and_extract(tmp_path, slug, manifest, report)
+    _assert_common_pdf_invariants(pages, full_text)
+    flat_p0 = re.sub(r"\s+", " ", pages[0])
+    flat_all = re.sub(r"\s+", " ", full_text)
+    assert "SKIPPED Installed, stopped before run" in flat_p0
+    assert "Could not start (missing steps)" not in flat_p0
+    assert "Runs Executes end-to-end without crashing SKIPPED" in flat_p0
+    assert "Runs Executes end-to-end without crashing FAIL" not in flat_p0
+    assert "Executed Command" not in full_text
+    assert "executed literally" not in flat_all
+    assert "Verification Data" in full_text
+    assert "ForenSeq amplicon STR panel (not executed)" in flat_all
+    assert "The software installed properly, but the documented command was not run" in flat_all
+    assert "basic setup steps are missing" not in flat_all
+    assert "No biological samples were processed" in flat_all

@@ -986,7 +986,8 @@ IN_FLAG = re.compile(
 # (`* **str-vcf** : The output path for the STR genotypes`), a table row
 # (`| --working_path | str | null | The working path |`), a help listing
 # (`  --out-dir DIR    Directory for output files`) or a synopsis metavar
-# (`--output-prefix <Prefix for the output files>`). The role is read from the
+# (`--output-prefix <Prefix for the output files>`) or a prose sentence that
+# opens with the option (`` `-r` specifies the reference genome file``). The role is read from the
 # description's first role word, in whatever wording: an input, an output, the
 # reference genome or the regions. It is used where the option's name does not
 # show it (fidelity.flag_role).
@@ -999,6 +1000,14 @@ _OPT_DEF_HELP = re.compile(
     r"^\s*(?:[*+-]\s+)?(?:-[A-Za-z],\s*)?(?P<name>--?[A-Za-z][\w-]*)"
     r"(?:[ =](?:<[^<>]+>|\[[^\[\]]+\]|[A-Z][A-Z0-9_]*))?"
     r"(?:\s{2,}|\s*:\s+|\s+[-–—]\s+)(?P<desc>[^\s|].*)$")
+#: A sentence that opens with the option in code or bold and goes straight on
+#: to say what it is (`` `-r` specifies the reference genome file``,
+#: `**--catalog** names the loci to genotype`), with no colon or dash between.
+_OPT_DEF_PROSE = re.compile(
+    r"^\s*(?:[*+-]\s+|\d+[.)]\s+)?(?:\*\*|__|`)(?P<name>--?[A-Za-z][\w-]*)"
+    r"(?:[ =](?:<[^<>`*]+>|[A-Z#][A-Z0-9_#]*))?(?:\*\*|__|`)"
+    r"(?:\s*(?:,|/|\bor\b)\s*(?:\*\*|__|`)[^`*]+(?:\*\*|__|`))*"
+    r"\s+(?P<desc>[A-Za-z].*)$")
 _OPT_DEF_ROW = re.compile(
     r"^\s*\|\s*(?:\*\*|`)?(?P<name>-{0,2}[A-Za-z][\w-]*)(?:\*\*|`)?[^|]*\|(?P<cells>.*?)\|?\s*$")
 _OPT_DEF_METAVAR = re.compile(r"(?<![\w-])(?P<name>--?[A-Za-z][\w-]*)[ =]<(?P<desc>[^<>]*\s[^<>]*)>")
@@ -1046,7 +1055,7 @@ def _option_definitions(text: str):
     whose description states a role; `name` as written (`str-vcf`, `--out`)."""
     for n, line in enumerate((text or "").splitlines(), 1):
         found: list[tuple[str, str]] = []
-        m = _OPT_DEF_MARKED.match(line) or _OPT_DEF_HELP.match(line)
+        m = _OPT_DEF_MARKED.match(line) or _OPT_DEF_HELP.match(line) or _OPT_DEF_PROSE.match(line)
         if m:
             found.append((m.group("name"), m.group("desc")))
         elif (row := _OPT_DEF_ROW.match(line)):

@@ -530,8 +530,11 @@ def test_unassisted_evaluation_emits_diagnostic_record_and_fixes_pdf_conclusion(
         installs_passed=True,
         installs_attempted=True,
     )
-    assert code_nr == "unresolved_placeholders"
-    assert "path/to/" in reason_nr
+    # The plan refuses on the assembly before it looks at placeholders (the
+    # rewrite stops there, leaving every `path/to/` in place), so that is the
+    # reason given: the one that actually stopped it.
+    assert code_nr == "assembly_mismatch"
+    assert "GRCh37" in reason_nr
 
     proposal_spy, manifest_spy, review_spy = _eval_snapshot("strspy")
     code_spy, _ = ar.explain_unassisted_reason(
@@ -546,7 +549,7 @@ def test_unassisted_evaluation_emits_diagnostic_record_and_fixes_pdf_conclusion(
     rec_unassisted = ar._unassisted_record(code_nr, reason_nr, installs_passed=True)
     assert rec_unassisted["attempted"] is False
     assert rec_unassisted["evaluated"] is True
-    assert rec_unassisted["skip_reason_code"] == "unresolved_placeholders"
+    assert rec_unassisted["skip_reason_code"] == "assembly_mismatch"
 
     # PDF plain_conclusion_items_for must NOT misclassify `cannot_tell` (`execution_finding_established=False`)
     # as `ours` ("technical boundary of our test system")!
