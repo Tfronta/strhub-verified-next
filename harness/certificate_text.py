@@ -232,7 +232,8 @@ def certificate_for(report: dict, cfg: dict) -> dict:
         "limitations": limitations_for(
             cfg.get("dataset"),
             input_type=cfg.get("input_type"),
-            executed=bool(gates.get("installs") or (report.get("assisted_run") or {}).get("passed")),
+            executed=bool(documented_run_executed({**cfg, "gates": gates})
+                          or (report.get("assisted_run") or {}).get("passed")),
         ),
         "scope": {"statement": SCOPE_STATEMENT, "not": SCOPE_NOT, "disclaimer": DISCLAIMER},
     }
@@ -442,14 +443,17 @@ def documented_run_executed(cfg: dict) -> bool:
     Installing is not running. A command stopped before it ran — a value left
     to fill in, a file neither the repository nor STRhub holds — leaves the
     verdict undetermined, the run step skipped and no run log; a command the
-    tool rejected ran, and its log says so."""
+    tool rejected ran, and its step outcome or its log says so."""
     gates = cfg.get("gates") or {}
     if not gates.get("installs"):
         return False
     if gates.get("runs"):
         return True
-    if cfg.get("run_step_outcome") == "skipped":
+    outcome = cfg.get("run_step_outcome")
+    if outcome == "skipped":
         return False
+    if outcome in ("success", "failure", "pass", "fail"):
+        return True
     if (cfg.get("verdict") or {}).get("code") != "undetermined":
         return True
     return bool((cfg.get("diagnostics") or {}).get("external"))

@@ -234,6 +234,7 @@ def test_the_dataset_is_selected_not_supplied_when_the_command_did_not_run():
     {"run_step_outcome": None, "verdict": {"code": "fails", "basis": "gates"}},
     {"run_step_outcome": None, "diagnostics": {"external": [{"id": "bad_option"}]}},
     {"run_step_outcome": "failure", "verdict": {"code": "fails", "basis": "gates"}},
+    {"run_step_outcome": "fail"},   # the step ran, though no review established the finding
     {"assisted_run": {"attempted": True, "passed": False, "gates": {"installs": True}}},
 ])
 def test_a_command_that_did_run_is_still_reported_as_run(over):
@@ -271,3 +272,20 @@ def test_a_file_the_program_could_not_open_is_named(line, name):
 ])
 def test_other_open_failures_are_not_a_missing_input(line):
     assert "cannot_open" not in [i["id"] for i in diagnose_log.diagnose(line)]
+
+
+def test_the_certificate_limitations_say_no_data_was_processed_when_nothing_ran():
+    report = {"gates": dict(G_INSTALLED), "level": "installs",
+              "verdict": {"code": "undetermined", "basis": "recipe", "title": "Could not be determined",
+                          "reason": "An invented reason."},
+              "run": {"step_outcome": "skipped"},
+              "assisted_run": {"attempted": False, "evaluated": True, "passed": False}}
+    cfg = {**_hybrid_cfg(), "tool_display": "PanelTally 2.1", "stats": {}, "declared_format": "TSV",
+           "dataset": {"name": "an invented reference slice"}, "repo_test_data": {}}
+    cert = ct.certificate_for(report, cfg)
+    assert any("No sequencing data were processed" in item for item in cert["limitations"])
+    ran = ct.certificate_for({**report, "verdict": {**report["verdict"], "code": "fails", "basis": "gates"},
+                              "run": {"step_outcome": "failure"}},
+                             {**cfg, "run_step_outcome": "failure",
+                              "verdict": {"code": "fails", "basis": "gates"}})
+    assert not any("No sequencing data were processed" in item for item in ran["limitations"])
