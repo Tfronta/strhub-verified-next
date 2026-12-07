@@ -1258,22 +1258,38 @@ RECOMMEND_CUE = re.compile(r"\btips?:|\brecommend|\bgood practice\b|\bwe suggest
                            r"\bbest (?:results|practice)\b|\bfaster\b|\bquicker\b", re.I)
 AGAINST_CUE = re.compile(r"\b(?:do not|don'?t|not) recommend|\bnot (?:supported|intended|designed) for\b"
                          r"|\bavoid\b|\bshould not be (?:used|run)\b", re.I)
+_URL_RE = re.compile(r"https?://\S+|\b(?:www\.)?github\.com/[\w.-]+/[\w.-]+\S*", re.I)
+
 PLATFORM_WORDS = {
     "ont": re.compile(r"\b(?:oxford )?nanopore\b|\bont\b|\bminion\b|\bpromethion\b|\blong[- ]reads?\b", re.I),
     "pacbio": re.compile(r"\bpacbio\b|\bpacific biosciences\b|\bhifi\b", re.I),
     "illumina": re.compile(
-        r"\billumina\b|\bshort[- ]reads?\b|\bpaired[- ]end\b|\bpcr[- ]free\s+(?:wgs|whole[- ]genome)\b"
+        r"\billumina\b"
+        r"|\bshort[- ]reads?\b"
+        r"|\bshort[- ]read\s+(?:alignments?|sequencing|aligners?|data|wgs|bams?|crams?|fastqs?|reads?|samples?)\b"
+        r"|\bshort\s*\(\s*\d+\s*(?:[-–]|to\s*)?\s*\d*\s*bp\s*\)\s*reads?\b"
+        r"|\bpaired[- ]end(?:\s+short[- ]reads?)?\b"
+        r"|\bpcr[- ]free\s+(?:wgs|whole[- ]genome)\b"
         r"|\bmiseq\b|\bnextseq\b|\bhiseq\b|\bnovaseq\b|\bforenseq\b|\bpowerseq\b",
         re.I,
     ),
     "ce": re.compile(r"\bcapillary electrophoresis\b|\bgenemapper\b", re.I),
 }
+_READ_MODALITY_CUE = (
+    r"\b(?:short|long)[- ]read\s+(?:alignments?|sequencing|aligners?|data|wgs|bams?|crams?|fastqs?|samples?)\b"
+    r"|\b(?:paired[- ]end|single[- ]end)\s+short[- ]reads?\b"
+    r"|\bshort[- ]reads?\s+(?:alignments?|sequencing|aligners?|data|wgs|bams?|crams?|fastqs?)\b"
+    r"|\balignments?\s+of\s+short(?:\s*\(\s*\d+[^)]*bp\s*\))?[- ]reads?\b"
+    r"|\b(?:bams?|crams?|fastqs?)(?:/(?:bams?|crams?|fastqs?))?\s+(?:files?\s+)?(?:containing|with|of)\s+(?:alignments?\s+of\s+)?short(?:\s*\(\s*\d+[^)]*bp\s*\))?[- ]reads?\b"
+    r"|\baligned\s+(?:with|by|using)\b[^\n]{0,40}\b(?:short|long)[- ]read\b"
+)
 #: A sentence that states what the tool is FOR — not one that merely mentions
 #: a platform (an author list saying who ran the Illumina sequencing does).
 PLATFORM_CUE = re.compile(r"^#\s+\S|\bdesigned\b|\bintended\b|\btakes?\b|\binputs?\b|\baccepts?\b"
                           r"|\btechnology\b|\bplatforms?\b|\bsequencing data\b|\btailored\b"
                           r"|\bspecifically\b|\boptimi[sz]ed\b|\bbuilt for\b|\bworks (?:with|on)\b"
-                          r"|\bsupports?\b|\bfrom (?:[\w-]+ ){0,4}(?:data|reads|samples?)\b|\bgenotyping\b", re.I)
+                          r"|\bsupports?\b|\bfrom (?:[\w-]+ ){0,4}(?:data|reads|samples?)\b|\bgenotyping\b"
+                          r"|" + _READ_MODALITY_CUE, re.I)
 #: A sentence about where the tool CAME from, not what it is for now:
 #: LongTR's README says HipSTR "was initially designed for ... Illumina" and
 #: then that LongTR is "tailored ... for long reads". The first read won.
@@ -1315,21 +1331,23 @@ def read_input_statements(readme: str) -> dict:
         if re.match(r"^#{1,4}\s", text):
             under_input_heading = bool(INPUT_HEADING.match(text))
         shown = text[:200]
+        # Never infer sequencing platform from GitHub owner/org URLs or external links.
+        text_no_urls = _URL_RE.sub(" ", text)
         kinds = [k for k, rx in KIND_WORDS.items() if rx.search(text)]
         if kinds and (INPUT_CUE.search(text) or under_input_heading):
             for k in kinds:
                 inputs.setdefault(k, {"kind": k, "line": no, "text": shown})
-        if AGAINST_CUE.search(text):
+        if AGAINST_CUE.search(text_no_urls):
             for pl, rx in PLATFORM_WORDS.items():
-                if rx.search(text) and not any(a["platform"] == pl for a in against):
+                if rx.search(text_no_urls) and not any(a["platform"] == pl for a in against):
                     against.append({"platform": pl, "line": no, "text": shown})
             continue  # "do not recommend X" is not a recommendation of X
         if kinds and RECOMMEND_CUE.search(text) and recommendation is None:
             recommendation = {"kind": kinds[0], "line": no, "text": shown}
-        if PLATFORM_CUE.search(text):
-            historical = bool(HISTORICAL.search(text))
+        if PLATFORM_CUE.search(text_no_urls):
+            historical = bool(HISTORICAL.search(text_no_urls))
             for pl, rx in PLATFORM_WORDS.items():
-                if not rx.search(text):
+                if not rx.search(text_no_urls):
                     continue
                 prior = next((p for p in platform if p["platform"] == pl), None)
                 if prior is None:
@@ -1577,7 +1595,11 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
     as a claim about the author: the author's recommendation goes first when
     there is one, cited, and the rest in the order the README documents them.
     """
-    hits = {k: len(rx.findall(readme)) for k, rx in INPUT_SIGNALS.items()}
+    readme_no_urls = _URL_RE.sub(" ", readme)
+    hits = {
+        k: len(rx.findall(readme_no_urls if k in ("illumina", "ont") else readme))
+        for k, rx in INPUT_SIGNALS.items()
+    }
     assembly = detect_assembly(readme, docs, readme_name)
     hits["hg38"] = assembly["hg38_hits"]
     hits["hg19"] = assembly["hg19_hits"]
@@ -1598,7 +1620,9 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
                     statements = {**st, "platform": readme_platform, "platform_file": None}
                 break
     if not statements["platform"]:
-        for d in docs or []:
+        non_wiki_docs = [d for d in (docs or []) if d.get("origin") != "wiki"]
+        wiki_docs = [d for d in (docs or []) if d.get("origin") == "wiki"]
+        for d in non_wiki_docs + wiki_docs:
             st = read_input_statements(d["text"])
             if st["platform"]:
                 statements = {**statements, "platform": st["platform"], "platform_file": d["path"]}

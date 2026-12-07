@@ -278,3 +278,65 @@ def test_single_sample_subcommand_takes_priority_over_downstream_cohort_steps():
     assert inp_cohort["unsupported"] is not None
     assert inp_cohort["unsupported"]["kinds"] == ["cohort"]
 
+
+def test_explicit_short_read_modality_in_readme_or_linked_docs_assigns_short_read_dataset_without_brand_or_org_url():
+    # 1. Explicit short-read modality in README without naming Illumina assigns illumina-bam-hg38 / illumina-str-fastq.
+    readme_sr_bam = (
+        "# GenericSTR\n\n"
+        "Evaluates BAM/CRAM files containing alignments of short (100-200bp) reads.\n"
+        "The input is an aligned BAM file.\n"
+    )
+    res_bam = dr.detect_input_type(readme_sr_bam, [], command="genericstr --reads sample.bam --reference ref.fa --out out.json")
+    assert res_bam["best"] == "illumina-bam-hg38"
+    assert res_bam["platform"] == "illumina"
+    assert res_bam["platform_how"] == "stated"
+    assert res_bam["unsupported"] is None
+
+    readme_sr_fq = (
+        "# AmpliconCaller\n\n"
+        "Processes paired-end short-read sequencing data.\n"
+        "Takes FASTQ input files.\n"
+    )
+    res_fq = dr.detect_input_type(readme_sr_fq, [], command="ampcaller --fastq sample.fastq.gz --out calls.tsv")
+    assert res_fq["best"] == "illumina-str-fastq"
+    assert res_fq["platform_how"] == "stated"
+
+    # 2. Explicit short-read modality declared ONLY in a linked repository document (not in README).
+    readme_minimal = (
+        "# LinkedDocTool\n\n"
+        "Calls short tandem repeats from input BAM files. See [guide](docs/01_before_you_begin.md).\n"
+    )
+    linked_docs = [
+        {
+            "path": "docs/01_before_you_begin.md",
+            "origin": "repo",
+            "text": "# Before you begin\n\nAll data should be aligned with the **same short-read aligner** to GRCh38.\n",
+        }
+    ]
+    res_linked = dr.detect_input_type(
+        readme_minimal,
+        [],
+        docs=linked_docs,
+        command="linkeddoctool profile --reads input.bam --reference ref.fa --output-prefix out",
+    )
+    assert res_linked["best"] == "illumina-bam-hg38"
+    assert res_linked["platform"] == "illumina"
+    assert res_linked["platform_how"] == "stated"
+    assert res_linked["supported_platforms"][0]["evidence_source"] == "docs/01_before_you_begin.md:L3"
+
+    # 3. GitHub org URLs like https://github.com/Illumina/SomeTool NEVER count as platform declarations.
+    readme_org_url_only = (
+        "# NeutralTool\n\n"
+        "Source repository: https://github.com/Illumina/NeutralTool\n"
+        "Takes an input BAM file and writes STR profiles.\n"
+    )
+    res_url = dr.detect_input_type(
+        readme_org_url_only,
+        [],
+        command="neutraltool --bam input.bam --out out.vcf",
+    )
+    assert res_url["best"] is None
+    assert res_url["platform"] is None
+    assert res_url["platform_how"] == "counted"
+
+
