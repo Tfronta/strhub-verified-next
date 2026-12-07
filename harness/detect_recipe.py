@@ -939,6 +939,14 @@ HELPER_VERBS = {"help", "gui", "install", "update", "download", "setup", "versio
 MAIN_VERBS = {"call", "genotype", "genotyping", "run", "analyze", "analyse", "predict",
               "detect", "profile", "count", "type", "search", "scan", "quantify", "from_bam",
               "from_fastq"}
+#: Subcommands or helper scripts that aggregate or compare multi-sample cohorts downstream
+#: of per-sample read processing.
+COHORT_VERBS = {"merge", "join", "casecontrol", "case-control", "case_control", "outlier", "outliers", "cohort"}
+_COHORT_CMD_RE = re.compile(
+    r"--(?:manifest|multisample(?:[-_]\w+)?|sample[-_]manifest|cohort(?:[-_]\w+)?|vcf[-_]list|case[-_]control)\b"
+    r"|(?:^|[\s/])(?:case[-_]?control|outliers?)(?:\.(?:py|sh|pl|r))?(?:\s|$)",
+    re.I,
+)
 HELP_ONLY = re.compile(r"^\S+(?:\s+\S+)?\s+(?:-h|--help|-help|help|--version|-v|-V|version)(?:\s+\S+)?\s*$", re.I)
 #: An argparse usage line: `tool [-h] {BAMinput,FASTQinput,Scan} ...`. It says
 #: which subcommands exist, not how to run one.
@@ -1062,6 +1070,7 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
             if not named and not (has_in and has_out):
                 continue
             sub = _subcommand(" ".join(words[idx:]), prog)
+            is_cohort_cmd = _is_cohort_command(text, sub, prog)
             cands.append({
                 "cmd": text,
                 # Where it was read: the cite for "the documented command", and
@@ -1078,6 +1087,8 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
                 "help_only": (bool(HELP_ONLY.match(" ".join(words[idx:]))) or (sub in HELPER_VERBS)
                               or bool(SYNOPSIS_CHOICES.search(text)) or bool(HELPER_NAME.search(prog))
                               or bool(INSTALLER.match(prog))),
+                "cohort_cmd": is_cohort_cmd,
+                "single_sample_reads": (not is_cohort_cmd) and (kind_from_command(text) in ("bam", "fastq")),
                 "main_verb": sub in MAIN_VERBS,
                 # A usage synopsis (`tool <in> [--opt1 X] [--opt2 Y] ...`) is not
                 # a worked example command: when the documentation also shows a
@@ -1112,6 +1123,8 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
     # Input and output used to come first, and straglr got a bedtools pipeline
     # and tandem-genotypes its merge helper.
     cands.sort(key=lambda c: (not (c["named_in_tree"] or c["entry_point"]), c["help_only"],
+                              c["cohort_cmd"],
+                              not c["main_verb"] and not c["single_sample_reads"],
                               not c["main_verb"],
                               # STRhub verifies STR genotyping: a tool's STR
                               # mode before its SNP mode (lusSTR strs / snps).
@@ -1507,6 +1520,12 @@ def kind_from_command(cmd: str) -> str | None:
         re.I,
     ):
         return "bam"
+    if (
+        re.search(r"--reads(?![\w-])", cmd, re.I)
+        and re.search(r"--?(?:reference|ref|fasta|genome)(?![\w-])", cmd, re.I)
+        and not re.search(r"\.f(?:ast)?q(?:\.gz)?\b", cmd, re.I)
+    ):
+        return "bam"
     if re.search(
         r"\.f(?:ast)?q(?:\.gz)?\b"
         r"|--?(?:[\w-]*[-_])?(?:fastqs?|fq[12]?|reads[12]?)(?:[-_]?(?:files?|paths?|inputs?|\d+))?(?![\w-])"
@@ -1524,6 +1543,28 @@ def kind_from_command(cmd: str) -> str | None:
         if re.search(r"\.vcf(?:\.gz)?$", t, re.I):
             return "vcf"
     return None
+
+
+def _is_cohort_command(cmd: str, subcommand: str | None = None, invokes: str | None = None) -> bool:
+    """True when `cmd` invokes a multi-sample cohort aggregation or case-control/outlier step."""
+    if (subcommand or "").lower() in COHORT_VERBS:
+        return True
+    inv_stem = pathlib.PurePosixPath(invokes or "").stem.lower()
+    if inv_stem in COHORT_VERBS:
+        return True
+    return bool(_COHORT_CMD_RE.search(cmd))
+
+
+def _is_single_sample_read_command(cmd: str | None) -> bool:
+    """True when `cmd` executes a per-sample read-processing step (BAM/CRAM/FASTQ)
+    rather than a multi-sample cohort/merge/case-control/outlier command."""
+    if not cmd:
+        return False
+    first = _first_program(cmd)
+    sub = _subcommand(cmd, first) if first else None
+    if _is_cohort_command(cmd, sub, first):
+        return False
+    return kind_from_command(cmd) in ("bam", "fastq")
 
 
 def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None = None,
@@ -1576,8 +1617,10 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
     cmd_kind = kind_from_command(command or "")
     only_aux = statements["determined"] and all(i["kind"] in ("vcf", "signal") for i in statements["inputs"])
     not_reads = cmd_kind in ("maf", "vcf")
+    has_single_sample_cmd = _is_single_sample_read_command(command)
     cohort_only = bool(
-        re.search(r"\b(?:collection|cohort)\s+of\s+(?:BAM|CRAM|VCF)\b", readme, re.I)
+        not has_single_sample_cmd
+        and re.search(r"\b(?:collection|cohort)\s+of\s+(?:BAM|CRAM|VCF)\b", readme, re.I)
         and re.search(r"\bcase[- ]control\b", readme, re.I)
         and re.search(r"\boutlier\b", readme, re.I)
     )

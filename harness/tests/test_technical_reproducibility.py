@@ -507,11 +507,50 @@ def test_unready_install_with_documented_regions_has_no_spurious_command_or_cwd_
 
 def test_expansionhunter_and_ehdn_pass_procedure_review_without_custom_recipes():
     import pathlib
+    import assisted_remediation as ar
 
-    for tool_name in ("expansionhunter", "expansionhunterdenovo"):
-        src = dr.load_snapshot(pathlib.Path(f"harness/testdata/benchmark/{tool_name}"))
-        slug, ref = dr.repo_slug(src["tree_resp"]["repo"]), src["tree_resp"].get("ref", "HEAD")
-        prop = dr.detect(slug, ref, src["tree_resp"], src["readme"], src["readme_name"], extras=src)
-        built = pm.build(prop, tool_name)
-        assert built["procedure"]["may_say_runs"] is True, (tool_name, built["procedure"].get("amendments"))
-        assert built["procedure"]["amendments"] == []
+    src_eh = dr.load_snapshot(pathlib.Path("harness/testdata/benchmark/expansionhunter"))
+    slug_eh, ref_eh = dr.repo_slug(src_eh["tree_resp"]["repo"]), src_eh["tree_resp"].get("ref", "HEAD")
+    prop_eh = dr.detect(slug_eh, ref_eh, src_eh["tree_resp"], src_eh["readme"], src_eh["readme_name"], extras=src_eh)
+    built_eh = pm.build(prop_eh, "expansionhunter")
+    assert built_eh["procedure"]["may_say_runs"] is True, built_eh["procedure"].get("amendments")
+    assert built_eh["procedure"]["amendments"] == []
+
+    # ExpansionHunterDenovo documents a single-sample `profile --reads input.bam` step
+    # alongside downstream `merge`/`casecontrol`/`outlier` cohort steps, without explicitly
+    # stating a sequencing platform: it prioritizes the single-sample procedure and pauses
+    # cleanly as `platform_undeclared` rather than discarding the repository as `cohort`.
+    src_ehdn = dr.load_snapshot(pathlib.Path("harness/testdata/benchmark/expansionhunterdenovo"))
+    slug_ehdn, ref_ehdn = dr.repo_slug(src_ehdn["tree_resp"]["repo"]), src_ehdn["tree_resp"].get("ref", "HEAD")
+    prop_ehdn = dr.detect(
+        slug_ehdn, ref_ehdn, src_ehdn["tree_resp"], src_ehdn["readme"], src_ehdn["readme_name"], extras=src_ehdn
+    )
+    assert prop_ehdn["input_type"]["unsupported"] is None
+    built_ehdn = pm.build(prop_ehdn, "expansionhunterdenovo")
+    assert built_ehdn["procedure"]["install_ready"] is True
+    assert built_ehdn["procedure"]["blocker"] == "input_platform_unproven"
+    code, _ = ar.explain_unassisted_reason(
+        prop_ehdn,
+        built_ehdn["manifest"],
+        built_ehdn["procedure"],
+        installs_passed=False,
+        installs_attempted=True,
+        build_log_text="bash: line 5: cmake: command not found\n",
+    )
+    assert code == "platform_undeclared"
+    plan = ar.plan_assisted_run(
+        prop_ehdn,
+        built_ehdn["manifest"],
+        built_ehdn["procedure"],
+        installs_passed=False,
+        installs_attempted=True,
+        runs_passed=False,
+        io_passed=False,
+        platform_override="short_reads",
+        build_log_text="bash: line 5: cmake: command not found\n",
+    )
+    assert plan is not None
+    assert plan["input_type"] == "illumina-bam-hg38"
+    assert "cmake" in plan["extra_apt"]
+    assert "/data/in/input.bam" in plan["unwrapped_run_cmd"]
+    assert "/data/ref/hg38.fa" in plan["unwrapped_run_cmd"]

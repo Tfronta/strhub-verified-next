@@ -643,7 +643,7 @@ def _build_assisted_dockerfile(
         lines.append("RUN " + json.dumps(["bash", "-c", f"echo 'conda activate {conda_env}' > /etc/profile.d/zz-strhub-env.sh"]))
     if venv_activate:
         lines.append("RUN " + json.dumps(["bash", "-c", f"echo 'source {venv_activate}' >> /etc/profile.d/zz-strhub-env.sh"]))
-    lines.append('RUN ["bash", "-c", "echo \'export PATH=\\"$PATH:/opt/tool:/opt/tool/bin:/opt/tool/build\\"\' >> /etc/profile.d/zz-strhub-path.sh"]')
+    lines.append('RUN ["bash", "-c", "echo \'export PATH=\\"$PATH:/opt/tool:/opt/tool/bin:/opt/tool/build:/opt/tool/build/bin\\"\' >> /etc/profile.d/zz-strhub-path.sh"]')
     lines.append('ENTRYPOINT ["/bin/bash", "-lc"]')
     return "\n".join(lines) + "\n"
 
@@ -1038,9 +1038,69 @@ def plan_assisted_run(
             install_commands, py_adj = _detect_python_floor_upgrade(install_commands, build_log_text)
             if py_adj:
                 adjustments.append(py_adj)
-        if not adjustments:
+        if not any(a["category"] == "environment" for a in adjustments):
             # Build failed for a reason none of our generic rules can safely fix.
             return None
+    elif not installs_attempted and not installs_passed:
+        # When Level 1 paused prior to container build (for example awaiting an explicit
+        # sequencing platform selection) and the documented install commands invoke standard
+        # build tools outside the constant baseline (`cmake`, `autoreconf`, `pkg-config`, `cargo`)
+        # without declaring them in `apt`, supply the corresponding Ubuntu 22.04 build packages.
+        declared_apt = " ".join(
+            c for c in install_commands if re.search(r"\b(?:apt(?:-get)?|conda|mamba)\s+install\b", c)
+        ).lower()
+        pre_pkgs: list[str] = []
+        pre_reasons: list[str] = []
+        for cmd_line in install_commands:
+            for tool_cmd, mapped in _CMD_TO_APT.items():
+                if (
+                    re.search(rf"(?:^|[;&|\s]){re.escape(tool_cmd)}(?:\s|$)", cmd_line)
+                    and not re.search(rf"\b{re.escape(tool_cmd)}\b", declared_apt)
+                ):
+                    pre_pkgs.extend(mapped)
+                    pre_reasons.append(f"undeclared `{tool_cmd}`")
+        pre_pkgs = _dedupe(pre_pkgs)
+        pre_reasons = _dedupe(pre_reasons)
+        if pre_pkgs:
+            is_native_build = any(_NATIVE_BUILD_CMD_RE.search(c) for c in install_commands)
+            extra_apt = (
+                _dedupe(list(_STANDARD_NATIVE_CPP_APT) + pre_pkgs)
+                if is_native_build
+                else pre_pkgs
+            )
+            adjustments.append({
+                "rule_id": "missing_apt_build_tool",
+                "category": "environment",
+                "what_failed_strict": "Install commands invoke undeclared system build packages (" + ", ".join(pre_reasons) + ").",
+                "adjustment_applied": "Installed standard Ubuntu 22.04 build packages: `" + " ".join(extra_apt) + "`.",
+                "author_fix": "Add `sudo apt-get update && sudo apt-get install -y " + " ".join(extra_apt) + "` to README.md.",
+            })
+        if ssh_files:
+            git_https_rewrite = True
+            adjustments.append({
+                "rule_id": "ssh_git_url_in_build",
+                "category": "environment",
+                "what_failed_strict": (
+                    f"Build file(s) (`{', '.join(ssh_files)}`) clone public GitHub dependencies via "
+                    "`git@github.com:` SSH URLs, which fail without a configured SSH key."
+                ),
+                "adjustment_applied": (
+                    'Configured Git HTTPS URL rewrite (`git config --global url."https://github.com/".insteadOf "git@github.com:"`).'
+                ),
+                "author_fix": (
+                    f"Replace `git@github.com:` with `https://github.com/` in `{', '.join(ssh_files)}` "
+                    "so clean checkouts build without SSH keys."
+                ),
+            })
+        if ".gitmodules" in tree_paths and not init_submodules:
+            init_submodules = True
+            adjustments.append({
+                "rule_id": "uninitialized_submodules",
+                "category": "environment",
+                "what_failed_strict": "Repository contains `.gitmodules`, but README.md did not specify `--recursive`.",
+                "adjustment_applied": "Initialized Git submodules (`git submodule update --init --recursive`) before building.",
+                "author_fix": "Document `git clone --recursive <repo-url>` in README.md.",
+            })
 
     # Rule 4b: Conda dependency file (`environment.y*ml`) paired with root `setup.py` /
     # `pyproject.toml` where README omitted `pip install .` (so dependencies installed,

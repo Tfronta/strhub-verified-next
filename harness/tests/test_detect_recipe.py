@@ -238,3 +238,43 @@ def test_a_command_that_reads_alignments_or_calls_decides_the_input():
     assert dr.kind_from_command("tool --ref hg38.fa --out calls.vcf") is None
     assert dr.kind_from_command("tool --ref hg38.fa --output-vcf calls.vcf.gz") is None
     assert dr.kind_from_command("HipSTR --bams in.bam --str-vcf out.vcf.gz") == "bam"
+
+
+def test_single_sample_subcommand_takes_priority_over_downstream_cohort_steps():
+    readme = (
+        "# CohortAndSampleTool\n\n"
+        "A suite for analyzing a collection of BAM files in case-control and outlier workflows.\n"
+        "During the first step, STR profiles are extracted from the input BAM file.\n\n"
+        "## Usage\n\n"
+        "```bash\n"
+        "cohorttool merge --reference ref.fa --manifest manifest.tsv --output-prefix cohort\n"
+        "python3 casecontrol.py locus --manifest manifest.tsv --multisample-profile cohort.json --output-prefix hits\n"
+        "python3 outlier.py locus --manifest manifest.tsv --multisample-profile cohort.json --output-prefix out\n"
+        "cohorttool profile --reads sample.bam --reference ref.fa --output-prefix sample_out\n"
+        "```\n"
+    )
+    cmds = dr.detect_commands(
+        readme,
+        ["cohorttool"],
+        executables=["cohorttool"],
+        tree_paths={"casecontrol.py", "outlier.py"},
+    )
+    assert cmds, "Expected commands to be detected"
+    assert cmds[0]["subcommand"] == "profile"
+    assert "--reads sample.bam" in cmds[0]["cmd"]
+
+    # Without an explicit sequencing platform statement, it must NOT discard the
+    # repo as unsupported cohort; instead it leaves best=None and unsupported=None
+    # so the procedure classifies as platform_undeclared.
+    inp_unproven = dr.detect_input_type(readme, [], command=cmds[0]["cmd"])
+    assert inp_unproven["unsupported"] is None
+    assert inp_unproven["best"] is None
+    assert inp_unproven["platform_how"] == "counted"
+
+    # When the README only documents cohort aggregation commands (no single-sample read step),
+    # cohort_only still marks unsupported=["cohort"].
+    cohort_only_cmd = "python3 casecontrol.py locus --manifest manifest.tsv --multisample-profile cohort.json --output-prefix hits"
+    inp_cohort = dr.detect_input_type(readme, [], command=cohort_only_cmd)
+    assert inp_cohort["unsupported"] is not None
+    assert inp_cohort["unsupported"]["kinds"] == ["cohort"]
+
