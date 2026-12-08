@@ -41,8 +41,9 @@ from reportlab.lib.enums import TA_CENTER, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
+from reportlab.pdfbase import pdfmetrics
 from reportlab.platypus import (
-    BaseDocTemplate, Frame, HRFlowable, Image as RLImage, KeepTogether,
+    BaseDocTemplate, DocIf, Frame, HRFlowable, Image as RLImage, KeepTogether,
     NextPageTemplate, PageBreak, PageTemplate, Paragraph, Preformatted,
     SimpleDocTemplate, Spacer, Table, TableStyle,
 )
@@ -320,36 +321,6 @@ def build_header_inner(cfg):
     return outer
 
 # ── Footer / numbered canvas ───────────────────────────────────────────────────
-def _draw_inner_header(cnv, cfg):
-    """Draw the compact STRhub Verified header and #00909c rule at the top of inner pages."""
-    from PIL import Image as PILImage
-    cnv.saveState()
-    y_top = H - MT
-    logo_h = 22.0
-    iw, ih = PILImage.open(_LOGO_PATH).size
-    logo_w = logo_h * iw / ih
-    cnv.drawImage(_LOGO_PATH, ML, y_top - logo_h, width=logo_w, height=logo_h, mask="auto")
-
-    tx = ML + logo_w + LOGO_TEXT_GAP_INNER
-    cnv.setFont("Helvetica-Bold", 10.5)
-    cnv.setFillColor(colors.HexColor("#3d3d3d"))
-    strhub_w = cnv.stringWidth("STRhub", "Helvetica-Bold", 10.5)
-    cnv.drawString(tx, y_top - 10, "STRhub")
-    cnv.setFont("Helvetica", 10.5)
-    cnv.setFillColor(TEAL)
-    cnv.drawString(tx + strhub_w, y_top - 10, " Verified")
-
-    sub_txt = _clean_prose_raw(f"{cfg['tool_display']}  ·  Executive Reproducibility Summary  ·  {cfg['ver_date']}")
-    cnv.setFont("Helvetica", 7.5)
-    cnv.setFillColor(GRAY)
-    cnv.drawString(tx, y_top - 20, sub_txt)
-
-    cnv.setStrokeColor(TEAL)
-    cnv.setLineWidth(1.2)
-    cnv.line(ML, y_top - 27, W - MR, y_top - 27)
-    cnv.restoreState()
-
-
 def _draw_footer(cnv, page_count, cfg):
     cnv.saveState()
     fy = MB - 8 * mm
@@ -363,6 +334,18 @@ def _draw_footer(cnv, page_count, cfg):
     cnv.setFillColor(GRAY)
     cnv.drawString(ML, fy + 2.5 * mm, left_text)
 
+    # Every page carries the way back to the interactive report, as a link.
+    web_url = cfg.get("web_url") or ""
+    if web_url:
+        lead = "Interactive web report: "
+        lead_w = cnv.stringWidth(lead, font, size)
+        url_w = cnv.stringWidth(web_url, font, size)
+        y = fy - 0.6 * mm
+        cnv.drawString(ML, y, lead)
+        cnv.setFillColor(TEAL)
+        cnv.drawString(ML + lead_w, y, web_url)
+        cnv.linkURL(web_url, (ML + lead_w, y - 1.5, ML + lead_w + url_w, y + size), relative=0)
+
     page_text = f"{cnv.getPageNumber()}/{page_count}"
     cnv.setFont("Helvetica-Bold", 8)
     cnv.setFillColor(TEAL)
@@ -370,7 +353,9 @@ def _draw_footer(cnv, page_count, cfg):
     cnv.restoreState()
 
 
-def _make_canvas_class(cfg):
+def _make_canvas_class(cfg, footer=None):
+    draw_footer = footer or _draw_footer
+
     class NumberedCanvas(pdfcanvas.Canvas):
         def __init__(self, *args, **kwargs):
             pdfcanvas.Canvas.__init__(self, *args, **kwargs)
@@ -382,9 +367,14 @@ def _make_canvas_class(cfg):
 
         def save(self):
             total = len(self._saved_page_states)
+            # Restoring a page's state rewinds reportlab's annotation counter;
+            # the footer link must be numbered after every link in the body.
+            annotations = self._annotationCount
             for state in self._saved_page_states:
                 self.__dict__.update(state)
-                _draw_footer(self, total, cfg)
+                self._annotationCount = annotations
+                draw_footer(self, total, cfg)
+                annotations = self._annotationCount
                 pdfcanvas.Canvas.showPage(self)
             pdfcanvas.Canvas.save(self)
 
@@ -588,517 +578,28 @@ def _clean_prose_raw(text: str) -> str:
 
 def _plain_inline(text: str) -> str:
     """Plain escaped text without mid-line font switches, em-dashes, or ampersands."""
-    raw_in = re.sub(r"([A-Za-z0-9])`([^`]+)`", r"\1 `\2`", str(text or "-"))
-    stripped = re.sub(r"`([^`]+)`", r"\1", raw_in)
+    raw_in = str(text or "-")
+
+    # Backticks are read in pairs, left to right; a quoted span glued to a word
+    # gets a space so the two do not run together once the quotes are gone.
+    def _unquote(m: re.Match) -> str:
+        glued = m.start() > 0 and raw_in[m.start() - 1].isalnum()
+        return (" " if glued else "") + m.group(1)
+
+    stripped = re.sub(r"`([^`]+)`", _unquote, raw_in)
     return esc(_clean_prose_raw(stripped))
-
-
-def _gate_status_word(raw_status: str) -> str:
-    if raw_status == "PASS":
-        return "PASS"
-    if raw_status == "FAIL":
-        return "FAIL"
-    return "SKIPPED"
-
-
-def _status_pill(word: str, *, bg_hex: str | None = None, width_mm: float = 17.0, height_pt: float = 13.0) -> Table:
-    """Solid rounded pill badge for PASS / FAIL / SKIPPED / MANUAL PASS states."""
-    default_bg = {
-        "PASS": "#00909c",
-        "FAIL": "#dc2626",
-        "SKIPPED": "#64748b",
-    }
-    is_teal = word == "PASS" or word.startswith("MANUAL PASS")
-    fill_hex = "#00909c" if is_teal else (bg_hex or default_bg.get(word, "#64748b"))
-    safe_tag = re.sub(r"[^A-Za-z0-9_]", "_", word)[:20]
-    pill = Table(
-        [[Paragraph(
-            f'<font name="Helvetica-Bold" size="6.9" color="#ffffff">{esc(word)}</font>',
-            S(f"pl_{safe_tag}_{fill_hex[1:]}", alignment=TA_CENTER, leading=8.5),
-        )]],
-        colWidths=[width_mm * mm],
-        rowHeights=[height_pt],
-    )
-    pill.setStyle(TableStyle([
-        ("BACKGROUND",     (0, 0), (-1, -1), colors.HexColor(fill_hex)),
-        ("ROUNDEDCORNERS", [3.5]),
-        ("ALIGN",          (0, 0), (-1, -1), "CENTER"),
-        ("VALIGN",         (0, 0), (-1, -1), "MIDDLE"),
-        ("LEFTPADDING",    (0, 0), (-1, -1), 3),
-        ("RIGHTPADDING",   (0, 0), (-1, -1), 3),
-        ("TOPPADDING",     (0, 0), (-1, -1), 1),
-        ("BOTTOMPADDING",  (0, 0), (-1, -1), 1),
-    ]))
-    return pill
-
-
-def _build_scope_not_evaluated_box(*, compact: bool = False, ultra_compact: bool = False) -> Table:
-    """Full-width Page 1 Scope and Not Evaluated summary box."""
-    not_eval_items = [
-        "Genotype accuracy",
-        "Concordance",
-        "Forensic/clinical suitability",
-        "Regulatory compliance",
-    ]
-    inner_w = (CW - 24) / 2.0
-    ne_ld = 10.0 if ultra_compact else (10.6 if compact else 11.0)
-    ne_grid = Table(
-        [
-            [
-                Paragraph(f"{DIAMOND_BULLET}{esc(not_eval_items[0])}",
-                          S("sne_0", fontName="Helvetica", fontSize=7.9, textColor=INK_DARK, leading=ne_ld)),
-                Paragraph(f"{DIAMOND_BULLET}{esc(not_eval_items[1])}",
-                          S("sne_1", fontName="Helvetica", fontSize=7.9, textColor=INK_DARK, leading=ne_ld)),
-            ],
-            [
-                Paragraph(f"{DIAMOND_BULLET}{esc(not_eval_items[2])}",
-                          S("sne_2", fontName="Helvetica", fontSize=7.9, textColor=INK_DARK, leading=ne_ld)),
-                Paragraph(f"{DIAMOND_BULLET}{esc(not_eval_items[3])}",
-                          S("sne_3", fontName="Helvetica", fontSize=7.9, textColor=INK_DARK, leading=ne_ld)),
-            ],
-        ],
-        colWidths=[inner_w, inner_w],
-    )
-    ne_vpad = 0.4 if ultra_compact else (0.8 if compact else 1.2)
-    ne_grid.setStyle(TableStyle([
-        ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
-        ("LEFTPADDING",   (0, 0), (-1, -1), 4),
-        ("RIGHTPADDING",  (0, 0), (-1, -1), 4),
-        ("TOPPADDING",    (0, 0), (-1, -1), ne_vpad),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), ne_vpad),
-    ]))
-    flow = [
-        Paragraph(
-            "SCOPE AND NOT EVALUATED",
-            S("sc_hdr_fw", fontName="Helvetica-Bold", fontSize=8.4, textColor=INK_DARK,
-              leading=10.4 if ultra_compact else (11.0 if compact else 11.5),
-              spaceAfter=1.2 if ultra_compact else (1.8 if compact else 2.5)),
-        ),
-        Paragraph(
-            "<b>Evaluates execution reproducibility only:</b> clean-room installation, "
-            "end-to-end execution, and structural output verification at the pinned commit. "
-            '<font color="#475569"><b>Not evaluated (out of scope):</b></font>',
-            S("sc_lead_fw", fontName="Helvetica", fontSize=8.0, textColor=INK_DARK,
-              leading=10.4 if ultra_compact else (11.0 if compact else 11.5),
-              spaceAfter=1.2 if ultra_compact else (1.8 if compact else 2.5)),
-        ),
-        ne_grid,
-        Paragraph(
-            link(REQUIREMENTS_URL, "See documentation requirements for automated verification"),
-            S("sc_req_fw", fontName="Helvetica-Bold", fontSize=7.7, textColor=TEAL,
-              leading=10.0 if ultra_compact else (10.5 if compact else 11.0),
-              spaceBefore=1.2 if ultra_compact else (2.0 if compact else 3.0)),
-        ),
-    ]
-    return boxed(flow, bg=SLATE_SOFT, border_color=BORDER_SOFT, pad=4.2 if ultra_compact else (5.5 if compact else 8))
-
-
-def _build_verification_gates_table(cfg: dict, *, compact: bool = False, ultra_compact: bool = False) -> Table:
-    """Full-width 3-column Verification Gates table for Page 1."""
-    assisted = cfg.get("assisted_run") or {}
-    lit_stages = stage_states(
-        cfg.get("gates"),
-        execution_established=cfg.get("execution_finding_established"),
-    )
-    ass_stages = (
-        stage_states(assisted.get("gates"), execution_established=True)
-        if assisted.get("attempted")
-        else None
-    )
-    gate_specs = [
-        ("available", "Available",        "The pinned public source exists"),
-        ("installs",  "Installs",         "The environment builds from source"),
-        ("runs",      "Runs",             "Executes end-to-end without crashing"),
-        ("output",    "Expected IO",      "Produces a non-empty file in the declared format"),
-        ("content",   "Plausible Output", "Output structure matches expected genotype-bearing format"),
-    ]
-    lit_by_key = {st["key"]: _gate_status_word(st["status"]) for st in lit_stages}
-    ass_by_key = (
-        {st["key"]: _gate_status_word(st["status"]) for st in ass_stages}
-        if ass_stages is not None
-        else {}
-    )
-
-    badge_col_w = 26 * mm
-    name_col_w = 38 * mm
-    desc_col_w = CW - name_col_w - badge_col_w
-
-    rows = [[
-        Paragraph("<b>Gate</b>", S("vg_h1", fontName="Helvetica-Bold", fontSize=8.0, textColor=INK_DARK, leading=11)),
-        Paragraph("<b>What is checked</b>", S("vg_h2", fontName="Helvetica-Bold", fontSize=8.0, textColor=INK_DARK, leading=11)),
-        Paragraph("<b>Status</b>", S("vg_h3", fontName="Helvetica-Bold", fontSize=8.0, textColor=INK_DARK, leading=11, alignment=TA_RIGHT)),
-    ]]
-    pill_h = 11.4 if ultra_compact else 13.0
-    for key, label, desc in gate_specs:
-        final_status = (
-            ass_by_key.get(key, "SKIPPED")
-            if ass_stages is not None
-            else lit_by_key.get(key, "SKIPPED")
-        )
-        badge_el = _status_pill(final_status, width_mm=17.5, height_pt=pill_h)
-
-        row_ld = 10.4 if ultra_compact else 11.5
-        rows.append([
-            Paragraph(esc(label), S(f"vg_n_{key}", fontName="Helvetica-Bold", fontSize=8.0 if ultra_compact else 8.2, textColor=INK_DARK, leading=row_ld)),
-            Paragraph(esc(desc), S(f"vg_d_{key}", fontName="Helvetica", fontSize=7.8 if ultra_compact else 8.0, textColor=GRAY, leading=row_ld)),
-            badge_el,
-        ])
-
-    tbl = Table(rows, colWidths=[name_col_w, desc_col_w, badge_col_w], repeatRows=1)
-    vpad = 1.6 if ultra_compact else (2.6 if compact else 4.2)
-    tbl.setStyle(TableStyle([
-        ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
-        ("ALIGN",         (2, 1), (2, -1),  "RIGHT"),
-        ("LEFTPADDING",   (0, 0), (-1, -1), 9),
-        ("RIGHTPADDING",  (0, 0), (-1, -1), 9),
-        ("TOPPADDING",    (0, 0), (-1, -1), vpad),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), vpad),
-        ("BACKGROUND",    (0, 0), (-1, 0),  SLATE_SOFT),
-        ("ROWBACKGROUNDS",(0, 1), (-1, -1), [WHITE, SLATE_SOFT]),
-        ("LINEBELOW",     (0, 0), (-1, 0),  0.75, TEAL),
-        ("LINEBELOW",     (0, 1), (-1, -2), 0.3, BORDER_SOFT),
-        ("BOX",           (0, 0), (-1, -1), 0.55, BORDER_SOFT),
-    ]))
-    return tbl
-
-
-def _strip_capture_wrapper(raw_cmd: str) -> str:
-    """Remove internal harness output-capture wrappers and escaped prompts so only the tool invocation remains."""
-    from prepare import unwrap_example
-    s = str(raw_cmd or "").strip()
-    if not s:
-        return ""
-    unwrapped, _ = unwrap_example(s)
-    cand = (unwrapped or s).strip()
-    cand = re.sub(r"^cd\s+['\"][^'\"]*['\"]\s*&&\s*", "", cand)
-    cand = re.sub(r"^touch\s+/tmp/\.strhub_mark\s*&&\s*", "", cand)
-    cand = re.sub(r";\s*rc=\\?\$\?;\s*find\b.*$", "", cand, flags=re.S)
-    if cand.startswith("(") and cand.endswith(")"):
-        cand = cand[1:-1].strip()
-    cand = re.sub(r"\\+\$", "$", cand)
-    cand = re.sub(r"^(?:\$\s*)+", "", cand)
-    return cand.strip()
-
-
-def _build_executed_command_box(cfg: dict) -> list | None:
-    """Clean monospace box showing the exact container invocation when Level 1 or Level 2 executed."""
-    assisted = cfg.get("assisted_run") or {}
-    gates = cfg.get("gates") or {}
-    clean_cmd = ""
-    caption = ""
-    if assisted.get("attempted") and (assisted.get("gates") or {}).get("installs"):
-        vc_run = str(((assisted.get("verified_commands") or {}).get("run") or "")).strip()
-        clean_cmd = _strip_capture_wrapper(vc_run)
-        caption = (
-            f"Exact container invocation executed in Level 2 on {cfg.get('container_os', 'ubuntu-22.04')} "
-            "(repository mounted read-only, standard setup adjustments applied):"
-        )
-    elif documented_run_executed(cfg) and cfg.get("execution_finding_established") is not False:
-        clean_cmd = _strip_capture_wrapper(cfg.get("clean_strict_cmd") or "")
-        caption = (
-            f"Exact container invocation executed literally on {cfg.get('container_os', 'ubuntu-22.04')} "
-            "at the pinned commit:"
-        )
-    if not clean_cmd or clean_cmd.startswith("true #"):
-        return None
-
-    formatted = [re.sub(r"\\+\$", "$", ln) for ln in _format_cmd(clean_cmd)]
-    cmd_st = S("exc_m", fontName="Courier", fontSize=8.2, textColor=INK_DARK, leading=12.4)
-    cmd_block = Preformatted("\n".join(formatted), cmd_st)
-    cmd_tbl = Table([[cmd_block]], colWidths=[CW])
-    cmd_tbl.setStyle(TableStyle([
-        ("BACKGROUND",    (0, 0), (-1, -1), SLATE_SOFT),
-        ("BOX",           (0, 0), (-1, -1), 0.55, BORDER_SOFT),
-        ("LINEBEFORE",    (0, 0), (0, -1),  2.5, TEAL),
-        ("LEFTPADDING",   (0, 0), (-1, -1), 12),
-        ("RIGHTPADDING",  (0, 0), (-1, -1), 12),
-        ("TOPPADDING",    (0, 0), (-1, -1), 7.5),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 7.5),
-    ]))
-    return [
-        Paragraph(esc(caption), S("exc_cap", fontSize=8.0, textColor=GRAY, leading=11.5, spaceAfter=3.5)),
-        cmd_tbl,
-    ]
-
-
-def _build_verification_data_table(cfg: dict) -> Table | None:
-    """Structured provenance card for the public reference dataset from datasets/index.json."""
-    ds = cfg.get("dataset") or {}
-    input_type = str(cfg.get("input_type") or "").strip()
-    if not ds and not input_type:
-        return None
-
-    executed_any = any_run_executed(cfg)
-    ds_desc = _clean_prose_raw(dataset_full_description(ds, input_type) or str(ds.get("name") or "-"))
-    tech = _plain_inline(ds.get("chemistry") or ds.get("sequencer") or str(ds.get("format") or "-").upper())
-    src = str(ds.get("source") or "").strip()
-    src_no_amp = src.split("&", 1)[0]
-    src_display = (src_no_amp[:68] + ("..." if len(src) > len(src_no_amp) or len(src_no_amp) > 68 else "")).replace("—", "-")
-    src_cell = link(src, esc(src_display)) if src else "-"
-    if ds.get("doi"):
-        src_cell += f'&nbsp;&nbsp;·&nbsp;&nbsp;DOI: {esc(str(ds["doi"]))}'
-    lic_txt = _plain_inline(ds.get("license") or "-")
-    ref_g = ds.get("reference_genome") or {}
-    aligned_raw = str(ref_g.get("assembly") or ds.get("reference") or "Unaligned reads (FASTQ)")
-    aligned_txt = _plain_inline(aligned_raw)
-
-    panel_loci = list(cfg.get("panel_loci") or [])
-    if panel_loci:
-        if executed_any:
-            loci_markup = f'<b>{len(panel_loci)} loci:</b>&nbsp;&nbsp;{", ".join(esc(str(x)) for x in panel_loci)}'
-        else:
-            loci_markup = esc(f"{len(panel_loci)} loci in selected reference panel (not executed)")
-    elif ds.get("kit"):
-        loci_markup = esc(f"{ds['kit']} amplicon STR panel" + ("" if executed_any else " (not executed)"))
-    else:
-        loci_markup = "-" if executed_any else "(not executed)"
-
-    lbl_s = lambda k: Paragraph(
-        esc(k),
-        S(f"vd_l_{k[:6]}", fontName="Helvetica-Bold", fontSize=7.9, textColor=INK_DARK, leading=11.4),
-    )
-    val_s = lambda v, tag: Paragraph(
-        v,
-        S(f"vd_v_{tag}", fontName="Helvetica", fontSize=8.0, textColor=INK, leading=11.6),
-    )
-    rows = []
-    if input_type:
-        rows.append([lbl_s("Dataset ID"), val_s(f'<font name="Helvetica-Bold" color="#0f172a">{esc(input_type)}</font>', "id")])
-    rows.extend([
-        [lbl_s("Dataset"), val_s(esc(ds_desc), "ds")],
-        [lbl_s("Technology"), val_s(tech, "tc")],
-        [lbl_s("Source"), val_s(src_cell, "sr")],
-        [lbl_s("License"), val_s(lic_txt, "lc")],
-        [lbl_s("Aligned to"), val_s(aligned_txt, "al")],
-        [lbl_s("Reference panel loci"), Paragraph(
-            loci_markup,
-            S("vd_v_pl", fontName="Helvetica", fontSize=7.7, textColor=INK, leading=11.2),
-        )],
-    ])
-    tbl = Table(rows, colWidths=[44 * mm, CW - 44 * mm])
-    tbl.setStyle(TableStyle([
-        ("VALIGN",        (0, 0), (-1, -1), "TOP"),
-        ("LEFTPADDING",   (0, 0), (-1, -1), 9),
-        ("RIGHTPADDING",  (0, 0), (-1, -1), 9),
-        ("TOPPADDING",    (0, 0), (-1, -1), 4.2),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 4.2),
-        ("ROWBACKGROUNDS",(0, 0), (-1, -1), [WHITE, SLATE_SOFT]),
-        ("LINEBELOW",     (0, 0), (-1, -2), 0.3, BORDER_SOFT),
-        ("BOX",           (0, 0), (-1, -1), 0.55, BORDER_SOFT),
-    ]))
-    return tbl
-
-
-def _build_output_and_input_evidence_table(cfg: dict) -> Table:
-    """Structured evidence summary shown on the executive PDF when Runs or Plausible Output pass."""
-    eff_io = cfg.get("effective_io_detail") or {}
-    io_outs = eff_io.get("outputs") or []
-    io_out = io_outs[0] if io_outs and isinstance(io_outs[0], dict) else {}
-    io_files = io_out.get("files") or []
-    io_f0 = io_files[0] if io_files and isinstance(io_files[0], dict) else {}
-    eff_cd = cfg.get("effective_content_detail") or {}
-    cd_outs = eff_cd.get("outputs") or []
-    cd_out = cd_outs[0] if cd_outs and isinstance(cd_outs[0], dict) else {}
-    eff_st = cfg.get("effective_stats") or {}
-
-    out_file = (
-        eff_st.get("output_file")
-        or io_out.get("resolved")
-        or io_f0.get("resolved")
-        or cfg.get("declared_output")
-        or "-"
-    )
-    fmt_raw = str(io_out.get("format") or eff_st.get("format") or cfg.get("declared_format") or "-").upper().replace("—", "-")
-    ver_raw = str(io_f0.get("version") or "").strip()
-    fmt_str = f"{fmt_raw} v{ver_raw}" if ver_raw else fmt_raw
-    file_fmt_cell = Paragraph(
-        f'<font name="Helvetica-Bold" color="#1e293b">{esc(str(out_file))}</font> ({esc(fmt_str)})',
-        S("oie_c1", fontName="Helvetica", fontSize=8.0, textColor=INK, leading=11.5),
-    )
-
-    rec_count = eff_st.get("rows") if eff_st.get("rows") is not None else io_out.get("records")
-    called_count = eff_st.get("called_genotypes") if eff_st.get("called_genotypes") is not None else io_out.get("called_records")
-    reg_given = eff_st.get("regions_given") or (len(cfg.get("panel_loci") or []) if cfg.get("panel_loci") else None)
-    reg_hit = eff_st.get("regions_hit")
-    loci_detected = list(eff_st.get("str_loci") or eff_st.get("loci") or [])
-    if reg_hit is None and loci_detected and cfg.get("panel_loci"):
-        panel_upper = {str(x).upper() for x in (cfg.get("panel_loci") or [])}
-        reg_hit = sum(1 for x in loci_detected if str(x).upper() in panel_upper)
-
-    rec_parts: list[str] = []
-    if rec_count is not None:
-        rec_txt = _plural(int(rec_count), "record")
-        if called_count is not None and int(called_count) > 0:
-            rec_txt += f" ({_plural(int(called_count), 'called genotype')})"
-        rec_parts.append(esc(rec_txt))
-    if reg_hit is not None and reg_given:
-        rec_parts.append(f"<b>{int(reg_hit)}/{int(reg_given)} reference panel loci hit</b>")
-    elif eff_st.get("distinct_str_loci"):
-        rec_parts.append(esc(_plural(int(eff_st["distinct_str_loci"]), "distinct STR locus", "distinct STR loci")))
-    rec_cell = Paragraph(
-        ' <font color="#94a3b8">|</font> '.join(rec_parts)
-        if rec_parts else '<font color="#475569">Not established</font>',
-        S("oie_c2", fontName="Helvetica", fontSize=8.0, textColor=INK, leading=11.5),
-    )
-
-    # Structural & plausibility checks verified
-    io_checks = io_out.get("checks") or {}
-    cd_checks = cd_out.get("checks") or {}
-    malformed_rows = eff_st.get("malformed_rows")
-    check_items: list[str] = []
-    if io_checks.get("non_empty"):
-        check_items.append("non-empty file")
-    for ck, ok in io_checks.items():
-        if ok and ck.startswith("parses_as_"):
-            kind = ck.removeprefix("parses_as_").upper()
-            check_items.append(f"valid {fmt_str if kind == 'VCF' else kind} structure")
-    if isinstance(malformed_rows, int) and malformed_rows == 0:
-        check_items.append("0 malformed rows")
-    if io_checks.get("has_called_genotypes") or cd_checks.get("genotypes_called"):
-        check_items.append("called genotypes present")
-    if cd_checks.get("given_loci_recognised"):
-        check_items.append("reference panel loci recognized")
-    if io_checks.get("confined"):
-        check_items.append("confined to output directory")
-
-    # Reported read depth
-    total_reads = eff_st.get("total_reads")
-    max_depth = eff_st.get("max_sequence_depth")
-    depth_src = str(eff_st.get("depth_source") or "").strip()
-    top_by_depth = eff_st.get("top_loci_by_depth") or []
-    top_locus_name = str(top_by_depth[0][0]) if (top_by_depth and isinstance(top_by_depth[0], (list, tuple)) and top_by_depth[0]) else ""
-    depth_parts: list[str] = []
-    if isinstance(total_reads, int) and total_reads > 0:
-        depth_parts.append(esc(f"{total_reads:,} total reads"))
-    if isinstance(max_depth, int) and max_depth > 0:
-        locus_tag = f" ({top_locus_name})" if top_locus_name else ""
-        depth_parts.append(esc(f"max locus depth {max_depth}x{locus_tag}"))
-    if depth_src:
-        depth_parts.append(esc(f"source: {depth_src}"))
-
-    if loci_detected:
-        loci_markup = f'<b>{_plural(len(loci_detected), "locus", "loci")}:</b>&nbsp;&nbsp;{", ".join(esc(str(x)) for x in loci_detected)}'
-    else:
-        loci_markup = '<font color="#6b7280">None detected automatically</font>'
-    loci_cell = Paragraph(
-        loci_markup,
-        S("oie_c3", fontName="Helvetica", fontSize=7.8, textColor=INK, leading=11.3),
-    )
-
-    def _fmt_arrow_pair(orig_s: str, repl_s: str, note_s: str) -> Paragraph:
-        note_html = f'&nbsp;&nbsp;<font color="#64748b" size="7.5">({esc(note_s)})</font>' if note_s else ""
-        note_html = note_html.replace("-&gt;", '<font name="Helvetica-Bold" color="#475569">-&gt;</font>')
-        return Paragraph(
-            f'{DIAMOND_BULLET}<font name="Helvetica" color="#0f172a">{esc(orig_s)}</font>'
-            f'&nbsp;&nbsp;<font name="Helvetica-Bold" color="#00909c">-&gt;</font>&nbsp;&nbsp;'
-            f'<font name="Helvetica" color="#0f172a">{esc(repl_s)}</font>{note_html}',
-            S(f"oie_sub_{abs(hash((orig_s, repl_s))) % 100000}", fontName="Helvetica", fontSize=7.9,
-              textColor=INK, leading=11.4, spaceAfter=2),
-        )
-
-    prov_derived = ((cfg.get("provenance") or {}).get("derived") or {})
-    sub_ps: list = []
-    seen_pairs: set[tuple[str, str]] = set()
-    for rw in prov_derived.get("command_rewrites") or []:
-        orig = str(rw.get("original") or "").strip()
-        repl = str(rw.get("replacement") or "").strip()
-        if not orig or not repl or (orig, repl) in seen_pairs:
-            continue
-        seen_pairs.add((orig, repl))
-        card = rw.get("cardinality") or {}
-        basis = str(rw.get("basis") or "").replace("—", ", ").replace(" & ", " and ").strip()
-        basis = re.sub(r"\s*\(([^()]+)\)", r": \1", basis)
-        notes: list[str] = []
-        if card.get("from") and card.get("to") and card["from"] != card["to"]:
-            notes.append(f"multi-sample collapse {card['from']} -> {card['to']}")
-        if basis:
-            notes.append(basis)
-        sub_ps.append(_fmt_arrow_pair(orig, repl, "; ".join(notes)))
-
-    ssa = prov_derived.get("single_sample_adaptation") or {}
-    for p_sub in ssa.get("paired_substitutions") or []:
-        orig = str(p_sub.get("original") or "").strip()
-        repl = str(p_sub.get("replacement") or "").strip()
-        if not orig or not repl or (orig, repl) in seen_pairs:
-            continue
-        seen_pairs.add((orig, repl))
-        card = p_sub.get("cardinality") or ssa.get("cardinality") or {}
-        card_note = (
-            f"paired flag collapse {card['from']} -> {card['to']}"
-            if card.get("from") and card.get("to") and card["from"] != card["to"]
-            else "paired sample metadata collapse"
-        )
-        sub_ps.append(_fmt_arrow_pair(orig, repl, card_note))
-
-    assisted = cfg.get("assisted_run") or {}
-    if assisted.get("attempted"):
-        for adj in assisted.get("adjustments") or []:
-            if adj.get("category") == "cli_invocation" and adj.get("adjustment_applied"):
-                adj_txt = str(adj["adjustment_applied"]).strip().rstrip(".")
-                if not any(adj_txt in getattr(p, "text", "") for p in sub_ps):
-                    rendered_adj = _plain_inline(adj_txt).replace(
-                        "-&gt;", '&nbsp;<font name="Helvetica-Bold" color="#00909c">-&gt;</font>&nbsp;'
-                    )
-                    sub_ps.append(Paragraph(
-                        f"{DIAMOND_BULLET}{rendered_adj}",
-                        S(f"oie_sa_{len(sub_ps)}", fontName="Helvetica", fontSize=7.9, textColor=INK, leading=11.4, spaceAfter=2),
-                    ))
-
-    if sub_ps:
-        sub_ps[-1].style.spaceAfter = 0
-        subs_cell: object = sub_ps
-    else:
-        subs_cell = Paragraph(
-            '<font color="#6b7280">None (executed with repository paths as documented)</font>',
-            S("oie_s_none", fontName="Helvetica", fontSize=7.9, textColor=GRAY, leading=11.2),
-        )
-
-    lbl_style = lambda k: Paragraph(
-        esc(k),
-        S(f"oie_l_{k[:8]}", fontName="Helvetica-Bold", fontSize=7.9, textColor=INK_DARK, leading=11.4),
-    )
-    ev_rows = [
-        [lbl_style("Output file and format"), file_fmt_cell],
-        [lbl_style("Records and panel coverage"), rec_cell],
-    ]
-    if check_items:
-        chk_ps = [
-            Paragraph(
-                f"{DIAMOND_BULLET}{esc(ci)}",
-                S(f"oie_chk_{idx_c}", fontName="Helvetica", fontSize=7.8, textColor=INK,
-                  leading=11.0, spaceAfter=0 if idx_c == len(check_items) - 1 else 1.2),
-            )
-            for idx_c, ci in enumerate(check_items)
-        ]
-        ev_rows.append([lbl_style("Checks verified"), chk_ps])
-    if depth_parts:
-        ev_rows.append([
-            lbl_style("Reported read depth"),
-            Paragraph(
-                ' <font color="#94a3b8">|</font> '.join(depth_parts),
-                S("oie_dp", fontName="Helvetica", fontSize=7.9, textColor=INK, leading=11.4),
-            ),
-        ])
-    ev_rows.extend([
-        [lbl_style("STR loci detected"), loci_cell],
-        [lbl_style("Input substitutions applied"), subs_cell],
-    ])
-    ev_tbl = Table(ev_rows, colWidths=[45 * mm, CW - 45 * mm])
-    ev_tbl.setStyle(TableStyle([
-        ("VALIGN",        (0, 0), (-1, -1), "TOP"),
-        ("LEFTPADDING",   (0, 0), (-1, -1), 9),
-        ("RIGHTPADDING",  (0, 0), (-1, -1), 9),
-        ("TOPPADDING",    (0, 0), (-1, -1), 4.5),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 4.5),
-        ("ROWBACKGROUNDS",(0, 0), (-1, -1), [WHITE, SLATE_SOFT]),
-        ("LINEBELOW",     (0, 0), (-1, -2), 0.3, BORDER_SOFT),
-        ("BOX",           (0, 0), (-1, -1), 0.55, BORDER_SOFT),
-    ]))
-    return ev_tbl
 
 
 def _author_suggestions_for_pdf(cfg: dict, active_term: list[str] | None = None) -> list[str]:
     """Collect deduplicated, strictly evidence-derived repository suggestions."""
+    needed, optional = _author_suggestion_tiers(cfg, active_term)
+    return needed + optional
+
+
+def _author_suggestion_tiers(cfg: dict, active_term: list[str] | None = None) -> tuple[list[str], list[str]]:
+    """The same suggestions in two tiers: what a run needed and did not find in
+    the repository, and what would only make the tool easier to adopt (the
+    web's "What the README or repository could add", which changes no result)."""
     assisted = cfg.get("assisted_run") or {}
     has_shipped_regions = any(
         e.get("claim") == "example_data"
@@ -1107,8 +608,9 @@ def _author_suggestions_for_pdf(cfg: dict, active_term: list[str] | None = None)
     )
     seen: set[str] = set()
     items: list[str] = []
+    optional: list[str] = []
 
-    def _add(raw_txt: str) -> None:
+    def _add(raw_txt: str, *, adoption: bool = False) -> None:
         txt = str(raw_txt or "").strip()
         if not txt or txt == "-":
             return
@@ -1116,7 +618,7 @@ def _author_suggestions_for_pdf(cfg: dict, active_term: list[str] | None = None)
         if key in seen:
             return
         seen.add(key)
-        items.append(txt)
+        (optional if adoption else items).append(txt)
 
     for adj in (assisted.get("adjustments") or []):
         if isinstance(adj, dict) and adj.get("author_fix"):
@@ -1242,29 +744,33 @@ def _author_suggestions_for_pdf(cfg: dict, active_term: list[str] | None = None)
             if code == "reference_assembly" or "remove the guess" in txt.lower():
                 _add(
                     "Explicitly noting the expected reference genome assembly (such as GRCh38/hg38) alongside "
-                    "the example command in README.md helps users pair compatible alignments and region catalogs directly."
+                    "the example command in README.md helps users pair compatible alignments and region catalogs directly.",
+                    adoption=True,
                 )
             elif code in ("example_data", "no_example_input") or "ships no example input" in txt.lower():
                 if run_passed:
                     _add(
                         "Verification succeeded end-to-end on STRhub's public reference dataset. Including a small "
                         "sample input file and its expected output in the repository would help users quickly verify "
-                        "their local installation without downloading full reference panels."
+                        "their local installation without downloading full reference panels.",
+                        adoption=True,
                     )
                 else:
                     _add(
                         "Including a small sample input file and its expected output in the repository makes it easier "
-                        "for users to test their local installation directly without external data."
+                        "for users to test their local installation directly without external data.",
+                        adoption=True,
                     )
             elif code == "ship_regions_catalog":
                 _add(
                     "Including a small example target-regions or locus-catalog file matching the documented schema "
-                    "helps make the example command self-contained out of the box."
+                    "helps make the example command self-contained out of the box.",
+                    adoption=True,
                 )
             else:
-                _add(txt)
+                _add(txt, adoption=True)
         elif isinstance(rec, str):
-            _add(rec)
+            _add(rec, adoption=True)
 
     # Even when all gates pass, if execution relied on STRhub's public reference sample
     # because no runnable sample input was available in the repository, offer a warm,
@@ -1280,7 +786,7 @@ def _author_suggestions_for_pdf(cfg: dict, active_term: list[str] | None = None)
     repo_td = cfg.get("repo_test_data") or {}
     already_has_sample_tip = any(
         "sample input file" in it.lower() or "example input" in it.lower()
-        for it in items
+        for it in items + optional
     )
     if (
         run_passed
@@ -1291,10 +797,24 @@ def _author_suggestions_for_pdf(cfg: dict, active_term: list[str] | None = None)
         _add(
             "Verification succeeded end-to-end on STRhub's public reference dataset. Including a small "
             "sample input file and its expected output in the repository would help users quickly verify "
-            "their local installation without downloading full reference panels."
+            "their local installation without downloading full reference panels.",
+            adoption=True,
         )
 
-    return items
+    return items, optional
+
+
+_INLINE_SHELL_CMD = re.compile(r"`([^`]*[&|][^`]*)`")
+
+
+def _split_inline_command(text: str) -> tuple[str, list[str]]:
+    """Lift an inline shell command that chains with `&` or `|` out of a
+    sentence, so it prints whole on its own `$ ...` line instead of as prose."""
+    m = _INLINE_SHELL_CMD.search(text)
+    if not m:
+        return text, []
+    head = (text[:m.start()] + "the following command" + text[m.end():]).rstrip(".") + ":"
+    return head, [m.group(1).strip()]
 
 
 def _render_author_suggestions_box(
@@ -1311,12 +831,8 @@ def _render_author_suggestions_box(
         lines = [ln.strip() for ln in str(raw).splitlines() if ln.strip()]
         head = lines[0] if lines else str(raw).strip()
         rest = list(lines[1:]) if len(lines) > 1 else []
-        # Extract inline shell commands containing `&` or `|` onto a dedicated `$ ...` code line
-        m_inline_cmd = re.search(r"`([^`]*[&|][^`]*)`", head)
-        if m_inline_cmd:
-            extracted_cmd = m_inline_cmd.group(1).strip()
-            head = (head[:m_inline_cmd.start()] + "the following command" + head[m_inline_cmd.end():]).rstrip(".") + ":"
-            rest = [extracted_cmd, *rest]
+        head, lifted = _split_inline_command(head)
+        rest = [*lifted, *rest]
         head_plain = _plain_inline(head)
         flow.append(Paragraph(
             f'{DIAMOND_BULLET}{head_plain}',
@@ -1728,577 +1244,878 @@ def _resolve_manual_review_info(cfg: dict) -> dict:
     }
 
 
-def _build_manual_verification_status_box(cfg: dict, *, compact: bool = False) -> Table:
-    """Separate Page 1 visual block for Level 3 Manual Verification Status."""
-    manual_info = _resolve_manual_review_info(cfg)
-    exact_manual = manual_info.get("exact_approved")
-    other_manual = manual_info.get("other_commit")
-    web_url = cfg.get("web_url") or "https://strhub.app/verified"
+# ── Executive summary: the web report's contract, on paper ────────────────────
+# The PDF circulates on its own, detached from the page, so it says what the
+# web report says, in the same words and the same colours. Each string below
+# is the web's English text (strhub-web lib/i18n/locales/en/verified.ts) under
+# its i18n key, and each rule that picks one mirrors the web function named in
+# its docstring. Change a string there, change it here.
+WEB_EN = {
+    "unifiedHeadline.runs": "Runs as documented",
+    "unifiedHeadline.runsErrors": "Runs as documented (errors reported)",
+    "unifiedHeadline.runsAdjusted": "Runs with standard adjustments",
+    "unifiedHeadline.runsManual": "Runs with manual setup",
+    "unifiedHeadline.requiresCodeFix": "Requires code fix",
+    "unifiedHeadline.autoSetupFailed": "Stopped during setup",
+    "unifiedHeadline.autoRunFailed": "Stopped while running",
+    "unifiedHeadline.outOfScope": "Outside automated scope",
+    "unifiedHeadline.incompleteDocs": "Could not start (missing steps)",
+    "statusTag.stoppedOutput": "No valid output",
+    "headline.notDocumented": "Not verified as documented",
+    "levels.progressionTitle": "Verification progression on this commit (lowest to highest intervention)",
+    "levels.card1Title": "1. Strictly as documented",
+    "levels.card2Title": "2. With standard adjustments",
+    "levels.card3Title": "3. STRhub manual verification",
+    "levels.scope1": "Automated · Literal",
+    "levels.scope2": "Automated · Unmodified repository",
+    "levels.notNeededPassed1": "Not needed · Passed directly in Level 1",
+    "levels.notNeededAuto": "Not needed · Already verified automatically",
+    "levels.step3Passed": "Works end-to-end · Step-by-step guide ready",
+    "levels.step3FailedPatch": "Upstream code fails · Workaround documented",
+    "levels.step3Pending": "Not performed yet · Available on request",
+    "levels.priorManualNote": "No manual review for this commit yet. Prior manual review on commit {sha}{datePart}:",
+    "levels.priorManualOnDate": " ({date})",
+    "assisted.dualStep1Passed": "Runs end-to-end and produces valid output",
+    "assisted.dualStep1MissingDocs": "Could not start · Missing copyable steps in documentation",
+    "assisted.dualStep1InstalledNotRun": "Installed · Could not start execution (incomplete command)",
+    "assisted.dualStep1ScopeBoundary": "Could not start · Outside standard automated runner",
+    "assisted.dualStep1StoppedInstall": "Stopped during installation",
+    "assisted.dualStep1StoppedRun": "Installed · Stopped with an error while running",
+    "assisted.dualStep1StoppedOutput": "Ran · No valid output file",
+    "assisted.dualStep2Passed": "Runs end-to-end and produces valid output ({count} adjustment(s))",
+    "assisted.dualStep2StoppedInstall": "Stopped during installation ({count} adjustment(s) tried)",
+    "assisted.dualStep2StoppedRun": "Installed · Stopped with an error while running ({count} adjustment(s) tried)",
+    "assisted.dualStep2StoppedOutput": "Ran · No valid output file ({count} adjustment(s) tried)",
+    "assisted.dualStep2NotExecutable": "Could not start · Requires manual setup",
+    "assisted.readOnlyGuarantee": "Integrity guarantee: upstream repository executed strictly read-only · 0 source-code files modified in both runs.",
+    "assisted.adjustmentsAttemptedHeading": "Documentation / invocation adjustments tried",
+    "needed.heading": "What this run needed beyond the repository",
+    "needed.note": "The result above describes a run configured as follows. Anyone repeating it needs the same things.",
+    "gate.name.available": "Available",
+    "gate.name.installs": "Installs",
+    "gate.name.runs": "Runs",
+    "gate.name.io": "Expected IO",
+    "gate.name.content": "Plausible Output",
+    "gate.available": "the pinned public source exists",
+    "gate.installs": "the environment builds from source",
+    "gate.runs": "it executes end-to-end without crashing",
+    "gate.io": "it produces a non-empty file in the declared format",
+    "gate.content": "its output looks like plausible genotype-bearing data",
+    "matrix.pass": "Completed",
+    "matrix.fail": "Failed",
+    "matrix.notAttempted": "Not attempted",
+    "matrix.notEstablished": "Not established",
+}
 
-    title_str = "Manual Verification Status (Level 3: Separate Record)"
-    pad_v = 5.5 if compact else 7.0
-    body_ld = 10.6 if compact else 11.2
+#: The web's badge tones (lib/verified/badge.ts TONE), printed as the colour
+#: of the result's bold label: no fill, no border.
+TONE_HEX = {
+    "green":    "#047857",
+    "tealSoft": "#0F766E",
+    "amber":    "#B45309",
+    "red":      "#B91C1C",
+    "grey":     "#475569",
+}
 
-    if exact_manual:
-        m_date = exact_manual.get("date") or cfg.get("ver_date") or "-"
-        m_href = exact_manual["href"]
-        m_disp = exact_manual["display_url"]
-        pill_lbl = f"MANUAL PASS ({m_date})"
-        pill_w = 35.5
-        hdr_tbl = Table(
-            [[
-                Paragraph(
-                    f"<b>{esc(title_str)}</b>",
-                    S("mvs_h_p", fontName="Helvetica-Bold", fontSize=8.3, textColor=INK_DARK, leading=11.0),
-                ),
-                _status_pill(pill_lbl, bg_hex="#00909c", width_mm=pill_w, height_pt=12.4 if compact else 13.0),
-            ]],
-            colWidths=[CW - 28 - pill_w * mm, pill_w * mm],
-        )
-        hdr_tbl.setStyle(TableStyle([
-            ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
-            ("ALIGN",         (1, 0), (1, 0),   "RIGHT"),
-            ("LEFTPADDING",   (0, 0), (-1, -1), 0),
-            ("RIGHTPADDING",  (0, 0), (-1, -1), 0),
-            ("TOPPADDING",    (0, 0), (-1, -1), 0),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 2.0),
-        ]))
-        body_p = Paragraph(
-            (
-                f"STRhub team completed a separate manual verification for this exact commit on {esc(m_date)}. "
-                f"View the independent manual report and working recipe at {link(m_href, esc(m_disp))}."
-            ),
-            S("mvs_b_p", fontName="Helvetica", fontSize=7.8, textColor=INK, leading=body_ld),
-        )
-        box = Table([[[hdr_tbl, body_p]]], colWidths=[CW])
-        box.setStyle(TableStyle([
-            ("BACKGROUND",    (0, 0), (-1, -1), MINT_LIGHT),
-            ("BOX",           (0, 0), (-1, -1), 0.75, TEAL),
-            ("TOPPADDING",    (0, 0), (-1, -1), pad_v),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), pad_v),
-            ("LEFTPADDING",   (0, 0), (-1, -1), 14),
-            ("RIGHTPADDING",  (0, 0), (-1, -1), 14),
-        ]))
-        return box
+#: The five gates as stage_states keys them, with the web's i18n key.
+_GATES = (("available", "available"), ("installs", "installs"), ("runs", "runs"),
+          ("output", "io"), ("content", "content"))
 
-    hdr_p = Paragraph(
-        f"<b>{esc(title_str)}</b>",
-        S("mvs_h_n", fontName="Helvetica-Bold", fontSize=8.3, textColor=INK_DARK, leading=11.0, spaceAfter=2.0),
+#: Stage statuses (certificate_text.stage_states) in the web matrix's words,
+#: set in the body greys: a failure reads in bold, an empty stage fades.
+_STAGE_WORD = {
+    "PASS": ("matrix.pass", "#475569", "Helvetica"),
+    "FAIL": ("matrix.fail", "#334155", "Helvetica-Bold"),
+    "NOT ESTABLISHED": ("matrix.notEstablished", "#64748B", "Helvetica"),
+}
+
+
+def _web_text(key: str, **params) -> str:
+    txt = WEB_EN[key]
+    for name, value in params.items():
+        txt = txt.replace("{" + name + "}", str(value))
+    return txt
+
+
+def _strict_run_passed(cfg: dict) -> bool:
+    gates = cfg.get("gates") or {}
+    return (cfg.get("verdict") or {}).get("code") == "runs" or bool(gates.get("runs") and gates.get("io"))
+
+
+def _at_runner_boundary(cfg: dict) -> bool:
+    verdict = cfg.get("verdict") or {}
+    return (
+        verdict.get("code") == "out_of_scope"
+        or (cfg.get("step1") or {}).get("code") == "ours"
+        or verdict.get("basis") in ("strhub_infra", "scope", "strhub")
     )
-    if other_manual:
-        o_short = other_manual["sha"][:7]
-        o_date_bit = f" on {other_manual['date']}" if other_manual.get("date") else ""
-        o_href = other_manual["href"]
-        o_disp = other_manual["display_url"]
-        body_markup = (
-            f"No manual verification has been performed for this commit yet "
-            f"(a prior manual review exists for commit {esc(o_short)}{esc(o_date_bit)}: {link(o_href, esc(o_disp))}). "
-            f"Manual verification for this commit can be requested at {link(web_url, esc(web_url))}."
-        )
+
+
+def _errors_reported(cfg: dict) -> bool:
+    """hasReportedErrors (lib/verified/diagnostics.ts): an error-severity issue in any leg."""
+    return any(
+        isinstance(issue, dict) and issue.get("severity") == "error"
+        for issues in (cfg.get("diagnostics") or {}).values() if isinstance(issues, list)
+        for issue in issues
+    )
+
+
+def _manual_for_commit(cfg: dict) -> dict | None:
+    """The Level 3 record for this exact commit, if there is one."""
+    exact = _resolve_manual_review_info(cfg).get("exact_approved")
+    if exact:
+        return {"passed": True, "href": exact["href"], "display": exact["display_url"]}
+    rep = cfg.get("manual_report") or {}
+    if rep and rep.get("record_type") != "editorial_review":
+        web_url = cfg.get("web_url") or ""
+        return {"passed": _manual_report_passed(rep), "href": web_url, "display": web_url}
+    return None
+
+
+def _verdict_badge(cfg: dict) -> tuple[str, str]:
+    """unifiedReportBadge (lib/verified/badge.ts): the web cover's label and tone."""
+    if cfg.get("instrument") == "curated" or cfg.get("environment_source") == "prepared" or cfg.get("has_preparation"):
+        return WEB_EN["headline.notDocumented"], "grey"
+    assisted = cfg.get("assisted_run") or {}
+    if _strict_run_passed(cfg):
+        if _errors_reported(cfg):
+            return WEB_EN["unifiedHeadline.runsErrors"], "amber"
+        return WEB_EN["unifiedHeadline.runs"], "green"
+    if assisted.get("passed"):
+        return WEB_EN["unifiedHeadline.runsAdjusted"], "amber"
+    manual = _manual_for_commit(cfg)
+    if manual:
+        if manual["passed"]:
+            return WEB_EN["unifiedHeadline.runsManual"], "tealSoft"
+        return WEB_EN["unifiedHeadline.requiresCodeFix"], "red"
+    if assisted.get("attempted") or (cfg.get("verdict") or {}).get("code") == "fails":
+        eff = (assisted.get("gates") or {}) if assisted.get("attempted") else (cfg.get("gates") or {})
+        if eff.get("runs") and not eff.get("io"):
+            return WEB_EN["statusTag.stoppedOutput"], "red"
+        if eff.get("installs"):
+            return WEB_EN["unifiedHeadline.autoRunFailed"], "red"
+        return WEB_EN["unifiedHeadline.autoSetupFailed"], "red"
+    if _at_runner_boundary(cfg):
+        return WEB_EN["unifiedHeadline.outOfScope"], "grey"
+    return WEB_EN["unifiedHeadline.incompleteDocs"], "red"
+
+
+def _level1_state(cfg: dict) -> str:
+    """describeStep1Outcome (components/verified/report/cover.tsx)."""
+    gates = cfg.get("gates") or {}
+    if _strict_run_passed(cfg):
+        return WEB_EN["assisted.dualStep1Passed"]
+    if _at_runner_boundary(cfg):
+        return WEB_EN["assisted.dualStep1ScopeBoundary"]
+    if (cfg.get("verdict") or {}).get("code") == "undetermined" or (cfg.get("step1") or {}).get("code") == "cannot_tell":
+        return WEB_EN["assisted.dualStep1InstalledNotRun" if gates.get("installs") else "assisted.dualStep1MissingDocs"]
+    if gates.get("runs") and not gates.get("io"):
+        return WEB_EN["assisted.dualStep1StoppedOutput"]
+    if gates.get("installs") and not gates.get("runs"):
+        return WEB_EN["assisted.dualStep1StoppedRun"]
+    return WEB_EN["assisted.dualStep1StoppedInstall"]
+
+
+def _level2_state(cfg: dict) -> str:
+    """The Level 2 card's line on the web cover (cover.tsx)."""
+    assisted = cfg.get("assisted_run") or {}
+    if _strict_run_passed(cfg) and not assisted:
+        return WEB_EN["levels.notNeededPassed1"]
+    if not assisted.get("attempted"):
+        return WEB_EN["assisted.dualStep2NotExecutable"]
+    adjs = assisted.get("adjustments")
+    count = len(adjs) if isinstance(adjs, list) else 1
+    a_gates = assisted.get("gates") or {}
+    if assisted.get("passed"):
+        key = "assisted.dualStep2Passed"
+    elif a_gates.get("runs"):
+        key = "assisted.dualStep2StoppedOutput"
+    elif a_gates.get("installs"):
+        key = "assisted.dualStep2StoppedRun"
     else:
-        body_markup = (
-            f"No manual verification has been performed for this commit yet. "
-            f"Manual verification can be requested at {link(web_url, esc(web_url))}."
+        key = "assisted.dualStep2StoppedInstall"
+    return _web_text(key, count=count)
+
+
+def _level3_markup(cfg: dict) -> str:
+    """The Level 3 card's line on the web cover (cover.tsx), with its link."""
+    assisted = cfg.get("assisted_run") or {}
+    manual = _manual_for_commit(cfg)
+    if manual:
+        state = WEB_EN["levels.step3Passed" if manual["passed"] else "levels.step3FailedPatch"]
+        return esc(state) + (f"  ·  {_xlink(manual['href'], esc(manual['display']))}" if manual.get("href") else "")
+    prior = _resolve_manual_review_info(cfg).get("other_commit")
+    if prior:
+        date_part = _web_text("levels.priorManualOnDate", date=prior["date"]) if prior.get("date") else ""
+        note = _web_text("levels.priorManualNote", sha=prior["sha"][:7], datePart=date_part)
+        return f"{esc(note)} {_xlink(prior['href'], esc(prior['display_url']))}"
+    if _strict_run_passed(cfg) or assisted.get("passed"):
+        return esc(WEB_EN["levels.notNeededAuto"])
+    web_url = cfg.get("web_url") or "https://strhub.app/verified"
+    return f"{esc(WEB_EN['levels.step3Pending'])}  ·  {_xlink(web_url, esc(web_url))}"
+
+
+# ── Executive summary: editorial layout ───────────────────────────────────────
+# A reading document, not a dashboard: soft slate greys on white, one hairline
+# between rows, quiet panels for the sections read as a whole. STRhub teal marks
+# the headers, the numbered section titles and the links; the result's own
+# colour marks the result.
+EX_ML = EX_MR = 18 * mm
+EX_MT = EX_MB = 20 * mm
+EX_CW = W - EX_ML - EX_MR
+EX_BODY_BOTTOM = EX_MB + 2 * mm        # the body stops above the footer, which sits in the margin
+EX_INNER_TOP = EX_MT + 2.5 * mm        # pages 2 on: the body starts below the running header
+
+X_TEAL = "#0F766E"
+X_HEAD = "#334155"     # tool name, titles inside sections, emphasis
+X_INK = "#475569"      # body text
+X_MUTED = "#64748B"    # labels and notes
+X_FAINT = "#9CA3AF"
+X_RULE = "#E5E7EB"
+X_BLOCK_BG = "#F9FAFB"
+X_BOX_BG = "#F8F9FA"
+
+X_BODY = 10.0          # body text
+X_SMALL = 9.0          # labels and notes; nothing smaller outside the footer
+X_GAP = 8.0            # between paragraphs and items
+X_H2_BEFORE = 17.0     # before a section heading
+
+
+def _hx(hex_: str):
+    return colors.HexColor(hex_)
+
+
+def _xlink(url: str, text: str | None = None) -> str:
+    return link(url, text, color=X_TEAL)
+
+
+def _xp(markup: str, *, size: float = X_BODY, color: str = X_INK, bold: bool = False,
+        after: float = X_GAP, before: float = 0.0, indent: float = 0.0, first: float = 0.0,
+        keep: bool = False, align: int = 0) -> Paragraph:
+    """A paragraph at line-height 1.55."""
+    return Paragraph(markup, S(
+        "x_p", fontName="Helvetica-Bold" if bold else "Helvetica", fontSize=size,
+        leading=round(size * 1.55, 2), textColor=_hx(color), spaceAfter=after, spaceBefore=before,
+        leftIndent=indent, firstLineIndent=first, keepWithNext=1 if keep else 0, alignment=align,
+    ))
+
+
+def _result_markup(label: str, tone: str, reached: str) -> str:
+    """The result as the web names it, in bold in its tone, then where it was reached."""
+    out = f'<font name="Helvetica-Bold" size="10.5" color="{TONE_HEX[tone]}">{esc(label)}</font>'
+    if reached:
+        out += f'&nbsp;&nbsp;&nbsp;<font size="{X_SMALL}" color="{X_MUTED}">{esc(reached)}</font>'
+    return out
+
+
+def _plain_items_for_pdf(cfg: dict) -> list[tuple[str, str]]:
+    """The web's four plain-language answers (human-conclusion.tsx), with its
+    section references pointed at this document's levels and the web report."""
+    out = []
+    for title, body in plain_conclusion_items_for(cfg):
+        body = (
+            body.replace("(see the terminal error in Section 2)", "(see the recorded terminal in the web report)")
+            .replace("in Section 2", "in Level 2 of the web report")
         )
-    body_p = Paragraph(
-        body_markup,
-        S("mvs_b_n", fontName="Helvetica", fontSize=7.8, textColor=GRAY, leading=body_ld),
-    )
-    return boxed([hdr_p, body_p], bg=SLATE_SOFT, border_color=BORDER_SOFT, pad=pad_v)
+        body = re.sub(r"\bSection ([12])\b", r"Level \1", body)
+        out.append((_clean_prose_raw(title), _clean_prose_raw(body)))
+    return out
+
+
+def _evidence_rows(cfg: dict, executed: bool) -> list[tuple[str, str]]:
+    """Output and dataset evidence as label/markup rows: what the run wrote,
+    what was checked, and the public data it ran on. Coordinates, mounts and
+    container paths stay in the web report's technical annex."""
+    rows: list[tuple[str, str]] = []
+    eff_io = cfg.get("effective_io_detail") or {}
+    io_out = next(iter(eff_io.get("outputs") or []), None) or {}
+    io_f0 = next(iter(io_out.get("files") or []), None) or {}
+    cd_out = next(iter((cfg.get("effective_content_detail") or {}).get("outputs") or []), None) or {}
+    st = cfg.get("effective_stats") or {}
+    assisted = cfg.get("assisted_run") or {}
+    eff_gates = (assisted.get("gates") or {}) if assisted.get("attempted") else (cfg.get("gates") or {})
+
+    if eff_gates.get("runs") or eff_gates.get("content"):
+        out_file = st.get("output_file") or io_out.get("resolved") or io_f0.get("resolved") or cfg.get("declared_output") or "-"
+        fmt = str(io_out.get("format") or st.get("format") or cfg.get("declared_format") or "-").upper()
+        version = str(io_f0.get("version") or "").strip()
+        fmt_full = f"{fmt} v{version}" if version else fmt
+        rows.append(("Output file", f"<b>{esc(out_file)}</b> ({esc(fmt_full)})"))
+
+        rec_parts: list[str] = []
+        records = st.get("rows") if st.get("rows") is not None else io_out.get("records")
+        called = st.get("called_genotypes") if st.get("called_genotypes") is not None else io_out.get("called_records")
+        if records is not None:
+            rec_txt = _plural(int(records), "record")
+            if called:
+                rec_txt += f" ({_plural(int(called), 'called genotype')})"
+            rec_parts.append(esc(rec_txt))
+        panel = list(cfg.get("panel_loci") or [])
+        given = st.get("regions_given") or (len(panel) if panel else None)
+        hit = st.get("regions_hit")
+        detected = list(st.get("str_loci") or st.get("loci") or [])
+        if hit is None and detected and panel:
+            panel_upper = {str(x).upper() for x in panel}
+            hit = sum(1 for x in detected if str(x).upper() in panel_upper)
+        if hit is not None and given:
+            rec_parts.append(f"<b>{int(hit)}/{int(given)} reference panel loci hit</b>")
+        elif st.get("distinct_str_loci"):
+            rec_parts.append(esc(_plural(int(st["distinct_str_loci"]), "distinct STR locus", "distinct STR loci")))
+        if rec_parts:
+            rows.append(("Records and coverage", '  <font color="#9CA3AF">|</font>  '.join(rec_parts)))
+
+        io_checks = io_out.get("checks") or {}
+        cd_checks = cd_out.get("checks") or {}
+        checks: list[str] = []
+        if io_checks.get("non_empty"):
+            checks.append("non-empty file")
+        for name, ok in io_checks.items():
+            if ok and name.startswith("parses_as_"):
+                kind = name.removeprefix("parses_as_").upper()
+                checks.append(f"valid {fmt_full if kind == fmt else kind} structure")
+        if st.get("malformed_rows") == 0:
+            checks.append("0 malformed rows")
+        if io_checks.get("has_called_genotypes") or cd_checks.get("genotypes_called"):
+            checks.append("called genotypes present")
+        if cd_checks.get("given_loci_recognised"):
+            checks.append("reference panel loci recognized")
+        if io_checks.get("confined"):
+            checks.append("confined to output directory")
+        if checks:
+            rows.append(("Checks verified", "  ·  ".join(esc(c) for c in checks)))
+
+    ds = cfg.get("dataset") or {}
+    input_type = str(cfg.get("input_type") or "").strip()
+    if ds or input_type:
+        not_run = "" if executed else '  <font color="#64748B">(selected, not executed)</font>'
+        desc = _clean_prose_raw(dataset_full_description(ds, input_type) or ds.get("name") or input_type)
+        ds_markup = esc(desc) + (f'  <font color="#64748B">· {esc(input_type)}</font>' if input_type else "") + not_run
+        rows.append(("Dataset", ds_markup))
+        tech = _plain_inline(ds.get("chemistry") or ds.get("sequencer") or str(ds.get("format") or "-").upper())
+        ref_g = ds.get("reference_genome") or {}
+        aligned = ref_g.get("assembly") or ds.get("reference") or "unaligned reads (FASTQ)"
+        rows.append(("Technology", f"{tech}  ·  aligned to {_plain_inline(aligned)}"))
+        panel = list(cfg.get("panel_loci") or [])
+        if panel:
+            rows.append(("Reference panel", f"<b>{len(panel)} loci:</b> {esc(', '.join(str(x) for x in panel))}"))
+        elif ds.get("kit"):
+            rows.append(("Reference panel", esc(f"{ds['kit']} amplicon STR panel")))
+        src = str(ds.get("source") or "").strip()
+        src_parts = []
+        if src:
+            shown = src.split("&", 1)[0]
+            shown = shown[:64] + ("..." if len(shown) > 64 or len(src) > len(shown) else "")
+            src_parts.append(_xlink(src, esc(shown)))
+        if ds.get("doi"):
+            src_parts.append(f"DOI {esc(str(ds['doi']))}")
+        if ds.get("license"):
+            src_parts.append(_plain_inline(ds["license"]))
+        if src_parts:
+            rows.append(("Source and license", "  ·  ".join(src_parts)))
+    return rows
+
+
+def _kv_list(rows: list[tuple[str, object]], *, label_w: float = 36 * mm, pad: float = 4.5) -> Table:
+    """Label and value, one hairline between rows: no box, no verticals, no banding."""
+    lbl = S("kv_l", fontName="Helvetica", fontSize=X_SMALL, textColor=_hx(X_MUTED), leading=round(X_BODY * 1.55, 2))
+    val = S("kv_v", fontName="Helvetica", fontSize=X_BODY, textColor=_hx(X_INK), leading=round(X_BODY * 1.55, 2))
+    data = [
+        [Paragraph(esc(k), lbl), v if not isinstance(v, str) else Paragraph(v, val)]
+        for k, v in rows
+    ]
+    tbl = Table(data, colWidths=[label_w, EX_CW - label_w])
+    tbl.setStyle(TableStyle([
+        ("VALIGN",        (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING",   (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING",  (0, 0), (0, -1), 10),
+        ("RIGHTPADDING",  (1, 0), (1, -1), 0),
+        ("TOPPADDING",    (0, 0), (-1, -1), pad),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), pad + 0.5),
+        ("LINEABOVE",     (0, 0), (-1, 0), 0.75, _hx(X_RULE)),
+        ("LINEBELOW",     (0, 0), (-1, -1), 0.75, _hx(X_RULE)),
+    ]))
+    return tbl
+
+
+def _section_heading(title: str, *, before: float = X_H2_BEFORE) -> Paragraph:
+    """A numbered section title in STRhub teal."""
+    return Paragraph(esc(title), S(
+        "x_h2", fontName="Helvetica-Bold", fontSize=12.5, leading=16, textColor=_hx(X_TEAL),
+        spaceBefore=before, spaceAfter=6, keepWithNext=1,
+    ))
+
+
+def _sub_heading(title: str, *, before: float = 11.0) -> Paragraph:
+    """A title inside a section: body size, bold, slate."""
+    return Paragraph(title, S(
+        "x_h3", fontName="Helvetica-Bold", fontSize=X_BODY, leading=14.5, textColor=_hx(X_HEAD),
+        spaceBefore=before, spaceAfter=5, keepWithNext=1,
+    ))
+
+
+def _section_box(rows: list[list], gaps: list[float]) -> Table:
+    """A section's body on a quiet panel, one row per item so a long section
+    can still continue on the next page. gaps[i] is the space after row i."""
+    tbl = Table([[r] for r in rows], colWidths=[EX_CW])
+    style = [
+        ("BACKGROUND",     (0, 0), (-1, -1), _hx(X_BOX_BG)),
+        ("BOX",            (0, 0), (-1, -1), 0.75, _hx(X_RULE)),
+        ("ROUNDEDCORNERS", [4]),
+        ("VALIGN",         (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING",    (0, 0), (-1, -1), 12),
+        ("RIGHTPADDING",   (0, 0), (-1, -1), 12),
+        ("TOPPADDING",     (0, 0), (-1, -1), 0),
+        ("TOPPADDING",     (0, 0), (-1, 0), 10.5),
+        ("BOTTOMPADDING",  (0, -1), (-1, -1), 10.5),
+    ]
+    for i, gap in enumerate(gaps[: len(rows) - 1]):
+        style.append(("BOTTOMPADDING", (0, i), (-1, i), gap))
+    tbl.setStyle(TableStyle(style))
+    return tbl
+
+
+def _body(markup: str, *, after: float = X_GAP, color: str = X_INK, size: float = X_BODY) -> Paragraph:
+    return _xp(markup, size=size, color=color, after=after)
+
+
+def _command_lines(cmds: list[str], *, indent: float = 0.0, after: float = 0.0) -> list[Paragraph]:
+    """Shell commands, one `$ ...` line each, in monospace."""
+    return [
+        Paragraph(esc(f"$ {cmd}"), S(
+            "x_cmd", fontName="Courier", fontSize=9.5, leading=14, textColor=_hx(X_HEAD),
+            leftIndent=indent, spaceBefore=3, spaceAfter=after if i == len(cmds) - 1 else 0,
+        ))
+        for i, cmd in enumerate(cmds)
+    ]
+
+
+def _bullets(items: list[str], *, lead_bold: bool = False) -> list[Paragraph]:
+    """Items under a soft grey dash, hanging so wrapped lines align with the text."""
+    out = []
+    for idx, raw in enumerate(items):
+        after = 0 if idx == len(items) - 1 else 6
+        head, cmds = _split_inline_command(str(raw))
+        txt = _plain_inline(head)
+        if lead_bold:
+            lead, sep, rest = txt.partition(": ")
+            if sep and len(lead) <= 70:
+                txt = f'<font color="{X_HEAD}"><b>{lead}:</b></font> {rest}'
+        out.append(_xp(
+            f'<font color="{X_FAINT}">–</font>&nbsp;&nbsp;{txt}',
+            indent=12, first=-12, after=0 if cmds else after,
+        ))
+        out += _command_lines(cmds, indent=12, after=after)
+    return out
+
+
+def _adjustment_block(adj: dict) -> Table:
+    """One adjustment as three stacked lines on a quiet panel."""
+    lines = [
+        ("What was missing", adj.get("what_failed_strict")),
+        ("Adjustment applied in Level 2", adj.get("adjustment_applied")),
+        ("Suggested repository change", adj.get("author_fix")),
+    ]
+    paras: list = []
+    for i, (label, text) in enumerate(lines):
+        after = 0 if i == len(lines) - 1 else 5
+        head, cmds = _split_inline_command(str(text or "-"))
+        paras.append(_xp(f'<font color="{X_HEAD}"><b>{esc(label)}:</b></font> {_plain_inline(head)}',
+                         after=0 if cmds else after))
+        paras += _command_lines(cmds, after=after)
+    block = Table([[paras]], colWidths=[EX_CW])
+    block.setStyle(TableStyle([
+        ("BACKGROUND",    (0, 0), (-1, -1), _hx(X_BLOCK_BG)),
+        ("BOX",           (0, 0), (-1, -1), 0.75, _hx(X_RULE)),
+        ("ROUNDEDCORNERS", [4]),
+        ("LEFTPADDING",   (0, 0), (-1, -1), 12),
+        ("RIGHTPADDING",  (0, 0), (-1, -1), 12),
+        ("TOPPADDING",    (0, 0), (-1, -1), 10.5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 10.5),
+    ]))
+    return block
 
 
 def build_executive_summary_pdf(cfg: dict) -> list:
-    """Concise, naturally flowing Reviewer-Focused Executive PDF.
+    """The executive summary, on three unhurried pages. Page 1 answers in a
+    minute: the verdict as the web shows it, the commit it holds for, where
+    the interactive report is, and the four plain-language answers. Page 2
+    shows the levels and gates behind them and what to ask the authors. Page 3
+    holds what the run needed beyond the repository, the evidence and the
+    scope. A page break falls only where the previous page has not already
+    run over, so a long answer moves the rest down instead of leaving a gap.
 
-    Flows naturally across 2 to 3 pages without hardcoded PageBreaks, keeping
-    automated evaluation (Levels 1 and 2) strictly separate from any standalone
-    Level 3 manual verification record.
+    Automated Levels 1 and 2 stay apart from a Level 3 manual record, which is
+    reported in its own line and never changes a gate.
     """
     els: list = []
-    verdict = cfg.get("verdict") or {}
     assisted = cfg.get("assisted_run") or {}
-    gates_dict = dict(cfg.get("gates") or {})
-    v_code = verdict.get("code")
-    s1 = cfg.get("step1") or {}
-    s1_code = s1.get("code")
-    strict_passed = v_code == "runs" or bool(gates_dict.get("runs") and gates_dict.get("io"))
-    has_l2_row = bool(assisted.get("attempted") or assisted.get("evaluated"))
+    gates = cfg.get("gates") or {}
+    strict_passed = _strict_run_passed(cfg)
+    a_attempted = bool(assisted.get("attempted"))
+    a_passed = bool(assisted.get("passed"))
+    commit = str(cfg.get("commit") or "")
+    sha7 = commit[:7] or "-"
+    web_url = cfg.get("web_url") or "https://strhub.app/verified"
+    executed = any_run_executed(cfg) or a_attempted
+    manual = _manual_for_commit(cfg)
+    section_no = iter(range(1, 100))
 
+    def _numbered(title: str, **kw) -> Paragraph:
+        return _section_heading(f"{next(section_no)}. {title}", **kw)
+
+    # ── Page 1 · header and record ────────────────────────────────────────────
     els.append(NextPageTemplate("later"))
-    els.append(build_header_cover())
-    els.append(HR(TEAL, thickness=1.5, spaceB=4.0 if has_l2_row else 5.0, spaceA=5.5 if has_l2_row else 6.5))
-
-    els.append(Paragraph("Executive Reproducibility Summary (for Peer Review and Users)", ST["report_title"]))
-    els.append(vspace(0.6 if has_l2_row else 1.0))
-    els.append(Paragraph(
-        f'<b>{esc(_clean_prose_raw(cfg["tool_name"]))}</b>',
-        S("ex_tn", fontName="Helvetica-Bold", fontSize=22, textColor=INK_DARK,
-          leading=24.8 if has_l2_row else 25.5, spaceAfter=1 if has_l2_row else 1.5),
+    els.append(_executive_header())
+    els.append(HR(_hx(X_TEAL), thickness=0.75, spaceB=7, spaceA=13))
+    els.append(_xp(
+        "EXECUTIVE REPRODUCIBILITY SUMMARY  ·  FOR REVIEWERS, AUTHORS AND USERS",
+        size=X_SMALL, color=X_MUTED, bold=True, after=5,
     ))
     els.append(Paragraph(
-        f'Version {esc(_clean_prose_raw(cfg["tool_version"]))}',
-        S("ex_tv", fontName="Helvetica", fontSize=12, textColor=GRAY,
-          leading=14.8 if has_l2_row else 15.5, spaceAfter=2.2 if has_l2_row else 3.0),
+        f'<font name="Helvetica-Bold" size="24" color="{X_HEAD}">{esc(_clean_prose_raw(cfg["tool_name"]))}</font>'
+        f'<font name="Helvetica" size="14" color="{X_MUTED}">   commit </font>'
+        f'<font name="Courier-Bold" size="14" color="{X_MUTED}">{esc(sha7)}</font>',
+        S("x_title", leading=29, spaceAfter=2),
     ))
+    version = str(cfg.get("tool_version") or "").strip()
+    if version and not commit.lower().startswith(version.lower()):
+        els.append(_xp(f"Version {esc(_clean_prose_raw(version))}", color=X_MUTED, after=0))
+    els.append(vspace(4.5))
 
+    badge_label, badge_tone = _verdict_badge(cfg)
     if strict_passed:
-        exec_outcome_label, exec_outcome_color = "Runs as documented", "#00909c"
-    elif assisted.get("passed"):
-        exec_outcome_label, exec_outcome_color = "Runs with standard adjustments (Level 2)", "#00909c"
-    elif assisted.get("attempted") or v_code == "fails":
-        eff_g = (assisted.get("gates") or {}) if assisted.get("attempted") else gates_dict
-        if eff_g.get("runs") and not eff_g.get("io"):
-            exec_outcome_label = "Stopped at Expected Output"
-        elif eff_g.get("installs") and not eff_g.get("runs"):
-            exec_outcome_label = "Stopped at Execution"
-        else:
-            exec_outcome_label = "Stopped at Installation"
-        exec_outcome_color = "#dc2626"
-    elif v_code == "out_of_scope" or s1_code == "ours" or verdict.get("basis") in ("strhub_infra", "scope", "strhub"):
-        exec_outcome_label, exec_outcome_color = "Outside automated scope", "#64748b"
-    elif v_code == "undetermined" and gates_dict.get("installs") and not any_run_executed(cfg):
-        exec_outcome_label, exec_outcome_color = "Installed, stopped before run", "#64748b"
+        reached = "Reached in Level 1 · as documented"
+    elif a_passed:
+        reached = "Reached in Level 2 · 0 source-code files modified"
+    elif manual and manual["passed"]:
+        reached = "Reached in Level 3 · STRhub manual verification"
     else:
-        exec_outcome_label, exec_outcome_color = "Could not start (missing steps)", "#64748b"
-
-    commit_short = (cfg.get("commit") or "")[:12]
-    commit_link = link(cfg["commit_url"], esc(cfg.get("commit") or "-")) if cfg.get("commit_url") else esc(commit_short)
-    ds_full = dataset_full_description(cfg.get("dataset"), cfg.get("input_type"))
+        reached = ""
+    label_w = 36 * mm
+    result_cell = _result_markup(badge_label, badge_tone, reached)
+    commit_markup = (
+        f'<font name="Courier" size="9.5">{_xlink(cfg["commit_url"], esc(commit)) if cfg.get("commit_url") else esc(commit or "-")}</font>'
+    )
+    committed = str(cfg.get("committed") or "")[:10]
+    if committed:
+        commit_markup += f'&nbsp;&nbsp;<font color="{X_MUTED}">·&nbsp; committed {esc(committed)}</font>'
+    ver_when = (cfg["ver_date"] + ("  " + cfg["ver_time"] if cfg.get("ver_time") else "")).strip()
     ds_name = _clean_prose_raw(
-        ds_full
+        dataset_full_description(cfg.get("dataset"), cfg.get("input_type"))
         or (cfg.get("dataset") or {}).get("name")
         or cfg.get("no_dataset_label")
-        or cfg.get("panel")
         or "No reference dataset assigned"
     )
-    web_url = cfg.get("web_url") or "https://strhub.app/verified"
+    els.append(_kv_list([
+        ("Result", result_cell),
+        ("Commit verified", commit_markup),
+        ("Applies to", f'<font color="{X_HEAD}"><b>This exact commit only.</b></font> Later commits are not covered and need their own verification.'),
+        ("Verified on", esc(ver_when)),
+        ("Repository", _xlink(cfg["repo_url"], esc(cfg["repo_url"])) if cfg.get("repo_url") else "-"),
+        ("Environment and data", f"Docker container, {esc(_clean_prose_raw(cfg.get('container_os', 'ubuntu-22.04')))}  ·  {esc(ds_name)}"),
+    ], label_w=label_w))
+    els.append(vspace(6))
 
-    meta_rows = [
-        ("Verification date", esc(_clean_prose_raw((cfg["ver_date"] + ("  " + cfg.get("ver_time", "") if cfg.get("ver_time") else "")).strip()))),
-        ("Repository", link(cfg["repo_url"]) if cfg.get("repo_url") else "-"),
-        ("Pinned commit", commit_link),
-        ("Test environment and data", f'{esc(_clean_prose_raw(cfg.get("container_os", "ubuntu-22.04")))}  ·  {esc(ds_name)}'),
-        ("Verification outcome", f'<font color="{exec_outcome_color}"><b>{esc(exec_outcome_label)}</b></font>'),
-    ]
-    mt = Table(
-        [[Paragraph(k, S("ml_c", fontSize=8.0, fontName="Helvetica-Bold", textColor=GRAY, leading=12)),
-          Paragraph(v, ST["tbl_cell"])] for k, v in meta_rows[:-1]]
-        + [[
-            Paragraph(meta_rows[-1][0], S("ml_c_o", fontSize=8.0, fontName="Helvetica-Bold", textColor=GRAY, leading=12)),
-            Table(
-                [[
-                    _status_pill(
-                        "PASS" if (strict_passed or assisted.get("passed"))
-                        else ("SKIPPED" if exec_outcome_color == "#64748b" else "FAIL"),
-                        bg_hex=exec_outcome_color,
-                        width_mm=15.0,
-                    ),
-                    Paragraph(
-                        f'<font color="{exec_outcome_color}"><b>{esc(exec_outcome_label)}</b></font>',
-                        S("mo_lbl", fontSize=8.5, fontName="Helvetica-Bold", leading=12),
-                    ),
-                ]],
-                colWidths=[17.5 * mm, CW - 46 * mm - 35 * mm],
-                style=TableStyle([
-                    ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
-                    ("LEFTPADDING",   (0, 0), (-1, -1), 0),
-                    ("RIGHTPADDING",  (0, 0), (-1, -1), 0),
-                    ("TOPPADDING",    (0, 0), (-1, -1), 0),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
-                ]),
-            ),
-        ]],
-        colWidths=[46 * mm, CW - 46 * mm],
-    )
-    mt_pad = 2.8 if has_l2_row else 3.4
-    mt.setStyle(TableStyle([
-        ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
-        ("LEFTPADDING",   (0, 0), (-1, -1), 9),
-        ("RIGHTPADDING",  (0, 0), (-1, -1), 9),
-        ("TOPPADDING",    (0, 0), (-1, -1), mt_pad),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), mt_pad),
-        ("ROWBACKGROUNDS",(0, 0), (-1, -1), [WHITE, SLATE_SOFT]),
-        ("LINEBELOW",     (0, 0), (-1, -2), 0.3, BORDER_SOFT),
-        ("BOX",           (0, 0), (-1, -1), 0.55, BORDER_SOFT),
+    # ── Page 1 · the interactive report ───────────────────────────────────────
+    banner = Table([[[
+        _xp(f'<font color="{X_HEAD}"><b>Interactive web report</b></font>&nbsp;&nbsp;&nbsp;{_xlink(web_url, esc(web_url))}', after=3),
+        _xp(
+            "Open it for the copyable step-by-step commands to run this tool on your own machine, the "
+            "verification Dockerfile, the complete recorded terminals, and the technical annex with the "
+            "cited repository lines.",
+            size=X_SMALL + 0.5, color=X_MUTED, after=0,
+        ),
+    ]]], colWidths=[EX_CW])
+    banner.setStyle(TableStyle([
+        ("BACKGROUND",     (0, 0), (-1, -1), _hx(X_BOX_BG)),
+        ("BOX",            (0, 0), (-1, -1), 0.75, _hx(X_RULE)),
+        ("ROUNDEDCORNERS", [4]),
+        ("LEFTPADDING",   (0, 0), (-1, -1), 12),
+        ("RIGHTPADDING",  (0, 0), (-1, -1), 12),
+        ("TOPPADDING",    (0, 0), (-1, -1), 9.5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 10.5),
     ]))
-    els.append(vspace(1.2 if has_l2_row else 1.6))
-    els.append(mt)
-    els.append(vspace(1.6 if has_l2_row else 2.2))
+    els.append(banner)
 
-    # Top prominent link banner to interactive web report
-    els.append(boxed(
-        [
-            Paragraph(
-                f'<b>View technical details here (full interactive web report):</b>  {link(web_url, esc(web_url))}',
-                S("wtop1", fontSize=8.5, textColor=INK_DARK, leading=11.2 if has_l2_row else 11.6),
-            ),
-            Paragraph(
-                "Includes full recorded console terminals, container Dockerfiles, copyable step-by-step commands, and cited source lines.",
-                S("wtop2", fontSize=7.7, textColor=GRAY, leading=10.4 if has_l2_row else 10.8),
-            ),
-        ],
-        bg=MINT_LIGHT,
-        border_color=MINT_BORDER,
-        pad=4.8 if has_l2_row else 5.5,
+    # ── Page 1 · plain-language answers ───────────────────────────────────────
+    q_items = _plain_items_for_pdf(cfg)
+    els.append(_numbered("Executive summary in plain language"))
+    els.append(_section_box(
+        [[_xp(f"<b>{esc(title)}</b>", color=X_HEAD, after=2.5), _xp(esc(body), after=0)] for title, body in q_items],
+        gaps=[10] * len(q_items),
     ))
-    els.append(vspace(1.6 if has_l2_row else 2.2))
 
-    # Full-width Scope and Not Evaluated summary box
-    els.append(_build_scope_not_evaluated_box(compact=True))
+    # ── Page 2 · levels and gates ─────────────────────────────────────────────
+    els.append(DocIf("doc.page < 2", [PageBreak()]))
+    level_rows = []
+    for title_key, scope_key, state in (
+        ("levels.card1Title", "levels.scope1", _level1_state(cfg)),
+        ("levels.card2Title", "levels.scope2", _level2_state(cfg)),
+    ):
+        level_rows.append((
+            _xp(f'<font color="{X_HEAD}"><b>{esc(WEB_EN[title_key])}</b></font><br/>'
+                f'<font size="{X_SMALL}" color="{X_MUTED}">{esc(WEB_EN[scope_key])}</font>', after=0),
+            _xp(esc(state), after=0),
+        ))
+    lv_w = 62 * mm
+    levels_tbl = Table([list(r) for r in level_rows], colWidths=[lv_w, EX_CW - lv_w])
+    levels_tbl.setStyle(TableStyle([
+        ("VALIGN",        (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING",   (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING",  (0, 0), (0, -1), 12),
+        ("RIGHTPADDING",  (1, 0), (1, -1), 0),
+        ("TOPPADDING",    (0, 0), (-1, -1), 5.5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6.5),
+        ("LINEABOVE",     (0, 0), (-1, 0), 0.75, _hx(X_RULE)),
+        ("LINEBELOW",     (0, 0), (-1, -1), 0.75, _hx(X_RULE)),
+    ]))
 
-    sec_exec = 1
+    lit = {st["key"]: st["status"] for st in stage_states(gates, execution_established=cfg.get("execution_finding_established"))}
+    ass = {st["key"]: st["status"] for st in stage_states(assisted.get("gates"), execution_established=True)} if a_attempted else None
 
-    def _exec_sec_hdr(title_txt: str, tag: str, space_before: float = 14.0, space_after: float = 4.5) -> Paragraph:
-        nonlocal sec_exec
-        p = Paragraph(
-            f'<font name="Helvetica-Bold">{sec_exec}.  {esc(title_txt)}</font>',
-            S(tag, fontSize=13, textColor=TEAL, leading=16.0, spaceBefore=space_before, spaceAfter=space_after, keepWithNext=1),
-        )
-        sec_exec += 1
-        return p
+    def _stage_cell(status: str) -> Paragraph:
+        key, hex_, font = _STAGE_WORD.get(status, ("matrix.notAttempted", X_FAINT, "Helvetica"))
+        return _xp(f'<font name="{font}" color="{hex_}">{esc(WEB_EN[key])}</font>', after=0)
 
-    # ── Section 1: Automated Levels Executed in This Run (Strictly Levels 1 & 2) ─
-    def _lvl_scope_cell(tag: str, title: str, subtitle: str) -> list:
-        return [
-            Paragraph(
-                esc(title),
-                S(f"lv_t_{tag}", fontName="Helvetica-Bold", fontSize=7.9 if has_l2_row else 8.0,
-                  textColor=INK, leading=10.6 if has_l2_row else 11, spaceAfter=0.8 if has_l2_row else 1),
-            ),
-            Paragraph(
-                esc(subtitle),
-                S(f"lv_s_{tag}", fontName="Helvetica", fontSize=7.0,
-                  textColor=GRAY, leading=9.3 if has_l2_row else 9.5),
-            ),
+    def _head(txt: str) -> Paragraph:
+        return _xp(esc(txt), size=X_SMALL, color=X_MUTED, after=0)
+
+    g_rows = [[_head("Gate"), _head("What is checked"), _head("Level 1")] + ([_head("Level 2")] if ass is not None else [])]
+    for stage_key, web_key in _GATES:
+        desc = WEB_EN[f"gate.{web_key}"]
+        row = [
+            _xp(f'<font color="{X_HEAD}"><b>{esc(WEB_EN[f"gate.name.{web_key}"])}</b></font>', after=0),
+            _xp(esc(desc[:1].upper() + desc[1:]), size=X_SMALL + 0.5, color=X_MUTED, after=0),
+            _stage_cell(lit.get(stage_key, "")),
         ]
+        if ass is not None:
+            row.append(_stage_cell(ass.get(stage_key, "")))
+        g_rows.append(row)
+    status_w = 29 * mm
+    n_status = 2 if ass is not None else 1
+    g_tbl = Table(g_rows, colWidths=[35 * mm, EX_CW - 35 * mm - n_status * status_w] + [status_w] * n_status)
+    g_tbl.setStyle(TableStyle([
+        ("VALIGN",        (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING",   (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING",  (0, 0), (-1, -1), 10),
+        ("RIGHTPADDING",  (-1, 0), (-1, -1), 0),
+        ("TOPPADDING",    (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ("BOTTOMPADDING", (0, 0), (-1, 0), 3.5),
+        ("LINEBELOW",     (0, 0), (-1, -1), 0.75, _hx(X_RULE)),
+    ]))
 
-    def _lvl_outcome_cell(tag: str, main_txt: str, color_hex: str, sub_txt: str = "", italic: bool = False) -> list:
-        fn = "Helvetica-Oblique" if italic else "Helvetica-Bold"
-        out = [
-            Paragraph(
-                esc(main_txt),
-                S(f"lv_o_{tag}", fontName=fn, fontSize=7.9 if has_l2_row else 8.0, textColor=colors.HexColor(color_hex),
-                  leading=10.6 if has_l2_row else 11, spaceAfter=(0.8 if has_l2_row else 1) if sub_txt else 0),
-            ),
-        ]
-        if sub_txt:
-            out.append(Paragraph(
-                esc(sub_txt),
-                S(f"lv_os_{tag}", fontName="Helvetica", fontSize=7.0,
-                  textColor=GRAY, leading=9.3 if has_l2_row else 9.5),
-            ))
-        return out
+    l3 = _xp(
+        f'<font color="{X_HEAD}"><b>{esc(WEB_EN["levels.card3Title"])}</b></font> '
+        f'<font color="{X_MUTED}">(separate record, never changes the gates above)</font><br/>{_level3_markup(cfg)}',
+        before=10, after=0,
+    )
+    els.append(KeepTogether([
+        _numbered(WEB_EN["levels.progressionTitle"]),
+        levels_tbl,
+        _xp("Gate by gate, on the authors' unmodified code:", size=X_SMALL + 0.5, color=X_MUTED, before=11, after=3),
+        g_tbl,
+        l3,
+    ]))
 
-    def _lvl_detail_cell(tag: str, primary: str, secondary: str = "", muted_primary: bool = False) -> list:
-        out = [
-            Paragraph(
-                primary,
-                S(f"lv_d1_{tag}", fontName="Helvetica", fontSize=7.6 if has_l2_row else 7.8,
-                  textColor=GRAY if muted_primary else INK, leading=10.4 if has_l2_row else 11.2,
-                  spaceAfter=(1.2 if has_l2_row else 1.8) if secondary else 0),
-            ),
-        ]
-        if secondary:
-            out.append(Paragraph(
-                secondary,
-                S(f"lv_d2_{tag}", fontName="Helvetica", fontSize=7.2 if has_l2_row else 7.3,
-                  textColor=GRAY, leading=9.8 if has_l2_row else 10.4),
-            ))
-        return out
-
-    if strict_passed:
-        l1_out = _lvl_outcome_cell("1", "Passed end-to-end", "#00909c")
-        n_loci_1 = (cfg.get("stats") or {}).get("distinct_str_loci") or 0
-        l1_txt = (
-            "Executed literally from the published instructions with zero adjustments; installed, ran on the "
-            f"public reference sample, and produced valid output ({_plural(n_loci_1, 'STR locus', 'STR loci')} verified)."
-            if n_loci_1
-            else "Executed literally from the published instructions with zero adjustments; installed, ran end-to-end, and produced valid output."
-        )
-        l1_det = _lvl_detail_cell("1", esc(l1_txt))
-    elif v_code == "out_of_scope" or s1_code == "ours" or verdict.get("basis") in ("strhub_infra", "scope", "strhub"):
-        l1_out = _lvl_outcome_cell("1", "Could not start", "#6b7280", "Runner boundary")
-        l1_det = _lvl_detail_cell(
-            "1",
-            _plain_inline(verdict.get("reason") or "Stopped at an automated runner resource boundary (not a fault in the software)."),
-        )
-    elif v_code == "undetermined" or s1_code == "cannot_tell":
-        l1_out = _lvl_outcome_cell(
-            "1",
-            "Stopped before run" if gates_dict.get("installs") else "Could not start",
-            "#6b7280",
-        )
-        missing_items = list(s1.get("missing_text") or [])
-        missing_lbl = "Missing block" if len(missing_items) == 1 else "Missing blocks"
-        why_s1 = verdict.get("reason") or s1.get("body") or "Copyable steps were incomplete."
-        l1_det = _lvl_detail_cell(
-            "1",
-            _plain_inline(why_s1),
-            f"{missing_lbl}: {_plain_inline(', '.join(missing_items))}." if missing_items else "",
-        )
-    else:
-        stop_1 = (
-            "Expected Output" if gates_dict.get("runs") and not gates_dict.get("io")
-            else "End-to-End Execution" if gates_dict.get("installs") and not gates_dict.get("runs")
-            else "Installation"
-        )
-        l1_out = _lvl_outcome_cell("1", f"Stopped at {stop_1}", "#dc2626")
-        l1_det = _lvl_detail_cell("1", _plain_inline(verdict.get("reason") or f"Literal run stopped during {stop_1}."))
-
-    lvl_rows = [
-        [
-            Paragraph("<b>Level and Scope</b>", S("lvh1", fontName="Helvetica-Bold", fontSize=8.0, textColor=INK, leading=11)),
-            Paragraph("<b>Outcome</b>", S("lvh2", fontName="Helvetica-Bold", fontSize=8.0, textColor=INK, leading=11)),
-            Paragraph("<b>Why it ran and what happened</b>", S("lvh3", fontName="Helvetica-Bold", fontSize=8.0, textColor=INK, leading=11)),
-        ],
-        [
-            _lvl_scope_cell("1", "1. Strictly as documented", "Automated · Literal"),
-            l1_out,
-            l1_det,
-        ],
-    ]
-
+    # ── Page 2 · what to ask the authors / how to reach Level 1 ───────────────
     active_term = (
         cfg.get("assisted_raw_lines") or cfg.get("assisted_terminal_lines")
-        if assisted.get("attempted")
+        if a_attempted
         else cfg.get("strict_raw_lines") or cfg.get("strict_terminal_lines")
     ) or []
-    interp_items = [
-        (
-            t_i,
-            b_i.replace("in Section 2", "in Level 2 on the web report"),
+    needed, adoption = _author_suggestion_tiers(cfg, active_term)
+    adjs = [a for a in (assisted.get("adjustments") or []) if isinstance(a, dict)] if a_attempted else []
+    fixes_in_blocks = {str(a.get("author_fix") or "").strip() for a in adjs}
+    needed_rest = [n for n in needed if n.strip() not in fixes_in_blocks]
+
+    act: list = [_numbered("What to ask the authors · How to reach Level 1")]
+    if strict_passed:
+        act.append(_body(
+            "Level 1 passed: the published instructions were enough to install and run this commit as written. "
+            "Nothing is needed for direct reproducibility."
+        ))
+    elif a_passed:
+        act.append(_body(
+            "The authors' code ran unmodified in Level 2 <b>(0 source-code files modified)</b>; Level 1 "
+            "stopped only at a gap in the written instructions."
+        ))
+    elif adjs or needed_rest:
+        act.append(_body(
+            "Automated verification did not reach a valid output on this commit. Each item below comes from "
+            "the recorded runs and names a step a new user would also have to work out alone."
+        ))
+    else:
+        act.append(_body("Automated verification did not reach a valid output on this commit."))
+    els.append(KeepTogether(act))
+
+    if adjs:
+        heading = (
+            "For direct reproducibility · a minor documentation adjustment, not a software defect"
+            if a_passed else esc(WEB_EN["assisted.adjustmentsAttemptedHeading"])
         )
-        for t_i, b_i in interpret_result_items_for(cfg, active_term)
-    ]
+        blocks = [_adjustment_block(a) for a in adjs]
+        els.append(KeepTogether([_sub_heading(heading, before=4), blocks[0]]))
+        for blk in blocks[1:]:
+            els += [vspace(2.5), blk]
+    if needed_rest:
+        els.append(KeepTogether(
+            [_sub_heading("For direct reproducibility" if not adjs else "Also needed")] + _bullets(needed_rest)
+        ))
+    if adjs or needed_rest:
+        guarantee = a_attempted and not a_passed
+        tail = [
+            _xp(f'<font color="{X_HEAD}"><b>For reviewers:</b></font> ask the authors to publish the suggested '
+                "repository change in a new commit.", before=11, after=6),
+            _xp(f'<font color="{X_HEAD}"><b>For authors:</b></font> once it is in the repository, verify the new '
+                'commit on STRhub to pass Level 1 directly as "Runs as documented".', after=6 if guarantee else 0),
+        ]
+        if guarantee:
+            tail.append(_xp(esc(WEB_EN["assisted.readOnlyGuarantee"]), size=X_SMALL + 0.5, color=X_MUTED, after=0))
+        els.append(KeepTogether(tail))
+    if adoption:
+        els.append(KeepTogether(
+            [_sub_heading("Optional · to make adoption easier for users", before=13)] + _bullets(adoption)
+        ))
 
-    if assisted.get("attempted"):
-        adjs = assisted.get("adjustments") or []
-        n_adj = len(adjs) or 1
-        adj_brief = "; ".join(a.get("adjustment_applied", "").rstrip(".") for a in adjs[:3] if a.get("adjustment_applied"))
-        a_gates = assisted.get("gates") or {}
-        if assisted.get("passed"):
-            l2_out = _lvl_outcome_cell("2", "Passed", "#00909c", f"{_plural(n_adj, 'adjustment')} applied")
-            n_loci_2 = (cfg.get("effective_stats") or {}).get("distinct_str_loci") or 0
-            loci_note = f" ({_plural(n_loci_2, 'STR locus', 'STR loci')} verified)" if n_loci_2 else ""
-            l2_det = _lvl_detail_cell(
-                "2",
-                esc(
-                    f"Because Level 1 stopped, STRhub ran an isolated second pass without modifying repository files "
-                    f"using {_plural(n_adj, 'standard setup adjustment')}. Built, ran end-to-end, and produced valid output{loci_note}."
-                ),
-                f"Applied: {_plain_inline(adj_brief)}." if adj_brief else "",
-            )
-        else:
-            stop_2 = (
-                "Expected Output" if a_gates.get("runs") and not a_gates.get("io")
-                else "Execution" if a_gates.get("installs") and not a_gates.get("runs")
-                else "Installation"
-            )
-            l2_out = _lvl_outcome_cell("2", f"Stopped at {stop_2}", "#dc2626", f"{_plural(n_adj, 'adjustment')} tried")
-            cause_2 = next((b for t_i, b in interp_items if "caused it to stop" in t_i.lower()), "")
-            l2_main = (
-                f"Because Level 1 did not finish, STRhub ran an isolated second pass without modifying repository files "
-                f"using {_plural(n_adj, 'standard setup adjustment')}, and execution still stopped at {stop_2}."
-            )
-            l2_sub_parts = []
-            if adj_brief:
-                l2_sub_parts.append(f"Applied: {_plain_inline(adj_brief)}.")
-            if cause_2:
-                l2_sub_parts.append(_plain_inline(cause_2))
-            l2_det = _lvl_detail_cell("2", esc(l2_main), " ".join(l2_sub_parts))
-        lvl_rows.append([
-            _lvl_scope_cell("2", "2. Standard adjustments", "Automated · Unmodified repository"),
-            l2_out,
-            l2_det,
-        ])
-    elif assisted.get("evaluated"):
-        lvl_rows.append([
-            _lvl_scope_cell("2", "2. Standard adjustments", "Automated · Unmodified repository"),
-            _lvl_outcome_cell("2s", "Could not start", "#6b7280"),
-            _lvl_detail_cell(
-                "2s",
-                _plain_inline(assisted.get("skip_reason") or "Requires manual configuration beyond standard setup adjustments."),
-            ),
-        ])
-
-    ltbl = Table(lvl_rows, colWidths=[43 * mm, 35 * mm, CW - 78 * mm], repeatRows=1)
-    lvl_pad = 3.2 if has_l2_row else 4.2
-    ltbl.setStyle(TableStyle([
-        ("VALIGN",        (0, 0), (-1, -1), "TOP"),
-        ("LEFTPADDING",   (0, 0), (-1, -1), 8),
-        ("RIGHTPADDING",  (0, 0), (-1, -1), 8),
-        ("TOPPADDING",    (0, 0), (-1, -1), lvl_pad),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), lvl_pad),
-        ("BACKGROUND",    (0, 0), (-1, 0),  SLATE_SOFT),
-        ("ROWBACKGROUNDS",(0, 1), (-1, -1), [WHITE, SLATE_SOFT]),
-        ("LINEBELOW",     (0, 0), (-1, 0),  0.75, TEAL),
-        ("LINEBELOW",     (0, 1), (-1, -2), 0.3, BORDER_SOFT),
-        ("BOX",           (0, 0), (-1, -1), 0.55, BORDER_SOFT),
-    ]))
-    els.append(KeepTogether([
-        _exec_sec_hdr("Automated Levels Executed in This Run", "ex_s1", space_before=14.0 if not has_l2_row else 11.0, space_after=4.0 if not has_l2_row else 3.2),
-        ltbl,
-    ]))
-
-    # ── Section 2: Automated Verification Gates (Levels 1 and 2) ──────────────
-    gates_note = Paragraph(
-        esc("Gate statuses below reflect this automated run on unmodified upstream code only (excluding separate manual verification)."),
-        S("vg_sub_note", fontName="Helvetica", fontSize=7.7, textColor=GRAY, leading=10.6, spaceAfter=3.2),
+    # ── Page 3 · what the run needed beyond the repository ────────────────────
+    blocked_before_install = (
+        (cfg.get("verdict") or {}).get("code") == "undetermined"
+        and not any(gates.get(k) for k in ("installs", "runs", "io", "content"))
+        and cfg.get("run_step_outcome") not in ("success", "failure")
     )
-    els.append(KeepTogether([
-        _exec_sec_hdr(
-            "Automated Verification Gates (Levels 1 and 2)",
-            "ex_sgates",
-            space_before=14.0 if not has_l2_row else 11.0,
-            space_after=2.0,
-        ),
-        gates_note,
-        _build_verification_gates_table(cfg, compact=True, ultra_compact=has_l2_row),
-    ]))
+    needed_beyond = list(cfg.get("needed_beyond_repo") or [])
+    show_needed = bool(needed_beyond) and (not blocked_before_install or a_passed)
+    ev_rows = _evidence_rows(cfg, executed)
+    if show_needed or ev_rows:
+        els.append(DocIf("doc.page < 3", [PageBreak()]))
 
-    # ── Separate Box: Manual Verification Status (Level 3: Separate Record) ───
-    els.append(KeepTogether([
-        Spacer(1, 7.5),
-        _build_manual_verification_status_box(cfg, compact=True),
-    ]))
+    if show_needed:
+        rows = [[_body(esc(WEB_EN["needed.note"]), color=X_MUTED, size=X_SMALL + 0.5, after=0)]]
+        rows += [_bullets([item], lead_bold=True) for item in needed_beyond]
+        rows.append([_xp(f"Copyable commands to repeat each step on your own machine: {_xlink(web_url, esc(web_url))}",
+                         size=X_SMALL, color=X_MUTED, after=0)])
+        gaps = [8] + [6] * (len(needed_beyond) - 1) + [8]
+        els.append(_numbered(WEB_EN["needed.heading"]))
+        els.append(_section_box(rows, gaps))
 
-    # ── Natural Flow: Executed Command, Output & Input Evidence, Verification Data ─
-    eff_gates_exec = (assisted.get("gates") or {}) if assisted.get("attempted") else gates_dict
-    executed_any = bool(gates_dict.get("installs") or assisted.get("attempted"))
-    cmd_els = _build_executed_command_box(cfg)
-    has_output_ev = bool(eff_gates_exec.get("runs") or eff_gates_exec.get("content"))
-    vd_tbl = _build_verification_data_table(cfg) if executed_any else None
-
-    if cmd_els:
-        els.append(KeepTogether([_exec_sec_hdr("Executed Command", "ex_scmd", space_before=14.0), *cmd_els]))
-
-    if has_output_ev:
+    # ── Page 3 · evidence ─────────────────────────────────────────────────────
+    if ev_rows:
         els.append(KeepTogether([
-            _exec_sec_hdr("Output and Input Evidence", "ex_sev", space_before=14.0),
-            _build_output_and_input_evidence_table(cfg),
+            _numbered("Output evidence and verification data"),
+            _kv_list(ev_rows),
         ]))
 
-    if vd_tbl is not None and executed_any and (cmd_els or has_output_ev or cfg.get("input_type")):
-        els.append(KeepTogether([
-            _exec_sec_hdr("Verification Data", "ex_svd", space_before=14.0),
-            vd_tbl,
-        ]))
-
-    # ── Section: How to Interpret This Result (Plain-Language Guide) ──────────
-    eff_interp = list(interp_items)
-    author_suggestions = _author_suggestions_for_pdf(cfg, active_term)
-    any_passed = bool(strict_passed or assisted.get("passed"))
-    # The read modality the registry declares for the dataset the run used.
+    # ── Page 3 · scope and limitations (the only place it is spelled out) ─────
     ds_obj = cfg.get("dataset") or {}
     modality = ds_obj.get("read_modality") or (datasets_lib.resolve(str(cfg.get("input_type") or "")) or {}).get("read_modality")
-    is_long_read = modality == "long"
-    dense_p3 = len(eff_interp) >= 4 or len(author_suggestions) >= 3 or is_long_read
-    p3_sa = 4.0 if dense_p3 else 5.0
-
-    interp_hdr = _exec_sec_hdr("How to Interpret This Result", "ex_s2", space_before=14.0, space_after=p3_sa)
-    interp_ps = []
-    for idx_i, (i_title, i_body) in enumerate(eff_interp):
-        is_last_i = idx_i == len(eff_interp) - 1
-        interp_ps.append(Paragraph(
-            _plain_inline(i_title),
-            S(f"ex_it_{idx_i}", fontSize=8.0 if dense_p3 else 8.2, textColor=INK_DARK,
-              leading=10.8 if dense_p3 else 11.4, fontName="Helvetica-Bold", spaceAfter=0.5 if dense_p3 else 0.8),
-        ))
-        interp_ps.append(Paragraph(
-            _plain_inline(i_body),
-            S(f"ex_ib_{idx_i}", fontSize=7.7 if dense_p3 else 7.9, textColor=GRAY,
-              leading=10.5 if dense_p3 else 11.2, spaceAfter=0 if is_last_i else (2.4 if dense_p3 else 3.5)),
-        ))
-    els.append(KeepTogether([interp_hdr, boxed(interp_ps, bg=SLATE_SOFT, border_color=BORDER_SOFT, pad=6.0 if dense_p3 else 7.5)]))
-
-    # ── Actionable & Constructive Suggestions for the Author ──────────────────
-    if author_suggestions:
-        sug_hdr = _exec_sec_hdr("Suggestions for the Author", "ex_s3", space_before=14.0, space_after=p3_sa)
-        els.append(KeepTogether([
-            sug_hdr,
-            _render_author_suggestions_box(author_suggestions, compact=True, passed=any_passed, extra_tight=dense_p3),
-        ]))
-
-    # ── Scope and Limitations (Numbered Section before Conclusion) ────────────
-    scope_lim_hdr = _exec_sec_hdr("Scope and Limitations", "ex_slim", space_before=14.0, space_after=p3_sa)
-    scope_bullets = [
-        "Single reference dataset per input type",
-        f"Single containerized environment (Docker on {_clean_prose_raw(cfg.get('container_os', 'ubuntu-22.04'))})",
-        "Automated checks (Levels 1 and 2) run strictly on unmodified upstream source code; any targeted patch applied in manual verification (Level 3) is explicitly documented",
-        "No truth-set comparison or ground-truth genotypes",
-        "No accuracy or concordance assessment",
-        "No forensic or clinical validation of results",
-    ]
-    if is_long_read:
-        scope_bullets.append(
-            "Long-read sequencing characteristics apply (basecalling accuracy, homopolymers, unphased reads, or extreme repeat expansions can affect allele resolution)"
-        )
-    scope_ps: list = [
-        Paragraph(
-            esc(
-                "Concerns reproducible execution only; no claim of genotype accuracy, "
-                "concordance, forensic casework suitability, or regulatory validation."
-            ),
-            S("slim_intro", fontName="Helvetica", fontSize=7.7 if dense_p3 else 7.9, textColor=INK_DARK,
-              leading=10.5 if dense_p3 else 11.2, spaceAfter=2.0 if dense_p3 else 3.0),
-        ),
-    ]
-    for idx_sl, sb_item in enumerate(scope_bullets):
-        scope_ps.append(Paragraph(
-            f"{DIAMOND_BULLET}{esc(sb_item)}",
-            S(f"slim_b_{idx_sl}", fontName="Helvetica", fontSize=7.6 if dense_p3 else 7.8, textColor=GRAY,
-              leading=10.2 if dense_p3 else 10.8, leftIndent=10, firstLineIndent=-10, spaceAfter=0.7 if dense_p3 else 1.2),
-        ))
-    scope_ps.append(Paragraph(
-        esc(_clean_prose_raw(DISCLAIMER)),
-        S("slim_close", fontName="Helvetica", fontSize=7.6 if dense_p3 else 7.8, textColor=INK_DARK,
-          leading=10.4 if dense_p3 else 11.0, spaceBefore=1.8 if dense_p3 else 2.5),
-    ))
-    els.append(KeepTogether([scope_lim_hdr, boxed(scope_ps, bg=SLATE_SOFT, border_color=BORDER_SOFT, pad=6.0 if dense_p3 else 7.5)]))
-
-    # ── Conclusion (Soft Mint Card with Subtle Border) ────────────────────────
-    con_hdr = _exec_sec_hdr("Conclusion", "ex_s4", space_before=14.0, space_after=p3_sa)
-    plain_items = [
-        (
-            _clean_prose_raw(t_p),
-            _clean_prose_raw(
-                b_p.replace("(see the terminal error in Section 2)", "(see the full terminal log on the web report)")
-                .replace("(Section 2)", "(Level 2)")
-                .replace("in Section 2", "in Level 2 on the web report")
-            ),
-        )
-        for t_p, b_p in plain_conclusion_items_for(cfg)
-    ]
-
-    con_content = []
-    for idx_item, (title, body) in enumerate(plain_items):
-        is_last = idx_item == len(plain_items) - 1
-        con_content.append(Paragraph(
-            f'<font color="#00909c">◆</font>  <b>{esc(title)}</b>',
-            S(f"ex_ct_{idx_item}", fontSize=8.1 if dense_p3 else 8.4, textColor=INK_DARK,
-              leading=11.2 if dense_p3 else 12.0, fontName="Helvetica-Bold", spaceAfter=0.5 if dense_p3 else 0.8)))
-        con_content.append(Paragraph(
-            esc(body),
-            S(f"ex_cb_{idx_item}", fontSize=7.8 if dense_p3 else 8.0, textColor=INK,
-              leading=10.7 if dense_p3 else 11.4, leftIndent=12, spaceAfter=0 if is_last else (2.4 if dense_p3 else 4.0)),
-        ))
-    con_box = Table([[con_content]], colWidths=[CW])
-    con_pad = 6.5 if dense_p3 else 8.5
-    con_box.setStyle(TableStyle([
-        ("BACKGROUND",    (0, 0), (-1, -1), MINT_LIGHT),
-        ("BOX",           (0, 0), (-1, -1), 0.75, MINT_BORDER),
-        ("TOPPADDING",    (0, 0), (-1, -1), con_pad),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), con_pad),
-        ("LEFTPADDING",   (0, 0), (-1, -1), 13),
-        ("RIGHTPADDING",  (0, 0), (-1, -1), 13),
-    ]))
-    web_bot_p = Paragraph(
-        f'<b>Interactive web report:</b>  {link(web_url, esc(web_url))}'
-        f'  ·  {link(REQUIREMENTS_URL, "Documentation requirements for automated verification")}',
-        S("wbot_ln", fontSize=7.5 if dense_p3 else 7.7, textColor=GRAY, leading=10.5 if dense_p3 else 11.0),
+    committed_bit = f", committed {esc(committed)}" if committed else ""
+    long_read = (
+        " Long-read characteristics apply: basecalling accuracy, homopolymers, unphased reads or extreme "
+        "repeat expansions can affect allele resolution."
+        if modality == "long" else ""
     )
-    els.append(KeepTogether([con_hdr, con_box, vspace(1.5 if dense_p3 else 2.5), web_bot_p]))
+    els.append(KeepTogether([
+        _numbered("Scope and limitations"),
+        _section_box([[_body(
+            f'<font color="{X_HEAD}"><b>Applies only to commit {esc(sha7)}</b></font> '
+            f'(<font name="Courier" size="9">{esc(commit or "-")}</font>{committed_bit}), verified on '
+            f"{esc(cfg['ver_date'])}; later commits are not covered and need their own verification. STRhub "
+            "keeps no copy of the source code: each result is a dated snapshot.",
+            after=0,
+        )], [_body(
+            "It evaluates execution reproducibility (a clean installation, an end-to-end run and the structural "
+            "plausibility of the output) on one public reference dataset in one container environment "
+            f"(Docker, {esc(_clean_prose_raw(cfg.get('container_os', 'ubuntu-22.04')))}). It does not evaluate "
+            f"biological accuracy, genotype concordance, or forensic or clinical suitability.{long_read}",
+            after=0,
+        )]], gaps=[8]),
+    ]))
     return els
+
+
+def _executive_header() -> Table:
+    """Logo and wordmark heading page 1 of the executive summary."""
+    title = Paragraph(
+        '<font name="Helvetica-Bold" size="17" color="#3d3d3d">STRhub</font>'
+        f'<font name="Helvetica" size="17" color="{X_TEAL}"> Verified</font>',
+        S("x_ht", leading=20))
+    sub = Paragraph(
+        f'{_xlink("https://strhub.app", "strhub.app")}  ·  {_xlink("https://strhub.app/verified", "strhub.app/verified")}',
+        S("x_hu", fontSize=X_SMALL, textColor=_hx(X_MUTED), leading=12, spaceBefore=2))
+    logo = logo_image(34)
+    text_w = EX_CW - logo.drawWidth
+    right = Table([[title], [sub]], colWidths=[text_w - LOGO_TEXT_GAP])
+    right.setStyle(TableStyle([
+        ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING",   (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING",  (0, 0), (-1, -1), 0),
+        ("TOPPADDING",    (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+    ]))
+    outer = Table([[logo, right]], colWidths=[logo.drawWidth, text_w])
+    outer.setStyle(TableStyle([
+        ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING",   (0, 0), (0, -1), 0),
+        ("LEFTPADDING",   (1, 0), (1, -1), LOGO_TEXT_GAP),
+        ("RIGHTPADDING",  (0, 0), (-1, -1), 0),
+        ("TOPPADDING",    (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+    ]))
+    return outer
+
+
+def _draw_executive_inner_header(cnv, cfg) -> None:
+    """Pages 2 on: small logo, wordmark, the document line, and a fine teal rule,
+    all inside the top margin so the page never starts bare."""
+    from PIL import Image as PILImage
+    cnv.saveState()
+    y_top = H - 9 * mm
+    logo_h = 20.0
+    iw, ih = PILImage.open(_LOGO_PATH).size
+    logo_w = logo_h * iw / ih
+    cnv.drawImage(_LOGO_PATH, EX_ML, y_top - logo_h, width=logo_w, height=logo_h, mask="auto")
+    tx = EX_ML + logo_w + LOGO_TEXT_GAP_INNER
+    cnv.setFont("Helvetica-Bold", 9.5)
+    cnv.setFillColor(_hx("#3d3d3d"))
+    cnv.drawString(tx, y_top - 8, "STRhub")
+    cnv.setFont("Helvetica", 9.5)
+    cnv.setFillColor(_hx(X_TEAL))
+    cnv.drawString(tx + cnv.stringWidth("STRhub", "Helvetica-Bold", 9.5), y_top - 8, " Verified")
+    cnv.setFont("Helvetica", X_SMALL)
+    cnv.setFillColor(_hx(X_MUTED))
+    cnv.drawString(tx, y_top - 18.5, _clean_prose_raw(
+        f"{cfg['tool_display']}  ·  Executive Reproducibility Summary  ·  {cfg['ver_date']}"))
+    cnv.setStrokeColor(_hx(X_TEAL))
+    cnv.setLineWidth(0.75)
+    cnv.line(EX_ML, y_top - logo_h - 4, W - EX_MR, y_top - logo_h - 4)
+    cnv.restoreState()
+
+
+def _draw_executive_footer(cnv, page_count, cfg) -> None:
+    """Hairline, document line and page number, and the way back to the web report."""
+    cnv.saveState()
+    font, size = "Helvetica", 8
+    cnv.setStrokeColor(_hx(X_RULE))
+    cnv.setLineWidth(0.75)
+    rule_y = EX_MB - 2.5 * mm
+    cnv.line(EX_ML, rule_y, W - EX_MR, rule_y)
+    y1 = rule_y - 4.4 * mm
+    cnv.setFont(font, size)
+    cnv.setFillColor(_hx(X_MUTED))
+    cnv.drawString(EX_ML, y1, _clean_prose_raw(f"STRhub Verified · strhub.app · {cfg['tool_display']} · {cfg['ver_date']}"))
+    cnv.drawRightString(W - EX_MR, y1, f"{cnv.getPageNumber()}/{page_count}")
+    web_url = cfg.get("web_url") or ""
+    if web_url:
+        lead = "Interactive web report: "
+        lead_w = cnv.stringWidth(lead, font, size)
+        url_w = cnv.stringWidth(web_url, font, size)
+        y2 = y1 - 3.8 * mm
+        cnv.drawString(EX_ML, y2, lead)
+        cnv.setFillColor(_hx(X_TEAL))
+        cnv.drawString(EX_ML + lead_w, y2, web_url)
+        cnv.linkURL(web_url, (EX_ML + lead_w, y2 - 1.5, EX_ML + lead_w + url_w, y2 + size), relative=0)
+    cnv.restoreState()
 
 
 # ── Body ──────────────────────────────────────────────────────────────────────
@@ -3536,6 +3353,7 @@ def load_config(manifest_path: str, datasets_path: str | None = None,
         "repo_url":       repo_url,
         "commit":         commit,
         "commit_url":     commit_url,
+        "committed":      str((report.get("source") or {}).get("committed") or ""),
         "upstream_note":  upstream_note,
         "permalink":      permalink,
         "trial_url":      trial_url,
@@ -3596,33 +3414,37 @@ def load_config(manifest_path: str, datasets_path: str | None = None,
         "catalog_manual_entries": catalog_manual_entries,
         "log_filename":   (report.get("logs") or {}).get("external", ""),
         "failure_excerpt": failure_excerpt,
+        "instrument":     report.get("instrument") or "",
+        "environment_source": (report.get("environment") or {}).get("source") or "",
+        "has_preparation": bool(report.get("preparation")),
     }
 
 def make_executive_doc(out_path: str | pathlib.Path, cfg: dict) -> BaseDocTemplate:
-    """Create a BaseDocTemplate with cover PageTemplate ('first') and inner header PageTemplate ('later')."""
+    """A BaseDocTemplate for the executive summary. Page 1 carries the header in
+    the story, later pages a running header; every page carries the footer."""
     doc = BaseDocTemplate(
         str(out_path),
         pagesize=A4,
-        leftMargin=ML,
-        rightMargin=MR,
-        topMargin=MT,
-        bottomMargin=MB + 8 * mm,
+        leftMargin=EX_ML,
+        rightMargin=EX_MR,
+        topMargin=EX_MT,
+        bottomMargin=EX_BODY_BOTTOM,
         title=f"STRhub Verified: {cfg['tool_display']}",
         author="STRhub · strhub.app",
         subject="Executive Reproducibility Summary",
     )
+    body_h = H - EX_MT - EX_BODY_BOTTOM
     frame_first = Frame(
-        ML, MB + 8 * mm, CW, H - MT - (MB + 8 * mm),
+        EX_ML, EX_BODY_BOTTOM, EX_CW, body_h,
         leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0, id="first_f",
     )
-    inner_hdr_space = 11.5 * mm
     frame_later = Frame(
-        ML, MB + 8 * mm, CW, H - MT - inner_hdr_space - (MB + 8 * mm),
+        EX_ML, EX_BODY_BOTTOM, EX_CW, H - EX_INNER_TOP - EX_BODY_BOTTOM,
         leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0, id="later_f",
     )
     doc.addPageTemplates([
         PageTemplate(id="first", frames=[frame_first]),
-        PageTemplate(id="later", frames=[frame_later], onPage=lambda cnv, _d: _draw_inner_header(cnv, cfg)),
+        PageTemplate(id="later", frames=[frame_later], onPage=lambda cnv, _d: _draw_executive_inner_header(cnv, cfg)),
     ])
     return doc
 
@@ -3633,7 +3455,7 @@ def render_executive_pdf(cfg: dict, out_path: str | pathlib.Path) -> pathlib.Pat
     target.parent.mkdir(parents=True, exist_ok=True)
     doc = make_executive_doc(target, cfg)
     story = build_executive_summary_pdf(cfg)
-    doc.build(story, canvasmaker=_make_canvas_class(cfg))
+    doc.build(story, canvasmaker=_make_canvas_class(cfg, footer=_draw_executive_footer))
     return target
 
 

@@ -1,22 +1,24 @@
-"""Automated layout, typography, and natural page-flow guardrails for `harness/generate_pdf.py`.
+"""Automated layout, typography, and natural page-flow guardrails for the
+executive summary of `harness/generate_pdf.py`, read back with `pypdf`.
 
-Validates across 4 representative verification outcomes using `pypdf`:
-  1. Full Level 1 PASS on an ONT long-read dataset (<= 3 pages, Output and Input Evidence,
-     detected STR loci, and long-read limitation bullet).
-  2. Level 2 execution FAIL with an approved manual verification on the exact same SHA
-     (separate Level 3 box with MANUAL PASS pill, automated verdict stays FAIL, omits
-     Output and Input Evidence, and flows naturally without sparse/blank pages).
-  3. Level 2 installation FAIL without manual verification (clear technical diagnosis
-     and concrete author suggestions, safely isolating shell `&&` inside `$ ...` code lines).
-  4. Level 1 pre-container documentation blocker (`Absence of execution terminal transcript`
-     and concrete author documentation suggestions).
+Representative verification outcomes:
+  1. Full Level 1 pass on an ONT long-read dataset (output evidence, panel loci,
+     the long-read limitation, and no container command or paths).
+  2. Level 2 stopped while running, with an approved manual verification on the
+     exact same SHA: the badge reports Level 3, the gates keep the automated result,
+     and no output evidence is claimed.
+  3. Level 2 stopped during installation without manual verification: the suggested
+     change prints its shell command whole on a `$ ...` line.
+  4. Level 1 pre-container documentation blocker: compact two pages, documentation
+     suggestions, no dataset evidence.
+  5. Undeclared sequencing platform, and a build broken by a third-party archive.
+  6. Installed, then stopped before running a command with a value left to fill in.
 
 Every scenario enforces:
-  - Zero em-dashes (`—`) anywhere in the PDF.
-  - Zero ampersands (`&`) outside `$ ...` shell command blocks.
-  - Zero escaped dollar prompts (`\\$`).
-  - Presence of `Automated Verification Gates (Levels 1 and 2)` and separate Level 3 status box.
-  - No page (including trailing page) with fewer than 150 characters.
+  - Two or three pages, none of them a sparse orphan (< 150 characters).
+  - Zero em-dashes (`—`), zero escaped dollar prompts, zero ampersands (`&`)
+    outside `$ ...` shell command lines.
+  - Automated Levels 1 and 2 (gate by gate) kept apart from the Level 3 record.
 """
 from __future__ import annotations
 
@@ -124,14 +126,13 @@ def _assert_common_pdf_invariants(pages: list[str], full_text: str) -> None:
         + "\n  ".join(offending_amp)
     )
 
-    # Structural separation between automated run and Level 3 record
-    assert "Automated Levels Executed in This Run" in full_text
-    assert "Automated Verification Gates (Levels 1 and 2)" in full_text
-    assert (
-        "Gate statuses below reflect this automated run on unmodified upstream code only "
-        "(excluding separate manual verification)."
-    ) in re.sub(r"\s+", " ", full_text)
-    assert "Manual Verification Status (Level 3: Separate Record)" in full_text
+    assert len(pages) <= 3, f"Expected at most 3 pages, got {len(pages)}"
+
+    # Structural separation between the automated levels and the Level 3 record
+    flat = re.sub(r"\s+", " ", full_text)
+    assert "Verification progression on this commit" in flat
+    assert "Gate by gate, on the authors' unmodified code:" in flat
+    assert "3. STRhub manual verification (separate record, never changes the gates above)" in flat
     assert "3. STRhub manual review" not in full_text
 
 
@@ -223,13 +224,16 @@ def test_scenario_1_level1_pass_ont_long_read(tmp_path: pathlib.Path) -> None:
     _, pages, full_text = _render_and_extract(tmp_path, slug, manifest, report)
     _assert_common_pdf_invariants(pages, full_text)
 
-    assert len(pages) <= 3, f"Expected at most 3 pages for Level 1 ONT pass, got {len(pages)}"
+    flat_all = re.sub(r"\s+", " ", full_text)
     assert "Runs as documented" in pages[0]
-    assert "$ ./ont_caller" in full_text
-    assert "Output and Input Evidence" in full_text
+    assert "Reached in Level 1" in pages[0]
+    # The container command and its mounts stay in the web report.
+    assert "./ont_caller" not in full_text and "/data/in/" not in full_text
+    assert "Output evidence and verification data" in full_text
+    assert "20/20 reference panel loci hit" in flat_all
     assert "CSF1PO" in full_text and "D18S51" in full_text
-    assert "Long-read sequencing characteristics apply" in re.sub(r"\s+", " ", full_text)
-    assert "No manual verification has been performed for this commit yet." in re.sub(r"\s+", " ", pages[0])
+    assert "Long-read characteristics apply" in flat_all
+    assert "Not needed · Already verified automatically" in flat_all
 
 
 def test_scenario_2_level2_runtime_fail_with_same_sha_manual_pass(tmp_path: pathlib.Path) -> None:
@@ -304,12 +308,15 @@ def test_scenario_2_level2_runtime_fail_with_same_sha_manual_pass(tmp_path: path
     _assert_common_pdf_invariants(pages, full_text)
 
     flat_p1 = re.sub(r"\s+", " ", pages[0])
-    assert "FAIL Stopped at Execution" in flat_p1
-    assert "MANUAL PASS (2026-11-23)" in flat_p1
-    assert "https://strhub.app/verified/ampliconrunner?recipe=curated" in flat_p1
-    assert "Output and Input Evidence" not in full_text
-    # Natural flow pulls How to Interpret This Result up onto Page 2 instead of leaving Page 2 half-empty
-    assert "How to Interpret This Result" in pages[1]
+    flat_all = re.sub(r"\s+", " ", full_text)
+    assert "Runs with manual setup" in flat_p1
+    assert "Reached in Level 3" in flat_p1
+    # The manual record never rewrites the automated gates.
+    assert "Runs It executes end-to-end without crashing Not attempted Failed" in flat_all
+    assert "Works end-to-end · Step-by-step guide ready · https://strhub.app/verified/ampliconrunner?recipe=curated" in flat_all
+    assert "Output file" not in full_text and "Records and coverage" not in full_text
+    assert "not a software defect" not in flat_all
+    assert "Verification progression on this commit" in pages[1]
 
 
 def test_scenario_3_level2_install_fail_without_manual_review(tmp_path: pathlib.Path) -> None:
@@ -373,15 +380,16 @@ def test_scenario_3_level2_install_fail_without_manual_review(tmp_path: pathlib.
     _assert_common_pdf_invariants(pages, full_text)
 
     flat_all = re.sub(r"\s+", " ", full_text)
-    assert "FAIL Stopped at Installation" in re.sub(r"\s+", " ", pages[0])
-    assert "MANUAL PASS" not in full_text
-    assert "No manual verification has been performed for this commit yet." in flat_all
-    assert "Executed Command" not in full_text
-    assert "Output and Input Evidence" not in full_text
-    assert "Installation stopped during environment resolution" in flat_all
-    assert "Suggestions for the Author" in full_text
+    assert "Stopped during setup" in re.sub(r"\s+", " ", pages[0])
+    assert "Runs with manual setup" not in full_text
+    assert "Not performed yet · Available on request" in flat_all
+    assert "Output file" not in full_text
+    assert "Documentation / invocation adjustments tried" in flat_all
     assert "Pin mutually compatible package versions" in flat_all
+    # A chained shell command prints whole on its own line, never as prose.
+    assert "Suggested repository change: Add the following command to README.md:" in flat_all
     assert "$ sudo apt-get update && sudo apt-get install -y cmake zlib1g-dev" in full_text
+    assert "and and" not in flat_all
 
 
 def test_scenario_4_level1_pre_container_doc_blocker(tmp_path: pathlib.Path) -> None:
@@ -430,14 +438,12 @@ def test_scenario_4_level1_pre_container_doc_blocker(tmp_path: pathlib.Path) -> 
     flat_all = re.sub(r"\s+", " ", full_text)
     flat_p0 = re.sub(r"\s+", " ", pages[0])
     assert len(pages) == 2, f"Expected compact 2-page report for pre-container blocker, got {len(pages)}"
-    assert "SKIPPED Could not start (missing steps)" in flat_p0
-    assert "FAIL Could not start" not in flat_p0
+    assert "Could not start (missing steps)" in flat_p0
     assert "No reference dataset assigned" in flat_p0
     assert "ubuntu-22.04 · STR" not in flat_p0
-    assert "Verification Data" not in full_text
-    assert "each missing item is listed below" not in full_text
-    assert "Absence of execution terminal transcript" in flat_all
-    assert "Suggestions for the Author" in full_text
+    assert "Could not start · Missing copyable steps in documentation" in flat_all
+    assert "Output evidence and verification data" not in full_text
+    assert "What this run needed beyond the repository" not in full_text
     assert "copyable installation code block in README.md" in flat_all
     assert "runnable command-line invocation in a code block in README.md" in flat_all
 
@@ -482,8 +488,9 @@ def test_scenario_5_undeclared_platform_modality_and_tarball_diagnostics_in_pdf(
     _assert_common_pdf_invariants(pages_plat, full_plat)
     flat_plat_p0 = re.sub(r"\s+", " ", pages_plat[0])
     assert "No reference dataset assigned (platform undeclared)" in flat_plat_p0
-    assert "SKIPPED Could not start (missing steps)" in flat_plat_p0
-    assert "Verification Data" not in full_plat
+    assert "Could not start (missing steps)" in flat_plat_p0
+    assert "Output evidence and verification data" not in full_plat
+    assert "Declare the expected sequencing platform" in re.sub(r"\s+", " ", full_plat)
 
     # 5b. Build failure on corrupted third-party tarball with Level 2 apt adjustment deduplicating diagnostics
     slug_tar = "tarball-fail-tool"
@@ -550,17 +557,17 @@ def test_scenario_5_undeclared_platform_modality_and_tarball_diagnostics_in_pdf(
     )
     _assert_common_pdf_invariants(pages_tar, full_tar)
     flat_tar = re.sub(r"\s+", " ", full_tar)
-    assert "FAIL Stopped at Installation" in re.sub(r"\s+", " ", pages_tar[0])
-    assert "fetching or extracting an external dependency archive" in flat_tar
+    assert "Stopped during setup" in re.sub(r"\s+", " ", pages_tar[0])
     assert "Update retired or broken third-party archive download URLs" in flat_tar
+    assert "$ sudo apt-get update && sudo apt-get install -y cmake zlib1g-dev" in full_tar
     # `cmake_package_missing` verbose paragraph is deduplicated because Level 2 already gave the apt-get command
     assert "CMake reported missing 'ZLIB' development components" not in flat_tar
 
 
 def test_scenario_6_installed_then_stopped_before_running(tmp_path: pathlib.Path) -> None:
     """Installs PASS and the documented command was never run (a value left to
-    fill in): the cover, the gates, the dataset card and the conclusion say it
-    was installed and not run, never that it failed or that setup is missing."""
+    fill in): Level 1, the gates, the dataset and the conclusion say it was
+    installed and not run, never that it failed or that setup is missing."""
     sha = "abcdefabcdefabcdefabcdefabcdefabcdefabcd"
     slug = "installed-unrun-tool"
     manifest = {
@@ -605,14 +612,18 @@ def test_scenario_6_installed_then_stopped_before_running(tmp_path: pathlib.Path
     _assert_common_pdf_invariants(pages, full_text)
     flat_p0 = re.sub(r"\s+", " ", pages[0])
     flat_all = re.sub(r"\s+", " ", full_text)
-    assert "SKIPPED Installed, stopped before run" in flat_p0
-    assert "Could not start (missing steps)" not in flat_p0
-    assert "Runs Executes end-to-end without crashing SKIPPED" in flat_p0
-    assert "Runs Executes end-to-end without crashing FAIL" not in flat_p0
-    assert "Executed Command" not in full_text
+    # The badge is the web's (unifiedReportBadge); the levels say what happened.
+    assert "Could not start (missing steps)" in flat_p0
+    assert "Stopped during setup" not in flat_all
+    assert "Installed · Could not start execution (incomplete command)" in flat_all
+    assert "Installs The environment builds from source Completed" in flat_all
+    assert "Runs It executes end-to-end without crashing Not attempted" in flat_all
+    assert "Runs It executes end-to-end without crashing Failed" not in flat_all
     assert "executed literally" not in flat_all
-    assert "Verification Data" in full_text
-    assert "ForenSeq amplicon STR panel (not executed)" in flat_all
+    assert "Output evidence and verification data" in full_text
+    assert "(selected, not executed)" in flat_all
     assert "The software installed properly, but the documented command was not run" in flat_all
     assert "basic setup steps are missing" not in flat_all
     assert "No biological samples were processed" in flat_all
+    # With nothing to list, the section promises no list.
+    assert "Each item below" not in flat_all
