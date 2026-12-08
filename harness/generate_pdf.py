@@ -55,7 +55,13 @@ GRAY       = colors.HexColor("#6b7280")
 GRAY_LIGHT = colors.HexColor("#f7f8fa")
 BORDER     = colors.HexColor("#e5e7eb")
 WHITE      = colors.white
-RED_SOFT   = colors.HexColor("#ef4444")
+RED_SOFT   = colors.HexColor("#B91C1C")
+SUCCESS_HEX     = "#15803D"
+SUCCESS_BG      = colors.HexColor("#DCFCE7")
+WARNING_HEX     = "#B45309"
+DESTRUCTIVE_HEX = "#B91C1C"
+DESTRUCTIVE_BG  = colors.HexColor("#FEE2E2")
+NEUTRAL_PILL_BG = colors.HexColor("#F1F5F9")
 
 W, H = A4
 ML = 22*mm; MR = 22*mm; MT = 20*mm; MB = 20*mm
@@ -214,14 +220,14 @@ def boxed(content_list, bg=None, border_color=BORDER, pad=12):
 
 def pass_badge(state="pass"):
     if state == "pass" or state is True:
-        text = '<font name="Helvetica-Bold" size="7" color="#ffffff">PASS</font>'
-        bg = TEAL
+        text = f'<font name="Helvetica-Bold" size="7" color="{SUCCESS_HEX}">PASS</font>'
+        bg = SUCCESS_BG
     elif state == "fail" or state == "stopped":
-        text = '<font name="Helvetica-Bold" size="7" color="#ffffff">FAIL</font>'
-        bg = RED_SOFT
+        text = f'<font name="Helvetica-Bold" size="7" color="{DESTRUCTIVE_HEX}">FAIL</font>'
+        bg = DESTRUCTIVE_BG
     else:
-        text = '<font name="Helvetica-Bold" size="7" color="#9ca3af">—</font>'
-        bg = GRAY_LIGHT
+        text = '<font name="Helvetica-Bold" size="7" color="#64748B">—</font>'
+        bg = NEUTRAL_PILL_BG
     b = Table([[Paragraph(text, S("pb", alignment=TA_CENTER, leading=9))]],
               colWidths=[14*mm], rowHeights=[12])
     b.setStyle(TableStyle([
@@ -369,7 +375,15 @@ def build_cover(cfg):
     # repository — before the rung it reached (certificate_text.headline,
     # the same the badge and the page print).
     result_label = cfg.get("headline") or LEVEL_LABEL.get(cfg["level"], "Not verified")
-    res_color = "#ef4444" if (cfg.get("verdict") or {}).get("code") == "fails" else "#00909c"
+    cover_v_code = (cfg.get("verdict") or {}).get("code")
+    cover_gates = cfg.get("gates") or {}
+    cover_errs = bool(diagnose_log.summarize(cfg.get("diagnostics") or {}))
+    if cover_v_code == "runs" or (cover_gates.get("runs") and cover_gates.get("io")):
+        res_color = WARNING_HEX if cover_errs else SUCCESS_HEX
+    elif cover_v_code in ("out_of_scope", "undetermined"):
+        res_color = "#475569"
+    else:
+        res_color = DESTRUCTIVE_HEX
     meta_rows = [
         ("Verification date",  cfg["ver_date"]),
         ("Repository commit",  link(cfg["commit_url"], cfg["commit"])),
@@ -414,12 +428,13 @@ def build_cover(cfg):
         execution_established=cfg.get("execution_finding_established"),
     )
     status_colors = {
-        "PASS": "#00909c",
-        "FAIL": "#dc2626",
-        "NOT ATTEMPTED": "#6b7280",
+        "PASS": SUCCESS_HEX,
+        "FAIL": DESTRUCTIVE_HEX,
+        "NOT ATTEMPTED": "#64748B",
+        "NOT ESTABLISHED": "#64748B",
     }
     status_items = [
-        f'{st["label"]}: <font color="{status_colors.get(st["status"], "#6b7280")}"><b>{st["status"]}</b></font>'
+        f'{st["label"]}: <font color="{status_colors.get(st["status"], "#64748B")}"><b>{st["status"]}</b></font>'
         for st in stages
     ]
 
@@ -467,7 +482,13 @@ def build_body(cfg):
     n_pass = sum(1 for ok in gates_dict.values() if ok)
     n_total = len(gates_dict)
     verdict = cfg.get("verdict") or {}
-    res_color = "#ef4444" if verdict.get("code") == "fails" else "#00909c"
+    body_errs = bool(diagnose_log.summarize(cfg.get("diagnostics") or {}))
+    if verdict.get("code") == "runs" or (gates_dict.get("runs") and gates_dict.get("io")):
+        res_color = WARNING_HEX if body_errs else SUCCESS_HEX
+    elif verdict.get("code") in ("out_of_scope", "undetermined"):
+        res_color = "#475569"
+    else:
+        res_color = DESTRUCTIVE_HEX
     els.append(section_num("1", "Executive Summary"))
     exec_rows = [
         ("PURPOSE",           PURPOSE),
@@ -544,7 +565,7 @@ def build_body(cfg):
         elif not stopped_found:
             st = "stopped"
             stopped_found = True
-            desc_text = f'{gate_desc} &nbsp; <font color="#ef4444"><b>The run stopped here.</b></font>'
+            desc_text = f'{gate_desc} &nbsp; <font color="{DESTRUCTIVE_HEX}"><b>The run stopped here.</b></font>'
         else:
             st = "na"
             desc_text = f'{gate_desc} &nbsp; <font color="#9ca3af"><i>Not attempted, because the run had already stopped.</i></font>'
@@ -990,13 +1011,13 @@ def build_body(cfg):
                      if exec_established is not False
                      else "Reference dataset (not executed)")
     elif ext.get("passed"):
-        ext_tag = '<font color="#00909c"><b>PASS</b></font>'
+        ext_tag = f'<font color="{SUCCESS_HEX}"><b>PASS</b></font>'
         ext_label = "Run on reference dataset"
     elif exec_established is False:
-        ext_tag = '<font color="#9ca3af"><b>NOT ESTABLISHED</b></font>'
+        ext_tag = '<font color="#64748B"><b>NOT ESTABLISHED</b></font>'
         ext_label = "Run on reference dataset (output validity not established)"
     elif ext.get("available"):
-        ext_tag = '<font color="#ef4444"><b>FAIL</b></font>'
+        ext_tag = f'<font color="{DESTRUCTIVE_HEX}"><b>FAIL</b></font>'
         ext_label = "Run on reference dataset"
     else:
         ext_tag = '<font color="#9ca3af"><b>N/A</b></font>'
@@ -1146,7 +1167,7 @@ def build_appendix(cfg):
             d.add(Rect(0, 1.5, bar_w, 5, rx=2.5, ry=2.5, fillColor=colors.HexColor("#e2e8f0"), strokeColor=None))
             if depth > 0:
                 fill_w = max(3.0, bar_w * pct)
-                d.add(Rect(0, 1.5, fill_w, 5, rx=2.5, ry=2.5, fillColor=TEAL, strokeColor=None))
+                d.add(Rect(0, 1.5, fill_w, 5, rx=2.5, ry=2.5, fillColor=colors.HexColor(SUCCESS_HEX), strokeColor=None))
 
             dep_style = S("ds_r", fontName="Helvetica", fontSize=8, textColor=INK, alignment=TA_RIGHT, leading=10) if depth > 0 else \
                 S("ze_r", fontName="Helvetica", fontSize=8, textColor=RED_SOFT, alignment=TA_RIGHT, leading=10)

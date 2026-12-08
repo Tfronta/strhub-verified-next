@@ -411,7 +411,7 @@ def _render_manual_pdf(report: dict, terminal_text: str, out_pdf: pathlib.Path) 
     gates = report.get("gates") or {}
     gates_passed = sum(1 for k in ("available", "installs", "runs", "io", "content") if gates.get(k))
     status_text = f"Manual · Verified ({gates_passed}/5)" if passed else f"Manual · Fails ({gates_passed}/5)"
-    res_color = "#00909c" if passed else "#ef4444"
+    res_color = gp.SUCCESS_HEX if passed else gp.DESTRUCTIVE_HEX
     level_label = LEVEL_LABELS.get(str(report.get("level") or ""), "Not run")
 
     cert_summary = (report.get("certificate") or {}).get("summary") or {}
@@ -557,7 +557,7 @@ def _render_manual_pdf(report: dict, terminal_text: str, out_pdf: pathlib.Path) 
         return out
 
     stages = gp.stage_states(gates, execution_established=True)
-    status_colors = {"PASS": "#00909c", "FAIL": "#dc2626", "NOT ATTEMPTED": "#6b7280"}
+    status_colors = {"PASS": gp.SUCCESS_HEX, "FAIL": gp.DESTRUCTIVE_HEX, "NOT ATTEMPTED": "#64748B"}
     status_items = [
         f'{st["label"]}: <font color="{status_colors.get(st["status"], "#6b7280")}"><b>{st["status"]}</b></font>'
         for st in stages
@@ -612,7 +612,7 @@ def _render_manual_pdf(report: dict, terminal_text: str, out_pdf: pathlib.Path) 
         elif not stopped_found:
             st = "stopped"
             stopped_found = True
-            desc_text = f'{gate_desc} &nbsp; <font color="#ef4444"><b>The run stopped here.</b></font>'
+            desc_text = f'{gate_desc} &nbsp; <font color="{gp.DESTRUCTIVE_HEX}"><b>The run stopped here.</b></font>'
         else:
             st = "na"
             desc_text = f'{gate_desc} &nbsp; <font color="#9ca3af"><i>Not attempted, because the run had already stopped.</i></font>'
@@ -655,7 +655,7 @@ def _render_manual_pdf(report: dict, terminal_text: str, out_pdf: pathlib.Path) 
             out_rows.append(("Output file", f'<font name="Courier" size="8">{esc(fname)}</font>' + (f" ({esc(fmt)})" if fmt else "")))
             if io_out.get("validation_status"):
                 st_str = str(io_out["validation_status"]).upper()
-                st_col = "#00909c" if io_out["validation_status"] == "valid" else "#ef4444"
+                st_col = gp.SUCCESS_HEX if io_out["validation_status"] == "valid" else gp.DESTRUCTIVE_HEX
                 out_rows.append(("Structural validation", f'<font color="{st_col}"><b>{esc(st_str)}</b></font>'))
             if isinstance(io_out.get("records"), int):
                 called = io_out.get("called_records")
