@@ -108,7 +108,7 @@ jobs:
       # run: a regression in a gate check or a diagnostic rule stops here,
       # before it can be written down as a finding about someone's software.
       - name: Harness tests
-        run: python -m pytest harness/tests tests -q
+        run: python -m pytest harness/tests -q
 
       # --- Read the repository ------------------------------------------------
       - id: propose

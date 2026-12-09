@@ -24,12 +24,11 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import datasets as datasets_lib  # noqa: E402
 import diagnose_log  # noqa: E402
 from command_record import presentation as command_presentation  # noqa: E402
 from certificate_text import (  # noqa: E402
-    conclusion_items_for, interpret_result_items_for, plain_conclusion_items_for, step1_says, install_meaning, headline, execution_finding_established,
-    stage_states, limitations_for, dataset_full_description, any_run_executed, documented_run_executed,
+    conclusion_items_for, install_meaning, headline, execution_finding_established,
+    stage_states, limitations_for,
     AS_IS_HEADING, NOT_DOCUMENTED, display_name,
     PURPOSE, EXEC_SCOPE, NOT_EVALUATED, SCOPE_STATEMENT, SCOPE_NOT, DISCLAIMER, OUT_OF_SCOPE, LIMITATIONS,
 )
@@ -41,29 +40,28 @@ from reportlab.lib.enums import TA_CENTER, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
-from reportlab.pdfbase import pdfmetrics
 from reportlab.platypus import (
-    BaseDocTemplate, DocIf, Frame, HRFlowable, Image as RLImage, KeepTogether,
-    NextPageTemplate, PageBreak, PageTemplate, Paragraph, Preformatted,
-    SimpleDocTemplate, Spacer, Table, TableStyle,
+    HRFlowable, Image as RLImage, KeepTogether, PageBreak,
+    Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
 )
 from reportlab.pdfgen import canvas as pdfcanvas
 
 # ── Palette ───────────────────────────────────────────────────────────────────
 TEAL       = colors.HexColor("#00909c")
-TEAL_LIGHT = colors.HexColor("#f0fdfa")
-TEAL_MID   = colors.HexColor("#99f6e4")
-INK        = colors.HexColor("#1e293b")
-GRAY       = colors.HexColor("#475569")
-GRAY_LIGHT = colors.HexColor("#f8fafc")
-BORDER     = colors.HexColor("#e2e8f0")
+TEAL_LIGHT = colors.HexColor("#e0f4f5")
+TEAL_MID   = colors.HexColor("#b3e0e4")
+INK        = colors.HexColor("#3d3d3d")
+GRAY       = colors.HexColor("#6b7280")
+GRAY_LIGHT = colors.HexColor("#f7f8fa")
+BORDER     = colors.HexColor("#e5e7eb")
 WHITE      = colors.white
-RED_SOFT   = colors.HexColor("#dc2626")
-MINT_LIGHT = colors.HexColor("#f0fdfa")
-MINT_BORDER = colors.HexColor("#99f6e4")
-SLATE_SOFT = colors.HexColor("#f8fafc")
-BORDER_SOFT = colors.HexColor("#cbd5e1")
-INK_DARK   = colors.HexColor("#1e293b")
+RED_SOFT   = colors.HexColor("#B91C1C")
+SUCCESS_HEX     = "#15803D"
+SUCCESS_BG      = colors.HexColor("#DCFCE7")
+WARNING_HEX     = "#B45309"
+DESTRUCTIVE_HEX = "#B91C1C"
+DESTRUCTIVE_BG  = colors.HexColor("#FEE2E2")
+NEUTRAL_PILL_BG = colors.HexColor("#F1F5F9")
 
 W, H = A4
 ML = 22*mm; MR = 22*mm; MT = 20*mm; MB = 20*mm
@@ -111,8 +109,6 @@ REPORTS_BASE = os.environ.get(
     "VERIFIED_REPORTS_BASE",
     "https://raw.githubusercontent.com/Tfronta/strhub-verified-next/gh-pages",
 ).rstrip("/")
-REQUIREMENTS_URL = "https://strhub.app/verified/requirements"
-DIAMOND_BULLET = '<font color="#00909c">◆</font>  '
 
 PANEL_MAP = {
     "illumina-bam-hg38":   "Autosomal STR",
@@ -173,9 +169,8 @@ def vspace(h_mm):
     return Spacer(1, h_mm * mm)
 
 def link(url, text=None, color="#00909c"):
-    label = text if text is not None else esc(url)
-    href = str(url).replace("&", "&amp;") if "&amp;" not in str(url) else str(url)
-    return f'<a href="{href}" color="{color}">{label}</a>'
+    label = text or url
+    return f'<a href="{url}" color="{color}">{label}</a>'
 
 # keepWithNext drags the heading onto the next page rather than leaving it
 # stranded at the foot of the previous one. Section 5 landed as the last line of
@@ -225,14 +220,14 @@ def boxed(content_list, bg=None, border_color=BORDER, pad=12):
 
 def pass_badge(state="pass"):
     if state == "pass" or state is True:
-        text = '<font name="Helvetica-Bold" size="7" color="#ffffff">PASS</font>'
-        bg = TEAL
+        text = f'<font name="Helvetica-Bold" size="7" color="{SUCCESS_HEX}">PASS</font>'
+        bg = SUCCESS_BG
     elif state == "fail" or state == "stopped":
-        text = '<font name="Helvetica-Bold" size="7" color="#ffffff">FAIL</font>'
-        bg = RED_SOFT
+        text = f'<font name="Helvetica-Bold" size="7" color="{DESTRUCTIVE_HEX}">FAIL</font>'
+        bg = DESTRUCTIVE_BG
     else:
-        text = '<font name="Helvetica-Bold" size="7" color="#9ca3af">-</font>'
-        bg = GRAY_LIGHT
+        text = '<font name="Helvetica-Bold" size="7" color="#64748B">—</font>'
+        bg = NEUTRAL_PILL_BG
     b = Table([[Paragraph(text, S("pb", alignment=TA_CENTER, leading=9))]],
               colWidths=[14*mm], rowHeights=[12])
     b.setStyle(TableStyle([
@@ -329,22 +324,10 @@ def _draw_footer(cnv, page_count, cfg):
     cnv.setLineWidth(0.5)
     cnv.line(ML, fy + 7 * mm, W - MR, fy + 7 * mm)
 
-    left_text = _clean_prose_raw(f"STRhub Verified · strhub.app · {cfg['tool_display']} · {cfg['ver_date']}")
+    left_text = f"STRhub Verified · strhub.app · {cfg['tool_display']} · {cfg['ver_date']}"
     cnv.setFont(font, size)
     cnv.setFillColor(GRAY)
     cnv.drawString(ML, fy + 2.5 * mm, left_text)
-
-    # Every page carries the way back to the interactive report, as a link.
-    web_url = cfg.get("web_url") or ""
-    if web_url:
-        lead = "Interactive web report: "
-        lead_w = cnv.stringWidth(lead, font, size)
-        url_w = cnv.stringWidth(web_url, font, size)
-        y = fy - 0.6 * mm
-        cnv.drawString(ML, y, lead)
-        cnv.setFillColor(TEAL)
-        cnv.drawString(ML + lead_w, y, web_url)
-        cnv.linkURL(web_url, (ML + lead_w, y - 1.5, ML + lead_w + url_w, y + size), relative=0)
 
     page_text = f"{cnv.getPageNumber()}/{page_count}"
     cnv.setFont("Helvetica-Bold", 8)
@@ -353,9 +336,7 @@ def _draw_footer(cnv, page_count, cfg):
     cnv.restoreState()
 
 
-def _make_canvas_class(cfg, footer=None):
-    draw_footer = footer or _draw_footer
-
+def _make_canvas_class(cfg):
     class NumberedCanvas(pdfcanvas.Canvas):
         def __init__(self, *args, **kwargs):
             pdfcanvas.Canvas.__init__(self, *args, **kwargs)
@@ -367,14 +348,9 @@ def _make_canvas_class(cfg, footer=None):
 
         def save(self):
             total = len(self._saved_page_states)
-            # Restoring a page's state rewinds reportlab's annotation counter;
-            # the footer link must be numbered after every link in the body.
-            annotations = self._annotationCount
             for state in self._saved_page_states:
                 self.__dict__.update(state)
-                self._annotationCount = annotations
-                draw_footer(self, total, cfg)
-                annotations = self._annotationCount
+                _draw_footer(self, total, cfg)
                 pdfcanvas.Canvas.showPage(self)
             pdfcanvas.Canvas.save(self)
 
@@ -399,68 +375,22 @@ def build_cover(cfg):
     # repository — before the rung it reached (certificate_text.headline,
     # the same the badge and the page print).
     result_label = cfg.get("headline") or LEVEL_LABEL.get(cfg["level"], "Not verified")
-    assisted_cover = cfg.get("assisted_run") or {}
-    if assisted_cover.get("passed"):
-        res_color = "#b45309"
-    elif (cfg.get("verdict") or {}).get("code") == "fails":
-        res_color = "#ef4444"
+    cover_v_code = (cfg.get("verdict") or {}).get("code")
+    cover_gates = cfg.get("gates") or {}
+    cover_errs = bool(diagnose_log.summarize(cfg.get("diagnostics") or {}))
+    if cover_v_code == "runs" or (cover_gates.get("runs") and cover_gates.get("io")):
+        res_color = WARNING_HEX if cover_errs else SUCCESS_HEX
+    elif cover_v_code in ("out_of_scope", "undetermined"):
+        res_color = "#475569"
     else:
-        res_color = "#00909c"
-    ver_time = cfg.get("ver_time", "")
-    ver_dt_str = (cfg["ver_date"] + ("  " + ver_time if ver_time else "")).strip()
-    commit_display = link(cfg["commit_url"], cfg["commit"])
-    if cfg.get("upstream_note"):
-        commit_display += f'  <font color="#6b7280" size="7.5">({esc(cfg["upstream_note"])})</font>'
-    n_lit = sum(1 for k, _, _ in GATE_DISPLAY if (cfg.get("gates") or {}).get(k))
-    lit_summary = f'{esc(LEVEL_LABEL.get(cfg["level"], "Not run"))} ({n_lit}/5 gates passed)'
-    env_panel_lbl = cfg.get("panel") or cfg.get("no_dataset_label") or "No reference dataset assigned"
+        res_color = DESTRUCTIVE_HEX
     meta_rows = [
-        ("Verification date",  ver_dt_str),
-        ("Repository",         link(cfg["repo_url"]) if cfg.get("repo_url") else "-"),
-        ("Repository commit",  commit_display),
-        ("Environment",        f'{esc(cfg.get("container_os", "ubuntu-22.04"))}  ·  {esc(env_panel_lbl)}'),
-        ("Result",             f'<font color="{res_color}"><b>{esc(result_label)}</b></font>'),
-        ("1. As documented",   lit_summary),
-    ]
-    if assisted_cover.get("attempted"):
-        n_adj = len(assisted_cover.get("adjustments") or [])
-        a_lvl = LEVEL_LABEL.get(assisted_cover.get("level", "none"), "Not run")
-        a_gates = assisted_cover.get("gates") or {}
-        a_n = sum(1 for k, _, _ in GATE_DISPLAY if a_gates.get(k))
-        stop_stage = (
-            "End-to-End Execution" if a_gates.get("installs") and not a_gates.get("runs")
-            else "Expected Output" if a_gates.get("runs") and not a_gates.get("io")
-            else "Installation"
-        )
-        if assisted_cover.get("passed"):
-            meta_rows.append((
-                "2. With adjustments",
-                f'<font color="#b45309"><b>Runs with adjustments · {esc(a_lvl)}</b></font> '
-                f'({n_adj} adjustment(s); 0 source-code files modified)',
-            ))
-        else:
-            meta_rows.append((
-                "2. With adjustments",
-                f'Executed ({n_adj} adjustment(s)) · stopped at <b>{stop_stage}</b> ({a_n}/5 gates passed; 0 source-code files modified)',
-            ))
-    elif assisted_cover.get("evaluated"):
-        meta_rows.append((
-            "2. With adjustments",
-            "Evaluated automatically (not executable without manual setup; 0 source-code files modified)",
-        ))
-    if cfg.get("ci_run"):
-        meta_rows.append(("CI workflow run", link(cfg["ci_run"])))
-    if cfg.get("permalink"):
-        permalink_val = link(cfg["permalink"])
-    elif cfg.get("trial_url"):
-        permalink_val = (
-            f'Not published (test run)  ·  {link(cfg["trial_url"], esc(cfg["trial_url"]))} '
-            '<font color="#6b7280" size="7.5">(30-day link)</font>'
-        )
-    else:
-        permalink_val = "Not published (test run)"
-    meta_rows += [
-        ("Permalink",          permalink_val),
+        ("Verification date",  cfg["ver_date"]),
+        ("Repository commit",  link(cfg["commit_url"], cfg["commit"])),
+        ("Result",             f'<font color="{res_color}"><b>{result_label}</b></font>'),
+        ("Reached",            LEVEL_LABEL.get(cfg["level"], "Not run")),
+        ("Permalink",          link(cfg["permalink"]) if cfg.get("permalink")
+                               else "Not published — this is a test run"),
         ("STRhub",             link("https://strhub.app")),
     ]
     tdata = [[Paragraph(k, ST["meta_label"]),
@@ -470,25 +400,26 @@ def build_cover(cfg):
         ("VALIGN",       (0,0),(-1,-1), "TOP"),
         ("LEFTPADDING",  (0,0),(-1,-1), 0),
         ("RIGHTPADDING", (0,0),(-1,-1), 0),
-        ("TOPPADDING",   (0,0),(-1,-1), 3.5),
-        ("BOTTOMPADDING",(0,0),(-1,-1), 3.5),
+        ("TOPPADDING",   (0,0),(-1,-1), 4),
+        ("BOTTOMPADDING",(0,0),(-1,-1), 4),
         ("LINEBELOW",    (0,0),(-1,-2), 0.3, BORDER),
     ]))
     els.append(mt)
-    els.append(HR(spaceB=8, spaceA=8))
+    els.append(HR(spaceB=10, spaceA=10))
 
     scope_text = SCOPE_STATEMENT + "<br/><br/>" + SCOPE_NOT.replace("This is not", "This is <b>not</b>", 1)
     els.append(section_title("SCOPE OF THIS REPORT"))
     els.append(vspace(2))
 
     def col_block(items, title_col, label):
+        dash_hex = f"#{GRAY.hexval()[2:]}"
         out = [Paragraph(label, S("bl", fontName="Helvetica-Bold",
                                    fontSize=8, textColor=title_col,
                                    leading=12, spaceAfter=6))]
         for item in items:
             out.append(Paragraph(
-                f'{DIAMOND_BULLET}{item}',
-                S("bi", fontSize=8.2, textColor=INK, leading=13,
+                f'<font color="{dash_hex}">–</font>  {item}',
+                S("bi", fontSize=8.5, textColor=INK, leading=14,
                   leftIndent=8, spaceAfter=2)))
         return out
 
@@ -497,44 +428,21 @@ def build_cover(cfg):
         execution_established=cfg.get("execution_finding_established"),
     )
     status_colors = {
-        "PASS": "#00909c",
-        "FAIL": "#dc2626",
-        "NOT ATTEMPTED": "#6b7280",
-        "NOT ESTABLISHED": "#6b7280",
+        "PASS": SUCCESS_HEX,
+        "FAIL": DESTRUCTIVE_HEX,
+        "NOT ATTEMPTED": "#64748B",
+        "NOT ESTABLISHED": "#64748B",
     }
-    if assisted_cover.get("attempted"):
-        a_stages = stage_states(assisted_cover.get("gates"), execution_established=True)
-        status_items = []
-        for st_lit, st_ass in zip(stages, a_stages):
-            c1 = status_colors.get(st_lit["status"], "#6b7280")
-            c2 = "#b45309" if st_ass["status"] == "PASS" and st_lit["status"] != "PASS" else status_colors.get(st_ass["status"], "#6b7280")
-            if st_lit["status"] == st_ass["status"]:
-                status_items.append(
-                    f'{st_lit["label"]}: <font color="{c1}"><b>{st_lit["status"]}</b></font>'
-                )
-            else:
-                status_items.append(
-                    f'{st_lit["label"]}: <font color="{c1}"><b>{st_lit["status"]}</b></font> (doc) / '
-                    f'<font color="{c2}"><b>{st_ass["status"]}</b></font> (adjusted)'
-                )
-    else:
-        status_items = [
-            f'{st["label"]}: <font color="{status_colors.get(st["status"], "#6b7280")}"><b>{st["status"]}</b></font>'
-            for st in stages
-        ]
+    status_items = [
+        f'{st["label"]}: <font color="{status_colors.get(st["status"], "#64748B")}"><b>{st["status"]}</b></font>'
+        for st in stages
+    ]
 
     v_col = col_block(status_items, TEAL, "VERIFICATION STATUS")
     nv_col = col_block(list(NOT_EVALUATED), GRAY, "NOT EVALUATED")
 
     half = CW / 2
-    els.append(boxed([
-        Paragraph(scope_text, ST["body"]),
-        vspace(1.5),
-        Paragraph(
-            link(REQUIREMENTS_URL, "See documentation requirements for automated verification"),
-            S("cv_req", fontName="Helvetica-Bold", fontSize=8, textColor=TEAL, leading=12),
-        ),
-    ]))
+    els.append(boxed([Paragraph(scope_text, ST["body"])]))
     els.append(vspace(3))
     verify_tbl = Table([[v_col, nv_col]], colWidths=[half, half])
     verify_tbl.setStyle(TableStyle([
@@ -561,422 +469,85 @@ def esc(text) -> str:
     return (str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
 
 
-def _plural(n: int, singular: str, plural: str | None = None) -> str:
-    word = singular if n == 1 else (plural or f"{singular}s")
-    return f"{n} {word}"
+# ── Body ──────────────────────────────────────────────────────────────────────
+def build_body(cfg):
+    els = []
+    els.append(build_header_inner(cfg))
+    els.append(HR(TEAL, thickness=1.2, spaceB=4, spaceA=8))
 
-
-def _clean_prose_raw(text: str) -> str:
-    """Normalize raw prose so no em-dash, standalone ampersand, or escaped dollar leaks into PDF text."""
-    cleaned = str(text or "-")
-    cleaned = re.sub(r"\\+\$", "$", cleaned)
-    cleaned = cleaned.replace(" — ", ": ").replace("—", "-")
-    cleaned = re.sub(r"\s*&\s*", " and ", cleaned)
-    cleaned = re.sub(r"\s+", " ", cleaned).strip()
-    return cleaned or "-"
-
-
-def _plain_inline(text: str) -> str:
-    """Plain escaped text without mid-line font switches, em-dashes, or ampersands."""
-    raw_in = str(text or "-")
-
-    # Backticks are read in pairs, left to right; a quoted span glued to a word
-    # gets a space so the two do not run together once the quotes are gone.
-    def _unquote(m: re.Match) -> str:
-        glued = m.start() > 0 and raw_in[m.start() - 1].isalnum()
-        return (" " if glued else "") + m.group(1)
-
-    stripped = re.sub(r"`([^`]+)`", _unquote, raw_in)
-    return esc(_clean_prose_raw(stripped))
-
-
-def _author_suggestions_for_pdf(cfg: dict, active_term: list[str] | None = None) -> list[str]:
-    """Collect deduplicated, strictly evidence-derived repository suggestions."""
-    needed, optional = _author_suggestion_tiers(cfg, active_term)
-    return needed + optional
-
-
-def _author_suggestion_tiers(cfg: dict, active_term: list[str] | None = None) -> tuple[list[str], list[str]]:
-    """The same suggestions in two tiers: what a run needed and did not find in
-    the repository, and what would only make the tool easier to adopt (the
-    web's "What the README or repository could add", which changes no result)."""
-    assisted = cfg.get("assisted_run") or {}
-    has_shipped_regions = any(
-        e.get("claim") == "example_data"
-        and re.search(r"\.(?:bed|bed\.gz|config|json)\Z", str(e.get("path") or ""), re.I)
-        for e in (cfg.get("evidence") or [])
-    )
-    seen: set[str] = set()
-    items: list[str] = []
-    optional: list[str] = []
-
-    def _add(raw_txt: str, *, adoption: bool = False) -> None:
-        txt = str(raw_txt or "").strip()
-        if not txt or txt == "-":
-            return
-        key = re.sub(r"\s+", " ", txt).lower()
-        if key in seen:
-            return
-        seen.add(key)
-        (optional if adoption else items).append(txt)
-
-    for adj in (assisted.get("adjustments") or []):
-        if isinstance(adj, dict) and adj.get("author_fix"):
-            _add(adj["author_fix"])
-
-    # When the run stopped before launching a container due to missing documentation
-    # blocks (`step1.missing` / `verdict`), derive concrete suggestions directly from
-    # the real missing blocks on this commit.
-    step1 = cfg.get("step1") or {}
+    # §1 Executive Summary: the result in words, then the rung and the why.
+    result_label = cfg.get("headline") or LEVEL_LABEL.get(cfg["level"], "Not verified")
+    attest_label = LEVEL_LABEL.get(cfg["level"], "Not verified")
+    gates_dict = dict(cfg["gates"])
+    n_pass = sum(1 for ok in gates_dict.values() if ok)
+    n_total = len(gates_dict)
     verdict = cfg.get("verdict") or {}
-    v_reason_low = str(verdict.get("reason") or "").lower()
-    blocker_codes = {
-        str(b.get("code") or "")
-        for b in (verdict.get("blockers") or [])
-        if isinstance(b, dict)
-    }
-    skip_code_ar = str(assisted.get("skip_reason_code") or "")
-    if skip_code_ar:
-        blocker_codes.add(skip_code_ar)
-    missing_keys = list(step1.get("missing") or [])
-    from certificate_text import STEP1_BLOCKERS
-    for bc in sorted(blocker_codes):
-        blk_key, side = STEP1_BLOCKERS.get(bc, (None, ""))
-        if blk_key and side != "strhub" and blk_key not in missing_keys:
-            missing_keys.append(blk_key)
-        elif bc == "no_command" and "command" not in missing_keys:
-            missing_keys.append("command")
-        elif bc == "no_install_procedure" and "install" not in missing_keys:
-            missing_keys.append("install")
-    has_install_fix = any("readme.md" in it.lower() and "install" in it.lower() for it in items)
-    for mkey in missing_keys:
-        if mkey == "install" and not has_install_fix:
-            _add(
-                "Add a copyable installation code block in README.md (for example conda env create, "
-                "pip install ., or make) so a clean container can build this commit directly."
-            )
-        elif mkey == "command":
-            if "synopsis" in v_reason_low or "synopsis_trimmed" in blocker_codes:
-                _add(
-                    "Provide one concrete example command in a code block in README.md without "
-                    "optional-flag synopsis brackets ([--flag]) or unexpanded shell variables ($VAR)."
-                )
-            else:
-                _add(
-                    "Add one runnable command-line invocation in a code block in README.md showing "
-                    "how to run the tool on an input file."
-                )
-        elif mkey == "input":
-            if (
-                "neither the repository nor strhub holds" in v_reason_low
-                or "documented_file_missing" in blocker_codes
-                or "missing_file" in blocker_codes
-            ):
-                _add(
-                    "Include in the repository (or document the exact schema of) any configuration or "
-                    "target-regions file referenced by the example command in README.md."
-                )
-            else:
-                _add(
-                    "Declare the expected sequencing platform and input format (such as Illumina, "
-                    "Oxford Nanopore, or PacBio BAM/FASTQ) in README.md."
-                )
-        elif mkey == "output":
-            _add(
-                "State the output file name or format written by the example command "
-                "(for example out.vcf or results.tsv) in README.md."
-            )
-
-    assisted_rules = {
-        str(a.get("rule_id") or "")
-        for a in (assisted.get("adjustments") or [])
-        if isinstance(a, dict)
-    }
-    suppressed_diag_ids = (
-        {"cmake_package_missing", "missing_header", "missing_library", "cmd_not_found"}
-        if "missing_apt_build_tool" in assisted_rules
-        else set()
-    )
-    for issue in ((cfg.get("install_detail") or {}).get("diagnostics") or []):
-        if not isinstance(issue, dict) or not issue.get("suggestion"):
-            continue
-        iid = str(issue.get("id") or "")
-        if iid in suppressed_diag_ids:
-            continue
-        sug_txt = str(issue["suggestion"])
-        if "dockerfile" in sug_txt.lower() and not cfg.get("has_repo_dockerfile"):
-            continue
-        _add(sug_txt)
-
-    joined_term = "\n".join(active_term or [])
-    if re.search(r"UnsatisfiableError|LibMambaUnsatisfiableError|Could not solve for environment specs", joined_term, re.I):
-        _add(
-            "Pin mutually compatible package versions (or export a tested Conda environment file) "
-            "so fresh Linux installations resolve without solver conflicts."
-        )
-    if (
-        any(
-            isinstance(i, dict) and i.get("id") == "build_download_failed"
-            for i in ((cfg.get("install_detail") or {}).get("diagnostics") or [])
-        )
-        or diagnose_log.has_download_failure(joined_term)
-    ):
-        _add(
-            "Update retired or broken third-party archive download URLs in CMakeLists.txt or build scripts "
-            "(or vendor dependencies via Git submodules) and pin archive SHA-256 checksums."
-        )
-
-    gates_now = cfg.get("gates") or {}
-    run_passed = (
-        verdict.get("code") == "runs"
-        or bool(gates_now.get("runs") and gates_now.get("io"))
-        or bool(assisted.get("passed"))
-    )
-
-    for rec in (cfg.get("recommendations") or []):
-        if isinstance(rec, dict):
-            code = str(rec.get("code") or "")
-            txt = str(rec.get("text") or "")
-            if has_shipped_regions and (
-                code == "ship_regions_catalog" or "target-regions or variant-catalog file" in txt.lower()
-            ):
-                continue
-            if code == "reference_assembly" or "remove the guess" in txt.lower():
-                _add(
-                    "Explicitly noting the expected reference genome assembly (such as GRCh38/hg38) alongside "
-                    "the example command in README.md helps users pair compatible alignments and region catalogs directly.",
-                    adoption=True,
-                )
-            elif code in ("example_data", "no_example_input") or "ships no example input" in txt.lower():
-                if run_passed:
-                    _add(
-                        "Verification succeeded end-to-end on STRhub's public reference dataset. Including a small "
-                        "sample input file and its expected output in the repository would help users quickly verify "
-                        "their local installation without downloading full reference panels.",
-                        adoption=True,
-                    )
-                else:
-                    _add(
-                        "Including a small sample input file and its expected output in the repository makes it easier "
-                        "for users to test their local installation directly without external data.",
-                        adoption=True,
-                    )
-            elif code == "ship_regions_catalog":
-                _add(
-                    "Including a small example target-regions or locus-catalog file matching the documented schema "
-                    "helps make the example command self-contained out of the box.",
-                    adoption=True,
-                )
-            else:
-                _add(txt, adoption=True)
-        elif isinstance(rec, str):
-            _add(rec, adoption=True)
-
-    # Even when all gates pass, if execution relied on STRhub's public reference sample
-    # because no runnable sample input was available in the repository, offer a warm,
-    # constructive suggestion to add a tiny self-check sample + expected output.
-    has_own_runnable_example = any(
-        isinstance(d, dict) and d.get("leg") in ("example", "own") and d.get("available")
-        for d in (cfg.get("datasets") or [])
-    )
-    used_external_sample = any(
-        "public reference sample stood in" in str(n).lower()
-        for n in (cfg.get("needed_beyond_repo") or [])
-    )
-    repo_td = cfg.get("repo_test_data") or {}
-    already_has_sample_tip = any(
-        "sample input file" in it.lower() or "example input" in it.lower()
-        for it in items + optional
-    )
-    if (
-        run_passed
-        and verdict.get("basis") != "example"
-        and not already_has_sample_tip
-        and (not has_own_runnable_example or used_external_sample or repo_td.get("present") is False)
-    ):
-        _add(
-            "Verification succeeded end-to-end on STRhub's public reference dataset. Including a small "
-            "sample input file and its expected output in the repository would help users quickly verify "
-            "their local installation without downloading full reference panels.",
-            adoption=True,
-        )
-
-    return items, optional
-
-
-_INLINE_SHELL_CMD = re.compile(r"`([^`]*[&|][^`]*)`")
-
-
-def _split_inline_command(text: str) -> tuple[str, list[str]]:
-    """Lift an inline shell command that chains with `&` or `|` out of a
-    sentence, so it prints whole on its own `$ ...` line instead of as prose."""
-    m = _INLINE_SHELL_CMD.search(text)
-    if not m:
-        return text, []
-    head = (text[:m.start()] + "the following command" + text[m.end():]).rstrip(".") + ":"
-    return head, [m.group(1).strip()]
-
-
-def _render_author_suggestions_box(
-    items: list[str], *, compact: bool = True, passed: bool = False, extra_tight: bool = False,
-) -> Table:
-    """Render constructive, actionable author suggestions as a clean bulleted card."""
-    flow: list = []
-    body_fs = (7.8 if extra_tight else 8.0) if compact else 8.3
-    body_ld = (10.8 if extra_tight else 11.8) if compact else 12.5
-    code_fs = 7.4 if compact else 7.8
-    item_gap = 2.6 if extra_tight else (4.5 if compact else 5.0)
-    for idx, raw in enumerate(items):
-        is_last = idx == len(items) - 1
-        lines = [ln.strip() for ln in str(raw).splitlines() if ln.strip()]
-        head = lines[0] if lines else str(raw).strip()
-        rest = list(lines[1:]) if len(lines) > 1 else []
-        head, lifted = _split_inline_command(head)
-        rest = [*lifted, *rest]
-        head_plain = _plain_inline(head)
-        flow.append(Paragraph(
-            f'{DIAMOND_BULLET}{head_plain}',
-            S(
-                f"sug_h_{idx}_{int(compact)}_{int(extra_tight)}",
-                fontName="Helvetica",
-                fontSize=body_fs,
-                textColor=INK,
-                leading=body_ld,
-                leftIndent=11,
-                firstLineIndent=-11,
-                spaceAfter=1.5 if rest else (0 if is_last else item_gap),
-            ),
-        ))
-        for j, extra in enumerate(rest):
-            last_sub = is_last and (j == len(rest) - 1)
-            clean_cmd = re.sub(r"^`+|`+\.?$", "", extra).strip()
-            clean_cmd = re.sub(r"\\+\$", "$", clean_cmd)
-            clean_cmd = re.sub(r"^(?:\$\s*)+", "", clean_cmd).strip()
-            flow.append(Paragraph(
-                esc(f"$ {clean_cmd}"),
-                S(
-                    f"sug_c_{idx}_{j}_{int(compact)}_{int(extra_tight)}",
-                    fontName="Courier",
-                    fontSize=code_fs,
-                    textColor=INK_DARK,
-                    leading=code_fs + 2.8,
-                    leftIndent=13,
-                    spaceAfter=0 if last_sub else 2.5,
-                ),
-            ))
-    return boxed(
-        flow,
-        bg=SLATE_SOFT,
-        border_color=BORDER_SOFT,
-        pad=6.0 if extra_tight else (7.5 if compact else 10),
-    )
-
-
-_ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07")
-
-
-def _to_local_user_cmd(raw_cmd: str) -> str:
-    s = re.sub(r"\s+", " ", (raw_cmd or "")).strip()
-    for pat, repl in (
-        (r"/data/in/input\.bam\b", "sample.bam"),
-        (r"/data/in/input\.cram\b", "sample.cram"),
-        (r"/data/in/input\.fastq\.gz\b", "sample.fastq.gz"),
-        (r"/data/in/input\.fastq\b", "sample.fastq"),
-        (r"/data/ref/hg38\.fa\b", "hg38.fa"),
-        (r"/data/in/regions\.bed\b", "regions.bed"),
-        (r"/data/in/regions\.json\b", "variant_catalog.json"),
-        (r"/data/in/regions\.tsv\b", "regions.tsv"),
-    ):
-        s = re.sub(pat, repl, s)
-    return s
-
-
-_TERM_ERR_RE = re.compile(
-    r"(?:\berror\b|unsatisfiableerror|could not solve for environment specs|"
-    r"packagesnotfounderror|traceback \(most recent|exception:|valueerror:|typeerror:|keyerror:|"
-    r"runtimeerror:|filenotfounderror:|segmentation fault|not found|failed to|cannot open|"
-    r"no such file|permission denied|killed)",
-    re.I,
-)
-
-
-def _clean_terminal_lines(raw_text: str, *, limit: int = 34) -> list[str]:
-    if not raw_text:
-        return []
-    cleaned = _ANSI_RE.sub("", raw_text.replace("\r\n", "\n").replace("\r", "\n"))
-    out: list[str] = []
-    for ln in cleaned.splitlines():
-        s = ln.rstrip()
-        if not s.strip():
-            continue
-        if s.startswith("Script started on ") or s.startswith("Script done on "):
-            continue
-        if len(s) > 118:
-            s = s[:115] + "..."
-        out.append(s)
-    if len(out) > limit:
-        tail_start = len(out) - limit
-        err_idx = next(
-            (idx for idx in range(tail_start) if _TERM_ERR_RE.search(out[idx])),
-            None,
-        )
-        if err_idx is not None:
-            win_start = max(0, err_idx - 2)
-            win_end = min(len(out), win_start + 12)
-            tail_len = max(12, limit - (win_end - win_start) - 2)
-            t_start = max(win_end, len(out) - tail_len)
-            prefix = (
-                [f"... ({win_start} earlier lines omitted)"]
-                if win_start > 0
-                else []
-            )
-            mid = (
-                [f"... ({t_start - win_end} intermediate lines omitted)"]
-                if t_start > win_end
-                else []
-            )
-            return prefix + out[win_start:win_end] + mid + out[t_start:]
-        return [f"... (showing last {limit} lines of {len(out)} recorded lines)"] + out[-limit:]
-    return out
-
-
-def _mono_rows_table(lines: list[str], *, dark: bool = False) -> Table:
-    if not lines:
-        lines = ["# (no output recorded)"]
-    fg = colors.HexColor("#e2e8f0") if dark else INK
-    bg = colors.HexColor("#0f172a") if dark else WHITE
-    bdr = colors.HexColor("#334155") if dark else BORDER
-    st = S("mr_d" if dark else "mr_l", fontName="Courier", fontSize=7, textColor=fg, leading=9.5)
-    rows = [[Paragraph(esc(ln) if ln.strip() else "&nbsp;", st)] for ln in lines]
-    n = len(rows)
-    tbl = Table(rows, colWidths=[CW], repeatRows=0)
-    style_cmds = [
-        ("BACKGROUND",    (0,0),(-1,-1), bg),
-        ("BOX",           (0,0),(-1,-1), 0.5, bdr),
+    body_errs = bool(diagnose_log.summarize(cfg.get("diagnostics") or {}))
+    if verdict.get("code") == "runs" or (gates_dict.get("runs") and gates_dict.get("io")):
+        res_color = WARNING_HEX if body_errs else SUCCESS_HEX
+    elif verdict.get("code") in ("out_of_scope", "undetermined"):
+        res_color = "#475569"
+    else:
+        res_color = DESTRUCTIVE_HEX
+    els.append(section_num("1", "Executive Summary"))
+    exec_rows = [
+        ("PURPOSE",           PURPOSE),
+        ("RESULT",            f'<font color="{res_color}"><b>{esc(result_label)}</b></font>'),
+        ("REACHED",           f'{esc(attest_label)}, {n_pass}/{n_total} gates passed'),
+    ]
+    if verdict.get("reason"):
+        exec_rows.append(("WHY", esc(verdict["reason"])))
+    exec_rows += [
+        ("SCOPE",             EXEC_SCOPE),
+        ("NOT EVALUATED",     " · ".join(NOT_EVALUATED)),
+    ]
+    tdata = [[Paragraph(k, ST["tbl_header"]),
+              Paragraph(v, ST["tbl_cell"])] for k, v in exec_rows]
+    et = Table(tdata, colWidths=[44*mm, CW - 44*mm])
+    et.setStyle(TableStyle([
+        ("VALIGN",        (0,0),(-1,-1), "MIDDLE"),
         ("LEFTPADDING",   (0,0),(-1,-1), 10),
         ("RIGHTPADDING",  (0,0),(-1,-1), 10),
-        ("TOPPADDING",    (0,0),(-1,-1), 1),
-        ("BOTTOMPADDING", (0,0),(-1,-1), 1),
-    ]
-    style_cmds.append(("TOPPADDING", (0,0), (-1,0), 7))
-    style_cmds.append(("BOTTOMPADDING", (0,n-1), (-1,n-1), 7))
-    tbl.setStyle(TableStyle(style_cmds))
-    return tbl
+        ("TOPPADDING",    (0,0),(-1,-1), 6),
+        ("BOTTOMPADDING", (0,0),(-1,-1), 6),
+        ("ROWBACKGROUNDS",(0,0),(-1,-1), [WHITE, GRAY_LIGHT]),
+        ("LINEBELOW",     (0,0),(-1,-2), 0.3, BORDER),
+        ("BOX",           (0,0),(-1,-1), 0.5, BORDER),
+    ]))
+    els.append(et)
 
+    sec = 2
+    # Step 1: the documented run, in the three sentences a maintainer or
+    # reviewer is owed, plus the missing block of docs/GUIA-PASO-1.md when one
+    # is missing.
+    step1 = cfg.get("step1") or {}
+    if step1.get("headline"):
+        s1_els = [
+            Paragraph(f"<b>{esc(step1['headline'])}</b>", ST["tbl_cell"]),
+            vspace(2),
+            Paragraph(esc(step1.get("body", "")), ST["body"]),
+        ]
+        if step1.get("missing_text"):
+            s1_els.append(vspace(2))
+            s1_els.append(Paragraph(
+                f"Missing from the commit ({esc(step1.get('guide', 'docs/GUIA-PASO-1.md'))}):",
+                ST["meta_label"]))
+            for mb in step1["missing_text"]:
+                s1_els.append(Paragraph(
+                    f'<font color="#9ca3af">–</font>  {esc(mb)}',
+                    S("s1m", fontSize=8.5, textColor=INK, leading=14, leftIndent=10, spaceAfter=1)))
+        els.append(section_num(str(sec), "Step 1: The Documented Run"))
+        sec += 1
+        els.append(boxed(s1_els))
 
-def _subsection(title: str) -> Paragraph:
-    return Paragraph(
-        f"<b>{esc(title)}</b>",
-        S("subh", fontSize=9.2, fontName="Helvetica-Bold", textColor=INK,
-          leading=13, spaceBefore=7, spaceAfter=3, keepWithNext=1),
-    )
-
-
-def _gates_table(gates_dict: dict, *, exec_established: bool | None = True, log_fname: str = "") -> Table:
+    # §4 Verification Gates
+    els.append(section_num(str(sec), f"{AS_IS_HEADING}: Verification Gates"))
+    sec += 1
     gdata = []
     stopped_found = False
+    exec_established = cfg.get("execution_finding_established", True)
     for key, gate_name, gate_desc in GATE_DISPLAY:
-        ok = bool(gates_dict.get(key, False))
+        ok = gates_dict.get(key, False)
         if ok:
             st = "pass"
             desc_text = gate_desc
@@ -994,1273 +565,91 @@ def _gates_table(gates_dict: dict, *, exec_established: bool | None = True, log_
         elif not stopped_found:
             st = "stopped"
             stopped_found = True
-            desc_text = f'{gate_desc} &nbsp; <font color="#ef4444"><b>The run stopped here.</b></font>'
+            desc_text = f'{gate_desc} &nbsp; <font color="{DESTRUCTIVE_HEX}"><b>The run stopped here.</b></font>'
         else:
             st = "na"
             desc_text = f'{gate_desc} &nbsp; <font color="#9ca3af"><i>Not attempted, because the run had already stopped.</i></font>'
         gdata.append([Paragraph(gate_name, ST["gate_name"]),
                       Paragraph(desc_text, ST["gate_desc"]),
                       pass_badge(st)])
-    if log_fname:
-        log_url = f"{REPORTS_BASE}/{log_fname}"
-        gdata.append([
-            Paragraph("Execution log", ST["meta_label"]),
-            Paragraph(link(log_url, log_fname), ST["tbl_cell"]),
-            "",
-        ])
+    # A real link, not teal text that looks like one. This row was styled as a
+    # link and wasn't clickable — in a document whose whole purpose is to be
+    # attached to a review, where the reader cannot reach the log any other way.
+    log_fname = cfg.get("log_filename", "")
+    log_url = f"{REPORTS_BASE}/{log_fname}" if log_fname else ""
+    gdata.append([
+        Paragraph("Execution log", ST["meta_label"]),
+        Paragraph(link(log_url, log_fname) if log_fname else "—", ST["tbl_cell"]),
+        ""])
     gt = Table(gdata, colWidths=[52*mm, CW - 52*mm - 18*mm, 18*mm])
-    styles = [
+    gt.setStyle(TableStyle([
         ("VALIGN",        (0,0),(-1,-1), "MIDDLE"),
         ("LEFTPADDING",   (0,0),(-1,-1), 10),
         ("RIGHTPADDING",  (0,0),(-1,-1), 8),
-        ("TOPPADDING",    (0,0),(-1,-1), 6),
-        ("BOTTOMPADDING", (0,0),(-1,-1), 6),
-        ("BOX",           (0,0),(-1,-1), 0.5, BORDER),
-    ]
-    if log_fname:
-        styles += [
-            ("ROWBACKGROUNDS",(0,0),(-1,-2), [WHITE, GRAY_LIGHT]),
-            ("LINEBELOW",     (0,0),(-1,-2), 0.3, BORDER),
-            ("BACKGROUND",    (0,-1),(-1,-1), GRAY_LIGHT),
-            ("LINEABOVE",     (0,-1),(-1,-1), 0.3, BORDER),
-        ]
-    else:
-        styles += [
-            ("ROWBACKGROUNDS",(0,0),(-1,-1), [WHITE, GRAY_LIGHT]),
-            ("LINEBELOW",     (0,0),(-1,-2), 0.3, BORDER),
-        ]
-    gt.setStyle(TableStyle(styles))
-    return gt
-
-
-def _output_evidence_elements(cfg: dict, stats: dict, io_detail: dict, content_detail: dict, preview: dict | None) -> list:
-    out_els: list = []
-    io_outputs = (io_detail or {}).get("outputs") or []
-    io0 = io_outputs[0] if io_outputs and isinstance(io_outputs[0], dict) else {}
-    io_files = io0.get("files") or []
-    io_file0 = io_files[0] if io_files and isinstance(io_files[0], dict) else {}
-    cd_outputs = (content_detail or {}).get("outputs") or []
-    cd0 = cd_outputs[0] if cd_outputs and isinstance(cd_outputs[0], dict) else {}
-
-    if not stats and not io0 and not (preview or {}).get("file"):
-        return out_els
-
-    called_loci = stats.get("str_loci") or stats.get("loci") or []
-    loci_str = " · ".join(called_loci) if called_loci else "-"
-    fmt_val = stats.get("format") or io0.get("format") or cfg.get("declared_format", "-")
-    vcf_ver = io_file0.get("version")
-    fmt_display = f"VCF {vcf_ver}" if (vcf_ver and str(fmt_val).upper() == "VCF") else str(fmt_val).upper()
-
-    total_rows = stats.get("rows", io0.get("records", 0))
-    called_rec = io0.get("called_records")
-    uncalled_rec = io0.get("uncalled_rows")
-    malformed_rows = stats.get("malformed_rows")
-    if isinstance(called_rec, int) and isinstance(uncalled_rec, int):
-        rec_display = f"{total_rows} total ({called_rec} with called genotypes, {uncalled_rec} uncalled"
-        if isinstance(malformed_rows, int):
-            rec_display += f", {malformed_rows} malformed"
-        rec_display += ")"
-    elif isinstance(malformed_rows, int):
-        rec_display = f"{total_rows} ({malformed_rows} malformed)"
-    else:
-        rec_display = str(total_rows)
-
-    io_checks = io0.get("checks") or {}
-    cd_checks = cd0.get("checks") or {}
-    profile = io0.get("validation_profile")
-    check_labels: list[str] = []
-    if io_checks.get("exists"):
-        check_labels.append("file exists")
-    if io_checks.get("non_empty"):
-        check_labels.append("non-empty")
-    if io_checks.get("confined"):
-        check_labels.append("confined to output directory")
-    for ck, ok in io_checks.items():
-        if ok and ck.startswith("parses_as_"):
-            kind = ck.removeprefix("parses_as_").upper()
-            label = f"parses as {fmt_display if kind == 'VCF' else kind}"
-            if profile:
-                label += f" ({profile})"
-            check_labels.append(label)
-    if io_checks.get("min_records"):
-        check_labels.append("minimum record count met")
-    if io_checks.get("has_called_genotypes") or cd_checks.get("genotypes_called"):
-        check_labels.append("non-missing genotype fields present")
-    if cd_checks.get("given_loci_recognised"):
-        check_labels.append("reference panel loci recognised")
-    if isinstance(malformed_rows, int) and malformed_rows == 0:
-        check_labels.append("0 malformed rows")
-
-    ev_rows = [
-        ("Output file",             esc(stats.get("output_file") or io0.get("resolved") or (preview or {}).get("file") or cfg.get("declared_output", "-"))),
-        ("Format",                  esc(fmt_display)),
-        ("Records",                 esc(rec_display)),
-    ]
-    if stats:
-        ev_rows.append(("Distinct loci in output", str(stats.get("distinct_str_loci", 0))))
-    regions_given = stats.get("regions_given")
-    regions_hit = stats.get("regions_hit")
-    if isinstance(regions_given, int) and regions_given > 0 and isinstance(regions_hit, int):
-        ev_rows.append(("Reference panel coverage", f"{regions_hit} / {regions_given} reference panel loci hit"))
-    total_reads = stats.get("total_reads")
-    if isinstance(total_reads, int) and total_reads > 0:
-        depth_txt = f"{total_reads:,} total reads"
-        max_d = stats.get("max_sequence_depth")
-        d_src = stats.get("depth_source")
-        if isinstance(max_d, int) and max_d > 0:
-            depth_txt += f" (max {max_d}" + (f", via {esc(d_src)}" if d_src else "") + ")"
-        ev_rows.append(("Reported read depth", depth_txt))
-    if check_labels:
-        ev_rows.append(("Checks verified", esc(" · ".join(check_labels))))
-    if called_loci:
-        ev_rows.append(("STR loci detected", esc(loci_str)))
-
-    tdata = [[Paragraph(k, ST["meta_label"]), Paragraph(v, ST["tbl_cell"])] for k, v in ev_rows]
-    evt = Table(tdata, colWidths=[56*mm, CW - 56*mm])
-    evt.setStyle(TableStyle([
-        ("VALIGN",        (0,0),(-1,-1), "TOP"),
-        ("LEFTPADDING",   (0,0),(-1,-1), 10),
-        ("RIGHTPADDING",  (0,0),(-1,-1), 10),
-        ("TOPPADDING",    (0,0),(-1,-1), 5),
-        ("BOTTOMPADDING", (0,0),(-1,-1), 5),
-        ("ROWBACKGROUNDS",(0,0),(-1,-1), [WHITE, GRAY_LIGHT]),
+        ("TOPPADDING",    (0,0),(-1,-1), 7),
+        ("BOTTOMPADDING", (0,0),(-1,-1), 7),
+        ("ROWBACKGROUNDS",(0,0),(-1,-2), [WHITE, GRAY_LIGHT]),
         ("LINEBELOW",     (0,0),(-1,-2), 0.3, BORDER),
         ("BOX",           (0,0),(-1,-1), 0.5, BORDER),
+        ("BACKGROUND",    (0,-1),(-1,-1), GRAY_LIGHT),
+        ("LINEABOVE",     (0,-1),(-1,-1), 0.3, BORDER),
     ]))
-    out_els.append(evt)
-
-    if isinstance(preview, dict) and preview.get("lines"):
-        shown = list(preview["lines"][:12])
-        trunc_note = f" (showing first {len(shown)} lines; {preview.get('size_bytes', 0):,} bytes)"
-        out_els.append(vspace(2.5))
-        out_els.append(Paragraph(
-            f"<b>Generated output preview:</b> <font name=\"Courier\">{esc(preview.get('file', ''))}</font>{esc(trunc_note)}",
-            ST["body"],
-        ))
-        out_els.append(vspace(1.5))
-        out_els.append(_mono_rows_table(shown, dark=False))
-    return out_els
-
-
-def _norm_repo_url(url: str) -> str:
-    u = str(url or "").strip().rstrip("/").lower()
-    return u[:-4] if u.endswith(".git") else u
-
-
-def _manual_report_passed(m_doc: dict) -> bool:
-    if not m_doc or m_doc.get("record_type") == "editorial_review":
-        return False
-    mv = (m_doc.get("verdict") or {}).get("code")
-    if mv:
-        return mv == "runs"
-    ml = m_doc.get("level")
-    mg = m_doc.get("gates") or {}
-    return ml in ("io", "content") or bool(mg.get("runs") and mg.get("io"))
-
-
-def _manual_urls_for(slug: str, sha: str) -> tuple[str, str]:
-    clean_slug = str(slug or "").strip("/") or "verified"
-    short_sha = str(sha or "").strip()[:7]
-    if short_sha:
-        return (
-            f"https://strhub.app/verified/{clean_slug}?at={short_sha}&recipe=curated",
-            f"https://strhub.app/verified/{clean_slug}?recipe=curated",
-        )
-    url = f"https://strhub.app/verified/{clean_slug}"
-    return url, url
-
-
-def _resolve_manual_review_info(cfg: dict) -> dict:
-    """Resolve SHA-verified Level 3 manual review status without mutating automated gates/verdict."""
-    target_sha = str(cfg.get("commit") or "").strip().lower()
-    manual_rep = cfg.get("manual_report") or {}
-    cat_entries = list(cfg.get("catalog_manual_entries") or [])
-
-    # Derive fallback slug from catalogue match first, then manual_report, then repo_url / cfg slug.
-    cat_slug = next((str(e.get("slug") or "") for e in cat_entries if e.get("slug")), "")
-    rep_slug = str(((manual_rep.get("report") or {}).get("slug") or manual_rep.get("slug") or "")).strip()
-    if not rep_slug and (manual_rep.get("tool") or {}).get("name"):
-        rep_slug = re.sub(r"[^a-z0-9]+", "-", str(manual_rep["tool"]["name"]).lower()).strip("-")
-    if not rep_slug and cfg.get("repo_url"):
-        repo_tail = _norm_repo_url(cfg["repo_url"]).rsplit("/", 1)[-1]
-        rep_slug = re.sub(r"[^a-z0-9]+", "-", repo_tail).strip("-")
-    eff_slug = cat_slug or rep_slug or re.sub(r"^trial-", "", str(cfg.get("slug") or "")).strip("-")
-
-    candidates: list[dict] = []
-    if manual_rep and manual_rep.get("record_type") != "editorial_review":
-        m_sha = str(
-            (manual_rep.get("source") or {}).get("ref_resolved")
-            or (manual_rep.get("source") or {}).get("ref")
-            or manual_rep.get("sha")
-            or ""
-        ).strip().lower()
-        m_date = str(manual_rep.get("generated") or "")[:10]
-        href, disp = _manual_urls_for(eff_slug, m_sha)
-        candidates.append({
-            "slug": eff_slug,
-            "sha": m_sha,
-            "date": m_date,
-            "approved": _manual_report_passed(manual_rep),
-            "href": href,
-            "display_url": disp,
-        })
-
-    seen_shas = {c["sha"] for c in candidates if c.get("sha")}
-    for ce in cat_entries:
-        c_sha = str(ce.get("sha") or "").strip().lower()
-        if not c_sha or c_sha in seen_shas:
-            continue
-        seen_shas.add(c_sha)
-        c_slug = str(ce.get("slug") or eff_slug)
-        href, disp = _manual_urls_for(c_slug, c_sha)
-        candidates.append({
-            "slug": c_slug,
-            "sha": c_sha,
-            "date": str(ce.get("date") or "")[:10],
-            "approved": bool(ce.get("approved")),
-            "href": href,
-            "display_url": disp,
-        })
-
-    exact_approved = None
-    if len(target_sha) >= 7:
-        for cand in candidates:
-            c_sha = cand.get("sha") or ""
-            if len(c_sha) >= 7 and c_sha == target_sha and cand.get("approved"):
-                exact_approved = cand
-                break
-
-    other_commit = None
-    if exact_approved is None:
-        for cand in candidates:
-            c_sha = cand.get("sha") or ""
-            if len(c_sha) >= 7 and c_sha != target_sha and cand.get("approved"):
-                other_commit = cand
-                break
-
-    return {
-        "exact_approved": exact_approved,
-        "other_commit": other_commit,
-    }
-
-
-# ── Executive summary: the web report's contract, on paper ────────────────────
-# The PDF circulates on its own, detached from the page, so it says what the
-# web report says, in the same words and the same colours. Each string below
-# is the web's English text (strhub-web lib/i18n/locales/en/verified.ts) under
-# its i18n key, and each rule that picks one mirrors the web function named in
-# its docstring. Change a string there, change it here.
-WEB_EN = {
-    "unifiedHeadline.runs": "Runs as documented",
-    "unifiedHeadline.runsErrors": "Runs as documented (errors reported)",
-    "unifiedHeadline.runsAdjusted": "Runs with standard adjustments",
-    "unifiedHeadline.runsManual": "Runs with manual setup",
-    "unifiedHeadline.requiresCodeFix": "Requires code fix",
-    "unifiedHeadline.autoSetupFailed": "Stopped during setup",
-    "unifiedHeadline.autoRunFailed": "Stopped while running",
-    "unifiedHeadline.outOfScope": "Outside automated scope",
-    "unifiedHeadline.incompleteDocs": "Could not start (missing steps)",
-    "statusTag.stoppedOutput": "No valid output",
-    "headline.notDocumented": "Not verified as documented",
-    "levels.progressionTitle": "Verification progression on this commit (lowest to highest intervention)",
-    "levels.card1Title": "1. Strictly as documented",
-    "levels.card2Title": "2. With standard adjustments",
-    "levels.card3Title": "3. STRhub manual verification",
-    "levels.scope1": "Automated · Literal",
-    "levels.scope2": "Automated · Unmodified repository",
-    "levels.notNeededPassed1": "Not needed · Passed directly in Level 1",
-    "levels.notNeededAuto": "Not needed · Already verified automatically",
-    "levels.step3Passed": "Works end-to-end · Step-by-step guide ready",
-    "levels.step3FailedPatch": "Upstream code fails · Workaround documented",
-    "levels.step3Pending": "Not performed yet · Available on request",
-    "levels.priorManualNote": "No manual review for this commit yet. Prior manual review on commit {sha}{datePart}:",
-    "levels.priorManualOnDate": " ({date})",
-    "assisted.dualStep1Passed": "Runs end-to-end and produces valid output",
-    "assisted.dualStep1MissingDocs": "Could not start · Missing copyable steps in documentation",
-    "assisted.dualStep1InstalledNotRun": "Installed · Could not start execution (incomplete command)",
-    "assisted.dualStep1ScopeBoundary": "Could not start · Outside standard automated runner",
-    "assisted.dualStep1StoppedInstall": "Stopped during installation",
-    "assisted.dualStep1StoppedRun": "Installed · Stopped with an error while running",
-    "assisted.dualStep1StoppedOutput": "Ran · No valid output file",
-    "assisted.dualStep2Passed": "Runs end-to-end and produces valid output ({count} adjustment(s))",
-    "assisted.dualStep2StoppedInstall": "Stopped during installation ({count} adjustment(s) tried)",
-    "assisted.dualStep2StoppedRun": "Installed · Stopped with an error while running ({count} adjustment(s) tried)",
-    "assisted.dualStep2StoppedOutput": "Ran · No valid output file ({count} adjustment(s) tried)",
-    "assisted.dualStep2NotExecutable": "Could not start · Requires manual setup",
-    "assisted.readOnlyGuarantee": "Integrity guarantee: upstream repository executed strictly read-only · 0 source-code files modified in both runs.",
-    "assisted.adjustmentsAttemptedHeading": "Documentation / invocation adjustments tried",
-    "needed.heading": "What this run needed beyond the repository",
-    "needed.note": "The result above describes a run configured as follows. Anyone repeating it needs the same things.",
-    "gate.name.available": "Available",
-    "gate.name.installs": "Installs",
-    "gate.name.runs": "Runs",
-    "gate.name.io": "Expected IO",
-    "gate.name.content": "Plausible Output",
-    "gate.available": "the pinned public source exists",
-    "gate.installs": "the environment builds from source",
-    "gate.runs": "it executes end-to-end without crashing",
-    "gate.io": "it produces a non-empty file in the declared format",
-    "gate.content": "its output looks like plausible genotype-bearing data",
-    "matrix.pass": "Completed",
-    "matrix.fail": "Failed",
-    "matrix.notAttempted": "Not attempted",
-    "matrix.notEstablished": "Not established",
-}
-
-#: The web's badge tones (lib/verified/badge.ts TONE), printed as the colour
-#: of the result's bold label: no fill, no border.
-TONE_HEX = {
-    "green":    "#047857",
-    "tealSoft": "#0F766E",
-    "amber":    "#B45309",
-    "red":      "#B91C1C",
-    "grey":     "#475569",
-}
-
-#: The five gates as stage_states keys them, with the web's i18n key.
-_GATES = (("available", "available"), ("installs", "installs"), ("runs", "runs"),
-          ("output", "io"), ("content", "content"))
-
-#: Stage statuses (certificate_text.stage_states) in the web matrix's words,
-#: set in the body greys: a failure reads in bold, an empty stage fades.
-_STAGE_WORD = {
-    "PASS": ("matrix.pass", "#475569", "Helvetica"),
-    "FAIL": ("matrix.fail", "#334155", "Helvetica-Bold"),
-    "NOT ESTABLISHED": ("matrix.notEstablished", "#64748B", "Helvetica"),
-}
-
-
-def _web_text(key: str, **params) -> str:
-    txt = WEB_EN[key]
-    for name, value in params.items():
-        txt = txt.replace("{" + name + "}", str(value))
-    return txt
-
-
-def _strict_run_passed(cfg: dict) -> bool:
-    gates = cfg.get("gates") or {}
-    return (cfg.get("verdict") or {}).get("code") == "runs" or bool(gates.get("runs") and gates.get("io"))
-
-
-def _at_runner_boundary(cfg: dict) -> bool:
-    verdict = cfg.get("verdict") or {}
-    return (
-        verdict.get("code") == "out_of_scope"
-        or (cfg.get("step1") or {}).get("code") == "ours"
-        or verdict.get("basis") in ("strhub_infra", "scope", "strhub")
-    )
-
-
-def _errors_reported(cfg: dict) -> bool:
-    """hasReportedErrors (lib/verified/diagnostics.ts): an error-severity issue in any leg."""
-    return any(
-        isinstance(issue, dict) and issue.get("severity") == "error"
-        for issues in (cfg.get("diagnostics") or {}).values() if isinstance(issues, list)
-        for issue in issues
-    )
-
-
-def _manual_for_commit(cfg: dict) -> dict | None:
-    """The Level 3 record for this exact commit, if there is one."""
-    exact = _resolve_manual_review_info(cfg).get("exact_approved")
-    if exact:
-        return {"passed": True, "href": exact["href"], "display": exact["display_url"]}
-    rep = cfg.get("manual_report") or {}
-    if rep and rep.get("record_type") != "editorial_review":
-        web_url = cfg.get("web_url") or ""
-        return {"passed": _manual_report_passed(rep), "href": web_url, "display": web_url}
-    return None
-
-
-def _verdict_badge(cfg: dict) -> tuple[str, str]:
-    """unifiedReportBadge (lib/verified/badge.ts): the web cover's label and tone."""
-    if cfg.get("instrument") == "curated" or cfg.get("environment_source") == "prepared" or cfg.get("has_preparation"):
-        return WEB_EN["headline.notDocumented"], "grey"
-    assisted = cfg.get("assisted_run") or {}
-    if _strict_run_passed(cfg):
-        if _errors_reported(cfg):
-            return WEB_EN["unifiedHeadline.runsErrors"], "amber"
-        return WEB_EN["unifiedHeadline.runs"], "green"
-    if assisted.get("passed"):
-        return WEB_EN["unifiedHeadline.runsAdjusted"], "amber"
-    manual = _manual_for_commit(cfg)
-    if manual:
-        if manual["passed"]:
-            return WEB_EN["unifiedHeadline.runsManual"], "tealSoft"
-        return WEB_EN["unifiedHeadline.requiresCodeFix"], "red"
-    if assisted.get("attempted") or (cfg.get("verdict") or {}).get("code") == "fails":
-        eff = (assisted.get("gates") or {}) if assisted.get("attempted") else (cfg.get("gates") or {})
-        if eff.get("runs") and not eff.get("io"):
-            return WEB_EN["statusTag.stoppedOutput"], "red"
-        if eff.get("installs"):
-            return WEB_EN["unifiedHeadline.autoRunFailed"], "red"
-        return WEB_EN["unifiedHeadline.autoSetupFailed"], "red"
-    if _at_runner_boundary(cfg):
-        return WEB_EN["unifiedHeadline.outOfScope"], "grey"
-    return WEB_EN["unifiedHeadline.incompleteDocs"], "red"
-
-
-def _level1_state(cfg: dict) -> str:
-    """describeStep1Outcome (components/verified/report/cover.tsx)."""
-    gates = cfg.get("gates") or {}
-    if _strict_run_passed(cfg):
-        return WEB_EN["assisted.dualStep1Passed"]
-    if _at_runner_boundary(cfg):
-        return WEB_EN["assisted.dualStep1ScopeBoundary"]
-    if (cfg.get("verdict") or {}).get("code") == "undetermined" or (cfg.get("step1") or {}).get("code") == "cannot_tell":
-        return WEB_EN["assisted.dualStep1InstalledNotRun" if gates.get("installs") else "assisted.dualStep1MissingDocs"]
-    if gates.get("runs") and not gates.get("io"):
-        return WEB_EN["assisted.dualStep1StoppedOutput"]
-    if gates.get("installs") and not gates.get("runs"):
-        return WEB_EN["assisted.dualStep1StoppedRun"]
-    return WEB_EN["assisted.dualStep1StoppedInstall"]
-
-
-def _level2_state(cfg: dict) -> str:
-    """The Level 2 card's line on the web cover (cover.tsx)."""
-    assisted = cfg.get("assisted_run") or {}
-    if _strict_run_passed(cfg) and not assisted:
-        return WEB_EN["levels.notNeededPassed1"]
-    if not assisted.get("attempted"):
-        return WEB_EN["assisted.dualStep2NotExecutable"]
-    adjs = assisted.get("adjustments")
-    count = len(adjs) if isinstance(adjs, list) else 1
-    a_gates = assisted.get("gates") or {}
-    if assisted.get("passed"):
-        key = "assisted.dualStep2Passed"
-    elif a_gates.get("runs"):
-        key = "assisted.dualStep2StoppedOutput"
-    elif a_gates.get("installs"):
-        key = "assisted.dualStep2StoppedRun"
-    else:
-        key = "assisted.dualStep2StoppedInstall"
-    return _web_text(key, count=count)
-
-
-def _level3_markup(cfg: dict) -> str:
-    """The Level 3 card's line on the web cover (cover.tsx), with its link."""
-    assisted = cfg.get("assisted_run") or {}
-    manual = _manual_for_commit(cfg)
-    if manual:
-        state = WEB_EN["levels.step3Passed" if manual["passed"] else "levels.step3FailedPatch"]
-        return esc(state) + (f"  ·  {_xlink(manual['href'], esc(manual['display']))}" if manual.get("href") else "")
-    prior = _resolve_manual_review_info(cfg).get("other_commit")
-    if prior:
-        date_part = _web_text("levels.priorManualOnDate", date=prior["date"]) if prior.get("date") else ""
-        note = _web_text("levels.priorManualNote", sha=prior["sha"][:7], datePart=date_part)
-        return f"{esc(note)} {_xlink(prior['href'], esc(prior['display_url']))}"
-    if _strict_run_passed(cfg) or assisted.get("passed"):
-        return esc(WEB_EN["levels.notNeededAuto"])
-    web_url = cfg.get("web_url") or "https://strhub.app/verified"
-    return f"{esc(WEB_EN['levels.step3Pending'])}  ·  {_xlink(web_url, esc(web_url))}"
-
-
-# ── Executive summary: editorial layout ───────────────────────────────────────
-# A reading document, not a dashboard: soft slate greys on white, one hairline
-# between rows, quiet panels for the sections read as a whole. STRhub teal marks
-# the headers, the numbered section titles and the links; the result's own
-# colour marks the result.
-EX_ML = EX_MR = 18 * mm
-EX_MT = EX_MB = 20 * mm
-EX_CW = W - EX_ML - EX_MR
-EX_BODY_BOTTOM = EX_MB + 2 * mm        # the body stops above the footer, which sits in the margin
-EX_INNER_TOP = EX_MT + 2.5 * mm        # pages 2 on: the body starts below the running header
-
-X_TEAL = "#0F766E"
-X_HEAD = "#334155"     # tool name, titles inside sections, emphasis
-X_INK = "#475569"      # body text
-X_MUTED = "#64748B"    # labels and notes
-X_FAINT = "#9CA3AF"
-X_RULE = "#E5E7EB"
-X_BLOCK_BG = "#F9FAFB"
-X_BOX_BG = "#F8F9FA"
-
-X_BODY = 10.0          # body text
-X_SMALL = 9.0          # labels and notes; nothing smaller outside the footer
-X_GAP = 8.0            # between paragraphs and items
-X_H2_BEFORE = 17.0     # before a section heading
-
-
-def _hx(hex_: str):
-    return colors.HexColor(hex_)
-
-
-def _xlink(url: str, text: str | None = None) -> str:
-    return link(url, text, color=X_TEAL)
-
-
-def _xp(markup: str, *, size: float = X_BODY, color: str = X_INK, bold: bool = False,
-        after: float = X_GAP, before: float = 0.0, indent: float = 0.0, first: float = 0.0,
-        keep: bool = False, align: int = 0) -> Paragraph:
-    """A paragraph at line-height 1.55."""
-    return Paragraph(markup, S(
-        "x_p", fontName="Helvetica-Bold" if bold else "Helvetica", fontSize=size,
-        leading=round(size * 1.55, 2), textColor=_hx(color), spaceAfter=after, spaceBefore=before,
-        leftIndent=indent, firstLineIndent=first, keepWithNext=1 if keep else 0, alignment=align,
-    ))
-
-
-def _result_markup(label: str, tone: str, reached: str) -> str:
-    """The result as the web names it, in bold in its tone, then where it was reached."""
-    out = f'<font name="Helvetica-Bold" size="10.5" color="{TONE_HEX[tone]}">{esc(label)}</font>'
-    if reached:
-        out += f'&nbsp;&nbsp;&nbsp;<font size="{X_SMALL}" color="{X_MUTED}">{esc(reached)}</font>'
-    return out
-
-
-def _plain_items_for_pdf(cfg: dict) -> list[tuple[str, str]]:
-    """The web's four plain-language answers (human-conclusion.tsx), with its
-    section references pointed at this document's levels and the web report."""
-    out = []
-    for title, body in plain_conclusion_items_for(cfg):
-        body = (
-            body.replace("(see the terminal error in Section 2)", "(see the recorded terminal in the web report)")
-            .replace("in Section 2", "in Level 2 of the web report")
-        )
-        body = re.sub(r"\bSection ([12])\b", r"Level \1", body)
-        out.append((_clean_prose_raw(title), _clean_prose_raw(body)))
-    return out
-
-
-def _evidence_rows(cfg: dict, executed: bool) -> list[tuple[str, str]]:
-    """Output and dataset evidence as label/markup rows: what the run wrote,
-    what was checked, and the public data it ran on. Coordinates, mounts and
-    container paths stay in the web report's technical annex."""
-    rows: list[tuple[str, str]] = []
-    eff_io = cfg.get("effective_io_detail") or {}
-    io_out = next(iter(eff_io.get("outputs") or []), None) or {}
-    io_f0 = next(iter(io_out.get("files") or []), None) or {}
-    cd_out = next(iter((cfg.get("effective_content_detail") or {}).get("outputs") or []), None) or {}
-    st = cfg.get("effective_stats") or {}
-    assisted = cfg.get("assisted_run") or {}
-    eff_gates = (assisted.get("gates") or {}) if assisted.get("attempted") else (cfg.get("gates") or {})
-
-    if eff_gates.get("runs") or eff_gates.get("content"):
-        out_file = st.get("output_file") or io_out.get("resolved") or io_f0.get("resolved") or cfg.get("declared_output") or "-"
-        fmt = str(io_out.get("format") or st.get("format") or cfg.get("declared_format") or "-").upper()
-        version = str(io_f0.get("version") or "").strip()
-        fmt_full = f"{fmt} v{version}" if version else fmt
-        rows.append(("Output file", f"<b>{esc(out_file)}</b> ({esc(fmt_full)})"))
-
-        rec_parts: list[str] = []
-        records = st.get("rows") if st.get("rows") is not None else io_out.get("records")
-        called = st.get("called_genotypes") if st.get("called_genotypes") is not None else io_out.get("called_records")
-        if records is not None:
-            rec_txt = _plural(int(records), "record")
-            if called:
-                rec_txt += f" ({_plural(int(called), 'called genotype')})"
-            rec_parts.append(esc(rec_txt))
-        panel = list(cfg.get("panel_loci") or [])
-        given = st.get("regions_given") or (len(panel) if panel else None)
-        hit = st.get("regions_hit")
-        detected = list(st.get("str_loci") or st.get("loci") or [])
-        if hit is None and detected and panel:
-            panel_upper = {str(x).upper() for x in panel}
-            hit = sum(1 for x in detected if str(x).upper() in panel_upper)
-        if hit is not None and given:
-            rec_parts.append(f"<b>{int(hit)}/{int(given)} reference panel loci hit</b>")
-        elif st.get("distinct_str_loci"):
-            rec_parts.append(esc(_plural(int(st["distinct_str_loci"]), "distinct STR locus", "distinct STR loci")))
-        if rec_parts:
-            rows.append(("Records and coverage", '  <font color="#9CA3AF">|</font>  '.join(rec_parts)))
-
-        io_checks = io_out.get("checks") or {}
-        cd_checks = cd_out.get("checks") or {}
-        checks: list[str] = []
-        if io_checks.get("non_empty"):
-            checks.append("non-empty file")
-        for name, ok in io_checks.items():
-            if ok and name.startswith("parses_as_"):
-                kind = name.removeprefix("parses_as_").upper()
-                checks.append(f"valid {fmt_full if kind == fmt else kind} structure")
-        if st.get("malformed_rows") == 0:
-            checks.append("0 malformed rows")
-        if io_checks.get("has_called_genotypes") or cd_checks.get("genotypes_called"):
-            checks.append("called genotypes present")
-        if cd_checks.get("given_loci_recognised"):
-            checks.append("reference panel loci recognized")
-        if io_checks.get("confined"):
-            checks.append("confined to output directory")
-        if checks:
-            rows.append(("Checks verified", "  ·  ".join(esc(c) for c in checks)))
-
-    ds = cfg.get("dataset") or {}
-    input_type = str(cfg.get("input_type") or "").strip()
-    if ds or input_type:
-        not_run = "" if executed else '  <font color="#64748B">(selected, not executed)</font>'
-        desc = _clean_prose_raw(dataset_full_description(ds, input_type) or ds.get("name") or input_type)
-        ds_markup = esc(desc) + (f'  <font color="#64748B">· {esc(input_type)}</font>' if input_type else "") + not_run
-        rows.append(("Dataset", ds_markup))
-        tech = _plain_inline(ds.get("chemistry") or ds.get("sequencer") or str(ds.get("format") or "-").upper())
-        ref_g = ds.get("reference_genome") or {}
-        aligned = ref_g.get("assembly") or ds.get("reference") or "unaligned reads (FASTQ)"
-        rows.append(("Technology", f"{tech}  ·  aligned to {_plain_inline(aligned)}"))
-        panel = list(cfg.get("panel_loci") or [])
-        if panel:
-            rows.append(("Reference panel", f"<b>{len(panel)} loci:</b> {esc(', '.join(str(x) for x in panel))}"))
-        elif ds.get("kit"):
-            rows.append(("Reference panel", esc(f"{ds['kit']} amplicon STR panel")))
-        src = str(ds.get("source") or "").strip()
-        src_parts = []
-        if src:
-            shown = src.split("&", 1)[0]
-            shown = shown[:64] + ("..." if len(shown) > 64 or len(src) > len(shown) else "")
-            src_parts.append(_xlink(src, esc(shown)))
-        if ds.get("doi"):
-            src_parts.append(f"DOI {esc(str(ds['doi']))}")
-        if ds.get("license"):
-            src_parts.append(_plain_inline(ds["license"]))
-        if src_parts:
-            rows.append(("Source and license", "  ·  ".join(src_parts)))
-    return rows
-
-
-def _kv_list(rows: list[tuple[str, object]], *, label_w: float = 36 * mm, pad: float = 4.5) -> Table:
-    """Label and value, one hairline between rows: no box, no verticals, no banding."""
-    lbl = S("kv_l", fontName="Helvetica", fontSize=X_SMALL, textColor=_hx(X_MUTED), leading=round(X_BODY * 1.55, 2))
-    val = S("kv_v", fontName="Helvetica", fontSize=X_BODY, textColor=_hx(X_INK), leading=round(X_BODY * 1.55, 2))
-    data = [
-        [Paragraph(esc(k), lbl), v if not isinstance(v, str) else Paragraph(v, val)]
-        for k, v in rows
-    ]
-    tbl = Table(data, colWidths=[label_w, EX_CW - label_w])
-    tbl.setStyle(TableStyle([
-        ("VALIGN",        (0, 0), (-1, -1), "TOP"),
-        ("LEFTPADDING",   (0, 0), (-1, -1), 0),
-        ("RIGHTPADDING",  (0, 0), (0, -1), 10),
-        ("RIGHTPADDING",  (1, 0), (1, -1), 0),
-        ("TOPPADDING",    (0, 0), (-1, -1), pad),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), pad + 0.5),
-        ("LINEABOVE",     (0, 0), (-1, 0), 0.75, _hx(X_RULE)),
-        ("LINEBELOW",     (0, 0), (-1, -1), 0.75, _hx(X_RULE)),
-    ]))
-    return tbl
-
-
-def _section_heading(title: str, *, before: float = X_H2_BEFORE) -> Paragraph:
-    """A numbered section title in STRhub teal."""
-    return Paragraph(esc(title), S(
-        "x_h2", fontName="Helvetica-Bold", fontSize=12.5, leading=16, textColor=_hx(X_TEAL),
-        spaceBefore=before, spaceAfter=6, keepWithNext=1,
-    ))
-
-
-def _sub_heading(title: str, *, before: float = 11.0) -> Paragraph:
-    """A title inside a section: body size, bold, slate."""
-    return Paragraph(title, S(
-        "x_h3", fontName="Helvetica-Bold", fontSize=X_BODY, leading=14.5, textColor=_hx(X_HEAD),
-        spaceBefore=before, spaceAfter=5, keepWithNext=1,
-    ))
-
-
-def _section_box(rows: list[list], gaps: list[float]) -> Table:
-    """A section's body on a quiet panel, one row per item so a long section
-    can still continue on the next page. gaps[i] is the space after row i."""
-    tbl = Table([[r] for r in rows], colWidths=[EX_CW])
-    style = [
-        ("BACKGROUND",     (0, 0), (-1, -1), _hx(X_BOX_BG)),
-        ("BOX",            (0, 0), (-1, -1), 0.75, _hx(X_RULE)),
-        ("ROUNDEDCORNERS", [4]),
-        ("VALIGN",         (0, 0), (-1, -1), "TOP"),
-        ("LEFTPADDING",    (0, 0), (-1, -1), 12),
-        ("RIGHTPADDING",   (0, 0), (-1, -1), 12),
-        ("TOPPADDING",     (0, 0), (-1, -1), 0),
-        ("TOPPADDING",     (0, 0), (-1, 0), 10.5),
-        ("BOTTOMPADDING",  (0, -1), (-1, -1), 10.5),
-    ]
-    for i, gap in enumerate(gaps[: len(rows) - 1]):
-        style.append(("BOTTOMPADDING", (0, i), (-1, i), gap))
-    tbl.setStyle(TableStyle(style))
-    return tbl
-
-
-def _body(markup: str, *, after: float = X_GAP, color: str = X_INK, size: float = X_BODY) -> Paragraph:
-    return _xp(markup, size=size, color=color, after=after)
-
-
-def _command_lines(cmds: list[str], *, indent: float = 0.0, after: float = 0.0) -> list[Paragraph]:
-    """Shell commands, one `$ ...` line each, in monospace."""
-    return [
-        Paragraph(esc(f"$ {cmd}"), S(
-            "x_cmd", fontName="Courier", fontSize=9.5, leading=14, textColor=_hx(X_HEAD),
-            leftIndent=indent, spaceBefore=3, spaceAfter=after if i == len(cmds) - 1 else 0,
-        ))
-        for i, cmd in enumerate(cmds)
-    ]
-
-
-def _bullets(items: list[str], *, lead_bold: bool = False) -> list[Paragraph]:
-    """Items under a soft grey dash, hanging so wrapped lines align with the text."""
-    out = []
-    for idx, raw in enumerate(items):
-        after = 0 if idx == len(items) - 1 else 6
-        head, cmds = _split_inline_command(str(raw))
-        txt = _plain_inline(head)
-        if lead_bold:
-            lead, sep, rest = txt.partition(": ")
-            if sep and len(lead) <= 70:
-                txt = f'<font color="{X_HEAD}"><b>{lead}:</b></font> {rest}'
-        out.append(_xp(
-            f'<font color="{X_FAINT}">–</font>&nbsp;&nbsp;{txt}',
-            indent=12, first=-12, after=0 if cmds else after,
-        ))
-        out += _command_lines(cmds, indent=12, after=after)
-    return out
-
-
-def _adjustment_block(adj: dict) -> Table:
-    """One adjustment as three stacked lines on a quiet panel."""
-    lines = [
-        ("What was missing", adj.get("what_failed_strict")),
-        ("Adjustment applied in Level 2", adj.get("adjustment_applied")),
-        ("Suggested repository change", adj.get("author_fix")),
-    ]
-    paras: list = []
-    for i, (label, text) in enumerate(lines):
-        after = 0 if i == len(lines) - 1 else 5
-        head, cmds = _split_inline_command(str(text or "-"))
-        paras.append(_xp(f'<font color="{X_HEAD}"><b>{esc(label)}:</b></font> {_plain_inline(head)}',
-                         after=0 if cmds else after))
-        paras += _command_lines(cmds, after=after)
-    block = Table([[paras]], colWidths=[EX_CW])
-    block.setStyle(TableStyle([
-        ("BACKGROUND",    (0, 0), (-1, -1), _hx(X_BLOCK_BG)),
-        ("BOX",           (0, 0), (-1, -1), 0.75, _hx(X_RULE)),
-        ("ROUNDEDCORNERS", [4]),
-        ("LEFTPADDING",   (0, 0), (-1, -1), 12),
-        ("RIGHTPADDING",  (0, 0), (-1, -1), 12),
-        ("TOPPADDING",    (0, 0), (-1, -1), 10.5),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 10.5),
-    ]))
-    return block
-
-
-def build_executive_summary_pdf(cfg: dict) -> list:
-    """The executive summary, on three unhurried pages. Page 1 answers in a
-    minute: the verdict as the web shows it, the commit it holds for, where
-    the interactive report is, and the four plain-language answers. Page 2
-    shows the levels and gates behind them and what to ask the authors. Page 3
-    holds what the run needed beyond the repository, the evidence and the
-    scope. A page break falls only where the previous page has not already
-    run over, so a long answer moves the rest down instead of leaving a gap.
-
-    Automated Levels 1 and 2 stay apart from a Level 3 manual record, which is
-    reported in its own line and never changes a gate.
-    """
-    els: list = []
-    assisted = cfg.get("assisted_run") or {}
-    gates = cfg.get("gates") or {}
-    strict_passed = _strict_run_passed(cfg)
-    a_attempted = bool(assisted.get("attempted"))
-    a_passed = bool(assisted.get("passed"))
-    commit = str(cfg.get("commit") or "")
-    sha7 = commit[:7] or "-"
-    web_url = cfg.get("web_url") or "https://strhub.app/verified"
-    executed = any_run_executed(cfg) or a_attempted
-    manual = _manual_for_commit(cfg)
-    section_no = iter(range(1, 100))
-
-    def _numbered(title: str, **kw) -> Paragraph:
-        return _section_heading(f"{next(section_no)}. {title}", **kw)
-
-    # ── Page 1 · header and record ────────────────────────────────────────────
-    els.append(NextPageTemplate("later"))
-    els.append(_executive_header())
-    els.append(HR(_hx(X_TEAL), thickness=0.75, spaceB=7, spaceA=13))
-    els.append(_xp(
-        "EXECUTIVE REPRODUCIBILITY SUMMARY  ·  FOR REVIEWERS, AUTHORS AND USERS",
-        size=X_SMALL, color=X_MUTED, bold=True, after=5,
-    ))
-    els.append(Paragraph(
-        f'<font name="Helvetica-Bold" size="24" color="{X_HEAD}">{esc(_clean_prose_raw(cfg["tool_name"]))}</font>'
-        f'<font name="Helvetica" size="14" color="{X_MUTED}">   commit </font>'
-        f'<font name="Courier-Bold" size="14" color="{X_MUTED}">{esc(sha7)}</font>',
-        S("x_title", leading=29, spaceAfter=2),
-    ))
-    version = str(cfg.get("tool_version") or "").strip()
-    if version and not commit.lower().startswith(version.lower()):
-        els.append(_xp(f"Version {esc(_clean_prose_raw(version))}", color=X_MUTED, after=0))
-    els.append(vspace(4.5))
-
-    badge_label, badge_tone = _verdict_badge(cfg)
-    if strict_passed:
-        reached = "Reached in Level 1 · as documented"
-    elif a_passed:
-        reached = "Reached in Level 2 · 0 source-code files modified"
-    elif manual and manual["passed"]:
-        reached = "Reached in Level 3 · STRhub manual verification"
-    else:
-        reached = ""
-    label_w = 36 * mm
-    result_cell = _result_markup(badge_label, badge_tone, reached)
-    commit_markup = (
-        f'<font name="Courier" size="9.5">{_xlink(cfg["commit_url"], esc(commit)) if cfg.get("commit_url") else esc(commit or "-")}</font>'
-    )
-    committed = str(cfg.get("committed") or "")[:10]
-    if committed:
-        commit_markup += f'&nbsp;&nbsp;<font color="{X_MUTED}">·&nbsp; committed {esc(committed)}</font>'
-    ver_when = (cfg["ver_date"] + ("  " + cfg["ver_time"] if cfg.get("ver_time") else "")).strip()
-    ds_name = _clean_prose_raw(
-        dataset_full_description(cfg.get("dataset"), cfg.get("input_type"))
-        or (cfg.get("dataset") or {}).get("name")
-        or cfg.get("no_dataset_label")
-        or "No reference dataset assigned"
-    )
-    els.append(_kv_list([
-        ("Result", result_cell),
-        ("Commit verified", commit_markup),
-        ("Applies to", f'<font color="{X_HEAD}"><b>This exact commit only.</b></font> Later commits are not covered and need their own verification.'),
-        ("Verified on", esc(ver_when)),
-        ("Repository", _xlink(cfg["repo_url"], esc(cfg["repo_url"])) if cfg.get("repo_url") else "-"),
-        ("Environment and data", f"Docker container, {esc(_clean_prose_raw(cfg.get('container_os', 'ubuntu-22.04')))}  ·  {esc(ds_name)}"),
-    ], label_w=label_w))
-    els.append(vspace(6))
-
-    # ── Page 1 · the interactive report ───────────────────────────────────────
-    banner = Table([[[
-        _xp(f'<font color="{X_HEAD}"><b>Interactive web report</b></font>&nbsp;&nbsp;&nbsp;{_xlink(web_url, esc(web_url))}', after=3),
-        _xp(
-            "Open it for the copyable step-by-step commands to run this tool on your own machine, the "
-            "verification Dockerfile, the complete recorded terminals, and the technical annex with the "
-            "cited repository lines.",
-            size=X_SMALL + 0.5, color=X_MUTED, after=0,
-        ),
-    ]]], colWidths=[EX_CW])
-    banner.setStyle(TableStyle([
-        ("BACKGROUND",     (0, 0), (-1, -1), _hx(X_BOX_BG)),
-        ("BOX",            (0, 0), (-1, -1), 0.75, _hx(X_RULE)),
-        ("ROUNDEDCORNERS", [4]),
-        ("LEFTPADDING",   (0, 0), (-1, -1), 12),
-        ("RIGHTPADDING",  (0, 0), (-1, -1), 12),
-        ("TOPPADDING",    (0, 0), (-1, -1), 9.5),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 10.5),
-    ]))
-    els.append(banner)
-
-    # ── Page 1 · plain-language answers ───────────────────────────────────────
-    q_items = _plain_items_for_pdf(cfg)
-    els.append(_numbered("Executive summary in plain language"))
-    els.append(_section_box(
-        [[_xp(f"<b>{esc(title)}</b>", color=X_HEAD, after=2.5), _xp(esc(body), after=0)] for title, body in q_items],
-        gaps=[10] * len(q_items),
-    ))
-
-    # ── Page 2 · levels and gates ─────────────────────────────────────────────
-    els.append(DocIf("doc.page < 2", [PageBreak()]))
-    level_rows = []
-    for title_key, scope_key, state in (
-        ("levels.card1Title", "levels.scope1", _level1_state(cfg)),
-        ("levels.card2Title", "levels.scope2", _level2_state(cfg)),
-    ):
-        level_rows.append((
-            _xp(f'<font color="{X_HEAD}"><b>{esc(WEB_EN[title_key])}</b></font><br/>'
-                f'<font size="{X_SMALL}" color="{X_MUTED}">{esc(WEB_EN[scope_key])}</font>', after=0),
-            _xp(esc(state), after=0),
-        ))
-    lv_w = 62 * mm
-    levels_tbl = Table([list(r) for r in level_rows], colWidths=[lv_w, EX_CW - lv_w])
-    levels_tbl.setStyle(TableStyle([
-        ("VALIGN",        (0, 0), (-1, -1), "TOP"),
-        ("LEFTPADDING",   (0, 0), (-1, -1), 0),
-        ("RIGHTPADDING",  (0, 0), (0, -1), 12),
-        ("RIGHTPADDING",  (1, 0), (1, -1), 0),
-        ("TOPPADDING",    (0, 0), (-1, -1), 5.5),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 6.5),
-        ("LINEABOVE",     (0, 0), (-1, 0), 0.75, _hx(X_RULE)),
-        ("LINEBELOW",     (0, 0), (-1, -1), 0.75, _hx(X_RULE)),
-    ]))
-
-    lit = {st["key"]: st["status"] for st in stage_states(gates, execution_established=cfg.get("execution_finding_established"))}
-    ass = {st["key"]: st["status"] for st in stage_states(assisted.get("gates"), execution_established=True)} if a_attempted else None
-
-    def _stage_cell(status: str) -> Paragraph:
-        key, hex_, font = _STAGE_WORD.get(status, ("matrix.notAttempted", X_FAINT, "Helvetica"))
-        return _xp(f'<font name="{font}" color="{hex_}">{esc(WEB_EN[key])}</font>', after=0)
-
-    def _head(txt: str) -> Paragraph:
-        return _xp(esc(txt), size=X_SMALL, color=X_MUTED, after=0)
-
-    g_rows = [[_head("Gate"), _head("What is checked"), _head("Level 1")] + ([_head("Level 2")] if ass is not None else [])]
-    for stage_key, web_key in _GATES:
-        desc = WEB_EN[f"gate.{web_key}"]
-        row = [
-            _xp(f'<font color="{X_HEAD}"><b>{esc(WEB_EN[f"gate.name.{web_key}"])}</b></font>', after=0),
-            _xp(esc(desc[:1].upper() + desc[1:]), size=X_SMALL + 0.5, color=X_MUTED, after=0),
-            _stage_cell(lit.get(stage_key, "")),
-        ]
-        if ass is not None:
-            row.append(_stage_cell(ass.get(stage_key, "")))
-        g_rows.append(row)
-    status_w = 29 * mm
-    n_status = 2 if ass is not None else 1
-    g_tbl = Table(g_rows, colWidths=[35 * mm, EX_CW - 35 * mm - n_status * status_w] + [status_w] * n_status)
-    g_tbl.setStyle(TableStyle([
-        ("VALIGN",        (0, 0), (-1, -1), "TOP"),
-        ("LEFTPADDING",   (0, 0), (-1, -1), 0),
-        ("RIGHTPADDING",  (0, 0), (-1, -1), 10),
-        ("RIGHTPADDING",  (-1, 0), (-1, -1), 0),
-        ("TOPPADDING",    (0, 0), (-1, -1), 4),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-        ("BOTTOMPADDING", (0, 0), (-1, 0), 3.5),
-        ("LINEBELOW",     (0, 0), (-1, -1), 0.75, _hx(X_RULE)),
-    ]))
-
-    l3 = _xp(
-        f'<font color="{X_HEAD}"><b>{esc(WEB_EN["levels.card3Title"])}</b></font> '
-        f'<font color="{X_MUTED}">(separate record, never changes the gates above)</font><br/>{_level3_markup(cfg)}',
-        before=10, after=0,
-    )
-    els.append(KeepTogether([
-        _numbered(WEB_EN["levels.progressionTitle"]),
-        levels_tbl,
-        _xp("Gate by gate, on the authors' unmodified code:", size=X_SMALL + 0.5, color=X_MUTED, before=11, after=3),
-        g_tbl,
-        l3,
-    ]))
-
-    # ── Page 2 · what to ask the authors / how to reach Level 1 ───────────────
-    active_term = (
-        cfg.get("assisted_raw_lines") or cfg.get("assisted_terminal_lines")
-        if a_attempted
-        else cfg.get("strict_raw_lines") or cfg.get("strict_terminal_lines")
-    ) or []
-    needed, adoption = _author_suggestion_tiers(cfg, active_term)
-    adjs = [a for a in (assisted.get("adjustments") or []) if isinstance(a, dict)] if a_attempted else []
-    fixes_in_blocks = {str(a.get("author_fix") or "").strip() for a in adjs}
-    needed_rest = [n for n in needed if n.strip() not in fixes_in_blocks]
-
-    act: list = [_numbered("What to ask the authors · How to reach Level 1")]
-    if strict_passed:
-        act.append(_body(
-            "Level 1 passed: the published instructions were enough to install and run this commit as written. "
-            "Nothing is needed for direct reproducibility."
-        ))
-    elif a_passed:
-        act.append(_body(
-            "The authors' code ran unmodified in Level 2 <b>(0 source-code files modified)</b>; Level 1 "
-            "stopped only at a gap in the written instructions."
-        ))
-    elif adjs or needed_rest:
-        act.append(_body(
-            "Automated verification did not reach a valid output on this commit. Each item below comes from "
-            "the recorded runs and names a step a new user would also have to work out alone."
-        ))
-    else:
-        act.append(_body("Automated verification did not reach a valid output on this commit."))
-    els.append(KeepTogether(act))
-
-    if adjs:
-        heading = (
-            "For direct reproducibility · a minor documentation adjustment, not a software defect"
-            if a_passed else esc(WEB_EN["assisted.adjustmentsAttemptedHeading"])
-        )
-        blocks = [_adjustment_block(a) for a in adjs]
-        els.append(KeepTogether([_sub_heading(heading, before=4), blocks[0]]))
-        for blk in blocks[1:]:
-            els += [vspace(2.5), blk]
-    if needed_rest:
-        els.append(KeepTogether(
-            [_sub_heading("For direct reproducibility" if not adjs else "Also needed")] + _bullets(needed_rest)
-        ))
-    if adjs or needed_rest:
-        guarantee = a_attempted and not a_passed
-        tail = [
-            _xp(f'<font color="{X_HEAD}"><b>For reviewers:</b></font> ask the authors to publish the suggested '
-                "repository change in a new commit.", before=11, after=6),
-            _xp(f'<font color="{X_HEAD}"><b>For authors:</b></font> once it is in the repository, verify the new '
-                'commit on STRhub to pass Level 1 directly as "Runs as documented".', after=6 if guarantee else 0),
-        ]
-        if guarantee:
-            tail.append(_xp(esc(WEB_EN["assisted.readOnlyGuarantee"]), size=X_SMALL + 0.5, color=X_MUTED, after=0))
-        els.append(KeepTogether(tail))
-    if adoption:
-        els.append(KeepTogether(
-            [_sub_heading("Optional · to make adoption easier for users", before=13)] + _bullets(adoption)
-        ))
-
-    # ── Page 3 · what the run needed beyond the repository ────────────────────
-    blocked_before_install = (
-        (cfg.get("verdict") or {}).get("code") == "undetermined"
-        and not any(gates.get(k) for k in ("installs", "runs", "io", "content"))
-        and cfg.get("run_step_outcome") not in ("success", "failure")
-    )
-    needed_beyond = list(cfg.get("needed_beyond_repo") or [])
-    show_needed = bool(needed_beyond) and (not blocked_before_install or a_passed)
-    ev_rows = _evidence_rows(cfg, executed)
-    if show_needed or ev_rows:
-        els.append(DocIf("doc.page < 3", [PageBreak()]))
-
-    if show_needed:
-        rows = [[_body(esc(WEB_EN["needed.note"]), color=X_MUTED, size=X_SMALL + 0.5, after=0)]]
-        rows += [_bullets([item], lead_bold=True) for item in needed_beyond]
-        rows.append([_xp(f"Copyable commands to repeat each step on your own machine: {_xlink(web_url, esc(web_url))}",
-                         size=X_SMALL, color=X_MUTED, after=0)])
-        gaps = [8] + [6] * (len(needed_beyond) - 1) + [8]
-        els.append(_numbered(WEB_EN["needed.heading"]))
-        els.append(_section_box(rows, gaps))
-
-    # ── Page 3 · evidence ─────────────────────────────────────────────────────
-    if ev_rows:
-        els.append(KeepTogether([
-            _numbered("Output evidence and verification data"),
-            _kv_list(ev_rows),
-        ]))
-
-    # ── Page 3 · scope and limitations (the only place it is spelled out) ─────
-    ds_obj = cfg.get("dataset") or {}
-    modality = ds_obj.get("read_modality") or (datasets_lib.resolve(str(cfg.get("input_type") or "")) or {}).get("read_modality")
-    committed_bit = f", committed {esc(committed)}" if committed else ""
-    long_read = (
-        " Long-read characteristics apply: basecalling accuracy, homopolymers, unphased reads or extreme "
-        "repeat expansions can affect allele resolution."
-        if modality == "long" else ""
-    )
-    els.append(KeepTogether([
-        _numbered("Scope and limitations"),
-        _section_box([[_body(
-            f'<font color="{X_HEAD}"><b>Applies only to commit {esc(sha7)}</b></font> '
-            f'(<font name="Courier" size="9">{esc(commit or "-")}</font>{committed_bit}), verified on '
-            f"{esc(cfg['ver_date'])}; later commits are not covered and need their own verification. STRhub "
-            "keeps no copy of the source code: each result is a dated snapshot.",
-            after=0,
-        )], [_body(
-            "It evaluates execution reproducibility (a clean installation, an end-to-end run and the structural "
-            "plausibility of the output) on one public reference dataset in one container environment "
-            f"(Docker, {esc(_clean_prose_raw(cfg.get('container_os', 'ubuntu-22.04')))}). It does not evaluate "
-            f"biological accuracy, genotype concordance, or forensic or clinical suitability.{long_read}",
-            after=0,
-        )]], gaps=[8]),
-    ]))
-    return els
-
-
-def _executive_header() -> Table:
-    """Logo and wordmark heading page 1 of the executive summary."""
-    title = Paragraph(
-        '<font name="Helvetica-Bold" size="17" color="#3d3d3d">STRhub</font>'
-        f'<font name="Helvetica" size="17" color="{X_TEAL}"> Verified</font>',
-        S("x_ht", leading=20))
-    sub = Paragraph(
-        f'{_xlink("https://strhub.app", "strhub.app")}  ·  {_xlink("https://strhub.app/verified", "strhub.app/verified")}',
-        S("x_hu", fontSize=X_SMALL, textColor=_hx(X_MUTED), leading=12, spaceBefore=2))
-    logo = logo_image(34)
-    text_w = EX_CW - logo.drawWidth
-    right = Table([[title], [sub]], colWidths=[text_w - LOGO_TEXT_GAP])
-    right.setStyle(TableStyle([
-        ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
-        ("LEFTPADDING",   (0, 0), (-1, -1), 0),
-        ("RIGHTPADDING",  (0, 0), (-1, -1), 0),
-        ("TOPPADDING",    (0, 0), (-1, -1), 0),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
-    ]))
-    outer = Table([[logo, right]], colWidths=[logo.drawWidth, text_w])
-    outer.setStyle(TableStyle([
-        ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
-        ("LEFTPADDING",   (0, 0), (0, -1), 0),
-        ("LEFTPADDING",   (1, 0), (1, -1), LOGO_TEXT_GAP),
-        ("RIGHTPADDING",  (0, 0), (-1, -1), 0),
-        ("TOPPADDING",    (0, 0), (-1, -1), 0),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
-    ]))
-    return outer
-
-
-def _draw_executive_inner_header(cnv, cfg) -> None:
-    """Pages 2 on: small logo, wordmark, the document line, and a fine teal rule,
-    all inside the top margin so the page never starts bare."""
-    from PIL import Image as PILImage
-    cnv.saveState()
-    y_top = H - 9 * mm
-    logo_h = 20.0
-    iw, ih = PILImage.open(_LOGO_PATH).size
-    logo_w = logo_h * iw / ih
-    cnv.drawImage(_LOGO_PATH, EX_ML, y_top - logo_h, width=logo_w, height=logo_h, mask="auto")
-    tx = EX_ML + logo_w + LOGO_TEXT_GAP_INNER
-    cnv.setFont("Helvetica-Bold", 9.5)
-    cnv.setFillColor(_hx("#3d3d3d"))
-    cnv.drawString(tx, y_top - 8, "STRhub")
-    cnv.setFont("Helvetica", 9.5)
-    cnv.setFillColor(_hx(X_TEAL))
-    cnv.drawString(tx + cnv.stringWidth("STRhub", "Helvetica-Bold", 9.5), y_top - 8, " Verified")
-    cnv.setFont("Helvetica", X_SMALL)
-    cnv.setFillColor(_hx(X_MUTED))
-    cnv.drawString(tx, y_top - 18.5, _clean_prose_raw(
-        f"{cfg['tool_display']}  ·  Executive Reproducibility Summary  ·  {cfg['ver_date']}"))
-    cnv.setStrokeColor(_hx(X_TEAL))
-    cnv.setLineWidth(0.75)
-    cnv.line(EX_ML, y_top - logo_h - 4, W - EX_MR, y_top - logo_h - 4)
-    cnv.restoreState()
-
-
-def _draw_executive_footer(cnv, page_count, cfg) -> None:
-    """Hairline, document line and page number, and the way back to the web report."""
-    cnv.saveState()
-    font, size = "Helvetica", 8
-    cnv.setStrokeColor(_hx(X_RULE))
-    cnv.setLineWidth(0.75)
-    rule_y = EX_MB - 2.5 * mm
-    cnv.line(EX_ML, rule_y, W - EX_MR, rule_y)
-    y1 = rule_y - 4.4 * mm
-    cnv.setFont(font, size)
-    cnv.setFillColor(_hx(X_MUTED))
-    cnv.drawString(EX_ML, y1, _clean_prose_raw(f"STRhub Verified · strhub.app · {cfg['tool_display']} · {cfg['ver_date']}"))
-    cnv.drawRightString(W - EX_MR, y1, f"{cnv.getPageNumber()}/{page_count}")
-    web_url = cfg.get("web_url") or ""
-    if web_url:
-        lead = "Interactive web report: "
-        lead_w = cnv.stringWidth(lead, font, size)
-        url_w = cnv.stringWidth(web_url, font, size)
-        y2 = y1 - 3.8 * mm
-        cnv.drawString(EX_ML, y2, lead)
-        cnv.setFillColor(_hx(X_TEAL))
-        cnv.drawString(EX_ML + lead_w, y2, web_url)
-        cnv.linkURL(web_url, (EX_ML + lead_w, y2 - 1.5, EX_ML + lead_w + url_w, y2 + size), relative=0)
-    cnv.restoreState()
-
-
-# ── Body ──────────────────────────────────────────────────────────────────────
-def build_body(cfg):
-    els = []
-    els.append(build_header_inner(cfg))
-    els.append(HR(TEAL, thickness=1.2, spaceB=4, spaceA=8))
-
-    # Top compact Executive Summary (unnumbered so numbered sections 1..4 match Web UI)
-    result_label = cfg.get("headline") or LEVEL_LABEL.get(cfg["level"], "Not verified")
-    attest_label = LEVEL_LABEL.get(cfg["level"], "Not verified")
-    gates_dict = dict(cfg["gates"])
-    n_pass = sum(1 for ok in gates_dict.values() if ok)
-    n_total = len(gates_dict)
-    verdict = cfg.get("verdict") or {}
-    assisted = cfg.get("assisted_run") or {}
-    if assisted.get("passed"):
-        res_color = "#b45309"
-    elif verdict.get("code") == "fails":
-        res_color = "#ef4444"
-    else:
-        res_color = "#00909c"
-
-    v_code = verdict.get("code")
-    s1_code = (cfg.get("step1") or {}).get("code")
-    if v_code == "runs" or (gates_dict.get("runs") and gates_dict.get("io")):
-        run1_exec_txt = "Runs end-to-end and produces valid output"
-    elif v_code == "out_of_scope" or s1_code == "ours" or verdict.get("basis") in ("strhub_infra", "scope", "strhub"):
-        run1_exec_txt = "Could not start · Outside standard automated runner"
-    elif v_code == "undetermined" or s1_code == "cannot_tell":
-        run1_exec_txt = (
-            "Installed · Could not start execution (incomplete command)"
-            if gates_dict.get("installs")
-            else "Could not start · Missing copyable steps in documentation"
-        )
-    elif gates_dict.get("runs") and not gates_dict.get("io"):
-        run1_exec_txt = "Ran · No valid output file"
-    elif gates_dict.get("installs") and not gates_dict.get("runs"):
-        run1_exec_txt = "Installed · Stopped with an error while running"
-    else:
-        run1_exec_txt = "Stopped during installation"
-
-    els.append(section_title("EXECUTIVE SUMMARY"))
-    exec_rows = [
-        ("PURPOSE",           PURPOSE),
-        ("RESULT",            f'<font color="{res_color}"><b>{esc(result_label)}</b></font>'),
-        ("1. AS DOCUMENTED",  esc(run1_exec_txt)),
-    ]
-    if assisted.get("attempted"):
-        a_gates = assisted.get("gates") or {}
-        n_adj_exec = len(assisted.get("adjustments") or []) or 1
-        if assisted.get("passed"):
-            a_txt = (
-                f'<font color="#b45309"><b>Runs end-to-end and produces valid output '
-                f'({n_adj_exec} adjustment(s); 0 source-code files modified)</b></font>'
-            )
-        elif a_gates.get("runs"):
-            a_txt = f"Ran · No valid output file ({n_adj_exec} adjustment(s) tried; 0 source-code files modified)"
-        elif a_gates.get("installs"):
-            a_txt = f"Installed · Stopped with an error while running ({n_adj_exec} adjustment(s) tried; 0 source-code files modified)"
-        else:
-            a_txt = f"Stopped during installation ({n_adj_exec} adjustment(s) tried; 0 source-code files modified)"
-        exec_rows.append(("2. WITH ADJUSTMENTS", a_txt))
-    elif assisted.get("evaluated"):
-        exec_rows.append((
-            "2. WITH ADJUSTMENTS",
-            "Could not start · Requires manual setup (0 source-code files modified)",
-        ))
-    if verdict.get("reason"):
-        exec_rows.append(("WHY (RUN 1)", esc(verdict["reason"])))
-    exec_rows += [
-        ("SCOPE",             EXEC_SCOPE),
-        ("NOT EVALUATED",     " · ".join(NOT_EVALUATED)),
-    ]
-    tdata = [[Paragraph(k, ST["tbl_header"]),
-              Paragraph(v, ST["tbl_cell"])] for k, v in exec_rows]
-    et = Table(tdata, colWidths=[44*mm, CW - 44*mm])
-    et.setStyle(TableStyle([
-        ("VALIGN",        (0,0),(-1,-1), "MIDDLE"),
-        ("LEFTPADDING",   (0,0),(-1,-1), 10),
-        ("RIGHTPADDING",  (0,0),(-1,-1), 10),
-        ("TOPPADDING",    (0,0),(-1,-1), 5),
-        ("BOTTOMPADDING", (0,0),(-1,-1), 5),
-        ("ROWBACKGROUNDS",(0,0),(-1,-1), [WHITE, GRAY_LIGHT]),
-        ("LINEBELOW",     (0,0),(-1,-2), 0.3, BORDER),
-        ("BOX",           (0,0),(-1,-1), 0.5, BORDER),
-    ]))
-    els.append(et)
-    els.append(vspace(2))
-    els.append(Paragraph(RECORD_NOTE, ST["body"]))
-
-    sec = 1
-    # ── Section 1: Automated Run Strictly as Documented in the Repository ─────
-    els.append(section_num(str(sec), "Automated Run Strictly as Documented in the Repository"))
-    sec += 1
-
-    step1 = cfg.get("step1") or {}
-    if step1.get("headline"):
-        s1_els = [
-            Paragraph(f"<b>{esc(step1['headline'])}</b>", ST["tbl_cell"]),
-            vspace(1.5),
-            Paragraph(esc(step1.get("body", "")), ST["body"]),
-        ]
-        if step1.get("missing_text"):
-            s1_els.append(vspace(2))
-            s1_els.append(Paragraph(
-                f"Missing from the commit ({esc(step1.get('guide', 'docs/GUIA-PASO-1.md'))}):",
-                ST["meta_label"]))
-            for mb in step1["missing_text"]:
-                s1_els.append(Paragraph(
-                    f'{DIAMOND_BULLET}{_plain_inline(mb)}',
-                    S("s1m", fontSize=8.5, textColor=INK, leading=14, leftIndent=10, spaceAfter=1)))
-        els.append(boxed(s1_els))
-        els.append(vspace(3))
-
-    els.append(KeepTogether([_gates_table(
-        gates_dict,
-        exec_established=cfg.get("execution_finding_established", True),
-        log_fname=cfg.get("log_filename", ""),
-    )]))
-
+    els.append(gt)
+
+    # A run that stopped short says nothing here unless we say it. The ladder is
+    # the first thing a reviewer reads and, unqualified, it reads as a verdict on
+    # the software. It is not one: it records how far this attempt got. Kept to
+    # one paragraph inside this section on purpose — the report already carries
+    # Out of Scope, Limitations, Scope and Disclaimers, and Conclusion, and
+    # another standalone section would bury the point it is making.
     if not all(gates_dict.get(key, False) for key, _, _ in GATE_DISPLAY):
-        els.append(vspace(2.5))
         els.append(boxed([Paragraph(
-            "Stopping at a step in Run 1 is not a finding that the software is defective; it "
-            "records how far the literal repository instructions got in a clean Ubuntu 22.04 "
-            "environment. The exact command and recorded terminal output for this run are "
-            "printed in the <b>Technical Annex</b> at the end of this report.",
-            ST["body"],
-        )]))
+            "Stopping at a step is not a finding that the software is faulty. It "
+            "records how far this particular attempt got. Software can stop early "
+            "because a dependency it names is no longer available, because it "
+            "expects input arranged differently from the reference sample, or "
+            "because the automated environment cannot supply something it needs, "
+            "such as commercially licensed components. The messages on screen when "
+            "it stopped are reported below.",
+            ST["body"])]))
 
+    # Why the build failed, when it did. A certificate that says "Installs — not
+    # passed" and stops there tells a reviewer nothing they can act on, and tells
+    # the tool's author nothing they can fix. It also has to name the side: the
+    # base image of a generated container is our choice, so a failure there is
+    # ours, and printing it without saying so turns our bug into a finding about
+    # their software.
     inst = cfg.get("install_detail") or {}
     if inst.get("diagnostics"):
-        inst_sub = _subsection("Build diagnostics observed in Run 1")
+        tried = ("STRhub tried to build the tool from its source at the pinned commit, "
+                 "following the build steps the repository declares, and the build failed.")
+        els.append(section_num(str(sec), "Not Built From Source"))
+        lead = f"{tried} Nothing below the Installs gate ran."
+        sec += 1
+        els.append(Paragraph(lead, ST["body"]))
+        els.append(vspace(2))
+        # In the reader's own terms, before the table of causes: what it means
+        # for someone running it, a reviewer holding a manuscript, its maintainer.
+        meaning_els = [Paragraph("<b>What this means</b>", ST["body"])]
+        for who, what in install_meaning(inst.get("faults") or []):
+            meaning_els.append(Paragraph(
+                f'<font color="#9ca3af">–</font>  <b>{esc(who)}:</b> {esc(what)}',
+                S("im", fontSize=8.5, textColor=GRAY, leading=14, leftIndent=10, spaceAfter=1)))
+        els.append(boxed(meaning_els))
+        els.append(vspace(3))
+        els.append(Paragraph("<b>What failed</b>", ST["body"]))
+        els.append(vspace(2))
         ihead = [Paragraph(f"<b>{h}</b>", ST["tbl_cell"])
-                 for h in ("What happened", "What the build log establishes")]
+                 for h in ("What happened", "What the log establishes")]
         irows = [ihead]
         for issue in inst["diagnostics"]:
             irows.append([
-                Paragraph(esc(issue["title"]), ST["tbl_cell"]),
-                Paragraph(esc(issue.get("suggestion", "-")),
+                Paragraph(issue["title"], ST["tbl_cell"]),
+                Paragraph(issue.get("suggestion", "—"),
                           S("ifix", fontSize=8, textColor=GRAY, leading=12)),
             ])
         IC = CW * 0.38
-        it = Table(irows, colWidths=[IC, CW - IC], repeatRows=1)
+        it = Table(irows, colWidths=[IC, CW - IC])
         it.setStyle(TableStyle([
             ("VALIGN",        (0,0),(-1,-1), "TOP"),
             ("LEFTPADDING",   (0,0),(-1,-1), 10),
@@ -2271,29 +660,33 @@ def build_body(cfg):
             ("LINEBELOW",     (0,0),(-1,0), 0.5, BORDER),
             ("BOX",           (0,0),(-1,-1), 0.5, BORDER),
         ]))
-        if len(irows) <= 6:
-            els.append(KeepTogether([inst_sub, it]))
-        else:
-            els.extend([inst_sub, it])
+        els.append(it)
 
     errs = diagnose_log.summarize(cfg.get("diagnostics") or {})
     if errs:
         n_items = sum(len(e["items"]) for e in errs) or len(errs)
-        err_sub = _subsection(f"Messages reported during Run 1 ({n_items} item(s))")
+        els.append(section_num(str(sec), "Errors Reported During the Run"))
+        sec += 1
+        els.append(Paragraph(
+            f"The tool reported errors on {n_items} item(s) during the run. "
+            "This does not assess whether the results produced are correct.",
+            ST["body"]))
+        els.append(vspace(3))
+
         head = [Paragraph(f"<b>{h}</b>", ST["tbl_cell"])
                 for h in ("What happened", "Times", "Affected")]
         erows = [head]
         for e in errs:
-            items = ", ".join(e["items"]) if e["items"] else "-"
+            items = ", ".join(e["items"]) if e["items"] else "—"
             erows.append([
-                Paragraph(esc(e["title"]), ST["tbl_cell"]),
+                Paragraph(e["title"], ST["tbl_cell"]),
                 Paragraph(str(e["count"]), ST["tbl_cell"]),
-                Paragraph(esc(items), S("erritems", fontSize=8, textColor=GRAY, leading=12)),
+                Paragraph(items, S("erritems", fontSize=8, textColor=GRAY, leading=12)),
             ])
         C1 = CW * 0.34
         C2 = CW * 0.10
-        et_diag = Table(erows, colWidths=[C1, C2, CW - C1 - C2], repeatRows=1)
-        et_diag.setStyle(TableStyle([
+        et = Table(erows, colWidths=[C1, C2, CW - C1 - C2])
+        et.setStyle(TableStyle([
             ("VALIGN",        (0,0),(-1,-1), "TOP"),
             ("LEFTPADDING",   (0,0),(-1,-1), 10),
             ("RIGHTPADDING",  (0,0),(-1,-1), 10),
@@ -2303,16 +696,39 @@ def build_body(cfg):
             ("LINEBELOW",     (0,0),(-1,0), 0.5, BORDER),
             ("BOX",           (0,0),(-1,-1), 0.5, BORDER),
         ]))
-        if len(erows) <= 6:
-            els.append(KeepTogether([err_sub, et_diag]))
-        else:
-            els.extend([err_sub, et_diag])
+        els.append(et)
         for note in diagnose_log.external_leg_notes(cfg.get("diagnostics") or {}):
-            els.append(vspace(2))
-            els.append(Paragraph(esc(note), ST["body"]))
+            els.append(vspace(3))
+            els.append(Paragraph(note, ST["body"]))
 
+    # Terminal failure excerpt from log when the run stopped
+    failure_excerpt = cfg.get("failure_excerpt")
+    if failure_excerpt and not all(gates_dict.get(key, False) for key, _, _ in GATE_DISPLAY):
+        els.append(section_num(str(sec), "Terminal Error Output"))
+        sec += 1
+        els.append(Paragraph(
+            "Excerpt from the execution log when the run stopped:",
+            ST["body"]))
+        els.append(vspace(2))
+        f_lines = [Paragraph(esc(line), S("tmono", fontName="Courier", fontSize=7, textColor=colors.HexColor("#e2e8f0"), leading=9))
+                   for line in failure_excerpt.splitlines()]
+        t_box = Table([[f_lines]], colWidths=[CW])
+        t_box.setStyle(TableStyle([
+            ("BACKGROUND",    (0,0),(-1,-1), colors.HexColor("#0f172a")),
+            ("BOX",           (0,0),(-1,-1), 0.5, colors.HexColor("#334155")),
+            ("TOPPADDING",    (0,0),(-1,-1), 8),
+            ("BOTTOMPADDING", (0,0),(-1,-1), 8),
+            ("LEFTPADDING",   (0,0),(-1,-1), 10),
+            ("RIGHTPADDING",  (0,0),(-1,-1), 10),
+        ]))
+        els.append(t_box)
+
+    # The author's own note about their own software, before STRhub's findings:
+    # a run that stops where the README says it stops is not news.
     known = cfg.get("author_known_issues") or []
     if known:
+        # Skip a parent section quote whose body only starts with the immediately
+        # following child subsection heading (avoids duplicate adjacent boxes).
         deduped = []
         for idx, k in enumerate(known):
             nxt = known[idx + 1] if idx + 1 < len(known) else None
@@ -2320,20 +736,30 @@ def build_body(cfg):
             if nxt and re.match(rf"^#+\s*{re.escape(nxt.get('heading') or '')}\b", txt_clean, re.I):
                 continue
             deduped.append(k)
-        els.append(_subsection("Author-documented notes in official README"))
+        els.append(section_num(str(sec), "Author-Documented Warnings and Limitations"))
+        sec += 1
+        els.append(Paragraph(
+            "Quoted from the repository's README at the verified commit. STRhub did not "
+            "establish any of this by running the tool; these are the author's own notes.",
+            ST["body"]))
+        els.append(vspace(3))
         q_style = S("kiq", fontSize=8, textColor=GRAY, leading=12, spaceAfter=2)
         q_bullet = S("kiqb", fontSize=8, textColor=GRAY, leading=12, leftIndent=10, firstLineIndent=-8, spaceAfter=2)
         for k in deduped:
             heading_p = Paragraph(f"<b>{esc(k['heading'])}</b> (Official README line {k['line']})",
                                   S("kih", fontSize=8.5, textColor=INK, leading=12, spaceAfter=2))
             raw = k.get("text") or ""
+            # Strip raw markdown table tails if present in older saved JSONs.
             raw = re.split(r"\|\s*[-:]{3,}\s*\|", raw)[0]
             raw = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", raw)
             raw = re.sub(r"\s*#{2,4}\s+", "\n", raw)
+            # Split into readable lines (both newline-delimited and legacy inline "- " lists).
             if "\n" in raw:
                 raw_lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
             else:
+                # Split compressed markdown list items (" - Item") onto separate bullets.
                 raw_lines = [p.strip() for p in re.split(r"(?:^|\s+)(?=-\s+[A-Z`])", raw) if p.strip()]
+            # Drop trailing incomplete markdown table header or tiny stub bullet from truncation.
             while raw_lines and (raw_lines[-1].count("|") >= 2
                                  or len(re.sub(r"^[-*•\s]+", "", raw_lines[-1])) <= 3):
                 raw_lines.pop()
@@ -2341,237 +767,180 @@ def build_body(cfg):
                 raw_lines = [raw.strip()]
             q_els = []
             for idx_ln, ln in enumerate(raw_lines):
-                suffix = "..." if (k.get("truncated") and idx_ln == len(raw_lines) - 1) else ""
+                suffix = "…" if (k.get("truncated") and idx_ln == len(raw_lines) - 1) else ""
                 is_bullet = bool(re.match(r"^[-*•]\s+", ln))
                 body_txt = re.sub(r"^[-*•]\s+", "", ln) if is_bullet else ln
                 body_txt = re.sub(r"^#+\s*", "", body_txt)
+                # Render inline backticks cleanly in monospace without raw "`" noise.
                 escaped = esc(body_txt)
                 escaped = re.sub(r"`([^`]+)`", r'<font name="Courier">\1</font>', escaped)
                 if is_bullet:
-                    q_els.append(Paragraph(f'{DIAMOND_BULLET}{escaped}{suffix}', q_bullet))
+                    q_els.append(Paragraph(f'<font color="#9ca3af">–</font>  {escaped}{suffix}', q_bullet))
                 else:
                     q_els.append(Paragraph(f"{escaped}{suffix}", q_style))
-            els.append(KeepTogether([heading_p, boxed(q_els), vspace(2.5)]))
+            els.append(KeepTogether([heading_p, boxed(q_els), vspace(3)]))
 
-    # When Run 1 itself produced output (no Run 2 needed), show Output Content Evidence inside Section 1
-    has_sec2 = bool(assisted.get("attempted") or assisted.get("evaluated"))
-    if not assisted.get("attempted"):
-        out_els_1 = _output_evidence_elements(
-            cfg,
-            cfg.get("stats") or {},
-            cfg.get("io_detail") or {},
-            cfg.get("content_detail") or {},
-            cfg.get("output_preview"),
-        )
-        if out_els_1:
-            els.append(_subsection("Generated and verified output"))
-            els.extend(out_els_1)
-        recs_only = (cfg.get("recommendations") or []) if not has_sec2 else []
-        if recs_only:
-            els.append(_subsection("Optional repository improvements"))
-            rec_ps = [Paragraph(
-                f'{DIAMOND_BULLET}{_plain_inline(r.get("text", ""))}',
-                S("rc1", fontSize=8.3, textColor=GRAY, leading=13, leftIndent=10, spaceAfter=1.5),
-            ) for r in recs_only if r.get("text")]
-            if rec_ps:
-                els.append(boxed(rec_ps))
 
-    # ── Section 2: Automated Run with Suggested Documentation Adjustments ─────
-    if assisted.get("attempted"):
-        els.append(section_num(str(sec), "Automated Run with Suggested Documentation Adjustments"))
-        sec += 1
-        if assisted.get("passed"):
-            lead_txt = (
-                "Because the literal procedure in Run 1 stopped before end-to-end output verification, "
-                "STRhub automatically executed one isolated second pass on the exact same pinned commit "
-                "applying only standard environment or CLI adjustments, <b>without modifying any source-code "
-                "files in the repository</b>. <b>Run 2 succeeded end-to-end and produced structurally valid output.</b>"
-            )
+    # §3 Run command
+    command_heading, command_lead = cfg.get("command_presentation") or command_presentation(None)
+    els.append(section_num(str(sec), command_heading))
+    sec += 1
+    # The wording follows recorded step evidence, never command presence alone.
+    els.append(Paragraph(
+        command_lead,
+        ST["body"]))
+    els.append(vspace(3))
+    cmd_content = [Paragraph(line, ST["mono"]) for line in cfg.get("cmd_lines", ["# Command not available"])]
+    cmd_box = Table([[cmd_content]], colWidths=[CW])
+    cmd_box.setStyle(TableStyle([
+        ("BACKGROUND",    (0,0),(-1,-1), WHITE),
+        ("BOX",           (0,0),(-1,-1), 0.5, BORDER),
+        ("TOPPADDING",    (0,0),(-1,-1), 12),
+        ("BOTTOMPADDING", (0,0),(-1,-1), 12),
+        ("LEFTPADDING",   (0,0),(-1,-1), 16),
+        ("RIGHTPADDING",  (0,0),(-1,-1), 16),
+    ]))
+    els.append(cmd_box)
+
+    # §2 Metadata
+    els.append(section_num(str(sec), "Reproducibility Metadata"))
+    sec += 1
+    ver_time = cfg.get("ver_time", "")
+    meta_rows = [
+        ("Tool",            cfg["tool_name"]),
+        ("Version",         cfg["tool_version"]),
+        ("Repository",      link(cfg["repo_url"])),
+        ("Commit (pinned)", link(cfg["commit_url"], cfg["commit"])),
+        ("Container OS",    cfg.get("container_os", "ubuntu-22.04")),
+        ("Marker panel",    cfg.get("panel", "—")),
+        ("Verified on",     (cfg["ver_date"] + ("  " + ver_time if ver_time else "")).strip()),
+        ("CI run",          link(cfg["ci_run"]) if cfg.get("ci_run") else "—"),
+    ]
+    els.append(kv_table(meta_rows))
+    els.append(vspace(3))
+    els.append(Paragraph(RECORD_NOTE, ST["body"]))
+
+    # §6 Output Content Evidence
+    els.append(section_num(str(sec), "Output Content Evidence"))
+    sec += 1
+    stats = cfg.get("stats", {})
+    io_outputs = (cfg.get("io_detail") or {}).get("outputs") or []
+    io0 = io_outputs[0] if io_outputs and isinstance(io_outputs[0], dict) else {}
+    io_files = io0.get("files") or []
+    io_file0 = io_files[0] if io_files and isinstance(io_files[0], dict) else {}
+    cd_outputs = (cfg.get("content_detail") or {}).get("outputs") or []
+    cd0 = cd_outputs[0] if cd_outputs and isinstance(cd_outputs[0], dict) else {}
+    assessed = bool(stats)   # the Content gate ran and produced statistics
+    if not assessed:
+        els.append(boxed([Paragraph("<i>No output files were generated because the run stopped before completion.</i>", ST["body"])]))
+    else:
+        called_loci = stats.get("str_loci") or stats.get("loci") or []
+        loci_str = " · ".join(called_loci) if called_loci else "—"
+        fmt_val = stats.get("format") or cfg.get("declared_format", "—")
+        vcf_ver = io_file0.get("version")
+        if vcf_ver and str(fmt_val).upper() == "VCF":
+            fmt_display = f"VCF {vcf_ver}"
         else:
-            a_gates_s2 = assisted.get("gates") or {}
-            stop_where = (
-                "installed cleanly, then stopped with an error during <b>End-to-End Execution</b>"
-                if a_gates_s2.get("installs") and not a_gates_s2.get("runs")
-                else "ran, then stopped at <b>Expected Output</b>"
-                if a_gates_s2.get("runs") and not a_gates_s2.get("io")
-                else "stopped during <b>Installation</b>"
-            )
-            lead_txt = (
-                "STRhub automatically executed one isolated second pass on the same pinned commit applying "
-                f"standard environment or CLI adjustments (zero source-code files modified), which {stop_where}."
-            )
-        els.append(boxed(
-            [Paragraph(lead_txt, ST["body"])],
-            bg=colors.HexColor("#fffbeb") if assisted.get("passed") else GRAY_LIGHT,
-            border_color=colors.HexColor("#f59e0b") if assisted.get("passed") else BORDER,
-        ))
+            fmt_display = str(fmt_val)
 
-        adjs = assisted.get("adjustments") or []
-        if adjs:
-            adj_sub = _subsection(
-                "Documentation / invocation adjustments applied"
-                if assisted.get("passed")
-                else "Documentation / invocation adjustments tried"
-            )
-            ahead = [
-                Paragraph(f"<b>{h}</b>", ST["tbl_cell"])
-                for h in (
-                    "What was missing in current documentation",
-                    "Adjustment applied in Run 2",
-                )
-            ]
-            arows = [ahead]
-            cell_st = S("adjc", fontSize=8.0, textColor=INK, leading=12)
-            for a in adjs:
-                arows.append([
-                    Paragraph(_plain_inline(a.get("what_failed_strict", "-")), cell_st),
-                    Paragraph(_plain_inline(a.get("adjustment_applied", "-")), cell_st),
-                ])
-            c_w = CW / 2.0
-            atbl = Table(arows, colWidths=[c_w, c_w], repeatRows=1)
-            atbl.setStyle(TableStyle([
-                ("VALIGN",        (0,0),(-1,-1), "TOP"),
-                ("LEFTPADDING",   (0,0),(-1,-1), 8),
-                ("RIGHTPADDING",  (0,0),(-1,-1), 8),
-                ("TOPPADDING",    (0,0),(-1,-1), 5),
-                ("BOTTOMPADDING", (0,0),(-1,-1), 5),
-                ("BACKGROUND",    (0,0),(-1,0),  colors.HexColor("#fef3c7")),
-                ("ROWBACKGROUNDS",(0,1),(-1,-1), [WHITE, GRAY_LIGHT]),
-                ("LINEBELOW",     (0,0),(-1,0),  0.6, colors.HexColor("#f59e0b")),
-                ("LINEBELOW",     (0,1),(-1,-2), 0.3, BORDER),
-                ("BOX",           (0,0),(-1,-1), 0.5, BORDER),
-            ]))
-            if len(arows) <= 6:
-                els.append(KeepTogether([adj_sub, atbl]))
-            else:
-                els.extend([adj_sub, atbl])
+        total_rows = stats.get("rows", 0)
+        called_rec = io0.get("called_records")
+        uncalled_rec = io0.get("uncalled_rows")
+        malformed_rows = stats.get("malformed_rows")
+        if isinstance(called_rec, int) and isinstance(uncalled_rec, int):
+            rec_display = f"{total_rows} total ({called_rec} with called genotypes, {uncalled_rec} uncalled"
+            if isinstance(malformed_rows, int):
+                rec_display += f", {malformed_rows} malformed"
+            rec_display += ")"
+        elif isinstance(malformed_rows, int):
+            rec_display = f"{total_rows} ({malformed_rows} malformed)"
+        else:
+            rec_display = str(total_rows)
 
-        recs_extra = cfg.get("recommendations") or []
-        if recs_extra:
-            els.append(_subsection("Additional repository recommendations"))
-            rec_ps = [Paragraph(
-                f'{DIAMOND_BULLET}{_plain_inline(r.get("text", ""))}',
-                S("rc2", fontSize=8.2, textColor=GRAY, leading=13, leftIndent=10, spaceAfter=1.5),
-            ) for r in recs_extra if r.get("text")]
-            if rec_ps:
-                els.append(boxed(rec_ps))
+        # Build the exact list of structural & plausibility checks performed by
+        # the engine (only checks actually recorded as True in io_detail / content_detail).
+        io_checks = io0.get("checks") or {}
+        cd_checks = cd0.get("checks") or {}
+        profile = io0.get("validation_profile")
+        check_labels: list[str] = []
+        if io_checks.get("exists"):
+            check_labels.append("file exists")
+        if io_checks.get("non_empty"):
+            check_labels.append("non-empty")
+        if io_checks.get("confined"):
+            check_labels.append("confined to output directory")
+        for ck, ok in io_checks.items():
+            if ok and ck.startswith("parses_as_"):
+                kind = ck.removeprefix("parses_as_").upper()
+                label = f"parses as {fmt_display if kind == 'VCF' else kind}"
+                if profile:
+                    label += f" ({profile})"
+                check_labels.append(label)
+        if io_checks.get("min_records"):
+            check_labels.append("minimum record count met")
+        if io_checks.get("has_called_genotypes") or cd_checks.get("genotypes_called"):
+            check_labels.append("non-missing genotype fields present")
+        if cd_checks.get("given_loci_recognised"):
+            check_labels.append("reference panel loci recognised")
+        if isinstance(malformed_rows, int) and malformed_rows == 0:
+            check_labels.append("0 malformed rows")
 
-        if assisted.get("passed"):
-            vc = assisted.get("verified_commands") or {}
-            els.append(_subsection("Step-by-step commands to run on your machine (from git clone)"))
-            step_idx = 1
-            prereqs: list[str] = []
-            if vc.get("extra_apt"):
-                prereqs.append("sudo apt-get update && sudo apt-get install -y " + " ".join(vc["extra_apt"]))
-            if vc.get("git_https_rewrite"):
-                prereqs.append('git config --global url."https://github.com/".insteadOf "git@github.com:"')
-            if prereqs:
-                els.append(Paragraph(f"<b>Step {step_idx}: Install prerequisite system packages</b>", ST["tbl_cell"]))
-                els.append(vspace(1))
-                els.append(_mono_rows_table(prereqs))
-                els.append(vspace(2.5))
-                step_idx += 1
-
-            repo_clean = (cfg.get("repo_url") or "https://github.com/owner/tool").rstrip("/")
-            repo_dir = repo_clean.rsplit("/", 1)[-1].removesuffix(".git") or "tool"
-            clone_flag = "--recursive " if vc.get("init_submodules") else ""
-            clone_lines = [f"git clone {clone_flag}{repo_clean}", f"cd {repo_dir}"]
-            if cfg.get("commit"):
-                clone_lines.append(f"git checkout {cfg['commit']}")
-            clone_lines.extend(vc.get("install") or [])
-            els.append(Paragraph(f"<b>Step {step_idx}: Clone repository (at verified commit) and install</b>", ST["tbl_cell"]))
-            els.append(vspace(1))
-            els.append(_mono_rows_table(clone_lines))
-            els.append(vspace(2.5))
-            step_idx += 1
-
-            if vc.get("run"):
-                run_step_lines: list[str] = [f"mkdir -p {d}" for d in (vc.get("mkdir_dirs") or [])]
-                run_step_lines.append(_to_local_user_cmd(vc["run"]))
-                els.append(Paragraph(f"<b>Step {step_idx}: Run the tool on your data</b>", ST["tbl_cell"]))
-                els.append(vspace(1))
-                els.append(_mono_rows_table(run_step_lines))
-                els.append(vspace(1))
-                els.append(Paragraph(
-                    "<i>Replace sample.bam / hg38.fa / regions.bed with the file paths on your machine. "
-                    "The exact container command executed by STRhub is included in the Technical Annex.</i>",
-                    ST["body"],
-                ))
-
-            if assisted.get("readme_suggestion"):
-                els.append(_subsection("Suggested README.md block for the repository maintainer"))
-                clean_readme_lines = [
-                    _to_local_user_cmd(ln) if not ln.startswith(("#", "```", "sudo ", "git ", "cd ", "mkdir ")) else ln
-                    for ln in assisted["readme_suggestion"].splitlines()
-                ]
-                els.append(_mono_rows_table(clean_readme_lines))
-
-        a_log_fname = ((assisted.get("logs") or {}).get("assisted-external")
-                       or (assisted.get("logs") or {}).get("assisted-build") or "")
-        els.append(KeepTogether([
-            _subsection("Verification gates (Run 2 with suggested adjustments)"),
-            _gates_table(assisted.get("gates") or {}, exec_established=True, log_fname=a_log_fname),
+        ev_rows = [
+            ("Output file",              stats.get("output_file") or io0.get("resolved") or cfg.get("declared_output", "—")),
+            ("Format",                   fmt_display),
+            ("Records",                  rec_display),
+            ("Distinct loci in output",  str(stats.get("distinct_str_loci", 0))),
+        ]
+        regions_given = stats.get("regions_given")
+        regions_hit = stats.get("regions_hit")
+        if isinstance(regions_given, int) and regions_given > 0 and isinstance(regions_hit, int):
+            ev_rows.append(("Reference panel coverage", f"{regions_hit} / {regions_given} reference panel loci hit"))
+        total_reads = stats.get("total_reads")
+        if isinstance(total_reads, int) and total_reads > 0:
+            depth_txt = f"{total_reads:,} total reads"
+            max_d = stats.get("max_sequence_depth")
+            d_src = stats.get("depth_source")
+            if isinstance(max_d, int) and max_d > 0:
+                depth_txt += f" (max {max_d}" + (f", via {d_src}" if d_src else "") + ")"
+            ev_rows.append(("Reported read depth", depth_txt))
+        if check_labels:
+            ev_rows.append(("Checks verified", " · ".join(check_labels)))
+        ev_rows.append(("STR loci detected", loci_str))
+        tdata = [[Paragraph(k, ST["meta_label"]),
+                  Paragraph(v, ST["tbl_cell"])] for k, v in ev_rows]
+        evt = Table(tdata, colWidths=[60*mm, CW - 60*mm])
+        evt.setStyle(TableStyle([
+            ("VALIGN",        (0,0),(-1,-1), "TOP"),
+            ("LEFTPADDING",   (0,0),(-1,-1), 10),
+            ("RIGHTPADDING",  (0,0),(-1,-1), 10),
+            ("TOPPADDING",    (0,0),(-1,-1), 5),
+            ("BOTTOMPADDING", (0,0),(-1,-1), 5),
+            ("ROWBACKGROUNDS",(0,0),(-1,-1), [WHITE, GRAY_LIGHT]),
+            ("LINEBELOW",     (0,0),(-1,-2), 0.3, BORDER),
+            ("BOX",           (0,0),(-1,-1), 0.5, BORDER),
         ]))
-
-        if assisted.get("passed"):
-            out_els_2 = _output_evidence_elements(
-                cfg,
-                cfg.get("effective_stats") or {},
-                cfg.get("effective_io_detail") or {},
-                cfg.get("effective_content_detail") or {},
-                cfg.get("effective_output_preview"),
-            )
-            if out_els_2:
-                els.append(_subsection("Generated and verified output (Run 2)"))
-                els.extend(out_els_2)
-        else:
-            ass_term_inline = cfg.get("assisted_terminal_lines") or []
-            if ass_term_inline:
-                els.append(_subsection("Recorded terminal where Run 2 stopped"))
-                els.append(_mono_rows_table(ass_term_inline, dark=True))
-    elif assisted.get("evaluated"):
-        els.append(section_num(str(sec), "Automated Run with Suggested Documentation Adjustments"))
-        sec += 1
-        skip_txt = esc(
-            assisted.get("skip_reason")
-            or "STRhub evaluated Run 2 automatically, and no safe documentation-only adjustment applied "
-               "without modifying files or inventing parameters."
-        )
-        skip_txt = re.sub(r"`([^`]+)`", r'<font name="Courier">\1</font>', skip_txt)
-        els.append(boxed([
-            Paragraph(
-                "<b>Evaluated automatically: container run could not be launched without manual setup.</b>",
-                ST["tbl_cell"],
-            ),
-            vspace(1.5),
-            Paragraph(skip_txt, ST["body"]),
-            vspace(1),
-            Paragraph(
-                "<font color=\"#6b7280\" size=\"7.8\">Integrity guarantee: 0 source-code files modified in both steps.</font>",
+        els.append(evt)
+        if isinstance(regions_given, int) and regions_given > 0 and isinstance(regions_hit, int):
+            n_out = stats.get("distinct_str_loci", 0)
+            els.append(vspace(3))
+            els.append(Paragraph(
+                f"<i>Note on locus counts: the staged reference panel defines {regions_given} target "
+                f"regions ({regions_hit} overlapped by this run's output), whereas the output count "
+                f"({n_out} distinct loci across {total_rows} records) reflects all entries written by "
+                "the tool, which may split complex repeats into sub-regions or include additional "
+                "loci from its own catalog.</i>",
                 ST["body"],
-            ),
-        ]))
-        recs_eval = cfg.get("recommendations") or []
-        if recs_eval:
-            els.append(_subsection("Suggested repository improvements"))
-            rec_ps = [Paragraph(
-                f'{DIAMOND_BULLET}{_plain_inline(r.get("text", ""))}',
-                S("rc_ev", fontSize=8.2, textColor=GRAY, leading=13, leftIndent=10, spaceAfter=1.5),
-            ) for r in recs_eval if r.get("text")]
-            if rec_ps:
-                els.append(boxed(rec_ps))
+            ))
 
-    # ── Section 3: Verification Data and Inputs Supplied Beyond the Repository ─
-    els.append(section_num(str(sec), "Verification Data and Inputs Supplied Beyond the Repository"))
+    # §7 Verification Data
+    els.append(section_num(str(sec), "Verification Data"))
     sec += 1
     ds = cfg.get("dataset", {})
+    # Evidence, not assumption — see certificate_text.test_data_item.
     td = cfg.get("repo_test_data") or {}
-    executed_any = any_run_executed(cfg)
-    if executed_any:
-        ref_phrase = "STRhub executed the verification using the public reference dataset listed below."
-    elif (cfg.get("gates") or {}).get("installs") or (assisted.get("gates") or {}).get("installs"):
-        ref_phrase = ("STRhub selected the public reference dataset listed below, "
-                      "but it was not executed because the documented command stopped before running.")
+    installs_passed = bool((cfg.get("gates") or {}).get("installs"))
+    if installs_passed:
+        ref_phrase = "STRhub ran the verification using the public reference dataset listed below."
     else:
         ref_phrase = ("STRhub selected the public reference dataset listed below, "
                       "but it was not executed because installation did not complete.")
@@ -2587,29 +956,30 @@ def build_body(cfg):
     els.append(Paragraph(intro, ST["body"]))
     els.append(vspace(3))
 
-    ref_assembly = ds.get("reference") or "-"
+    ref_assembly = ds.get("reference") or "—"
     src = ds.get("source", "")
-    src_display = (src[:60] + "...") if len(src) > 60 else src
+    src_display = (src[:60] + "…") if len(src) > 60 else src
     panel_loci = cfg.get("panel_loci") or []
     if panel_loci:
         loci_val = (f"{len(panel_loci)} loci: " + "  ·  ".join(panel_loci))
-        if not executed_any:
+        if not installs_passed:
             loci_val = f"{len(panel_loci)} loci in selected panel (not executed)"
     else:
-        loci_val = "-"
+        loci_val = "—"
     ds_rows = []
     if cfg.get("input_type"):
-        ds_rows.append(("Dataset ID", esc(cfg["input_type"])))
-    ds_rows.append(("Dataset", esc(ds.get("name", "-"))))
+        ds_rows.append(("Dataset ID", cfg["input_type"]))
+    ds_rows.append(("Dataset", ds.get("name", "—")))
     tech = ds.get("chemistry") or ds.get("sequencer")
     if tech:
-        ds_rows.append(("Technology", esc(tech)))
+        ds_rows.append(("Technology", tech))
     ds_rows += [
-        ("Source",               link(src, esc(src_display)) if src else "-"),
-        ("License",              esc(ds.get("license", "-"))),
-        ("Aligned to",           esc(ref_assembly)),
-        ("Reference panel loci", esc(loci_val)),
+        ("Source",               link(src, src_display) if src else "—"),
+        ("License",              ds.get("license", "—")),
+        ("Aligned to",           ref_assembly),
+        ("Reference panel loci", loci_val),
     ]
+
     tdata = [[Paragraph(k, ST["meta_label"]),
               Paragraph(v, S("dv", fontSize=8, textColor=GRAY, leading=13))]
              for k, v in ds_rows]
@@ -2624,254 +994,143 @@ def build_body(cfg):
         ("LINEBELOW",     (0,0),(-1,-2), 0.3, BORDER),
         ("BOX",           (0,0),(-1,-1), 0.5, BORDER),
     ]))
-    els.append(KeepTogether([dst]))
+    els.append(dst)
 
+    # §8 Verification Matrix
+    # Stage independence: a failed installation blocks downstream execution and
+    # must never be reported as FAIL on a dataset that was never processed.
+    # Likewise, when execution_finding_established is False (undetermined),
+    # an unestablished output gate is NOT ESTABLISHED rather than FAIL.
+    gates = dict(cfg.get("gates") or {})
+    exec_established = cfg.get("execution_finding_established", True)
+    ext = next((d for d in (cfg.get("datasets") or [])
+                if d.get("leg") == "external"), {}) or {}
+    if not gates.get("installs"):
+        ext_tag = '<font color="#9ca3af"><b>NOT ATTEMPTED</b></font>'
+        ext_label = ("Reference dataset (not executed: installation failed)"
+                     if exec_established is not False
+                     else "Reference dataset (not executed)")
+    elif ext.get("passed"):
+        ext_tag = f'<font color="{SUCCESS_HEX}"><b>PASS</b></font>'
+        ext_label = "Run on reference dataset"
+    elif exec_established is False:
+        ext_tag = '<font color="#64748B"><b>NOT ESTABLISHED</b></font>'
+        ext_label = "Run on reference dataset (output validity not established)"
+    elif ext.get("available"):
+        ext_tag = f'<font color="{DESTRUCTIVE_HEX}"><b>FAIL</b></font>'
+        ext_label = "Run on reference dataset"
+    else:
+        ext_tag = '<font color="#9ca3af"><b>N/A</b></font>'
+        ext_label = "Run on reference dataset"
+
+    matrix_rows = [(ext_tag, ext_label, ds.get("name", "—"))]
+    tdata = []
+    for tag, label, val in matrix_rows:
+        tag_p = Paragraph(tag if tag else "", ST["tbl_cell"])
+        tdata.append([tag_p, Paragraph(label, ST["tbl_cell"]),
+                      Paragraph(val, ST["tbl_cell"])])
+    C2 = CW * 0.46
+    mt = Table(tdata, colWidths=[28*mm, C2, CW - 28*mm - C2])
+    mt.setStyle(TableStyle([
+        ("VALIGN",        (0,0),(-1,-1), "MIDDLE"),
+        ("LEFTPADDING",   (0,0),(-1,-1), 10),
+        ("RIGHTPADDING",  (0,0),(-1,-1), 10),
+        ("TOPPADDING",    (0,0),(-1,-1), 5),
+        ("BOTTOMPADDING", (0,0),(-1,-1), 5),
+        ("ROWBACKGROUNDS",(0,0),(-1,-1), [WHITE, GRAY_LIGHT]),
+        ("LINEBELOW",     (0,0),(-1,-2), 0.3, BORDER),
+        ("BOX",           (0,0),(-1,-1), 0.5, BORDER),
+        ("SPAN",          (0,0),(0,-1)),
+        ("VALIGN",        (0,0),(0,-1), "TOP"),
+    ]))
+    els.append(keep_section(section_num(str(sec), "Verification Matrix"), mt))
+    sec += 1
+
+    # What the run needed beyond the repository. Immediately before the notes and
+    # after everything the run established, so a reader meets it holding the
+    # ladder: the result above describes a run configured this way, and a green
+    # ladder should not quietly absorb the work it took to get there.
     needed = cfg.get("needed_beyond_repo") or []
     if needed:
-        els.append(_subsection("What this run needed beyond the repository"))
         need_els = [Paragraph(
             "The result above describes a run configured as follows. Anyone "
-            "repeating it needs the same inputs and environment.", ST["body"]), vspace(2)]
+            "repeating it needs the same things.", ST["body"]), vspace(2)]
         need_els += [Paragraph(
-            f'{DIAMOND_BULLET}{_plain_inline(item)}',
+            f'<font color="#9ca3af">–</font>  {item}',
             S("nb", fontSize=8.5, textColor=GRAY, leading=14,
               leftIndent=10, spaceAfter=1)) for item in needed]
+        els.append(section_num(str(sec), "What This Run Needed Beyond the Repository"))
+        sec += 1
         els.append(boxed(need_els))
 
-    # ── Section 4: How to Interpret This Result (plain-language terminal guide)
-    interp_hdr = section_num(str(sec), "How to Interpret This Result")
-    sec += 1
-    active_term = (
-        cfg.get("assisted_raw_lines") or cfg.get("assisted_terminal_lines")
-        if assisted.get("attempted")
-        else cfg.get("strict_raw_lines") or cfg.get("strict_terminal_lines")
-    ) or []
-    interp_items = [
-        (
-            t_i,
-            b_i.replace("in Section 2", "in Level 2 on the web report"),
-        )
-        for t_i, b_i in interpret_result_items_for(cfg, active_term)
-    ]
-    interp_ps = []
-    for idx_i, (i_title, i_body) in enumerate(interp_items):
-        is_last_i = idx_i == len(interp_items) - 1
-        fmt_title = re.sub(r"`([^`]+)`", r'<font name="Courier">\1</font>', esc(i_title))
-        fmt_body = re.sub(r"`([^`]+)`", r'<font name="Courier">\1</font>', esc(i_body))
-        interp_ps.append(Paragraph(
-            f"<b>{fmt_title}</b>",
-            S(f"it_{idx_i}", fontSize=8.8, textColor=INK, leading=13, fontName="Helvetica-Bold", spaceAfter=1),
-        ))
-        interp_ps.append(Paragraph(
-            fmt_body,
-            S(f"ib_{idx_i}", fontSize=8.4, textColor=GRAY, leading=13, spaceAfter=0 if is_last_i else 5.5),
-        ))
-    els.append(KeepTogether([interp_hdr, boxed(interp_ps)]))
-
-    # ── Actionable Suggestions for the Author (below Technical Interpretation) ─
-    body_suggestions = _author_suggestions_for_pdf(cfg, active_term)
-    if body_suggestions:
-        sug_body_hdr = section_num(str(sec), "Suggestions for the Author")
+    # Notes from reading the repository. A section of its own because the label
+    # is the point: nothing here was established by running the tool, so it must
+    # not sit inside Verification Gates or Errors Reported, where everything else
+    # was. Placed after those and before Limitations, and named after where it
+    # came from rather than what it says.
+    cav = cfg.get("caveats") or {}
+    if cav.get("items"):
+        # Model id stays in the JSON, out of the prose — see report.py.
+        note_els = [Paragraph(
+            "Recorded automatically from the tool's public files when this run was "
+            "configured. Not verified by execution, and not part of the gates "
+            "above. Useful for what to check by hand.",
+            ST["body"])]
+        note_els.append(vspace(2))
+        note_els += [Paragraph(
+            f'<font color="#9ca3af">–</font>  {item}',
+            S("cav", fontSize=8.5, textColor=GRAY, leading=14,
+              leftIndent=10, spaceAfter=1)) for item in cav["items"]]
+        els.append(section_num(str(sec), "Notes from Reading the Repository"))
         sec += 1
-        els.append(KeepTogether([sug_body_hdr, _render_author_suggestions_box(body_suggestions, compact=False)]))
+        els.append(boxed(note_els))
 
-    # ── Section 5: Plain-Language Conclusion ──────────────────────────────────
-    con_hdr = section_num(str(sec), "Conclusion")
-    sec += 1
-    plain_items = plain_conclusion_items_for(cfg)
-    con_content = []
-    for idx_item, (title, body) in enumerate(plain_items):
-        is_last = idx_item == len(plain_items) - 1
-        con_content.append(Paragraph(
-            f'<font color="#00909c">◆</font>  <b>{esc(title)}</b>',
-            S(f"ct2_{idx_item}", fontSize=9, textColor=INK, leading=13.5,
-              fontName="Helvetica-Bold", spaceAfter=1.5)))
-        con_content.append(Paragraph(esc(body),
-            S(f"cb2_{idx_item}", fontSize=8.5, textColor=INK, leading=13,
-              leftIndent=14, spaceAfter=0 if is_last else 6.5)))
-    con_box = Table([[con_content]], colWidths=[CW])
-    con_box.setStyle(TableStyle([
-        ("BACKGROUND",    (0,0),(-1,-1), TEAL_LIGHT),
-        ("BOX",           (0,0),(-1,-1), 0.8, TEAL_MID),
-        ("TOPPADDING",    (0,0),(-1,-1), 12),
-        ("BOTTOMPADDING", (0,0),(-1,-1), 12),
-        ("LEFTPADDING",   (0,0),(-1,-1), 15),
-        ("RIGHTPADDING",  (0,0),(-1,-1), 15),
-    ]))
-    con_group: list = [con_hdr, con_box]
-    web_url = cfg.get("web_url") or ""
-    if web_url:
-        shortcuts = []
-        if assisted.get("passed"):
-            shortcuts.append(link(f"{web_url}#verified-assisted-run", "Copy step-by-step commands (Section 2)"))
-        shortcuts.append(link(f"{web_url}#verified-technical-annex", "Open full recorded terminals and Technical Annex"))
-        con_group.append(vspace(2.5))
-        con_group.append(boxed([
-            Paragraph(
-                f"<b>Interactive web report:</b> {link(web_url, esc(web_url))}",
-                ST["body"],
-            ),
-            vspace(1),
-            Paragraph(
-                "Direct shortcuts:  " + "  ·  ".join(shortcuts),
-                S("wsc", fontSize=8.2, textColor=GRAY, leading=12.5),
-            ),
-        ]))
-    els.append(KeepTogether(con_group))
-
-    # ── Section 6: STRhub Scope and Methodological Disclaimer (below Conclusion)
-    disc_hdr = section_num(str(sec), "STRhub Scope and Methodological Disclaimer")
+    # Scope and Limitations (consolidated)
+    els.append(section_num(str(sec), "Scope and Limitations"))
     sec += 1
     cert = cfg.get("certificate") or {}
-    raw_lims = cert.get("limitations") or []
-    if assisted.get("passed") and any("did not complete" in str(x) for x in raw_lims):
-        lim_items = limitations_for(cfg.get("dataset"), input_type=cfg.get("input_type"), executed=True)
-    else:
-        lim_items = raw_lims or limitations_for(
-            cfg.get("dataset"),
-            input_type=cfg.get("input_type"),
-            executed=executed_any,
-        )
+    lim_items = cert.get("limitations") or limitations_for(
+        cfg.get("dataset"),
+        input_type=cfg.get("input_type"),
+        executed=bool((cfg.get("gates") or {}).get("installs")),
+    )
     lim = [Paragraph(
         "Concerns reproducible execution only; no claim of genotype accuracy, "
         "concordance, forensic casework suitability, or regulatory validation.",
         ST["body"]), vspace(2)]
     lim += [Paragraph(
-        f'{DIAMOND_BULLET}{_plain_inline(item)}',
+        f'<font color="#9ca3af">–</font>  {item}',
         S("li", fontSize=8.5, textColor=GRAY, leading=14,
           leftIndent=10, spaceAfter=1)) for item in lim_items]
-    lim += [
-        vspace(2),
-        Paragraph(DISCLAIMER, ST["body"]),
-        vspace(1.5),
-        Paragraph(
-            link(REQUIREMENTS_URL, "See documentation requirements for automated verification"),
-            S("bd_req", fontName="Helvetica-Bold", fontSize=8.2, textColor=TEAL, leading=12),
-        ),
-    ]
-    els.append(KeepTogether([disc_hdr, boxed(lim)]))
-    return els
+    lim += [vspace(2), Paragraph(DISCLAIMER, ST["body"])]
+    els.append(boxed(lim))
 
-
-# ── Technical Annex (Commands, Dockerfiles, Recorded Terminals & Evidence) ────
-def build_technical_annex(cfg: dict) -> list:
-    els: list = [
-        PageBreak(),
-        build_header_inner(cfg),
-        HR(TEAL, thickness=1.2, spaceB=4, spaceA=8),
-        Paragraph("Technical Annex: Executed Commands, Recorded Terminals, and Evidence", ST["appendix_title"]),
-        Paragraph(
-            "Complete technical record for independent replication and maintainer audit, including "
-            "exact container invocations, evaluator Dockerfiles, recorded terminal transcripts, and "
-            "cited repository files at the pinned commit.",
-            S("anx_sub", fontSize=8.2, textColor=GRAY, leading=12.5, spaceAfter=6),
-        ),
-    ]
-
-    # A. Run 1 (Strictly as Documented)
-    command_heading, command_lead = cfg.get("command_presentation") or command_presentation(None)
-    els.append(_subsection(f"Run 1 (Strictly as Documented): {command_heading}"))
-    els.append(Paragraph(esc(command_lead), ST["body"]))
-    els.append(vspace(2))
-    els.append(_mono_rows_table(cfg.get("cmd_lines", ["# Command not available"]), dark=False))
-
-    if cfg.get("strict_dockerfile"):
-        els.append(_subsection("Run 1 Evaluator Dockerfile"))
-        df1_lines = [ln.rstrip() for ln in str(cfg["strict_dockerfile"]).splitlines() if ln.strip()]
-        els.append(_mono_rows_table(df1_lines[:45], dark=False))
-
-    strict_term = cfg.get("strict_terminal_lines") or []
-    if strict_term:
-        els.append(_subsection(f"Run 1 Recorded Terminal Output ({cfg.get('strict_terminal_label', 'build / execution')})"))
-        els.append(_mono_rows_table(strict_term, dark=True))
-
-    # B. Run 2 (With Suggested Adjustments)
-    assisted = cfg.get("assisted_run") or {}
-    if assisted.get("attempted"):
-        vc = assisted.get("verified_commands") or {}
-        a_inst_ok = bool((assisted.get("gates") or {}).get("installs"))
-        if vc.get("run"):
-            els.append(_subsection(
-                "Run 2 (With Suggested Adjustments): Exact Container Command Executed"
-                if a_inst_ok
-                else "Run 2 (With Suggested Adjustments): Planned Container Command (not executed because installation stopped)"
-            ))
-            els.append(Paragraph(
-                "Executed inside the isolated container with the verified commit mounted read-only."
-                if a_inst_ok
-                else "Prepared for the isolated read-only container; not executed because installation stopped before runtime.",
-                ST["body"],
-            ))
-            els.append(vspace(2))
-            els.append(_mono_rows_table(_format_cmd(vc["run"]), dark=False))
-        if vc.get("dockerfile"):
-            els.append(_subsection("Run 2 Evaluator Dockerfile"))
-            df2_lines = [ln.rstrip() for ln in str(vc["dockerfile"]).splitlines() if ln.strip()]
-            els.append(_mono_rows_table(df2_lines[:50], dark=False))
-        ass_term = cfg.get("assisted_terminal_lines") or []
-        if ass_term:
-            els.append(_subsection(f"Run 2 Recorded Terminal Output ({cfg.get('assisted_terminal_label', 'assisted run')})"))
-            els.append(_mono_rows_table(ass_term, dark=True))
-
-    # C. Cited Repository Evidence
-    ev_list = cfg.get("evidence") or []
-    if ev_list:
-        els.append(_subsection("Cited Repository Evidence at Pinned Commit"))
-        ehead = [Paragraph(f"<b>{h}</b>", ST["tbl_cell"]) for h in ("Claim", "File / Line", "Quoted repository text")]
-        erows = [ehead]
-        c_st = S("evc", fontSize=7.6, textColor=INK, leading=11)
-        q_st = S("evq", fontSize=7.4, fontName="Courier", textColor=GRAY, leading=10.5)
-        for e in ev_list:
-            claim_txt = str(e.get("claim") or "").replace("_", " ").capitalize()
-            loc_txt = f"{e.get('path', '')}" + (f"#L{e['line']}" if e.get("line") else "")
-            loc_cell = link(e["url"], esc(loc_txt)) if e.get("url") else esc(loc_txt)
-            quote_raw = str(e.get("text") or "-") if e.get("kind") != "tree" else "(repository file)"
-            if len(quote_raw) > 160:
-                quote_raw = quote_raw[:157] + "..."
-            erows.append([
-                Paragraph(esc(claim_txt), c_st),
-                Paragraph(loc_cell, c_st),
-                Paragraph(esc(quote_raw), q_st),
-            ])
-        etbl = Table(erows, colWidths=[34*mm, 44*mm, CW - 78*mm], repeatRows=1)
-        etbl.setStyle(TableStyle([
-            ("VALIGN",        (0,0),(-1,-1), "TOP"),
-            ("LEFTPADDING",   (0,0),(-1,-1), 7),
-            ("RIGHTPADDING",  (0,0),(-1,-1), 7),
-            ("TOPPADDING",    (0,0),(-1,-1), 4),
-            ("BOTTOMPADDING", (0,0),(-1,-1), 4),
-            ("BACKGROUND",    (0,0),(-1,0),  GRAY_LIGHT),
-            ("ROWBACKGROUNDS",(0,1),(-1,-1), [WHITE, GRAY_LIGHT]),
-            ("LINEBELOW",     (0,0),(-1,0),  0.5, BORDER),
-            ("LINEBELOW",     (0,1),(-1,-2), 0.3, BORDER),
-            ("BOX",           (0,0),(-1,-1), 0.5, BORDER),
-        ]))
-        els.append(etbl)
-
-    # D. Formal Gate Findings Record (preserved for technical audit)
+    # §11 Conclusion. What the run established, gate by gate — see
+    # conclusion_items_for, which is pure so it can be held to it by tests.
+    # The words the report carries, when it does (certificate_for): the
+    # certificate prints the block, not a second derivation of it.
     cert = cfg.get("certificate") or {}
-    has_stale_cert = bool(
-        assisted.get("passed")
-        and any("No output produced" == c.get("title") or "not processed" in str(c.get("body", ""))
-                for c in (cert.get("conclusion") or []))
-    )
-    gate_findings = (
-        [(c["title"], c["body"]) for c in cert["conclusion"]]
-        if (cert.get("conclusion") and not has_stale_cert)
-        else conclusion_items_for(cfg)
-    )
-    if gate_findings:
-        els.append(_subsection("Formal Gate Findings Record"))
-        gf_ps = []
-        for idx_gf, (g_title, g_body) in enumerate(gate_findings):
-            is_last_gf = idx_gf == len(gate_findings) - 1
-            gf_ps.append(Paragraph(
-                f"<b>{esc(g_title)}:</b> {esc(g_body)}",
-                S(f"gfp_{idx_gf}", fontSize=8, textColor=GRAY, leading=12.5,
-                  spaceAfter=0 if is_last_gf else 4),
-            ))
-        els.append(boxed(gf_ps))
-
+    conclusion_items = ([(c["title"], c["body"]) for c in cert["conclusion"]]
+                        if cert.get("conclusion") else conclusion_items_for(cfg))
+    con_content = []
+    for title, body in conclusion_items:
+        con_content.append(Paragraph(
+            f'<font color="#00909c">◆</font>  <b>{title}</b>',
+            S("ct2", fontSize=9, textColor=INK, leading=14,
+              fontName="Helvetica-Bold", spaceAfter=2)))
+        con_content.append(Paragraph(body,
+            S("cb2", fontSize=8.5, textColor=GRAY, leading=13,
+              leftIndent=14, spaceAfter=8)))
+    con_box = Table([[con_content]], colWidths=[CW])
+    con_box.setStyle(TableStyle([
+        ("BACKGROUND",    (0,0),(-1,-1), TEAL_LIGHT),
+        ("BOX",           (0,0),(-1,-1), 0.8, TEAL_MID),
+        ("TOPPADDING",    (0,0),(-1,-1), 14),
+        ("BOTTOMPADDING", (0,0),(-1,-1), 14),
+        ("LEFTPADDING",   (0,0),(-1,-1), 16),
+        ("RIGHTPADDING",  (0,0),(-1,-1), 16),
+    ]))
+    els.append(keep_section(section_num(str(sec), "Conclusion"), con_box))
     return els
 
 # ── Appendix ──────────────────────────────────────────────────────────────────
@@ -2908,7 +1167,7 @@ def build_appendix(cfg):
             d.add(Rect(0, 1.5, bar_w, 5, rx=2.5, ry=2.5, fillColor=colors.HexColor("#e2e8f0"), strokeColor=None))
             if depth > 0:
                 fill_w = max(3.0, bar_w * pct)
-                d.add(Rect(0, 1.5, fill_w, 5, rx=2.5, ry=2.5, fillColor=TEAL, strokeColor=None))
+                d.add(Rect(0, 1.5, fill_w, 5, rx=2.5, ry=2.5, fillColor=colors.HexColor(SUCCESS_HEX), strokeColor=None))
 
             dep_style = S("ds_r", fontName="Helvetica", fontSize=8, textColor=INK, alignment=TA_RIGHT, leading=10) if depth > 0 else \
                 S("ze_r", fontName="Helvetica", fontSize=8, textColor=RED_SOFT, alignment=TA_RIGHT, leading=10)
@@ -2941,9 +1200,8 @@ def build_appendix(cfg):
         return tbl
 
     els = []
-    eff_st = cfg.get("effective_stats") or cfg.get("stats") or {}
-    fmt_val = (eff_st.get("format") or cfg.get("declared_format", "")).upper()
-    depth_src = eff_st.get("depth_source") or ("FORMAT/DP" if fmt_val == "VCF" else "")
+    fmt_val = ((cfg.get("stats") or {}).get("format") or cfg.get("declared_format", "")).upper()
+    depth_src = (cfg.get("stats") or {}).get("depth_source") or ("FORMAT/DP" if fmt_val == "VCF" else "")
     pages = [loci_data[i:i + PER_PAGE] for i in range(0, len(loci_data), PER_PAGE)]
     for page_idx, page_loci in enumerate(pages):
         if page_idx > 0:
@@ -3026,8 +1284,7 @@ def _format_cmd(raw_cmd: str) -> list[str]:
 
 
 def load_config(manifest_path: str, datasets_path: str | None = None,
-                publishable: bool | None = None, dispatch_id: str = "",
-                manual_report_path: str = "") -> dict:
+                publishable: bool | None = None) -> dict:
     mpath = pathlib.Path(manifest_path)
     m = yaml.safe_load(mpath.read_text())
 
@@ -3043,14 +1300,10 @@ def load_config(manifest_path: str, datasets_path: str | None = None,
         pathlib.Path(__file__).resolve().parent.parent / "reports" / f"{slug}.json",
     ]
     report: dict = {}
-    report_dir: pathlib.Path | None = None
     for rp in candidates:
         if rp.exists():
             report = json.loads(rp.read_text())
-            report_dir = rp.parent
             break
-    if report_dir is None:
-        report_dir = pathlib.Path("reports")
 
     # Dates
     generated = report.get("generated", "")
@@ -3076,44 +1329,18 @@ def load_config(manifest_path: str, datasets_path: str | None = None,
     gates = {key: gates_raw.get(key, False) for key, _, _ in GATE_DISPLAY}
     level = report.get("level", "none")
 
-    # Run command (unwrap output-capture boilerplate for clean readability in Technical Annex)
-    from prepare import unwrap_example
+    # Run command
     recorded_run = report.get("run") or {}
     raw_cmd = (recorded_run.get("effective_cmd") or recorded_run.get("cmd") or
                m.get("run", {}).get("cmd") or
                m.get("run", {}).get("command") or "")
-    unwrapped_strict_cmd, strict_cwd = unwrap_example(raw_cmd)
-    display_strict_cmd = unwrapped_strict_cmd or raw_cmd
-    cwd_note = f"  ·  workdir: {strict_cwd}" if strict_cwd and strict_cwd != "." else ""
-    env_note = f"# Environment: {(m.get('environment', {}).get('os') or ['ubuntu-22.04'])[0]}  ·  {tool_display}  ·  commit {commit[:7]}{cwd_note}"
-    cmd_lines = [env_note, ""] + _format_cmd(display_strict_cmd)
+    env_note = f"# Environment: {(m.get('environment', {}).get('os') or ['ubuntu-22.04'])[0]}  ·  {tool_display}  ·  commit {commit[:7]}"
+    cmd_lines = [env_note, ""] + _format_cmd(raw_cmd)
 
     # Dataset
-    assisted_doc_pre = report.get("assisted_run") or {}
-    input_type = (
-        (assisted_doc_pre.get("dataset_used") if assisted_doc_pre.get("attempted") and assisted_doc_pre.get("dataset_used") else "")
-        or m.get("inputs", {}).get("type")
-        or (report.get("input_contract") or {}).get("type")
-        or report.get("procedure_review", {}).get("input_type")
-        or next((d.get("type") for d in (report.get("datasets") or []) if d.get("type")), "")
-        or (report.get("dataset") or {}).get("type")
-        or ""
-    )
-    proc_rev_cfg = report.get("procedure_review") or {}
-    ev_prop_cfg = ((proc_rev_cfg.get("evidence") or {}).get("proposal") or {}) if isinstance(proc_rev_cfg, dict) else {}
-    it_prop_cfg = (ev_prop_cfg.get("input_type") or {}) if isinstance(ev_prop_cfg, dict) else {}
-    has_repo_dockerfile = "Dockerfile" in set(ev_prop_cfg.get("tree_paths") or [])
-    if not input_type:
-        skip_c = str(assisted_doc_pre.get("skip_reason_code") or "")
-        blk_c = str(proc_rev_cfg.get("blocker") or "")
-        if it_prop_cfg.get("unsupported") or blk_c == "missing_input" or skip_c == "unsupported_input_type":
-            no_dataset_label = "No reference dataset assigned (unsupported input modality)"
-        elif blk_c == "input_platform_unproven" or skip_c == "platform_undeclared" or it_prop_cfg.get("platform_how") == "counted":
-            no_dataset_label = "No reference dataset assigned (platform undeclared)"
-        else:
-            no_dataset_label = "No reference dataset assigned"
-    else:
-        no_dataset_label = ""
+    input_type = (m.get("inputs", {}).get("type") or
+                  report.get("procedure_review", {}).get("input_type") or
+                  (report.get("dataset") or {}).get("type") or "")
     ds_file = pathlib.Path(datasets_path) if datasets_path else pathlib.Path("datasets/index.json")
     dataset: dict = {}
     if ds_file.exists():
@@ -3141,64 +1368,29 @@ def load_config(manifest_path: str, datasets_path: str | None = None,
                         panel_loci.append(cols[3])
                 break
 
-    # Terminal transcripts & failure excerpt for Technical Annex
-    def _read_first_existing(names: list[str]) -> str:
-        for nm in names:
-            if not nm:
-                continue
-            for p in (report_dir / nm, pathlib.Path("reports") / nm, pathlib.Path(nm)):
-                if p.is_file():
+    # Terminal failure excerpt from log if the run stopped
+    failure_excerpt = report.get("failure_excerpt", "")
+    if not failure_excerpt:
+        log_fname = (report.get("logs") or {}).get("external") or (report.get("logs") or {}).get("build", "")
+        if log_fname:
+            candidates = [pathlib.Path(f"reports/{log_fname}"), pathlib.Path(log_fname)]
+            for p in candidates:
+                if p.exists():
                     try:
-                        return p.read_text(errors="replace")
+                        lines = [ln.rstrip() for ln in p.read_text(errors="replace").splitlines() if ln.strip()]
+                        if lines:
+                            failure_excerpt = "\n".join(lines[-14:])
                     except Exception:
                         pass
-        return ""
-
-    terms_map = report.get("terminals") or {}
-    logs_map = report.get("logs") or {}
-    strict_leg = "external" if (terms_map.get("external") or logs_map.get("external")) else "build"
-    strict_raw = _read_first_existing([
-        terms_map.get("external", ""),
-        logs_map.get("external", ""),
-        terms_map.get("build", ""),
-        logs_map.get("build", ""),
-    ])
-    strict_terminal_lines = _clean_terminal_lines(strict_raw, limit=34)
-
-    assisted_doc = report.get("assisted_run") or {}
-    a_terms_map = assisted_doc.get("terminals") or {}
-    a_logs_map = assisted_doc.get("logs") or {}
-    ass_leg = "assisted-external" if (a_terms_map.get("assisted-external") or a_logs_map.get("assisted-external")) else "assisted-build"
-    ass_raw = _read_first_existing([
-        a_terms_map.get("assisted-external", ""),
-        a_logs_map.get("assisted-external", ""),
-        a_terms_map.get("assisted-build", ""),
-        a_logs_map.get("assisted-build", ""),
-    ])
-    assisted_terminal_lines = _clean_terminal_lines(ass_raw, limit=34)
-
-    strict_dockerfile = ""
-    for rec_cand in (report_dir / f"{slug}.recipe.json", pathlib.Path("reports") / f"{slug}.recipe.json"):
-        if rec_cand.is_file():
-            try:
-                rec_json = json.loads(rec_cand.read_text(errors="replace"))
-                if isinstance(rec_json.get("dockerfile"), str):
-                    strict_dockerfile = rec_json["dockerfile"]
-            except Exception:
-                pass
-            break
-
-    failure_excerpt = report.get("failure_excerpt", "")
-    if not failure_excerpt and strict_terminal_lines:
-        failure_excerpt = "\n".join(strict_terminal_lines[-14:])
+                    break
 
     # Declared output (from the manifest) — what is shown instead when the Content
     # gate did not run (no content: block), instead of a hardcoded VCF guess.
     declared_out = (m.get("outputs") or [{}])[0]
-    declared_output = declared_out.get("path", "-")
-    declared_format = (declared_out.get("format") or "-").upper()
+    declared_output = declared_out.get("path", "—")
+    declared_format = (declared_out.get("format") or "—").upper()
 
-    # Stats from Track 1 content_detail (kept unchanged for certificate_text parity).
+    # Stats from content_detail (present only when the Content gate ran).
     stats: dict = {}
     outputs = report.get("content_detail", {}).get("outputs", [])
     if outputs and isinstance(outputs[0], dict) and outputs[0].get("stats"):
@@ -3207,140 +1399,14 @@ def load_config(manifest_path: str, datasets_path: str | None = None,
                  "output_file": outputs[0].get("resolved", declared_output),
                  "format": declared_format}
 
-    # Effective output stats (Track 1 if it detected loci or passed without medical fallback, else passing Track 2 assisted_run)
-    effective_stats = dict(stats)
-    effective_io_detail = report.get("io_detail") or {}
-    effective_content_detail = report.get("content_detail") or {}
-    effective_output_preview = report.get("output_preview")
-    track1_zero_loci = int(stats.get("distinct_str_loci") or 0) == 0
-    if (not effective_stats or (track1_zero_loci and assisted_doc.get("panel_fallback"))) and assisted_doc.get("passed"):
-        a_outs = ((assisted_doc.get("content_detail") or {}).get("outputs") or [])
-        if a_outs and isinstance(a_outs[0], dict) and a_outs[0].get("stats"):
-            effective_stats = {
-                **(a_outs[0].get("stats") or {}),
-                "output_file": a_outs[0].get("resolved", declared_output),
-                "format": declared_format,
-            }
-        effective_io_detail = assisted_doc.get("io_detail") or effective_io_detail
-        effective_content_detail = assisted_doc.get("content_detail") or effective_content_detail
-        effective_output_preview = assisted_doc.get("output_preview") or effective_output_preview
-
     # Loci (sorted by depth desc — top_loci_by_depth is already most_common())
-    loci_with_depth = [(l, d) for l, d in effective_stats.get("top_loci_by_depth", [])]
-
-    import upstream as upstream_lib
-    upstream_note = upstream_lib.note(report.get("upstream")) or ""
-
-    # Normalize needed_beyond_repo for older saved JSONs where assisted_run passed
-    needed_list = list(report.get("needed_beyond_repo") or [])
-    if assisted_doc.get("passed"):
-        vc_doc = assisted_doc.get("verified_commands") or {}
-        norm_needed: list[str] = []
-        for item in needed_list:
-            if item.startswith("Test data:") and "not executed" in item:
-                norm_needed.append(
-                    "Test data: no sample from the repository was used, so a public reference sample stood in."
-                )
-            elif item.startswith("A base environment for the documented installation:"):
-                extra_bits: list[str] = []
-                if vc_doc.get("uses_conda"):
-                    extra_bits.append("Miniforge (conda/mamba)")
-                if vc_doc.get("extra_apt"):
-                    extra_bits.append("Ubuntu build packages (" + ", ".join(vc_doc["extra_apt"]) + ")")
-                if vc_doc.get("git_https_rewrite"):
-                    extra_bits.append("HTTPS Git URL rewrite for public GitHub dependencies")
-                if vc_doc.get("init_submodules"):
-                    extra_bits.append("initialized Git submodules")
-                if any("pip install" in str(c) for c in (vc_doc.get("install") or [])):
-                    extra_bits.append("Python package installation in the active environment")
-                detail_str = ", ".join(extra_bits) if extra_bits else "Ubuntu 22.04 baseline tools"
-                norm_needed.append(
-                    f"Base environment and assisted adjustments: STRhub ran the assisted verification on "
-                    f"Ubuntu 22.04 with {detail_str}. Unpinned system and package versions can vary over time."
-                )
-            else:
-                norm_needed.append(item)
-        if "/data/ref/" in str(vc_doc.get("run") or "") and not any("reference genome" in x.lower() for x in norm_needed):
-            ref_g = dataset.get("reference_genome") or {}
-            asm = ref_g.get("assembly") or dataset.get("reference") or "GRCh38 / hg38"
-            norm_needed.append(
-                f"A reference genome ({asm}): the command names one, and STRhub supplied the public reference copy."
-            )
-        needed_list = norm_needed
-    needed_list = [
-        re.sub(
-            r"^A reference genome \((.+)\): the command names one, and STRhub mounted the public copy at .+\.$",
-            r"A reference genome (\1): the command names one, and STRhub supplied the public reference copy.",
-            item,
-        )
-        for item in needed_list
-    ]
+    loci_with_depth = [(l, d) for l, d in stats.get("top_loci_by_depth", [])]
 
     # Whether this result is published is the deploy gate's decision on the
     # verdict, handed in by the workflow. Without it, the old rule holds: a
     # trial publishes nothing.
     _published = (publishable if publishable is not None
                   else report.get("mode") != "trial")
-    permalink = f"https://strhub.app/verified/{slug}" if _published else ""
-    clean_dispatch = (dispatch_id or "").strip()
-    trial_url = (
-        f"https://strhub.app/verified/trial/{clean_dispatch}"
-        if (not _published and re.match(r"^tr_[a-z0-9]+_[a-z0-9]+$", clean_dispatch))
-        else ""
-    )
-    web_url = permalink or trial_url
-
-    manual_report: dict = {}
-    if manual_report_path and pathlib.Path(manual_report_path).is_file():
-        try:
-            manual_report = json.loads(pathlib.Path(manual_report_path).read_text())
-        except Exception:
-            manual_report = {}
-
-    catalog_manual_entries: list[dict] = []
-    norm_repo = _norm_repo_url(repo_url)
-    if norm_repo:
-        idx_doc = None
-        for idx_cand in (mpath.parent / "index.json", report_dir / "index.json", pathlib.Path("reports") / "index.json"):
-            if idx_cand.is_file():
-                try:
-                    idx_doc = json.loads(idx_cand.read_text())
-                    break
-                except Exception:
-                    pass
-        if idx_doc is None:
-            try:
-                import subprocess as _sp
-                repo_root = pathlib.Path(__file__).resolve().parent.parent
-                if (repo_root / ".git").exists():
-                    proc = _sp.run(
-                        ["git", "-C", str(repo_root), "show", "origin/gh-pages:index.json"],
-                        capture_output=True, text=True, timeout=2, check=False,
-                    )
-                    if proc.returncode == 0 and proc.stdout.strip():
-                        idx_doc = json.loads(proc.stdout)
-            except Exception:
-                idx_doc = None
-        if isinstance(idx_doc, dict):
-            for entry in (idx_doc.get("tools") or []):
-                if not isinstance(entry, dict) or _norm_repo_url(entry.get("source_repo") or "") != norm_repo:
-                    continue
-                e_slug = str(entry.get("slug") or "")
-                versions = list(entry.get("versions") or [])
-                if not versions and entry.get("instrument") == "curated":
-                    versions = [entry]
-                for v in versions:
-                    if not isinstance(v, dict) or v.get("instrument") != "curated" or v.get("retired"):
-                        continue
-                    v_verdict = v.get("verdict")
-                    v_level = v.get("level")
-                    v_approved = (v_verdict == "runs") if v_verdict else (v_level in ("io", "content"))
-                    catalog_manual_entries.append({
-                        "slug": e_slug,
-                        "sha": str(v.get("sha") or entry.get("sha") or "").strip().lower(),
-                        "date": str(v.get("generated") or entry.get("generated") or "")[:10],
-                        "approved": bool(v_approved),
-                    })
 
     return {
         "slug":           slug,
@@ -3353,111 +1419,63 @@ def load_config(manifest_path: str, datasets_path: str | None = None,
         "repo_url":       repo_url,
         "commit":         commit,
         "commit_url":     commit_url,
-        "committed":      str((report.get("source") or {}).get("committed") or ""),
-        "upstream_note":  upstream_note,
-        "permalink":      permalink,
-        "trial_url":      trial_url,
-        "web_url":        web_url,
+        # A permalink only for a result that is published, and a "not
+        # published" mark on one that is not. Whether it is published is the
+        # deploy gate's decision on the verdict, handed in by the workflow;
+        # how the run was triggered (a trial, a scheduled refresh) is not it.
+        # Without the flag, fall back to the old rule: a trial publishes nothing.
+        "permalink":      f"https://strhub.app/verified/{slug}" if _published else "",
         "ci_run":         report.get("ci_run", ""),
         "gates":          gates,
         "level":          level,
-        "clean_strict_cmd": display_strict_cmd,
         "cmd_lines":      cmd_lines,
         "command_presentation": command_presentation(recorded_run),
         "container_os":   (m.get("environment", {}).get("os") or ["ubuntu-22.04"])[0],
         "input_type":     input_type,
-        "no_dataset_label": no_dataset_label,
-        "has_repo_dockerfile": has_repo_dockerfile,
-        "procedure_review": proc_rev_cfg,
-        "panel":          PANEL_MAP.get(input_type, input_type or no_dataset_label or "No reference dataset assigned"),
+        "panel":          PANEL_MAP.get(input_type, input_type or "STR"),
         "stats":          stats,
-        "effective_stats": effective_stats,
         "io_detail":      report.get("io_detail") or {},
         "content_detail": report.get("content_detail") or {},
-        "output_preview": report.get("output_preview"),
-        "effective_io_detail": effective_io_detail,
-        "effective_content_detail": effective_content_detail,
-        "effective_output_preview": effective_output_preview,
         "declared_output": declared_output,
         "declared_format": declared_format,
         "loci_with_depth":loci_with_depth,
-        "loci_list":      effective_stats.get("str_loci", []),
+        "loci_list":      stats.get("str_loci", []),
         "panel_loci":     panel_loci,
         "dataset":        dataset,
+        # Per-leg outcomes (external / example), so the matrix reports
+        # what each leg did instead of asserting a pass.
         "datasets":       report.get("datasets") or [],
+        # Why the build failed, with the side it falls on. Absent unless the
+        # Installs gate failed and the build log named a cause.
         "install_detail": report.get("install_detail") or {},
+        # The one sentence the web leads with. A certificate that omits it can
+        # read as a pass while the report it renders says "Fails".
         "verdict":        report.get("verdict") or {},
         "execution_finding_established": execution_finding_established(report),
-        "run_step_outcome": (report.get("run") or {}).get("step_outcome"),
-        "step1":          step1_says(report) if report.get("verdict") else (report.get("step1") or {}),
+        "step1":          report.get("step1") or {},
+        # Whether the repository ships example data, when a run actually read
+        # the tree to find out. Absent means nobody looked.
         "repo_test_data": report.get("repo_test_data") or {},
+        # Quoted from the README at the pinned ref; the framing is ours, the
+        # content is the author's.
         "author_known_issues": report.get("author_known_issues") or [],
+        # Unmarked, the PDF of a run that was not published is indistinguishable
+        # from an attestation anyone may circulate.
         "is_trial":       not _published,
+        # "maintainer" | "third_party" | "" — who filled in the submission. Kept
+        # apart from the maintainer named in the manifest, who answers for the
+        # software: the two are the same person only when a tool's own maintainer
+        # submits it. Empty on runs from before the form asked.
         "submitted_by":   (report.get("submission") or {}).get("by") or "",
         "diagnostics":    report.get("diagnostics") or {},
+        # Read off the repository when the run was configured, not produced by it.
         "caveats":        report.get("caveats") or {},
-        "needed_beyond_repo": needed_list,
-        "recommendations": report.get("recommendations") or [],
-        "evidence":       report.get("evidence") or [],
-        "provenance":     report.get("provenance") or {},
-        "strict_dockerfile": strict_dockerfile,
-        "strict_raw_lines": strict_raw.splitlines() if strict_raw else [],
-        "strict_terminal_lines": strict_terminal_lines,
-        "strict_terminal_label": "execution" if strict_leg == "external" else "installation",
-        "assisted_raw_lines": ass_raw.splitlines() if ass_raw else [],
-        "assisted_terminal_lines": assisted_terminal_lines,
-        "assisted_terminal_label": "execution" if ass_leg == "assisted-external" else "installation",
+        "needed_beyond_repo": report.get("needed_beyond_repo") or [],
         "headline":       headline(report)[0] if report else "",
         "certificate":    report.get("certificate") or {},
-        "assisted_run":   assisted_doc,
-        "manual_report":  manual_report,
-        "catalog_manual_entries": catalog_manual_entries,
         "log_filename":   (report.get("logs") or {}).get("external", ""),
         "failure_excerpt": failure_excerpt,
-        "instrument":     report.get("instrument") or "",
-        "environment_source": (report.get("environment") or {}).get("source") or "",
-        "has_preparation": bool(report.get("preparation")),
     }
-
-def make_executive_doc(out_path: str | pathlib.Path, cfg: dict) -> BaseDocTemplate:
-    """A BaseDocTemplate for the executive summary. Page 1 carries the header in
-    the story, later pages a running header; every page carries the footer."""
-    doc = BaseDocTemplate(
-        str(out_path),
-        pagesize=A4,
-        leftMargin=EX_ML,
-        rightMargin=EX_MR,
-        topMargin=EX_MT,
-        bottomMargin=EX_BODY_BOTTOM,
-        title=f"STRhub Verified: {cfg['tool_display']}",
-        author="STRhub · strhub.app",
-        subject="Executive Reproducibility Summary",
-    )
-    body_h = H - EX_MT - EX_BODY_BOTTOM
-    frame_first = Frame(
-        EX_ML, EX_BODY_BOTTOM, EX_CW, body_h,
-        leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0, id="first_f",
-    )
-    frame_later = Frame(
-        EX_ML, EX_BODY_BOTTOM, EX_CW, H - EX_INNER_TOP - EX_BODY_BOTTOM,
-        leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0, id="later_f",
-    )
-    doc.addPageTemplates([
-        PageTemplate(id="first", frames=[frame_first]),
-        PageTemplate(id="later", frames=[frame_later], onPage=lambda cnv, _d: _draw_executive_inner_header(cnv, cfg)),
-    ])
-    return doc
-
-
-def render_executive_pdf(cfg: dict, out_path: str | pathlib.Path) -> pathlib.Path:
-    """Render the Executive Reproducibility Summary PDF for `cfg` to `out_path`."""
-    target = pathlib.Path(out_path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    doc = make_executive_doc(target, cfg)
-    story = build_executive_summary_pdf(cfg)
-    doc.build(story, canvasmaker=_make_canvas_class(cfg, footer=_draw_executive_footer))
-    return target
-
 
 # ── Entry point ───────────────────────────────────────────────────────────────
 def main() -> int:
@@ -3472,47 +1490,30 @@ def main() -> int:
     ap.add_argument("--publishable", choices=["true", "false"], default=None,
                     help="whether the deploy gate will publish this result; "
                          "sets the permalink and the not-published mark")
-    ap.add_argument("--dispatch-id", default="",
-                    help="trial dispatch id (tr_...) to build the interactive web report URL")
-    ap.add_argument("--manual-report", default="",
-                    help="Optional path to companion curated manual report JSON for Level 3 summary")
-    ap.add_argument("--full-annex", action="store_true",
-                    help="Include full multi-page Technical Annex and per-locus depth appendix")
+    ap.add_argument("--dispatch-id", default=None,
+                    help="Optional dispatch identifier passed by the verify workflow")
     args = ap.parse_args()
 
     publishable = None if args.publishable is None else args.publishable == "true"
-    cfg = load_config(
-        args.manifest,
-        args.datasets,
-        publishable,
-        dispatch_id=args.dispatch_id,
-        manual_report_path=args.manual_report,
-    )
+    cfg = load_config(args.manifest, args.datasets, publishable)
 
     out_path = args.out or f"reports/{cfg['slug']}.pdf"
     pathlib.Path(out_path).parent.mkdir(parents=True, exist_ok=True)
 
-    if args.full_annex:
-        doc = SimpleDocTemplate(
-            out_path, pagesize=A4,
-            leftMargin=ML, rightMargin=MR,
-            topMargin=MT, bottomMargin=MB + 8*mm,
-            title=f"STRhub Verified: {cfg['tool_display']}",
-            author="STRhub · strhub.app",
-            subject="Executive Reproducibility Summary",
-        )
-        story: list = []
-        story += build_cover(cfg)
-        story.append(PageBreak())
-        story += build_body(cfg)
-        story += build_technical_annex(cfg)
-        if cfg.get("loci_with_depth"):
-            story.append(PageBreak())
-            story += build_appendix(cfg)
-        doc.build(story, canvasmaker=_make_canvas_class(cfg))
-    else:
-        render_executive_pdf(cfg, out_path)
+    doc = SimpleDocTemplate(
+        out_path, pagesize=A4,
+        leftMargin=ML, rightMargin=MR,
+        topMargin=MT, bottomMargin=MB + 8*mm,
+        title=f"STRhub Verified — {cfg['tool_display']}",
+        author="STRhub · strhub.app",
+        subject="Technical Reproducibility Validation Report",
+    )
+    story: list = []
+    story += build_cover(cfg)
+    story.append(PageBreak())
+    story += build_body(cfg)
 
+    doc.build(story, canvasmaker=_make_canvas_class(cfg))
     print(f"✓ {out_path}")
     return 0
 
