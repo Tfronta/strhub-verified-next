@@ -289,3 +289,49 @@ def test_the_certificate_limitations_say_no_data_was_processed_when_nothing_ran(
                              {**cfg, "run_step_outcome": "failure",
                               "verdict": {"code": "fails", "basis": "gates"}})
     assert not any("No sequencing data were processed" in item for item in ran["limitations"])
+
+
+@pytest.mark.parametrize("repo_name, conda_file, script_name, usage_cmd", [
+    ("MotifPulse", "conda_deps.yaml", "motifpulse.py",
+     "python motifpulse.py call --bam <sample.bam> --kit <kit.cfg> --out calls.tsv"),
+    ("RepeatGauge", "deps_env.yml", "repeatgauge.py",
+     "python repeatgauge.py scan --reads path/to/reads.bam --panel path/to/panel.cfg --out calls.tsv"),
+])
+def test_nondefault_conda_yaml_reports_command_blocker_not_missing_installer(
+        repo_name, conda_file, script_name, usage_cmd):
+    readme = (
+        f"# {repo_name}\n\n"
+        "Profiles tandem repeats from Oxford Nanopore long-read alignments (BAM).\n\n"
+        f"Dependencies are listed in `{conda_file}`.\n\n"
+        "## Usage\n\n"
+        f"```bash\n{usage_cmd}\n```\n"
+    )
+    paths = ("README.md", conda_file, script_name)
+    tree = {
+        "repo": f"https://github.com/example-org/{repo_name}",
+        "ref": "b" * 40,
+        "tree": [{"path": p, "type": "blob", "size": 120} for p in paths],
+        "truncated": False,
+    }
+    extras = {"upstream_files": {conda_file: "name: pulse_env\ndependencies:\n  - python=3.10\n  - pysam\n"}}
+    prop = dr.detect(f"example-org/{repo_name}", "b" * 40, tree, readme, "README.md", extras=extras)
+    built = pm.build(prop, f"trial-{repo_name.lower()}")
+    prop["limitations"] = built["limitations"]
+    rev = authorization.prepare_review(
+        prop, built["manifest"], built["limitations"],
+        (built["manifest"].get("caveats") or {}).get("items") or [],
+    )
+    assert not rev.get("install_ready")
+    assert ar._proposed_conda_file(prop, set(paths)) == conda_file
+    plan = ar.plan_assisted_run(
+        prop, built["manifest"], rev,
+        installs_passed=False, installs_attempted=False, runs_passed=False, io_passed=False,
+    )
+    assert plan is None
+    code, reason = ar.explain_unassisted_reason(
+        prop, built["manifest"], rev,
+        installs_passed=False, installs_attempted=False,
+    )
+    assert code == "unresolved_placeholders"
+    assert code != "no_standard_installer"
+    assert "still carries values to fill in" in reason

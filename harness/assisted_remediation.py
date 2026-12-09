@@ -306,6 +306,18 @@ def _hg38_stated(proposal: dict | None) -> dict | None:
     return None
 
 
+def _proposed_conda_file(proposal: dict | None, tree_paths: set[str]) -> str | None:
+    """The Conda YAML environment manifest identified in the repository tree
+    (`proposal['build']`), whatever file name it uses, or None."""
+    build_info = ((proposal or {}).get("build") or {}) if isinstance(proposal, dict) else {}
+    if not isinstance(build_info, dict) or build_info.get("method") != "conda":
+        return None
+    f = build_info.get("file")
+    if isinstance(f, str) and f in tree_paths and f.endswith((".yml", ".yaml")):
+        return f
+    return None
+
+
 _EXAMPLE_ROLES = (
     ("read_path", "reads", "reference sample"),
     ("reference_path", "reference genome", "reference genome"),
@@ -1126,15 +1138,7 @@ def plan_assisted_run(
 
     # --- Installation remediation (Rules 1, 2, 3, 4) -------------------------
     if not review.get("install_ready"):
-        build_info = (proposal.get("build") or {}) if isinstance(proposal.get("build"), dict) else {}
-        proposed_conda_file = (
-            str(build_info.get("file"))
-            if build_info.get("method") == "conda"
-            and isinstance(build_info.get("file"), str)
-            and build_info.get("file") in tree_paths
-            and str(build_info.get("file")).endswith((".yml", ".yaml"))
-            else None
-        )
+        proposed_conda_file = _proposed_conda_file(proposal, tree_paths)
         other_root_manifests = {
             "environment.yml", "environment.yaml", "pyproject.toml",
             "setup.py", "Makefile", "CMakeLists.txt",
@@ -1704,7 +1708,8 @@ def explain_unassisted_reason(
         "install.sh", "environment.yml", "environment.yaml",
         "pyproject.toml", "setup.py", "Makefile", "CMakeLists.txt",
     }
-    if isinstance(review, dict) and not review.get("install_ready") and not (std_manifests & tree_paths):
+    has_installer = bool(std_manifests & tree_paths) or _proposed_conda_file(proposal, tree_paths) is not None
+    if isinstance(review, dict) and not review.get("install_ready") and not has_installer:
         return (
             "no_standard_installer",
             "Automated Run 2 was evaluated, and neither a copyable installation block nor a standard "
