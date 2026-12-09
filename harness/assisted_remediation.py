@@ -296,6 +296,59 @@ def _dedupe(items: list[str]) -> list[str]:
     return out
 
 
+def _hg38_stated(proposal: dict | None) -> dict | None:
+    """What the repository's documentation says about reference assemblies
+    (`detect_recipe.detect_assembly`), when it names hg38/GRCh38 and nowhere
+    states it is not supported; None otherwise."""
+    asm = (((proposal or {}).get("input_type") or {}).get("assembly") or {}) if isinstance(proposal, dict) else {}
+    if asm.get("declared") in ("both", "hg38") and not asm.get("incompatible_with_hg38"):
+        return asm
+    return None
+
+
+_EXAMPLE_ROLES = (
+    ("read_path", "reads", "reference sample"),
+    ("reference_path", "reference genome", "reference genome"),
+    ("regions_path", "regions file", "regions file"),
+)
+
+
+def _and_list(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _example_assembly_adjustment(substitutions: list[dict], stated: dict) -> dict:
+    """The Level 2 line for an example on another assembly whose files were
+    replaced, all together, by the registry's GRCh38/hg38 data."""
+    def _bare(raw: str) -> str:
+        val = raw[1:-1] if len(raw) > 1 and raw[0] == raw[-1] and raw[0] in "'\"" else raw
+        return val.rsplit("/", 1)[-1]
+
+    named = _dedupe([f"`{_bare(s['original'])}`" for s in substitutions
+                     if fidelity.OTHER_ASSEMBLY.search(_bare(s.get("original") or ""))])
+    mounted: dict[str, str] = {}
+    for s in substitutions:
+        mounted.setdefault(s.get("role"), (s.get("replacement") or "").strip("'\""))
+    theirs = [what for role, what, _ in _EXAMPLE_ROLES if role in mounted]
+    ours = [f"{name} (`{mounted[role]}`)" for role, _, name in _EXAMPLE_ROLES if role in mounted]
+    where = stated.get("hg38_evidence_source") or stated.get("evidence_source")
+    return {
+        "rule_id": "example_on_another_assembly",
+        "category": "cli_invocation",
+        "what_failed_strict": (
+            "The documented example reads files named for another reference assembly"
+            + (f" ({', '.join(named[:3])})" if named else "")
+            + ", while STRhub's reference sample is aligned to GRCh38/hg38."
+        ),
+        "adjustment_applied": (
+            "The documentation also names GRCh38/hg38" + (f" ({where})" if where else "")
+            + f", so the example's {_and_list(theirs or ['data files'])} were replaced together with STRhub's "
+            f"GRCh38/hg38 {_and_list(ours or ['data'])}."
+        ),
+        "author_fix": "Add an example command on GRCh38/hg38 data to the README, beside the existing one.",
+    }
+
+
 def _assisted_rewrite_command(
     raw_cmd: str,
     input_type: str | None,
@@ -304,11 +357,17 @@ def _assisted_rewrite_command(
     tree_paths: set[str] | None = None,
     repo_url: str = "",
     option_roles: dict[str, str] | None = None,
+    stated_assembly: dict | None = None,
 ) -> tuple[str, str | None, list[dict]]:
     """Apply generic CLI adjustments (parent-folder prefix resolution, `key=file`
     input/regions/reference bindings, and single- or multi-sample positional read
-    collapsing) when the strict profile left inputs unsubstituted."""
+    collapsing) when the strict profile left inputs unsubstituted.
+
+    `stated_assembly` is what the documentation says about reference assemblies
+    (`_hg38_stated`): when it states hg38, an example whose files are named for
+    another assembly has those files replaced from the registry together."""
     eff_regions = regions
+    example_assembly = stated_assembly is not None
     adjustments: list[dict] = []
     if not input_type or not raw_cmd or raw_cmd.strip().startswith("true"):
         return raw_cmd, eff_regions, adjustments
@@ -381,15 +440,16 @@ def _assisted_rewrite_command(
 
     strict_rw = fidelity.rewrite(
         working_cmd, input_type, regions=eff_regions, one_sample=False, strict_only=True,
-        option_roles=option_roles,
+        option_roles=option_roles, example_assembly=example_assembly,
     )
+    chosen_rw = strict_rw
     if f"/data/in/{canonical}" in strict_rw["command"] and not strict_rw["limitations"]:
         base_cmd = strict_rw["command"]
     else:
         # Case 5a: comma-separated sample list (`--bams a.bam,b.bam`) collapsed via one_sample=True
         one_rw = fidelity.rewrite(
             working_cmd, input_type, regions=eff_regions, one_sample=True, strict_only=True,
-            option_roles=option_roles,
+            option_roles=option_roles, example_assembly=example_assembly,
         )
         if f"/data/in/{canonical}" in one_rw["command"] and not one_rw["limitations"]:
             adjustments.append({
@@ -400,6 +460,10 @@ def _assisted_rewrite_command(
                 "author_fix": "Include a single-sample invocation example in README.md alongside multi-sample syntax.",
             })
         base_cmd = one_rw["command"]
+        chosen_rw = one_rw
+    if (example_assembly and fidelity.OTHER_ASSEMBLY.search(working_cmd)
+            and fidelity.ASSEMBLY_LIMITATION not in chosen_rw["limitations"]):
+        adjustments.append(_example_assembly_adjustment(chosen_rw["substitutions"], stated_assembly or {}))
 
     def _read_kind(p: str) -> str:
         if re.search(r"\.f(?:ast)?q(?:\.gz)?$", p, re.I):
@@ -652,7 +716,7 @@ def needs_reference_genome(
     regions = inputs.get("regions") or (fidelity.documented_regions(proposal) if isinstance(proposal, dict) else None)
     candidate_cmd, _, _ = _assisted_rewrite_command(
         raw_cmd, input_type, regions, tree_paths=tree_paths, repo_url=repo_url,
-        option_roles=fidelity.documented_option_roles(proposal),
+        option_roles=fidelity.documented_option_roles(proposal), stated_assembly=_hg38_stated(proposal),
     )
     return input_provenance.reference_for(ds, candidate_cmd)
 
@@ -1045,10 +1109,15 @@ def plan_assisted_run(
 
     repo_url = (manifest.get("source") or {}).get("repo") or proposal.get("repo") or ""
     option_roles = fidelity.documented_option_roles(proposal)
+    # The documented regions layout, when Run 1 stopped before it bound one:
+    # supplied only if the command ends up reading it.
+    doc_regions = None if regions else fidelity.documented_regions(proposal)
     assisted_cmd, effective_regions, cli_adjs = _assisted_rewrite_command(
-        raw_run_cmd, input_type, regions, tree_paths=tree_paths, repo_url=repo_url,
-        option_roles=option_roles,
+        raw_run_cmd, input_type, regions or doc_regions, tree_paths=tree_paths,
+        repo_url=repo_url, option_roles=option_roles, stated_assembly=_hg38_stated(proposal),
     )
+    if doc_regions and effective_regions == doc_regions and "/data/in/regions" not in assisted_cmd:
+        effective_regions = regions
     try:
         pre_toks = fidelity.tokens(assisted_cmd)
     except ValueError:
@@ -1659,8 +1728,9 @@ def explain_unassisted_reason(
 
     repo_url = (((manifest or {}).get("source") or {}).get("repo") or (proposal or {}).get("repo") or "")
     assisted_cmd, _, _ = _assisted_rewrite_command(
-        raw_run_cmd, input_type, inputs.get("regions"), tree_paths=tree_paths, repo_url=repo_url,
-        option_roles=fidelity.documented_option_roles(proposal),
+        raw_run_cmd, input_type, inputs.get("regions") or fidelity.documented_regions(proposal),
+        tree_paths=tree_paths, repo_url=repo_url,
+        option_roles=fidelity.documented_option_roles(proposal), stated_assembly=_hg38_stated(proposal),
     )
     # In the order the plan applies them, so the reason given is the one that stopped it.
     if re.search(r"(?:hg19|grch37|b37|hs37d5)(?![a-z0-9])", assisted_cmd, re.I) and ds.get("reference") == "hg38":

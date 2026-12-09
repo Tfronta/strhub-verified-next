@@ -193,6 +193,31 @@ READ_PATH = re.compile(r"[\w./-]+\.(?:bam|cram|f(?:ast)?q)(?:\.gz)?\Z", re.I)
 REFERENCE_PATH = re.compile(r"[\w./-]+\.(?:fa|fasta|fna)\Z", re.I)
 REFERENCE_OTHER_FORM = re.compile(r"[\w./-]+\.(?:(?:fa|fasta|fna)\.(?:gz|bgz)|2bit)\Z", re.I)
 HG38_NAME = re.compile(r"(?:hg38|grch38)", re.I)
+#: A name of a human reference assembly other than hg38/GRCh38.
+OTHER_ASSEMBLY = re.compile(r"(?:hg19|grch37|b37|hs37d5|ncbi37|hg18|ncbi36|t2t|chm13)(?![a-z0-9])", re.I)
+ASSEMBLY_LIMITATION = "the command names a different assembly from the registered hg38 dataset"
+
+
+def example_data_left(command: str, option_roles: dict[str, str] | None = None) -> list[str]:
+    """The genome and regions files a command still reads from its own example
+    (not a `/data/` mount, not something it writes). Read files are left to the
+    caller, which binds the sample or refuses the plan."""
+    try:
+        toks = tokens(command)
+    except ValueError:
+        return []
+    left = []
+    for i, raw in enumerate(toks[1:], 1):
+        val = raw[1:-1] if len(raw) > 1 and raw[0] == raw[-1] and raw[0] in "'\"" else raw
+        if val.startswith(("-", "/data/")) or READ_PATH.fullmatch(val):
+            continue
+        role = value_role(toks[i - 1], val, option_roles)
+        if role == "output":
+            continue
+        if (REFERENCE_PATH.fullmatch(val) or REFERENCE_OTHER_FORM.fullmatch(val)
+                or (role in ("reference", "regions") and REGION_PATH.fullmatch(val))):
+            left.append(val)
+    return left
 
 
 def digest(text: str) -> str:
@@ -466,9 +491,18 @@ def _has_unresolved_placeholder(rewritten: str, tree_paths=None,
 
 def rewrite(command: str, input_type: str | None, regions: str | None = None, one_sample: bool = False,
             *, tree_paths=None, paired_roles: dict[str, str] | None = None,
-            strict_only: bool = False, option_roles: dict[str, str] | None = None) -> dict:
+            strict_only: bool = False, option_roles: dict[str, str] | None = None,
+            example_assembly: bool = False) -> dict:
     """Only standalone read paths, the reference genome the registered dataset
     is aligned to, and explicit output placeholders.
+
+    A command that names another assembly than the registered hg38 dataset's
+    is refused whole. `example_assembly` (Level 2 only, when the documentation
+    also states hg38) treats the files named for that other assembly as the
+    example's own data: they are replaced like any other example file, and the
+    command is still refused if, after the replacement, anything but a read
+    file names the other assembly or an example genome or regions file is left
+    (reads, genome and regions must all come from one assembly).
 
     No executable changes, defaults, config selection, region conversion,
     synopsis expansion, shell-variable filling or mkdir. A documented list of
@@ -501,9 +535,9 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
     regions_source = datasets_lib.resolve_region_source((ds or {}).get("regions"), norm_regions)
     regions_mount = ("/data/in/regions" + pathlib.PurePosixPath(regions_source).suffix) if regions_source else None
     regions_used = False
-    if ((ds or {}).get("reference") == "hg38"
-            and re.search(r"(?:hg19|grch37|b37|hs37d5|ncbi37|hg18|ncbi36|t2t|chm13)(?![a-z0-9])", command, re.I)):
-        result["limitations"].append("the command names a different assembly from the registered hg38 dataset")
+    other_assembly = (ds or {}).get("reference") == "hg38" and bool(OTHER_ASSEMBLY.search(command))
+    if other_assembly and not example_assembly:
+        result["limitations"].append(ASSEMBLY_LIMITATION)
         return result
     ds_kind = _read_kind(canonical) if canonical else None
     ds_gz = canonical.endswith(".gz") if canonical else False
@@ -818,6 +852,12 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
     rewritten = command
     for start, end, value in reversed(changes):
         rewritten = rewritten[:start] + value + rewritten[end:]
+    if other_assembly and (
+            any(OTHER_ASSEMBLY.search(t) for t in tokens(rewritten) if not READ_PATH.fullmatch(_strip_quotes(t)))
+            or example_data_left(rewritten, option_roles)):
+        result["limitations"].append(ASSEMBLY_LIMITATION)
+        result["substitutions"], result["read_bindings"] = [], []
+        return result
     result["command"] = rewritten
     declared_paths = {f"/data/in/{canonical}"} if canonical else set()
     if canonical and (ds or {}).get("format") == "bam":
