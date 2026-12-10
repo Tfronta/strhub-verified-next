@@ -1372,6 +1372,19 @@ def _build_tool_scope_line(cfg: dict) -> str:
     return "  ·  ".join(p for p in (read_part, panel_part) if p)
 
 
+def _web_report_info(cfg: dict) -> tuple[str, str]:
+    """Return `(url, status_note)` for the interactive Web report matching this PDF."""
+    if cfg.get("permalink"):
+        return (str(cfg["permalink"]), "Published interactive report, full terminal logs, and JSON record")
+    did = str(cfg.get("dispatch_id") or "").strip()
+    if did:
+        return (
+            f"https://strhub.app/verified/trial/{did}",
+            "Private 30-day interactive web report with full terminal logs",
+        )
+    return ("https://strhub.app/verified", "Unpublished test run · interactive portal")
+
+
 # ── Page 1: Cover (Institutional Title + Metadata + 3-Stage Process + Summary) ─
 def build_cover(cfg):
     els = []
@@ -1412,7 +1425,7 @@ def build_cover(cfg):
         env_data_str += f"  ·  {esc(short_ds)}"
 
     mode_desc = (
-        "Automated 3-stage evaluation (Stages 1 & 2 evaluated · 0 source files modified)"
+        "Automated 3-stage evaluation (Stages 1 and 2 evaluated · 0 source files modified)"
         if (assisted.get("attempted") or assisted.get("evaluated"))
         else "Automated evaluation (Stage 1 executed literally from public documentation)"
     )
@@ -1425,26 +1438,22 @@ def build_cover(cfg):
     )
     repo_cell = link(cfg["repo_url"], esc(cfg["repo_url"])) if cfg.get("repo_url") else "—"
 
-    record_parts: list[str] = []
-    if cfg.get("permalink"):
-        record_parts.append(link(cfg["permalink"], esc(cfg["permalink"])))
-    else:
-        trial_note = "Not published (private 30-day test run)"
-        if cfg.get("dispatch_id"):
-            trial_note += f' · ID <font name="Courier" size="7.8">{esc(cfg["dispatch_id"])}</font>'
-        record_parts.append(trial_note)
+    web_url, _ = _web_report_info(cfg)
+    record_parts: list[str] = [link(web_url, esc(web_url))]
+    if not cfg.get("permalink"):
+        record_parts.append("private 30-day trial" if cfg.get("dispatch_id") else "unpublished test run")
     if cfg.get("ci_run"):
-        record_parts.append(link(cfg["ci_run"], "GitHub Actions workflow run"))
+        record_parts.append(link(cfg["ci_run"], "GitHub Actions CI logs"))
     record_cell = "  ·  ".join(record_parts)
 
     meta_rows = [
-        ("Verification date", esc(ver_when)),
-        ("Repository",        repo_cell),
-        ("Repository commit", commit_cell),
-        ("Result",            result_pill),
-        ("Environment & data", env_data_str),
-        ("Evaluation mode",   esc(mode_desc)),
-        ("Permalink" if cfg.get("permalink") else "Trial record", record_cell),
+        ("Verification date",    esc(ver_when)),
+        ("Repository",           repo_cell),
+        ("Repository commit",    commit_cell),
+        ("Result",               result_pill),
+        ("Environment and data", env_data_str),
+        ("Evaluation mode",      esc(mode_desc)),
+        ("Full web report",      record_cell),
     ]
     meta_tbl = Table(
         [
@@ -1930,7 +1939,7 @@ def build_body(cfg):
                     S("s2e1", fontSize=8.3, textColor=INK_BODY, leading=11.8, spaceAfter=1.5),
                 ),
                 Paragraph(
-                    f'<font name="Helvetica-Bold" color="#0F172A">2. Command &amp; input check:</font> {fmt_inline(skip_txt)}',
+                    f'<font name="Helvetica-Bold" color="#0F172A">2. Command and input check:</font> {fmt_inline(skip_txt)}',
                     S("s2e2", fontSize=8.3, textColor=INK_BODY, leading=11.8, spaceAfter=1.5),
                 ),
                 Paragraph(
@@ -2014,7 +2023,7 @@ def build_body(cfg):
         out_file = eff_stats.get("output_file") or io0.get("resolved") or cfg.get("declared_output", "—")
         ev_rows = [
             ("Verified output file", f'<font name="Courier" size="8">{esc(out_file)}</font>  ({esc(stage_origin)})'),
-            ("Format & records",     f"{esc(fmt_display)}  ·  {esc(rec_display)} record(s)"),
+            ("Format and records",   f"{esc(fmt_display)}  ·  {esc(rec_display)} record(s)"),
             ("Distinct STR loci",    str(eff_stats.get("distinct_str_loci", len(called_loci)))),
         ]
         regions_given = eff_stats.get("regions_given")
@@ -2087,10 +2096,10 @@ def build_body(cfg):
         if cfg.get("input_type") and ds.get("name"):
             ds_title = f"{ds['name']} ({cfg['input_type']})"
         ds_rows = [
-            ("Reference dataset", esc(ds_title)),
-            ("Genome & platform", esc("  ·  ".join(x for x in (ds.get("reference") or "—", tech) if x))),
-            ("Source & license",  (link(src, esc(src_display)) if src else "—") + f"  ·  {esc(ds.get('license', '—'))}"),
-            ("Target panel",      esc(loci_val)),
+            ("Reference dataset",   esc(ds_title)),
+            ("Genome and platform", esc("  ·  ".join(x for x in (ds.get("reference") or "—", tech) if x))),
+            ("Source and license",  (link(src, esc(src_display)) if src else "—") + f"  ·  {esc(ds.get('license', '—'))}"),
+            ("Target panel",        esc(loci_val)),
         ]
         dst = Table(
             [[Paragraph(k, ST["meta_label"]), Paragraph(v, ST["body_sm"])] for k, v in ds_rows],
@@ -2115,19 +2124,19 @@ def build_body(cfg):
     else:
         els.append(Paragraph(esc(intro), ST["body_sm"]))
 
-    # §4 Repository Notes & Methodological Scope
-    els.append(section_num("4", "Repository Notes and Methodological Scope"))
-
-    # Optional concise repository reading notes / author warnings (capped to stay compact)
+    # §4 Repository Configuration Notes (when present)
+    next_sec = 4
     cav = cfg.get("caveats") or {}
     needed = cfg.get("needed_beyond_repo") or []
     known = cfg.get("author_known_issues") or []
     if needed or cav.get("items") or known:
+        els.append(section_num(str(next_sec), "Repository Configuration Notes"))
+        next_sec += 1
         notes_els: list = []
         if needed:
             notes_els.append(Paragraph('<font name="Helvetica-Bold" color="#0F172A">Inputs supplied beyond checkout:</font>', ST["body_sm"]))
             for item in needed[:4]:
-                notes_els.append(Paragraph(f'<font color="#94A3B8">–</font>  {fmt_inline(item)}', S("nb", fontSize=8.1, textColor=INK_BODY, leading=11.5, leftIndent=8)))
+                notes_els.append(Paragraph(f'<font color="#94A3B8">–</font>  {fmt_inline(item)}', S("nb", fontSize=8.2, textColor=INK_BODY, leading=11.6, leftIndent=8)))
         if cav.get("items"):
             if notes_els:
                 notes_els.append(vspace(1.5))
@@ -2139,7 +2148,7 @@ def build_body(cfg):
                 ST["muted_sm"],
             ))
             for item in cav["items"][:4]:
-                notes_els.append(Paragraph(f'<font color="#94A3B8">–</font>  {fmt_inline(item)}', S("cv", fontSize=8.1, textColor=INK_BODY, leading=11.5, leftIndent=8)))
+                notes_els.append(Paragraph(f'<font color="#94A3B8">–</font>  {fmt_inline(item)}', S("cv", fontSize=8.2, textColor=INK_BODY, leading=11.6, leftIndent=8)))
         if known:
             if notes_els:
                 notes_els.append(vspace(1.5))
@@ -2151,32 +2160,77 @@ def build_body(cfg):
                 f'{fmt_inline(short_k)}',
                 ST["body_sm"],
             ))
-        els.append(boxed(notes_els, bg=GRAY_LIGHT, border_color=BORDER, pad=6.5, left_pad=10))
-        els.append(vspace(2))
+        els.append(boxed(notes_els, bg=GRAY_LIGHT, border_color=BORDER, pad=7.0, left_pad=11))
 
-    # Consolidated Scope, Limitations & Record Note
+    # §5 Dedicated Scope, Methodological Limitations, and Full Web Report Access
     cert = cfg.get("certificate") or {}
     lim_items = cert.get("limitations") or limitations_for(
         cfg.get("dataset"),
         input_type=cfg.get("input_type"),
         executed=any_installed,
     )
-    scope_els = [
+    scope_not_emph = esc(SCOPE_NOT).replace(
+        "This is not an analytical validation.",
+        '<font name="Helvetica-Bold" color="#0F172A">This is not an analytical validation.</font>',
+        1,
+    )
+    scope_els: list = [
         Paragraph(
-            f'<font name="Helvetica-Bold" color="#0F172A">Scope &amp; non-validation disclaimer:</font> '
-            f'{esc(SCOPE_STATEMENT)} {esc(SCOPE_NOT)}',
-            ST["muted_sm"],
+            '<font name="Helvetica-Bold" size="9" color="#0F172A">Analytical scope and non-validation notice</font>',
+            S("sc_h1", leading=12.5, spaceAfter=2),
         ),
-        vspace(1),
         Paragraph(
-            '<font name="Helvetica-Bold" color="#64748B">Evaluated boundaries:</font> '
-            + esc("  ·  ".join(lim_items)),
-            ST["muted_sm"],
+            f"{esc(SCOPE_STATEMENT)} {scope_not_emph}",
+            S("sc_b1", fontSize=8.5, textColor=INK_BODY, leading=12.2),
         ),
-        vspace(1),
-        Paragraph(f"{esc(DISCLAIMER)} {esc(RECORD_NOTE)}", ST["muted_sm"]),
+        HR(BORDER, thickness=0.4, spaceB=4.5, spaceA=4.5),
+        Paragraph(
+            '<font name="Helvetica-Bold" size="9" color="#0F172A">Methodological limitations and evaluated boundaries</font>',
+            S("sc_h2", leading=12.5, spaceAfter=2.5),
+        ),
     ]
-    els.append(boxed(scope_els, bg=GRAY_LIGHT, border_color=BORDER, pad=6.5, left_pad=10))
+    for idx_l, lim in enumerate(lim_items):
+        scope_els.append(Paragraph(
+            f'<font color="#00909c">•</font>  {esc(lim)}',
+            S(
+                f"lim_{idx_l}",
+                fontSize=8.4,
+                textColor=INK_BODY,
+                leading=12.0,
+                leftIndent=8,
+                spaceAfter=1.4 if idx_l < len(lim_items) - 1 else 0,
+            ),
+        ))
+    scope_els.extend([
+        HR(BORDER, thickness=0.4, spaceB=4.5, spaceA=4.0),
+        Paragraph(f"{esc(DISCLAIMER)} {esc(RECORD_NOTE)}", ST["muted_sm"]),
+    ])
+
+    web_url_end, web_note_end = _web_report_info(cfg)
+    ci_clause = (
+        f' and the raw CI workflow execution logs at {link(cfg["ci_run"], "GitHub Actions")}'
+        if cfg.get("ci_run")
+        else ""
+    )
+    web_box_els = [
+        Paragraph(
+            '<font name="Helvetica-Bold" size="8.8" color="#0F172A">Complete interactive web report, full terminal transcripts, and container recipes</font>',
+            S("wb_h", leading=12.2, spaceAfter=1.8),
+        ),
+        Paragraph(
+            f"This PDF is a compact summary. Inspect the full interactive report, complete build and runtime "
+            f"terminal transcripts, generated Dockerfiles, and downloadable JSON evidence online at "
+            f'{link(web_url_end, esc(web_url_end))} ({esc(web_note_end.lower())}){ci_clause}.',
+            S("wb_b", fontSize=8.4, textColor=INK_BODY, leading=12.0),
+        ),
+    ]
+
+    els.append(KeepTogether([
+        section_num(str(next_sec), "Scope, Methodological Limitations, and Non-Validation Statement"),
+        boxed(scope_els, bg=WHITE, border_color=NEUTRAL_BORDER, pad=8.5, left_pad=11),
+        vspace(2.8),
+        boxed(web_box_els, bg=TEAL_LIGHT, border_color=TEAL_MID, pad=7.5, left_pad=11),
+    ]))
     return els
 
 

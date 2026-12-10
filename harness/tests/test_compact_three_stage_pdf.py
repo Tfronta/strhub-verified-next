@@ -516,3 +516,11 @@ def test_undetermined_input_vs_declared_unsupported_modality_no_contradiction(tm
     })
     assert "Short-read sequencing (Illumina)" in scope_short_med
     assert "Medical STR catalog" in scope_short_med
+
+    # Web report link helper points explicitly to published permalink or private trial URL
+    assert gp._web_report_info({"permalink": "https://strhub.app/verified/repeat-probe"})[0] == (
+        "https://strhub.app/verified/repeat-probe"
+    )
+    assert gp._web_report_info({"permalink": "", "dispatch_id": "tr_abc123_demo"})[0] == (
+        "https://strhub.app/verified/trial/tr_abc123_demo"
+    )
