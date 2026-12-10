@@ -43,6 +43,8 @@ LIMITATION_TEXT = {
     "install_method_unknown": "no install method was found in the repository",
     "no_reference_dataset": "STRhub holds no reference sample of the kind this tool reads and "
                             "the repository ships no example to run, so nothing was executed",
+    "input_undetermined": "STRhub could not identify a declared input file format or runnable CLI "
+                          "example in the evaluated documentation",
     "input_type_guessed": "no sentence in the README says what the tool takes as input, so "
                           "the reference data was chosen on the strength of mentions alone",
     "documented_file_missing": "the documented command reads a file that neither the repository nor "
@@ -76,6 +78,17 @@ BLOCKERS = {
                     "of the input type the README describes, and the repository ships no example "
                     "data. A small example (a few reads and the expected output) would let a new "
                     "user, and STRhub, run it end-to-end.",
+        },
+    },
+    "input_undetermined": {
+        "what": "STRhub could not identify a declared input file format (such as BAM or FASTQ) or a "
+                "runnable CLI example in the evaluated documentation, so nothing was executed.",
+        "ask_owner": {
+            "title": "Document the expected input format and a runnable CLI example",
+            "body": "STRhub Verified could not identify from the evaluated documentation what input "
+                    "file format a command-line run expects (for example BAM, FASTQ, or another file "
+                    "format). Stating the expected input format and a copyable CLI example in "
+                    "README.md would let users and automated checks run it without guessing.",
         },
     },
     "no_command": {
@@ -155,11 +168,12 @@ BLOCKERS = {
 
 
 def blockers_for(gates: dict, limits: list[str], gaps: list[dict], ids: set[str],
-                 *, executed: bool = True) -> list[dict]:
+                 *, executed: bool = True, install_attempted: bool = True) -> list[dict]:
     """The blockers that apply, most actionable first, at most three.
     `executed` is whether the documented command was run at all: a command
     stopped before running neither failed, timed out nor wrote nothing, so
-    none of those is said of it."""
+    none of those is said of it. `install_attempted` is False when pre-execution
+    review stopped before any container build was launched."""
     out: list[str] = []
     for l in limits:
         if l in BLOCKERS:
@@ -169,7 +183,7 @@ def blockers_for(gates: dict, limits: list[str], gaps: list[dict], ids: set[str]
         out.append("install_method_unknown")
     if "command" in gap_items and "no_command" not in out:
         out.append("no_command")
-    if gates.get("available") and not gates.get("installs") and "install_method_unknown" not in out:
+    if install_attempted and gates.get("available") and not gates.get("installs") and "install_method_unknown" not in out:
         out.append("build_failed")
     elif executed and gates.get("installs") and not gates.get("runs") and "no_command" not in out:
         out.append("run_stopped" if "run_timeout" in ids else "run_failed")
@@ -462,8 +476,9 @@ def decide(gates: dict, diagnostics: dict[str, list[dict]] | None = None,
     # what says the command was executed.
     executed = (v.get("failure_phase") != "pre_execution"
                 or bool((diagnostics or {}).get("external")))
+    install_attempted = (procedure or {}).get("install_ready") is not False
     v["blockers"] = blockers_for(gates or {}, limits, gaps, _ids(diagnostics),
-                                 executed=executed)
+                                 executed=executed, install_attempted=install_attempted)
     if v.get("failure_phase") == "build" and any(b["code"] == "build_failed" for b in v["blockers"]):
         v["blockers"] = (
             [b for b in v["blockers"] if b["code"] == "build_failed"]

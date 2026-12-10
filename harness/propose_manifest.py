@@ -346,8 +346,14 @@ def _build(proposal: dict, slug: str, submitted_by: str = "third_party",
             or sig_hits_all.get("fastq")
         )
     )
-    if not (input_type and datasets_lib.resolve(input_type)) and not ex and not undeclared_reads_platform:
+    has_declared_unsupported_input = bool(
+        (input_type and not datasets_lib.resolve(input_type))
+        or it.get("unsupported")
+    )
+    if has_declared_unsupported_input and not ex:
         limitations.append("no_reference_dataset")
+    elif not (input_type and datasets_lib.resolve(input_type)) and not ex and not undeclared_reads_platform:
+        limitations.append("input_undetermined")
     warnings = (proposal.get("input_type") or {}).get("warnings") or []
     caveat_items += warnings
     if caveat_items:

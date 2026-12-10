@@ -1690,7 +1690,7 @@ def explain_unassisted_reason(
     inputs = ((manifest or {}).get("inputs") or {}) if isinstance(manifest, dict) else {}
     input_type = inputs.get("type")
     ds = datasets_lib.resolve(input_type) if input_type else None
-    if not input_type or not ds:
+    if input_type and not ds:
         return (
             "unsupported_input_type",
             "Automated Run 2 was evaluated, and no public reference sample is registered for the "
@@ -1714,6 +1714,14 @@ def explain_unassisted_reason(
             "no_standard_installer",
             "Automated Run 2 was evaluated, and neither a copyable installation block nor a standard "
             "root build manifest was found to build the environment automatically.",
+        )
+
+    if not input_type:
+        return (
+            "input_undetermined",
+            "Automated Run 2 was evaluated, and STRhub could not identify a declared sequencing "
+            "input format (such as BAM or FASTQ) or a runnable CLI example in the evaluated "
+            "documentation, so automatic staging stopped without guessing.",
         )
 
     if installs_attempted and not installs_passed:

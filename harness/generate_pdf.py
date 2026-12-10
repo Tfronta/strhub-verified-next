@@ -31,7 +31,7 @@ from command_record import presentation as command_presentation  # noqa: E402
 from certificate_text import (  # noqa: E402
     conclusion_items_for, plain_conclusion_items_for, install_meaning,
     headline, execution_finding_established, stage_states, limitations_for,
-    AS_IS_HEADING, NOT_DOCUMENTED, display_name,
+    AS_IS_HEADING, NOT_DOCUMENTED, display_name, has_undetermined_input_gap,
     PURPOSE, EXEC_SCOPE, NOT_EVALUATED, SCOPE_STATEMENT, SCOPE_NOT, DISCLAIMER, OUT_OF_SCOPE, LIMITATIONS,
 )
 
@@ -522,6 +522,8 @@ def _make_canvas_class(cfg):
 
 # ── Unified 3-Stage Classification & Constructive Diagnosis ───────────────────
 def _is_scope_boundary(cfg: dict) -> bool:
+    if has_undetermined_input_gap(cfg):
+        return False
     gates = cfg.get("gates") or {}
     verdict = cfg.get("verdict") or {}
     code = verdict.get("code")
@@ -1103,10 +1105,15 @@ def build_constructive_feedback(cfg: dict) -> dict:
     gap_items = {str((g or {}).get("item") or "") for g in (verdict.get("readme_gaps") or [])}
     missing_s1 = set(step1.get("missing") or [])
 
+    proc_rev = cfg.get("procedure_review") or {}
     if not gates.get("installs") and (
         "install_not_copyable" in blocker_codes
         or skip_code == "no_standard_installer"
         or "install" in missing_s1
+        or (
+            proc_rev.get("install_ready") is False
+            and ((proc_rev.get("installation") or {}).get("gap") == "commit")
+        )
     ):
         v_reason = str(verdict.get("reason") or "").strip()
         obs_inst = (
@@ -1136,6 +1143,18 @@ def build_constructive_feedback(cfg: dict) -> dict:
             "doc_platform_undeclared",
             "The cited invocation reads sequencing files without stating which sequencing platform (`Illumina`, `Oxford Nanopore`, or `PacBio HiFi`) applies.",
             "State the expected sequencing platform explicitly in `README.md` beside the usage example so users and automated checks select matching reads.",
+        )
+
+    if (
+        skip_code == "input_undetermined"
+        or "input_undetermined" in blocker_codes
+        or "input" in gap_items
+        or has_undetermined_input_gap(cfg)
+    ):
+        push_unique(
+            "doc_input_undetermined",
+            "STRhub could not identify a declared command-line input file format (such as BAM or FASTQ) in the evaluated documentation.",
+            "State the expected input file format explicitly in `README.md` alongside a copyable CLI example (for interactive R/Python packages or graphical tools, no standalone BAM/FASTQ CLI block is expected).",
         )
 
     if skip_code == "unresolved_placeholders":
@@ -1601,7 +1620,15 @@ def build_body(cfg):
             S("s1t", leading=12, spaceAfter=1.5),
         )
     ]
-    if step1.get("headline"):
+    undetermined_input = has_undetermined_input_gap(cfg)
+    if undetermined_input and step1.get("code") == "ours":
+        s1_parts.append(Paragraph(
+            '<font name="Helvetica-Bold" color="#1E293B">As documented, a third party cannot tell how to run it.</font>  '
+            "STRhub could not identify a declared command-line input format or copyable CLI procedure at this commit, "
+            "so execution stopped prior to container staging. Stopping here does not indicate a fault in the software.",
+            ST["body_sm"],
+        ))
+    elif step1.get("headline"):
         s1_parts.append(Paragraph(
             f'<font name="Helvetica-Bold" color="#1E293B">{esc(step1["headline"])}</font>  '
             f'{fmt_inline(step1.get("body", ""))}',
@@ -1746,7 +1773,14 @@ def build_body(cfg):
             else:
                 env_chk = "Inspected repository files and documented installation blocks at this commit."
 
-            skip_txt = str(assisted.get("skip_reason") or "No deterministic documentation-only adjustment applied without inventing parameters.").strip()
+            if undetermined_input and assisted.get("skip_reason_code") == "unsupported_input_type":
+                skip_txt = (
+                    "Automated Run 2 was evaluated, and STRhub could not identify a declared sequencing "
+                    "input format (such as BAM or FASTQ) or a runnable CLI example in the evaluated "
+                    "documentation, so automatic staging stopped without guessing."
+                )
+            else:
+                skip_txt = str(assisted.get("skip_reason") or "No deterministic documentation-only adjustment applied without inventing parameters.").strip()
             s2_eval_els = [
                 Paragraph(
                     '<font name="Helvetica-Bold" size="9" color="#0F172A">Stage 2 · What automated evaluation specifically checked in this run</font>',
@@ -2397,6 +2431,8 @@ def load_config(
         "datasets":                      report.get("datasets") or [],
         "install_detail":                report.get("install_detail") or {},
         "verdict":                       report.get("verdict") or {},
+        "procedure_review":              report.get("procedure_review") or {},
+        "input_contract":                report.get("input_contract") or {},
         "execution_finding_established": execution_finding_established(report),
         "step1":                         report.get("step1") or {},
         "assisted_run":                  assisted,

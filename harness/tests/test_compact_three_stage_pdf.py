@@ -349,3 +349,132 @@ def test_pre_execution_placeholder_pause_and_scope_boundary_and_honest_fallback(
     assert cfg_op["unified_badge"] == ("Stopped while running", "red")
     assert cfg_op["constructive"]["items"] == []
     assert "without exposing a single dependency pin" in cfg_op["constructive"]["honest_note"]
+
+
+def test_undetermined_input_vs_declared_unsupported_modality_no_contradiction(tmp_path):
+    """A repo that never declares what input files it takes (`best: None`,
+    `unsupported: None`) must be classified as a documentation/CLI gap — never
+    as STRhub's scope boundary ('Outside automated scope') — and must never
+    emit a false `build_failed` blocker when no build ran."""
+    import certificate_text as ct
+    import detect_recipe as dr
+    import propose_manifest as pm
+    import verdict as vd
+
+    # Case A: Fictional interactive statistical package without declared input format
+    tree_a = {
+        "tree": [
+            {"path": "DESCRIPTION", "type": "blob", "size": 50},
+            {"path": "R/fitSynthDeconv.R", "type": "blob", "size": 80},
+            {"path": "README.md", "type": "blob", "size": 200},
+            {"path": "doc/vignette.Rmd", "type": "blob", "size": 200},
+        ],
+        "truncated": False,
+    }
+    readme_a = (
+        "# SynthMixPkg\n\nStatistical mixture deconvolution module.\n\n"
+        "## Installation\n\ninstall_github('synth-lab/synthmixpkg')\n"
+    )
+    vignette_a = "```{r}\nobj = fitSynthDeconv(obj)\nwrite.csv(obj, 'out.csv')\n```\n"
+    prop_a = dr.detect(
+        "synth-lab/synthmixpkg",
+        "1" * 40,
+        tree_a,
+        readme_a,
+        "README.md",
+        extras={"docs": [{"path": "doc/vignette.Rmd", "origin": "repo", "text": vignette_a}]},
+    )
+    assert prop_a["input_type"]["best"] is None
+    assert prop_a["input_type"]["unsupported"] is None
+
+    built_a = pm.build(prop_a, "synthmixpkg-trial")
+    assert "no_reference_dataset" not in built_a["limitations"]
+    assert "input_undetermined" in built_a["limitations"]
+
+    rev_a = built_a["procedure"]
+    assert rev_a["install_ready"] is False
+    s1_a = ct.step1_says({"verdict": {"code": "undetermined", "reason": rev_a["reason"], "readme_gaps": built_a["readme_gaps"]}, "procedure_review": rev_a})
+    assert s1_a["code"] == "cannot_tell"
+
+    v_a = vd.decide(
+        {"available": True, "installs": False, "runs": False, "io": False, "content": False},
+        recipe_proposal=prop_a,
+        procedure=rev_a,
+        manifest=built_a["manifest"],
+    )
+    assert all(b["code"] != "build_failed" for b in v_a["blockers"])
+    assert all(b["code"] != "no_reference_dataset" for b in v_a["blockers"])
+
+    code_a, _ = ar.explain_unassisted_reason(
+        prop_a, built_a["manifest"], rev_a, installs_passed=False, installs_attempted=False
+    )
+    assert code_a == "no_standard_installer"
+
+    # Case A2: Fictional CLI with a standard Makefile installer + copyable install,
+    # where input file format is completely undeclared (`best: None`, `unsupported: None`)
+    tree_a2 = {
+        "tree": [
+            {"path": "Makefile", "type": "blob", "size": 50},
+            {"path": "README.md", "type": "blob", "size": 200},
+        ],
+        "truncated": False,
+    }
+    readme_a2 = (
+        "# MysteryTool\n\n## Installation\n\n```bash\nmake\n```\n\n"
+        "## Usage\n\n```bash\n./mysterytool --compute --out summary.tsv\n```\n"
+    )
+    prop_a2 = dr.detect(
+        "synth-lab/mysterytool",
+        "2" * 40,
+        tree_a2,
+        readme_a2,
+        "README.md",
+        extras={"files": {"Makefile": "all:\n\tcc main.c -o mysterytool\n"}},
+    )
+    built_a2 = pm.build(prop_a2, "mysterytool-trial")
+    assert "input_undetermined" in built_a2["limitations"]
+    assert built_a2["procedure"]["blocker"] == "input_undetermined"
+    code_a2, _ = ar.explain_unassisted_reason(
+        prop_a2, built_a2["manifest"], built_a2["procedure"], installs_passed=False, installs_attempted=False
+    )
+    assert code_a2 == "input_undetermined"
+
+    # Case A3: Pre-fix historical JSON shape (where `step1.code == "ours"` was saved
+    # alongside `best: None` and `unsupported: None`) is also normalized in PDF
+    m_hist = _write_fictional_case(
+        tmp_path / "case_hist_undetermined",
+        slug="synthmixpkg",
+        tool_name="SynthMixPkg",
+        repo="https://github.com/synth-lab/synthmixpkg",
+        report_overrides={
+            "level": "available",
+            "gates": {"available": True, "installs": False, "runs": False, "io": False, "content": False},
+            "input_contract": {},
+            "verdict": {
+                "code": "undetermined",
+                "basis": "recipe",
+                "reason": "Pre-execution stop.",
+                "readme_gaps": [{"item": "input", "text": "Input format not stated."}],
+            },
+            "step1": {"code": "ours", "headline": "Old headline", "body": "Old body"},
+            "procedure_review": {
+                "blocker": "missing_input",
+                "install_ready": False,
+                "evidence": {"proposal": {"input_type": {"best": None, "unsupported": None}}},
+            },
+            "assisted_run": {
+                "evaluated": True,
+                "attempted": False,
+                "passed": False,
+                "skip_reason_code": "unsupported_input_type",
+                "skip_reason": "Old skip reason",
+            },
+        },
+    )
+    m_hist_data = yaml.safe_load(m_hist.read_text())
+    m_hist_data["inputs"] = {}
+    m_hist.write_text(yaml.safe_dump(m_hist_data, sort_keys=False))
+    cfg_hist = gp.load_config(str(m_hist), str(ROOT / "datasets" / "index.json"), publishable=False)
+    assert cfg_hist["unified_badge"] == ("Could not start (missing steps)", "red")
+    assert cfg_hist["constructive"]["tone"] == "constructive"
+    assert any(it["id"] == "doc_input_undetermined" for it in cfg_hist["constructive"]["items"])

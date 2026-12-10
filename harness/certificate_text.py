@@ -267,6 +267,7 @@ STEP1_BLOCKERS = {
     "synopsis_trimmed":                 ("command", "commit"),
     "output_unnamed":                   ("output", "commit"),
     "input_guessed":                    ("input", "commit"),
+    "input_undetermined":               ("input", "commit"),
     "missing_file":                     ("input", "commit"),
     "ambiguous_regions_schema":         ("input", "commit"),
     "input_platform_unproven":          ("input", "commit"),
@@ -711,6 +712,24 @@ def conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
     return items
 
 
+def has_undetermined_input_gap(cfg: dict) -> bool:
+    """True when no supported or unsupported input format was identified in
+    documentation (so stopping pre-execution is a documentation/CLI gap rather
+    than an unsupported-dataset scope boundary of STRhub)."""
+    proc_rev = cfg.get("procedure_review") or {}
+    assisted = cfg.get("assisted_run") or {}
+    if proc_rev.get("blocker") == "input_undetermined" or assisted.get("skip_reason_code") == "input_undetermined":
+        return True
+    if cfg.get("input_type") or (cfg.get("input_contract") or {}).get("type"):
+        return False
+    ev_prop = ((proc_rev.get("evidence") or {}).get("proposal") or {}) if isinstance(proc_rev, dict) else {}
+    it_prop = ev_prop.get("input_type") if isinstance(ev_prop, dict) else None
+    if isinstance(it_prop, dict) and not it_prop.get("best") and not it_prop.get("unsupported"):
+        if proc_rev.get("blocker") == "missing_input" or assisted.get("skip_reason_code") == "unsupported_input_type":
+            return True
+    return False
+
+
 def plain_conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
     """Short, everyday-language conclusion in four bullet topics for a reader
     with no software or version-control background (no git/commit/Docker/CLI jargon)."""
@@ -723,7 +742,7 @@ def plain_conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
     a_passed = assisted.get("passed") is True
     a_attempted = assisted.get("attempted") is True
     a_installs = bool((assisted.get("gates") or {}).get("installs"))
-    ours = (
+    ours = not has_undetermined_input_gap(cfg) and (
         step1.get("code") == "ours"
         or code == "out_of_scope"
         or verdict.get("basis") in ("strhub_infra", "scope", "strhub")
@@ -1011,7 +1030,7 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
             ),
         ]
 
-    ours = (
+    ours = not has_undetermined_input_gap(cfg) and (
         step1.get("code") == "ours"
         or code == "out_of_scope"
         or verdict.get("basis") in ("strhub_infra", "scope", "strhub")

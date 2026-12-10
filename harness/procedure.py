@@ -185,6 +185,11 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
         amendments.append({"code": "input_guessed",
                            "what": "No sentence states what the tool reads, so the sample was chosen "
                                    "from mentions alone."})
+    if "input_undetermined" in limitations:
+        amendments.append({"code": "input_undetermined",
+                           "what": "STRhub could not identify a declared input file format in the evaluated "
+                                   "documentation, and no runnable CLI example was detected, so automatic "
+                                   "staging stopped without guessing."})
     tool_cmd = _tool_text(rewritten)
     if any("could not resolve" in n for n in notes):
         amendments.append({"code": "synopsis_trimmed",
@@ -380,7 +385,7 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
     # One lead, in the order a reviewer should read it. The first match is
     # why we will not call a red result the tool's.
     doc_amendment_codes = {
-        "synopsis_trimmed", "output_unnamed", "input_guessed",
+        "synopsis_trimmed", "output_unnamed", "input_guessed", "input_undetermined",
         "input_platform_unproven", "input_assembly_mismatch", "unbacked_inference",
         "install_not_copyable", "no_install_procedure", "ambiguous_regions_schema",
     }
@@ -404,6 +409,8 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
         blocker, basis = "no_command", "recipe"
     elif any(a["code"] == "no_install_procedure" for a in amendments):
         blocker, basis = "no_install_procedure", "recipe"
+    elif any(a["code"] == "input_undetermined" for a in amendments):
+        blocker, basis = "input_undetermined", "recipe"
     elif any(a["code"] == "published_image" for a in amendments):
         blocker, basis = "published_image", "scope"
     elif amendments:
