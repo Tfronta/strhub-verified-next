@@ -25,6 +25,7 @@ import textwrap
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import assisted_remediation  # noqa: E402
+import datasets as datasets_lib  # noqa: E402
 import diagnose_log  # noqa: E402
 from _pdf_logo import LOGO_B64  # noqa: E402
 from command_record import presentation as command_presentation  # noqa: E402
@@ -42,8 +43,9 @@ from reportlab.lib.enums import TA_CENTER, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
+from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.platypus import (
-    HRFlowable, Image as RLImage, KeepTogether, PageBreak,
+    Flowable, HRFlowable, Image as RLImage, KeepTogether, PageBreak,
     Paragraph, Preformatted, SimpleDocTemplate, Spacer, Table, TableStyle,
 )
 from reportlab.pdfgen import canvas as pdfcanvas
@@ -87,7 +89,7 @@ NEUTRAL_BORDER      = colors.HexColor("#CBD5E1")
 W, H = A4
 ML = 18 * mm
 MR = 18 * mm
-MT = 18 * mm
+MT = 19.5 * mm
 MB = 15 * mm
 CW = W - ML - MR
 LOGO_TEXT_GAP       = 4 * mm
@@ -211,18 +213,26 @@ def link(url, text=None, color="#00909c"):
     return f'<a href="{esc(url)}" color="{color}">{label}</a>'
 
 
-def section_num(num, title):
+def section_num(num, title, *, first: bool = False):
     return Paragraph(
         f'<font name="Helvetica-Bold" color="#00909c">{num}.</font>  '
         f'<font name="Helvetica-Bold" color="#0F172A">{esc(title)}</font>',
-        S("sn", fontSize=10.4, textColor=INK, leading=13.5, spaceAfter=3, spaceBefore=6, keepWithNext=1),
+        S(
+            f"sn_{num}",
+            fontSize=11,
+            textColor=INK,
+            leading=15,
+            spaceBefore=5 if first else 15,
+            spaceAfter=6.5,
+            keepWithNext=1,
+        ),
     )
 
 
 def section_title(title):
     return Paragraph(
         f'<font name="Helvetica-Bold">{esc(title)}</font>',
-        S("st", fontSize=9.8, textColor=TEAL, leading=13.5, spaceAfter=4, spaceBefore=6, keepWithNext=1),
+        S("st", fontSize=10, textColor=TEAL, leading=14, spaceAfter=5, spaceBefore=10, keepWithNext=1),
     )
 
 
@@ -231,26 +241,26 @@ def keep_section(title_el, *content_els):
 
 
 def kv_table(rows, col1=40 * mm):
-    tdata = [[Paragraph(k, ST["meta_label"]), Paragraph(v, ST["tbl_cell"])] for k, v in rows]
+    tdata = [[Paragraph(k, ST["meta_label"]), v if isinstance(v, Flowable) else Paragraph(v, ST["tbl_cell"])] for k, v in rows]
     tbl = Table(tdata, colWidths=[col1, CW - col1])
     tbl.setStyle(TableStyle([
-        ("VALIGN",        (0, 0), (-1, -1), "TOP"),
+        ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
         ("LEFTPADDING",   (0, 0), (-1, -1), 0),
         ("RIGHTPADDING",  (0, 0), (-1, -1), 0),
-        ("TOPPADDING",    (0, 0), (-1, -1), 3.2),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 3.2),
-        ("LINEBELOW",     (0, 0), (-1, -2), 0.3, BORDER),
+        ("TOPPADDING",    (0, 0), (-1, -1), 4.0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4.0),
+        ("LINEBELOW",     (0, 0), (-1, -2), 0.35, BORDER),
     ]))
     return tbl
 
 
-def boxed(content_list, bg=None, border_color=BORDER, pad=9, left_pad=11):
+def boxed(content_list, bg=None, border_color=BORDER, pad=8.5, left_pad=11, radius: float = 6.0):
     bg = bg or GRAY_LIGHT
     tbl = Table([[content_list]], colWidths=[CW])
     tbl.setStyle(TableStyle([
         ("BACKGROUND",     (0, 0), (-1, -1), bg),
-        ("BOX",            (0, 0), (-1, -1), 0.6, border_color),
-        ("ROUNDEDCORNERS", [4]),
+        ("BOX",            (0, 0), (-1, -1), 0.65, border_color),
+        ("ROUNDEDCORNERS", [radius, radius, radius, radius]),
         ("TOPPADDING",     (0, 0), (-1, -1), pad),
         ("BOTTOMPADDING",  (0, 0), (-1, -1), pad),
         ("LEFTPADDING",    (0, 0), (-1, -1), left_pad),
@@ -259,57 +269,105 @@ def boxed(content_list, bg=None, border_color=BORDER, pad=9, left_pad=11):
     return tbl
 
 
-def status_pill(label: str, tone: str = "grey", width_mm: float | None = None):
+class PillBadge(Flowable):
+    """True stadium-rounded pill badge (`rx = height / 2`) matching Web UI pills."""
+
+    def __init__(
+        self,
+        text: str,
+        bg,
+        fg,
+        *,
+        border=None,
+        font_size: float = 7.6,
+        pad_x: float = 9.0,
+        pad_y: float = 3.2,
+        align: str = "CENTER",
+    ):
+        super().__init__()
+        self.text = str(text)
+        self.bg = bg
+        self.fg = fg
+        self.border = border
+        self.font_name = "Helvetica-Bold"
+        self.font_size = font_size
+        tw = stringWidth(self.text, self.font_name, self.font_size)
+        self.pill_w = tw + pad_x * 2.0
+        self.pill_h = font_size + pad_y * 2.0
+        self.width = self.pill_w
+        self.height = self.pill_h
+        self.hAlign = align.upper()
+
+    def draw(self):
+        c = self.canv
+        c.saveState()
+        r = self.pill_h / 2.0
+        c.setFillColor(self.bg)
+        if self.border is not None:
+            c.setStrokeColor(self.border)
+            c.setLineWidth(0.6)
+            c.roundRect(0, 0, self.pill_w, self.pill_h, r, stroke=1, fill=1)
+        else:
+            c.roundRect(0, 0, self.pill_w, self.pill_h, r, stroke=0, fill=1)
+        c.setFillColor(self.fg)
+        c.setFont(self.font_name, self.font_size)
+        ty = (self.pill_h - self.font_size * 0.72) / 2.0
+        c.drawCentredString(self.pill_w / 2.0, ty, self.text)
+        c.restoreState()
+
+
+def status_pill(label: str, tone: str = "grey", align: str = "LEFT") -> PillBadge:
     palette = {
-        "green": (SUCCESS_HEX, SUCCESS_BG, SUCCESS_BORDER),
-        "amber": (WARNING_HEX, WARNING_BG, WARNING_BORDER),
-        "red":   (DESTRUCTIVE_HEX, DESTRUCTIVE_BG, DESTRUCTIVE_BORDER),
-        "info":  (INFO_HEX, INFO_BG, INFO_BORDER),
-        "grey":  (NEUTRAL_HEX, NEUTRAL_PILL_BG, NEUTRAL_BORDER),
+        "green": (colors.HexColor(SUCCESS_HEX), SUCCESS_BG, SUCCESS_BORDER),
+        "amber": (colors.HexColor(WARNING_HEX), WARNING_BG, WARNING_BORDER),
+        "red":   (colors.HexColor(DESTRUCTIVE_HEX), DESTRUCTIVE_BG, DESTRUCTIVE_BORDER),
+        "info":  (colors.HexColor(INFO_HEX), INFO_BG, INFO_BORDER),
+        "grey":  (colors.HexColor(NEUTRAL_HEX), NEUTRAL_PILL_BG, NEUTRAL_BORDER),
     }
     fg, bg, bd = palette.get(tone, palette["grey"])
-    txt = f'<font name="Helvetica-Bold" size="8.2" color="{fg}">{esc(label)}</font>'
-    p = Paragraph(txt, S("sp", alignment=TA_CENTER, leading=10.5))
-    w = (width_mm * mm) if width_mm else max(34 * mm, min(68 * mm, (len(label) * 1.75 + 7) * mm))
-    tbl = Table([[p]], colWidths=[w])
-    tbl.setStyle(TableStyle([
-        ("BACKGROUND",     (0, 0), (-1, -1), bg),
-        ("BOX",            (0, 0), (-1, -1), 0.6, bd),
-        ("ROUNDEDCORNERS", [4]),
-        ("ALIGN",          (0, 0), (-1, -1), "CENTER"),
-        ("VALIGN",         (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING",     (0, 0), (-1, -1), 3.5),
-        ("BOTTOMPADDING",  (0, 0), (-1, -1), 3.5),
-        ("LEFTPADDING",    (0, 0), (-1, -1), 6),
-        ("RIGHTPADDING",   (0, 0), (-1, -1), 6),
-    ]))
-    return tbl
+    return PillBadge(label, bg, fg, border=bd, font_size=8.2, pad_x=10.0, pad_y=3.6, align=align)
 
 
-def pass_badge(state="pass"):
-    if state == "pass" or state is True:
-        text = f'<font name="Helvetica-Bold" size="7.2" color="{SUCCESS_HEX}">PASS</font>'
-        bg, bd = SUCCESS_BG, SUCCESS_BORDER
-    elif state in ("fail", "stopped"):
-        text = f'<font name="Helvetica-Bold" size="7.2" color="{DESTRUCTIVE_HEX}">FAIL</font>'
-        bg, bd = DESTRUCTIVE_BG, DESTRUCTIVE_BORDER
-    elif state == "adj_pass":
-        text = f'<font name="Helvetica-Bold" size="7.2" color="{WARNING_HEX}">PASS</font>'
-        bg, bd = WARNING_BG, WARNING_BORDER
-    else:
-        text = '<font name="Helvetica-Bold" size="7.2" color="#64748B">—</font>'
-        bg, bd = NEUTRAL_PILL_BG, BORDER
-    b = Table([[Paragraph(text, S("pb", alignment=TA_CENTER, leading=9))]], colWidths=[14.5 * mm], rowHeights=[13])
-    b.setStyle(TableStyle([
-        ("BACKGROUND",     (0, 0), (-1, -1), bg),
-        ("BOX",            (0, 0), (-1, -1), 0.4, bd),
-        ("ROUNDEDCORNERS", [3]),
-        ("ALIGN",          (0, 0), (-1, -1), "CENTER"),
-        ("VALIGN",         (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING",     (0, 0), (-1, -1), 1),
-        ("BOTTOMPADDING",  (0, 0), (-1, -1), 1),
-    ]))
-    return b
+def pass_badge(state="pass") -> PillBadge:
+    if state in ("pass", "adj_pass") or state is True:
+        return PillBadge(
+            "Pass",
+            SUCCESS_BG,
+            colors.HexColor(SUCCESS_HEX),
+            border=SUCCESS_BORDER,
+            font_size=7.4,
+            pad_x=8.5,
+            pad_y=2.8,
+        )
+    if state == "blocked":
+        return PillBadge(
+            "Blocked",
+            TEAL,
+            WHITE,
+            border=None,
+            font_size=7.4,
+            pad_x=8.5,
+            pad_y=2.8,
+        )
+    if state in ("fail", "stopped"):
+        return PillBadge(
+            "Failed",
+            DESTRUCTIVE_BG,
+            colors.HexColor(DESTRUCTIVE_HEX),
+            border=DESTRUCTIVE_BORDER,
+            font_size=7.4,
+            pad_x=8.5,
+            pad_y=2.8,
+        )
+    return PillBadge(
+        "Skipped",
+        NEUTRAL_PILL_BG,
+        colors.HexColor("#475569"),
+        border=None,
+        font_size=7.4,
+        pad_x=8.5,
+        pad_y=2.8,
+    )
 
 
 def _wrap_mono_text(raw_text: str, width: int = 92, max_lines: int | None = None) -> str:
@@ -359,9 +417,9 @@ def code_box(raw_text: str, *, dark: bool = False, max_lines: int | None = None)
     tbl.setStyle(TableStyle([
         ("BACKGROUND",     (0, 0), (-1, -1), colors.HexColor("#0F172A") if dark else GRAY_LIGHT),
         ("BOX",            (0, 0), (-1, -1), 0.6, colors.HexColor("#334155") if dark else BORDER),
-        ("ROUNDEDCORNERS", [4]),
-        ("TOPPADDING",     (0, 0), (-1, -1), 7),
-        ("BOTTOMPADDING",  (0, 0), (-1, -1), 7),
+        ("ROUNDEDCORNERS", [6, 6, 6, 6]),
+        ("TOPPADDING",     (0, 0), (-1, -1), 7.5),
+        ("BOTTOMPADDING",  (0, 0), (-1, -1), 7.5),
         ("LEFTPADDING",    (0, 0), (-1, -1), 10),
         ("RIGHTPADDING",   (0, 0), (-1, -1), 10),
     ]))
@@ -1138,14 +1196,22 @@ def build_constructive_feedback(cfg: dict) -> dict:
             "Add a fenced one-line example command in `README.md` showing a sample input and output file (for graphical apps or multi-step pipelines, no standalone CLI block is expected).",
         )
 
-    if skip_code == "platform_undeclared":
+    ev_prop_fb = (((proc_rev.get("evidence") or {}).get("proposal") or {}) if isinstance(proc_rev, dict) else {})
+    it_prop_fb = (ev_prop_fb.get("input_type") or {}) if isinstance(ev_prop_fb, dict) else {}
+    it_sigs_fb = (it_prop_fb.get("signals") or {}) if isinstance(it_prop_fb, dict) else {}
+    reads_format_known = bool(
+        it_prop_fb.get("how") in ("read", "command")
+        or it_sigs_fb.get("bam")
+        or it_sigs_fb.get("fastq")
+    )
+
+    if skip_code == "platform_undeclared" or ("input" in gap_items and reads_format_known and not cfg.get("input_type")):
         push_unique(
             "doc_platform_undeclared",
-            "The cited invocation reads sequencing files without stating which sequencing platform (`Illumina`, `Oxford Nanopore`, or `PacBio HiFi`) applies.",
+            "The documentation references sequencing reads without stating which sequencing platform (`Illumina`, `Oxford Nanopore`, or `PacBio HiFi`) applies.",
             "State the expected sequencing platform explicitly in `README.md` beside the usage example so users and automated checks select matching reads.",
         )
-
-    if (
+    elif (
         skip_code == "input_undetermined"
         or "input_undetermined" in blocker_codes
         or "input" in gap_items
@@ -1217,83 +1283,145 @@ def build_constructive_feedback(cfg: dict) -> dict:
     }
 
 
-# ── Page 1: Cover (Executive Header + 3-Stage Process + Plain Summary) ───────
+def _build_tool_scope_line(cfg: dict) -> str:
+    """Evidence-grounded read-length (short vs long reads) and STR evaluation
+    panel (Forensic vs Medical STR) subtitle for the Cover. Never guesses or
+    emits a generic placeholder when no input/panel evidence was detected."""
+    proc_rev = cfg.get("procedure_review") or {}
+    ev_prop = ((proc_rev.get("evidence") or {}).get("proposal") or {}) if isinstance(proc_rev, dict) else {}
+    it_prop = (ev_prop.get("input_type") or {}) if isinstance(ev_prop, dict) else {}
+    assisted = cfg.get("assisted_run") or {}
+    ds = cfg.get("dataset") or {}
+    eff_type = str(
+        (assisted.get("dataset_used") if (assisted.get("passed") or assisted.get("attempted")) else None)
+        or cfg.get("input_type")
+        or ""
+    ).strip()
+
+    plat_names = {
+        "illumina": "Illumina",
+        "ont": "ONT",
+        "pacbio": "PacBio HiFi",
+    }
+    unsup = it_prop.get("unsupported") if isinstance(it_prop.get("unsupported"), dict) else {}
+    unsup_kinds = list(unsup.get("kinds") or [])
+
+    modality = str(it_prop.get("modality") or ds.get("read_modality") or "").strip().lower()
+    if not modality:
+        if any(tok in eff_type for tok in ("ont", "pacbio")):
+            modality = "long"
+        elif "illumina" in eff_type:
+            modality = "short"
+
+    sup_plats = [
+        plat_names.get(str((p or {}).get("platform") or "").lower(), "")
+        for p in (it_prop.get("supported_platforms") or [])
+        if isinstance(p, dict) and (p or {}).get("basis") != "modality"
+    ]
+    sup_plats = list(dict.fromkeys(p for p in sup_plats if p))
+    if not sup_plats and it_prop.get("platform_basis") != "modality":
+        if "ont" in eff_type or unsup.get("platform") == "ont":
+            sup_plats = ["ONT"]
+        elif "pacbio" in eff_type or unsup.get("platform") == "pacbio":
+            sup_plats = ["PacBio HiFi"]
+        elif "illumina" in eff_type or unsup.get("platform") == "illumina":
+            sup_plats = ["Illumina"]
+
+    read_part = ""
+    if "signal" in unsup_kinds:
+        plat_tag = f"{'/'.join(sup_plats)} · " if sup_plats else ""
+        read_part = f"Long-read sequencing ({plat_tag}raw FAST5/POD5 signal)"
+    elif modality == "long":
+        read_part = f"Long-read sequencing ({' / '.join(sup_plats)})" if sup_plats else "Long-read sequencing"
+    elif modality == "short":
+        read_part = f"Short-read sequencing ({' / '.join(sup_plats)})" if sup_plats else "Short-read sequencing"
+    elif sup_plats:
+        read_part = f"{' / '.join(sup_plats)} sequencing"
+
+    panel_match = (it_prop.get("panel_match") or {}) if isinstance(it_prop.get("panel_match"), dict) else {}
+    slice_ov = ((it_prop.get("slice_overlaps") or {}).get("overlaps") or {}) if isinstance(it_prop.get("slice_overlaps"), dict) else {}
+    med_ov = sum(int(v or 0) for k, v in slice_ov.items() if datasets_lib.panel_of(str(k)) == "medical")
+    for_ov = sum(int(v or 0) for k, v in slice_ov.items() if datasets_lib.panel_of(str(k)) != "medical")
+
+    ds_plat = "ONT" if "ont" in eff_type else ("PacBio HiFi" if "pacbio" in eff_type else ("Illumina" if "illumina" in eff_type else ""))
+    plat_suffix = f" ({ds_plat})" if ds_plat and ds_plat not in read_part else ""
+
+    eff_panel_kind = datasets_lib.panel_of(eff_type) if eff_type else None
+    panel_part = ""
+    if eff_panel_kind == "medical" or panel_match.get("panel") == "medical":
+        if panel_match.get("panel") == "medical" or (med_ov >= 3 and for_ov == 0):
+            panel_part = f"Medical STR catalog (51 disease-expansion loci){plat_suffix}"
+        else:
+            panel_part = f"Evaluated on Medical STR panel (51 loci){plat_suffix}"
+    elif eff_type == "illumina-bam-hg38-y":
+        panel_part = f"Forensic Y-STR panel (14 loci){plat_suffix}"
+    elif eff_type == "illumina-str-fastq":
+        panel_part = f"Forensic STR / Identity SNP panel{plat_suffix}"
+    elif eff_type in ("illumina-bam-hg38", "ont-bam-hg38", "pacbio-hifi-bam-hg38"):
+        if for_ov >= 3 and med_ov == 0:
+            panel_part = f"Forensic Autosomal STR catalog (CODIS){plat_suffix}"
+        else:
+            panel_part = f"Evaluated on Forensic Autosomal STR slice (CODIS){plat_suffix}"
+    elif "cohort" in unsup_kinds:
+        panel_part = "Multi-sample cohort workflow"
+    elif "vcf" in unsup_kinds:
+        panel_part = "Downstream VCF variant workflow"
+    elif "maf" in unsup_kinds:
+        panel_part = "Multiple-alignment (MAF) workflow"
+
+    return "  ·  ".join(p for p in (read_part, panel_part) if p)
+
+
+# ── Page 1: Cover (Institutional Title + Metadata + 3-Stage Process + Summary) ─
 def build_cover(cfg):
     els = []
     els.append(build_header_cover())
-    els.append(HR(TEAL, thickness=1.4, spaceB=6, spaceA=8))
+    els.append(HR(TEAL, thickness=1.5, spaceB=6, spaceA=10))
+
+    # Institutional Document Title + Tool Identity (clean open header matching reference cover)
+    els.append(Paragraph(
+        "Technical Reproducibility Validation Report",
+        S("rt_main", fontSize=12.2, fontName="Helvetica-Bold", textColor=colors.HexColor("#334155"), leading=15.5, spaceAfter=6),
+    ))
+    els.append(Paragraph(
+        esc(cfg["tool_name"]),
+        S("tn_main", fontSize=20.5, fontName="Helvetica-Bold", textColor=INK, leading=24, spaceAfter=2),
+    ))
+    if cfg.get("tool_version"):
+        els.append(Paragraph(
+            f"Version {esc(cfg['tool_version'])}",
+            S("tv_main", fontSize=9.8, textColor=GRAY, leading=13, spaceAfter=1),
+        ))
+    scope_line = _build_tool_scope_line(cfg)
+    if scope_line:
+        els.append(Paragraph(
+            esc(scope_line),
+            S("ts_scope", fontSize=9.3, textColor=colors.HexColor("#475569"), leading=13),
+        ))
+
+    els.append(HR(BORDER, thickness=0.5, spaceB=6, spaceA=2.5))
 
     badge_label, badge_tone = cfg.get("unified_badge") or compute_unified_badge(cfg)
-    banner_styles = {
-        "green": (SUCCESS_HEX, SUCCESS_CARD_BG, SUCCESS_BORDER),
-        "amber": (WARNING_HEX, WARNING_CARD_BG, WARNING_BORDER),
-        "red":   (DESTRUCTIVE_HEX, DESTRUCTIVE_CARD_BG, DESTRUCTIVE_BORDER),
-        "grey":  (NEUTRAL_HEX, GRAY_LIGHT, NEUTRAL_BORDER),
-    }
-    b_fg, b_bg, b_bd = banner_styles.get(badge_tone, banner_styles["grey"])
-
-    # Hero Header Card (Banner + Tool Name + Unified Status Badge + Metadata Table)
-    pub_tag = "PRIVATE TEST RUN (UNPUBLISHED)" if cfg.get("is_trial") else "PUBLISHED VERIFICATION RECORD"
-    banner_row = Table(
-        [[
-            Paragraph(
-                f'<font name="Helvetica-Bold" size="8" color="{b_fg}">STRHUB VERIFIED  ·  AUTOMATED REPRODUCIBILITY REPORT</font>',
-                S("bnl", leading=10),
-            ),
-            Paragraph(
-                f'<font name="Helvetica-Bold" size="7.5" color="#64748B">{pub_tag}</font>',
-                S("bnr", alignment=TA_RIGHT, leading=10),
-            ),
-        ]],
-        colWidths=[CW * 0.62 - 12, CW * 0.38 - 12],
-    )
-    banner_row.setStyle(TableStyle([
-        ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
-        ("LEFTPADDING",   (0, 0), (-1, -1), 0),
-        ("RIGHTPADDING",  (0, 0), (-1, -1), 0),
-        ("TOPPADDING",    (0, 0), (-1, -1), 0),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
-    ]))
-
-    ver_txt = f'&nbsp;&nbsp;<font name="Helvetica" size="11.5" color="#64748B">{esc(cfg["tool_version"])}</font>' if cfg.get("tool_version") else ""
-    panel_sub = f'{esc(cfg["panel"])}  ·  {esc(cfg.get("container_os", "ubuntu-22.04"))}' if cfg.get("panel") else esc(cfg.get("container_os", "ubuntu-22.04"))
-    title_left = [
-        Paragraph(f'<font name="Helvetica-Bold" size="18" color="#0F172A">{esc(cfg["tool_name"])}</font>{ver_txt}', S("htn", leading=21)),
-        Paragraph(panel_sub, S("hps", fontSize=8.5, textColor=GRAY, leading=12)),
-    ]
-    pill_tbl = status_pill(badge_label, badge_tone)
-    pill_w = pill_tbl._argW[0]
-    title_row = Table(
-        [[title_left, pill_tbl]],
-        colWidths=[CW - 24 - pill_w, pill_w],
-    )
-    title_row.setStyle(TableStyle([
-        ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
-        ("ALIGN",         (1, 0), (1, 0),   "RIGHT"),
-        ("LEFTPADDING",   (0, 0), (-1, -1), 0),
-        ("RIGHTPADDING",  (0, 0), (-1, -1), 0),
-        ("TOPPADDING",    (0, 0), (-1, -1), 2),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-    ]))
+    result_pill = status_pill(badge_label, badge_tone, align="LEFT")
 
     assisted = cfg.get("assisted_run") or {}
     ds_name = (cfg.get("dataset") or {}).get("name") or cfg.get("input_type") or ""
     env_data_str = esc(cfg.get("container_os", "ubuntu-22.04"))
     if ds_name:
-        short_ds = (ds_name[:68] + "…") if len(ds_name) > 69 else ds_name
+        short_ds = (ds_name[:66] + "…") if len(ds_name) > 67 else ds_name
         env_data_str += f"  ·  {esc(short_ds)}"
 
     mode_desc = (
-        "Automated evaluation (Stages 1 & 2 evaluated on this commit · 0 source files modified)"
+        "Automated 3-stage evaluation (Stages 1 & 2 evaluated · 0 source files modified)"
         if (assisted.get("attempted") or assisted.get("evaluated"))
         else "Automated evaluation (Stage 1 executed literally from public documentation)"
     )
     ver_when = (cfg["ver_date"] + (f"  ({cfg['ver_time']})" if cfg.get("ver_time") else "")).strip()
     commit_full = cfg.get("commit") or "—"
     commit_cell = (
-        f'<font name="Courier" size="8">{link(cfg["commit_url"], esc(commit_full))}</font>'
+        f'<font name="Courier" size="8.2">{link(cfg["commit_url"], esc(commit_full))}</font>'
         if cfg.get("commit_url") and commit_full != "—"
-        else f'<font name="Courier" size="8">{esc(commit_full)}</font>'
+        else f'<font name="Courier" size="8.2">{esc(commit_full)}</font>'
     )
     repo_cell = link(cfg["repo_url"], esc(cfg["repo_url"])) if cfg.get("repo_url") else "—"
 
@@ -1312,49 +1440,37 @@ def build_cover(cfg):
     meta_rows = [
         ("Verification date", esc(ver_when)),
         ("Repository",        repo_cell),
-        ("Pinned commit",     commit_cell),
+        ("Repository commit", commit_cell),
+        ("Result",            result_pill),
         ("Environment & data", env_data_str),
         ("Evaluation mode",   esc(mode_desc)),
-        ("Record & logs",     record_cell),
+        ("Permalink" if cfg.get("permalink") else "Trial record", record_cell),
     ]
     meta_tbl = Table(
-        [[Paragraph(k, ST["meta_label"]), Paragraph(v, ST["tbl_cell"])] for k, v in meta_rows],
-        colWidths=[36 * mm, CW - 24 - 36 * mm],
+        [
+            [
+                Paragraph(k, ST["meta_label"]),
+                v if isinstance(v, Flowable) else Paragraph(v, ST["tbl_cell"]),
+            ]
+            for k, v in meta_rows
+        ],
+        colWidths=[38 * mm, CW - 38 * mm],
     )
     meta_tbl.setStyle(TableStyle([
-        ("VALIGN",        (0, 0), (-1, -1), "TOP"),
+        ("VALIGN",        (0, 0), (-1, -1), "MIDDLE"),
         ("LEFTPADDING",   (0, 0), (-1, -1), 0),
         ("RIGHTPADDING",  (0, 0), (-1, -1), 0),
-        ("TOPPADDING",    (0, 0), (-1, -1), 2.8),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 2.8),
-        ("LINEABOVE",     (0, 0), (-1, 0),  0.4, BORDER),
-        ("LINEBELOW",     (0, 0), (-1, -2), 0.3, BORDER),
+        ("TOPPADDING",    (0, 0), (-1, -1), 3.4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 3.4),
+        ("LINEBELOW",     (0, 0), (-1, -2), 0.35, BORDER),
     ]))
-
-    hero_card = Table(
-        [[banner_row], [[title_row, meta_tbl]]],
-        colWidths=[CW],
-    )
-    hero_card.setStyle(TableStyle([
-        ("BACKGROUND",     (0, 0), (0, 0), b_bg),
-        ("BACKGROUND",     (0, 1), (0, 1), WHITE),
-        ("BOX",            (0, 0), (-1, -1), 0.7, BORDER),
-        ("LINEABOVE",      (0, 0), (-1, 0), 2.2, colors.HexColor(b_fg)),
-        ("LINEBELOW",      (0, 0), (0, 0), 0.5, b_bd),
-        ("TOPPADDING",     (0, 0), (0, 0), 6),
-        ("BOTTOMPADDING",  (0, 0), (0, 0), 6),
-        ("TOPPADDING",     (0, 1), (0, 1), 7),
-        ("BOTTOMPADDING",  (0, 1), (0, 1), 8),
-        ("LEFTPADDING",    (0, 0), (-1, -1), 12),
-        ("RIGHTPADDING",   (0, 0), (-1, -1), 12),
-    ]))
-    els.append(hero_card)
-    els.append(vspace(3.2))
+    els.append(meta_tbl)
+    els.append(HR(BORDER, thickness=0.5, spaceB=2.5, spaceA=8))
 
     # ── How STRhub Evaluates This Commit (3-Stage Process) ────────────────────
     els.append(Paragraph(
-        '<font name="Helvetica-Bold" size="10" color="#0F172A">How STRhub evaluates this commit (3-stage process)</font>',
-        S("p3h", leading=13, spaceAfter=1.5),
+        '<font name="Helvetica-Bold" size="10.4" color="#0F172A">How STRhub evaluates this commit (3-stage process)</font>',
+        S("p3h", leading=14, spaceAfter=2.5),
     ))
     els.append(Paragraph(
         "Stage 1 runs automatically following only what public documentation writes (adding nothing). "
@@ -1362,10 +1478,10 @@ def build_cover(cfg):
         "or CLI sample paths while keeping source code untouched. When both stop, Stage 3 offers manual review by the STRhub team.",
         ST["body_sm"],
     ))
-    els.append(vspace(2.2))
+    els.append(vspace(2.8))
 
     stages_3 = describe_stage_outcomes(cfg)
-    gap = 2.8 * mm
+    gap = 3.0 * mm
     card_w = (CW - 2 * gap) / 3.0
 
     def _stage_card_cell(st_info: dict) -> Table:
@@ -1379,12 +1495,23 @@ def build_cover(cfg):
         else:
             c_bg, c_bd = WHITE, BORDER
 
+        stage_pill = PillBadge(
+            st_info["badge"],
+            NEUTRAL_PILL_BG,
+            colors.HexColor("#475569"),
+            border=BORDER,
+            font_size=6.8,
+            pad_x=6.5,
+            pad_y=2.0,
+            align="LEFT",
+        )
         inner = [
             Paragraph(
-                f'<font name="Helvetica-Bold" size="8.8" color="#0F172A">{esc(st_info["title"])}</font><br/>'
-                f'<font name="Helvetica-Bold" size="7.2" color="#64748B">{esc(st_info["badge"])}</font>',
-                S("sct", leading=11.2, spaceAfter=2.5),
+                f'<font name="Helvetica-Bold" size="8.8" color="#0F172A">{esc(st_info["title"])}</font>',
+                S("sct", leading=11.5, spaceAfter=2.5),
             ),
+            stage_pill,
+            vspace(1.8),
             Paragraph(esc(st_info["how"]), S("sch", fontSize=7.9, textColor=GRAY, leading=10.8, spaceAfter=3.5)),
             HR(BORDER, thickness=0.4, spaceB=1, spaceA=3),
             Paragraph(
@@ -1395,13 +1522,13 @@ def build_cover(cfg):
         card = Table([[inner]], colWidths=[card_w])
         card.setStyle(TableStyle([
             ("BACKGROUND",     (0, 0), (-1, -1), c_bg),
-            ("BOX",            (0, 0), (-1, -1), 0.6, c_bd),
-            ("ROUNDEDCORNERS", [4]),
+            ("BOX",            (0, 0), (-1, -1), 0.65, c_bd),
+            ("ROUNDEDCORNERS", [6, 6, 6, 6]),
             ("VALIGN",         (0, 0), (-1, -1), "TOP"),
             ("TOPPADDING",     (0, 0), (-1, -1), 7),
             ("BOTTOMPADDING",  (0, 0), (-1, -1), 7),
-            ("LEFTPADDING",    (0, 0), (-1, -1), 8),
-            ("RIGHTPADDING",   (0, 0), (-1, -1), 8),
+            ("LEFTPADDING",    (0, 0), (-1, -1), 8.5),
+            ("RIGHTPADDING",   (0, 0), (-1, -1), 8.5),
         ]))
         return card
 
@@ -1417,7 +1544,7 @@ def build_cover(cfg):
         ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
     ]))
     els.append(cards_row)
-    els.append(vspace(2.2))
+    els.append(vspace(2.4))
 
     # Non-forcing principle callout strip (matching Web Cover)
     no_force_p = Paragraph(
@@ -1429,12 +1556,12 @@ def build_cover(cfg):
         ST["body_sm"],
     )
     els.append(boxed([no_force_p], bg=GRAY_LIGHT, border_color=BORDER, pad=6.5, left_pad=10))
-    els.append(vspace(3.2))
+    els.append(vspace(3.8))
 
     # ── Summary in Plain Language (matching Web HumanConclusionCard) ──────────
     els.append(Paragraph(
-        '<font name="Helvetica-Bold" size="10" color="#0F172A">Summary at a glance</font>',
-        S("pgl", leading=13, spaceAfter=2),
+        '<font name="Helvetica-Bold" size="10.4" color="#0F172A">Summary at a glance</font>',
+        S("pgl", leading=14, spaceAfter=3),
     ))
     plain_items = plain_conclusion_items_for(cfg)
     plain_pars = []
@@ -1481,11 +1608,11 @@ def _render_constructive_section(cfg: dict) -> list:
         sub_box.setStyle(TableStyle([
             ("BACKGROUND",     (0, 0), (-1, -1), WHITE),
             ("BOX",            (0, 0), (-1, -1), 0.5, BORDER),
-            ("ROUNDEDCORNERS", [3]),
-            ("TOPPADDING",     (0, 0), (-1, -1), 5.5),
-            ("BOTTOMPADDING",  (0, 0), (-1, -1), 5.5),
-            ("LEFTPADDING",    (0, 0), (-1, -1), 8),
-            ("RIGHTPADDING",   (0, 0), (-1, -1), 8),
+            ("ROUNDEDCORNERS", [5, 5, 5, 5]),
+            ("TOPPADDING",     (0, 0), (-1, -1), 6),
+            ("BOTTOMPADDING",  (0, 0), (-1, -1), 6),
+            ("LEFTPADDING",    (0, 0), (-1, -1), 8.5),
+            ("RIGHTPADDING",   (0, 0), (-1, -1), 8.5),
         ]))
         card_els.append(sub_box)
 
@@ -1498,42 +1625,47 @@ def _render_constructive_section(cfg: dict) -> list:
         note_box.setStyle(TableStyle([
             ("BACKGROUND",     (0, 0), (-1, -1), WHITE),
             ("BOX",            (0, 0), (-1, -1), 0.5, BORDER),
-            ("ROUNDEDCORNERS", [3]),
-            ("TOPPADDING",     (0, 0), (-1, -1), 5.5),
-            ("BOTTOMPADDING",  (0, 0), (-1, -1), 5.5),
-            ("LEFTPADDING",    (0, 0), (-1, -1), 8),
-            ("RIGHTPADDING",   (0, 0), (-1, -1), 8),
+            ("ROUNDEDCORNERS", [5, 5, 5, 5]),
+            ("TOPPADDING",     (0, 0), (-1, -1), 6),
+            ("BOTTOMPADDING",  (0, 0), (-1, -1), 6),
+            ("LEFTPADDING",    (0, 0), (-1, -1), 8.5),
+            ("RIGHTPADDING",   (0, 0), (-1, -1), 8.5),
         ]))
         card_els.append(note_box)
 
     return [
-        section_num("1", "Constructive Diagnosis and Suggested Improvements"),
-        boxed(card_els, bg=c_bg, border_color=c_bd, pad=6.5, left_pad=10),
+        section_num("1", "Constructive Diagnosis and Suggested Improvements", first=True),
+        boxed(card_els, bg=c_bg, border_color=c_bd, pad=7.5, left_pad=11),
     ]
 
 
-def _gate_cell_states_stage1(gates_dict: dict, exec_established: bool | None) -> list[str]:
+def _gate_cell_states_stage1(
+    gates_dict: dict,
+    exec_established: bool | None,
+    verdict_code: str | None = None,
+) -> list[str]:
     states: list[str] = []
     stopped_found = False
+    is_pre_exec = exec_established is False or verdict_code in ("undetermined", "out_of_scope")
     for key, _, _ in GATE_DISPLAY:
         ok = bool(gates_dict.get(key, False))
         if ok:
             states.append("pass")
-        elif exec_established is False:
-            stopped_found = True
-            states.append("na")
         elif not stopped_found:
             stopped_found = True
-            states.append("stopped")
+            states.append("blocked" if is_pre_exec else "stopped")
         else:
             states.append("na")
     return states
 
 
-def _gate_cell_states_stage2(assisted: dict) -> list[str]:
+def _gate_cell_states_stage2(assisted: dict, strict_installs: bool = False) -> list[str]:
     if not assisted.get("attempted"):
         g = assisted.get("gates") or {}
-        return ["pass" if g.get("available") else "na", "na", "na", "na", "na"]
+        avail = "pass" if g.get("available") else "na"
+        if strict_installs:
+            return [avail, "pass", "blocked", "na", "na"]
+        return [avail, "blocked", "na", "na", "na"]
     g = assisted.get("gates") or {}
     states: list[str] = []
     stopped_found = False
@@ -1560,9 +1692,14 @@ def build_body(cfg):
 
     gates_dict = dict(cfg.get("gates") or {})
     assisted = cfg.get("assisted_run") or {}
+    verdict = cfg.get("verdict") or {}
     has_stage2 = bool(assisted.get("attempted") or assisted.get("evaluated"))
-    s1_states = _gate_cell_states_stage1(gates_dict, cfg.get("execution_finding_established", True))
-    s2_states = _gate_cell_states_stage2(assisted) if has_stage2 else []
+    s1_states = _gate_cell_states_stage1(
+        gates_dict,
+        cfg.get("execution_finding_established", True),
+        verdict.get("code"),
+    )
+    s2_states = _gate_cell_states_stage2(assisted, bool(gates_dict.get("installs"))) if has_stage2 else []
 
     if has_stage2:
         g_rows = [[
@@ -1595,25 +1732,25 @@ def build_body(cfg):
 
     gt = Table(g_rows, colWidths=col_ws)
     gt_style = [
+        ("ROUNDEDCORNERS", [6, 6, 6, 6]),
         ("VALIGN",         (0, 0), (-1, -1), "MIDDLE"),
         ("BACKGROUND",     (0, 0), (-1, 0),  GRAY_LIGHT),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [WHITE, GRAY_LIGHT]),
         ("LINEBELOW",      (0, 0), (-1, 0),  0.6, BORDER),
-        ("LINEBELOW",      (0, 1), (-1, -2), 0.3, BORDER),
-        ("BOX",            (0, 0), (-1, -1), 0.6, BORDER),
-        ("LEFTPADDING",    (0, 0), (-1, -1), 8),
-        ("RIGHTPADDING",   (0, 0), (-1, -1), 8),
-        ("TOPPADDING",     (0, 0), (-1, -1), 3.2),
-        ("BOTTOMPADDING",  (0, 0), (-1, -1), 3.2),
+        ("LINEBELOW",      (0, 1), (-1, -2), 0.35, BORDER),
+        ("BOX",            (0, 0), (-1, -1), 0.65, BORDER),
+        ("LEFTPADDING",    (0, 0), (-1, -1), 9),
+        ("RIGHTPADDING",   (0, 0), (-1, -1), 9),
+        ("TOPPADDING",     (0, 0), (-1, -1), 4.5),
+        ("BOTTOMPADDING",  (0, 0), (-1, -1), 4.5),
         ("ALIGN",          (2, 0), (-1, -1), "CENTER"),
     ]
     gt.setStyle(TableStyle(gt_style))
     els.append(gt)
-    els.append(vspace(2.0))
+    els.append(vspace(3.0))
 
     # Stage 1 Summary Card
     step1 = cfg.get("step1") or {}
-    verdict = cfg.get("verdict") or {}
     s1_parts = [
         Paragraph(
             '<font name="Helvetica-Bold" size="9" color="#0F172A">Stage 1 · Strictly as documented</font>',
@@ -1662,12 +1799,13 @@ def build_body(cfg):
             colWidths=[CW - 22],
         )
         cmd_inner.setStyle(TableStyle([
-            ("BACKGROUND",    (0, 0), (-1, -1), WHITE),
-            ("BOX",           (0, 0), (-1, -1), 0.5, BORDER),
-            ("TOPPADDING",    (0, 0), (-1, -1), 5),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-            ("LEFTPADDING",   (0, 0), (-1, -1), 8),
-            ("RIGHTPADDING",  (0, 0), (-1, -1), 8),
+            ("ROUNDEDCORNERS", [5, 5, 5, 5]),
+            ("BACKGROUND",     (0, 0), (-1, -1), WHITE),
+            ("BOX",            (0, 0), (-1, -1), 0.5, BORDER),
+            ("TOPPADDING",     (0, 0), (-1, -1), 5.5),
+            ("BOTTOMPADDING",  (0, 0), (-1, -1), 5.5),
+            ("LEFTPADDING",    (0, 0), (-1, -1), 8.5),
+            ("RIGHTPADDING",   (0, 0), (-1, -1), 8.5),
         ]))
         s1_parts.append(cmd_inner)
 
@@ -1751,12 +1889,13 @@ def build_body(cfg):
                     colWidths=[CW - 22],
                 )
                 s2_cmd_tbl.setStyle(TableStyle([
-                    ("BACKGROUND",    (0, 0), (-1, -1), WHITE),
-                    ("BOX",           (0, 0), (-1, -1), 0.5, BORDER),
-                    ("TOPPADDING",    (0, 0), (-1, -1), 5),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-                    ("LEFTPADDING",   (0, 0), (-1, -1), 8),
-                    ("RIGHTPADDING",  (0, 0), (-1, -1), 8),
+                    ("ROUNDEDCORNERS", [5, 5, 5, 5]),
+                    ("BACKGROUND",     (0, 0), (-1, -1), WHITE),
+                    ("BOX",            (0, 0), (-1, -1), 0.5, BORDER),
+                    ("TOPPADDING",     (0, 0), (-1, -1), 5.5),
+                    ("BOTTOMPADDING",  (0, 0), (-1, -1), 5.5),
+                    ("LEFTPADDING",    (0, 0), (-1, -1), 8.5),
+                    ("RIGHTPADDING",   (0, 0), (-1, -1), 8.5),
                 ]))
                 s2_els.append(s2_cmd_tbl)
 
@@ -1895,18 +2034,19 @@ def build_body(cfg):
             colWidths=[38 * mm, CW - 38 * mm],
         )
         evt.setStyle(TableStyle([
+            ("ROUNDEDCORNERS", [6, 6, 6, 6]),
             ("VALIGN",         (0, 0), (-1, -1), "TOP"),
             ("ROWBACKGROUNDS", (0, 0), (-1, -1), [WHITE, GRAY_LIGHT]),
-            ("LINEBELOW",      (0, 0), (-1, -2), 0.3, BORDER),
-            ("BOX",            (0, 0), (-1, -1), 0.5, BORDER),
-            ("LEFTPADDING",    (0, 0), (-1, -1), 8),
-            ("RIGHTPADDING",   (0, 0), (-1, -1), 8),
-            ("TOPPADDING",     (0, 0), (-1, -1), 4),
-            ("BOTTOMPADDING",  (0, 0), (-1, -1), 4),
+            ("LINEBELOW",      (0, 0), (-1, -2), 0.35, BORDER),
+            ("BOX",            (0, 0), (-1, -1), 0.6, BORDER),
+            ("LEFTPADDING",    (0, 0), (-1, -1), 9),
+            ("RIGHTPADDING",   (0, 0), (-1, -1), 9),
+            ("TOPPADDING",     (0, 0), (-1, -1), 4.5),
+            ("BOTTOMPADDING",  (0, 0), (-1, -1), 4.5),
         ]))
         els.append(evt)
 
-    els.append(vspace(2.5))
+    els.append(vspace(3.0))
 
     # Reference Dataset Provenance (compact) — preserves registered claims.py string `d4faa91634f1`
     ds = cfg.get("dataset") or {}
@@ -1930,10 +2070,8 @@ def build_body(cfg):
             "Including a small test input and expected output in the repository lets "
             "independent users reproduce a run without external datasets."
         )
-    els.append(Paragraph(esc(intro), ST["body_sm"]))
 
     if has_ds:
-        els.append(vspace(1.8))
         src = ds.get("source", "")
         src_display = (src[:58] + "…") if len(src) > 59 else src
         panel_loci = cfg.get("panel_loci") or []
@@ -1959,16 +2097,23 @@ def build_body(cfg):
             colWidths=[38 * mm, CW - 38 * mm],
         )
         dst.setStyle(TableStyle([
+            ("ROUNDEDCORNERS", [6, 6, 6, 6]),
             ("VALIGN",         (0, 0), (-1, -1), "TOP"),
             ("ROWBACKGROUNDS", (0, 0), (-1, -1), [WHITE, GRAY_LIGHT]),
-            ("LINEBELOW",      (0, 0), (-1, -2), 0.3, BORDER),
-            ("BOX",            (0, 0), (-1, -1), 0.5, BORDER),
-            ("LEFTPADDING",    (0, 0), (-1, -1), 8),
-            ("RIGHTPADDING",   (0, 0), (-1, -1), 8),
-            ("TOPPADDING",     (0, 0), (-1, -1), 3.5),
-            ("BOTTOMPADDING",  (0, 0), (-1, -1), 3.5),
+            ("LINEBELOW",      (0, 0), (-1, -2), 0.35, BORDER),
+            ("BOX",            (0, 0), (-1, -1), 0.6, BORDER),
+            ("LEFTPADDING",    (0, 0), (-1, -1), 9),
+            ("RIGHTPADDING",   (0, 0), (-1, -1), 9),
+            ("TOPPADDING",     (0, 0), (-1, -1), 4.0),
+            ("BOTTOMPADDING",  (0, 0), (-1, -1), 4.0),
         ]))
-        els.append(dst)
+        els.append(KeepTogether([
+            Paragraph(esc(intro), ST["body_sm"]),
+            vspace(2.2),
+            dst,
+        ]))
+    else:
+        els.append(Paragraph(esc(intro), ST["body_sm"]))
 
     # §4 Repository Notes & Methodological Scope
     els.append(section_num("4", "Repository Notes and Methodological Scope"))

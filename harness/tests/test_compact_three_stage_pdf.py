@@ -478,3 +478,41 @@ def test_undetermined_input_vs_declared_unsupported_modality_no_contradiction(tm
     assert cfg_hist["unified_badge"] == ("Could not start (missing steps)", "red")
     assert cfg_hist["constructive"]["tone"] == "constructive"
     assert any(it["id"] == "doc_input_undetermined" for it in cfg_hist["constructive"]["items"])
+    assert gp._build_tool_scope_line(cfg_hist) == ""
+
+    # Scope subtitle distinguishes long/short reads and forensic/medical STR slices from evidence
+    scope_long_for = gp._build_tool_scope_line({
+        "input_type": "ont-bam-hg38",
+        "dataset": {"read_modality": "long"},
+        "procedure_review": {
+            "evidence": {
+                "proposal": {
+                    "input_type": {
+                        "modality": "long",
+                        "platform_basis": "modality",
+                        "supported_platforms": [],
+                    }
+                }
+            }
+        },
+    })
+    assert "Long-read sequencing" in scope_long_for
+    assert "Forensic Autosomal STR slice" in scope_long_for
+
+    scope_short_med = gp._build_tool_scope_line({
+        "input_type": "illumina-bam-hg38-med",
+        "dataset": {"read_modality": "short"},
+        "procedure_review": {
+            "evidence": {
+                "proposal": {
+                    "input_type": {
+                        "modality": "short",
+                        "panel_match": {"panel": "medical"},
+                        "supported_platforms": [{"platform": "illumina", "basis": "brand"}],
+                    }
+                }
+            }
+        },
+    })
+    assert "Short-read sequencing (Illumina)" in scope_short_med
+    assert "Medical STR catalog" in scope_short_med
