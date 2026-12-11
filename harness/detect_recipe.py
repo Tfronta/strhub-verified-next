@@ -74,6 +74,9 @@ BUILD_FILES = [
 DATA_EXT = {
     "fastq": (".fastq", ".fq", ".fastq.gz", ".fq.gz"),
     "bam": (".bam", ".cram"),
+    "sam": (".sam",),
+    "signal": (".fast5", ".pod5"),
+    "maf": (".maf", ".maf.gz"),
     "vcf": (".vcf", ".vcf.gz"),
     "fasta": (".fa", ".fasta", ".fa.gz", ".fasta.gz"),
     "bed": (".bed",),
@@ -2135,7 +2138,7 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
 
     if cohort_only:
         stated = _select_platform(supported_platforms, [], ystr)
-        platform = stated or _counted_platform()
+        platform = stated
         platform_how = ("multi_stated" if len(supported_platforms) > 1 else "stated") if stated else "counted"
         ranked = []
         how = "read"
@@ -2146,19 +2149,19 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
         # input of the lastal step before it. Handing it reads would stage a
         # file its command never opens.
         stated = _select_platform(supported_platforms, [], ystr)
-        platform = stated or _counted_platform()
+        platform = stated
         platform_how = ("multi_stated" if len(supported_platforms) > 1 else "stated") if stated else "counted"
         ranked = []
         how = "command"
     elif cmd_kind and (not statements["determined"] or only_aux):
         stated = _select_platform(supported_platforms, [cmd_kind], ystr)
-        platform = stated if stated else _counted_platform()
+        platform = stated
         platform_how = ("multi_stated" if len(supported_platforms) > 1 else "stated") if stated else "counted"
-        ranked = [t for t in [_dataset_for(cmd_kind, platform)] if t]
+        ranked = [t for t in [_dataset_for(cmd_kind, platform)] if t] if stated else []
         how = "command"
     elif statements["determined"]:
-        # The platform the README states the tool is for; a count of platform
-        # words decides only when no sentence does.
+        # The platform or read modality the documentation states the tool is for;
+        # counting platform mentions never assigns a dataset.
         documented = [i["kind"] for i in statements["inputs"]]
         rec = statements["recommendation"]
         order = ([rec["kind"]] if rec and rec["kind"] in documented else []) + \
@@ -2167,29 +2170,17 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
         if stated:
             platform = stated
             platform_how = "multi_stated" if len(supported_platforms) > 1 else "stated"
+            ranked = [t for t in (_dataset_for(k, platform) for k in order) if t]
         else:
-            platform, platform_how = _counted_platform(), "counted"
-        ranked = [t for t in (_dataset_for(k, platform) for k in order) if t]
+            platform, platform_how = None, "counted"
+            ranked = []
         how = "read"
     else:
-        # No sentence about input anywhere: the old count, and marked as such
-        # so the report can say the type was guessed rather than read.
-        if "bam" in kinds:
-            hits["bam"] += 3
-        if "fastq" in kinds:
-            hits["fastq"] += 3
-        if "fsa" in kinds:
-            hits["ce"] += 3
-        platform, platform_how = _counted_platform(), "counted"
+        # No sentence about input anywhere and no read argument in the command:
+        # never assign a dataset from word counts alone.
+        platform, platform_how = None, "counted"
         ranked = []
-        if hits["ce"] and hits["ce"] >= max(hits["bam"], hits["fastq"]):
-            ranked.append("ce-fsa")
-        if hits["bam"] or hits["fastq"]:
-            first, second = ("bam", "fastq") if hits["bam"] >= hits["fastq"] else ("fastq", "bam")
-            ranked += [t for t in (_type_for(first, platform, ystr), _type_for(second, platform, ystr)) if t]
         how = "counted"
-    if hits["snp"] >= 5 and "illumina-snp-fastq" not in ranked:
-        ranked.append("illumina-snp-fastq")
     ranked = list(dict.fromkeys(ranked))
     # What the documentation says the tool reads when STRhub holds nothing of
     # the kind: the reason a trial cannot run, in the tool's own terms.
@@ -2830,21 +2821,61 @@ def readme_gaps(readme_name: str | None, build: dict, commands: list[dict],
             "sufficient_to_attempt": build["method"] != "unknown" and bool(commands)}
 
 
+_EXAMPLE_OUT_TOKENS = {">", ">>", "-o", "--out", "--output", "--output-prefix", "--out-prefix", "--out_prefix"}
+
+
+def _example_input_tokens(cmd: str) -> list[str]:
+    """Tokens of `cmd` that are NOT targets of output redirection or output flags."""
+    raw = cmd.replace("=", " ").split()
+    out: list[str] = []
+    skip_next = False
+    for raw_t in raw:
+        if skip_next:
+            skip_next = False
+            continue
+        if raw_t in _EXAMPLE_OUT_TOKENS:
+            skip_next = True
+            continue
+        if raw_t.startswith((">", ">>")):
+            continue
+        cleaned = raw_t.strip("'\"<>(),")
+        if cleaned:
+            out.append(cleaned)
+    return out
+
+
 def propose_example(commands: list[dict], tree_paths: list[str], examples: list[dict]) -> dict | None:
     """The manifest `example` block, when the README shows a command that runs on
     data the repository ships. That is the whole condition: a command whose
     input path exists in the tree is one a stranger can run as written."""
     tree = set(tree_paths)
     example_paths = {e["path"] for e in examples}
-    reads_ext = DATA_EXT["bam"] + DATA_EXT["fastq"]
+    primary_ext = (
+        DATA_EXT["bam"]
+        + DATA_EXT["fastq"]
+        + DATA_EXT["sam"]
+        + DATA_EXT["signal"]
+        + DATA_EXT["maf"]
+        + DATA_EXT["fsa"]
+    )
     for c in commands:
-        tokens = [t.strip("'\"<>(),") for t in c["cmd"].replace("=", " ").split()]
+        tokens = _example_input_tokens(c["cmd"])
         refs = [t for t in tokens if t in tree or t.lstrip("./") in tree]
-        # Every file of reads the command names must be shipped: STRsearch's
-        # `from_bam` reads the BAM that its `from_fastq` example WRITES, and
-        # run on its own it has nothing to read.
-        reads = [t for t in tokens if t.lower().endswith(reads_ext)]
+        # Every file of reads/signal/alignments (or explicit relative data path)
+        # the command reads must be shipped: STRsearch's `from_bam` reads the BAM
+        # that its `from_fastq` example WRITES, and run on its own it has nothing
+        # to read.
+        reads = [t for t in tokens if t.lower().endswith(primary_ext)]
         if any(t not in tree and t.lstrip("./") not in tree for t in reads):
+            continue
+        rel_data_paths = [
+            t for t in tokens
+            if not t.startswith(("-", "http://", "https://"))
+            and "/" in t.lstrip("./")
+            and re.search(r"\.[A-Za-z0-9]{2,6}(?:\.gz)?$", t)
+            and not re.search(r"\.(?:py|sh|pl|r|jl|jar)$", t, re.I)
+        ]
+        if any(t not in tree and t.lstrip("./") not in tree for t in rel_data_paths):
             continue
         if any(r.lstrip("./") in example_paths for r in refs):
             inputs_in_repo = sorted({r.lstrip("./") for r in refs})
@@ -2865,8 +2896,8 @@ def propose_example(commands: list[dict], tree_paths: list[str], examples: list[
             if d not in example_dirs:
                 example_dirs.append(d)
     for c in commands:
-        tokens = [t.strip("'\"<>(),") for t in c["cmd"].replace("=", " ").split()]
-        reads = [t.lstrip("./") for t in tokens if t.lower().endswith(reads_ext)]
+        tokens = _example_input_tokens(c["cmd"])
+        reads = [t.lstrip("./") for t in tokens if t.lower().endswith(primary_ext)]
         if not reads:
             continue
         for sub in example_dirs:

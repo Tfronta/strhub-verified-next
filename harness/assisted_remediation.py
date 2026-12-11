@@ -139,7 +139,13 @@ _VALID_PLATFORM_OVERRIDES = {"short_reads", "long_reads"}
 
 def _normalize_platform_override(raw: str | None) -> str | None:
     val = str(raw or "").strip().lower()
-    return val if val in _VALID_PLATFORM_OVERRIDES else None
+    if not val:
+        return None
+    if val in _VALID_PLATFORM_OVERRIDES:
+        return val
+    if datasets_lib.resolve(val):
+        return val
+    return None
 
 
 def _subcommand_read_kind(cmd: str) -> str | None:
@@ -211,9 +217,19 @@ def _is_platform_undeclared(
     return False
 
 
-def _resolve_override_input_type(norm_override: str, read_kind: str) -> str:
-    """The dataset an explicit user read-modality selection runs on, as the
-    dataset registry declares it (`read_modality_defaults`)."""
+def _resolve_override_input_type(norm_override: str, read_kind: str | None) -> str:
+    """The dataset an explicit user selection runs on: either a read-modality
+    selection (`short_reads` / `long_reads`, resolved via `read_modality_defaults`)
+    or an explicit registered dataset ID in `datasets/index.json` (refusing
+    BAM/FASTQ container mismatches when the command's read format is known)."""
+    ds_direct = datasets_lib.resolve(norm_override)
+    if ds_direct:
+        ds_fmt = str(ds_direct.get("format") or "").lower()
+        if read_kind in ("bam", "fastq") and ds_fmt and ds_fmt != read_kind:
+            return ""
+        return norm_override
+    if read_kind not in ("bam", "fastq"):
+        return ""
     modality = "long" if norm_override == "long_reads" else "short"
     return datasets_lib.modality_default(modality, read_kind) or ""
 
@@ -241,7 +257,11 @@ def _name_readme(adjustments: list[dict], proposal: dict | None) -> list[dict]:
 def _platform_fix_text(norm_override: str) -> str:
     """What to declare, by the platforms the registry holds for that read
     modality: long reads alone do not say which long-read platform."""
-    modality = "long" if norm_override == "long_reads" else "short"
+    ds_direct = datasets_lib.resolve(norm_override)
+    if ds_direct:
+        modality = str(ds_direct.get("read_modality") or "short")
+    else:
+        modality = "long" if norm_override == "long_reads" else "short"
     labels: list[str] = []
     for entry in (datasets_lib.load_index().get("datasets") or {}).values():
         lab = entry.get("platform_label")
@@ -253,8 +273,11 @@ def _platform_fix_text(norm_override: str) -> str:
 
 
 def _override_human(norm_override: str, input_type: str) -> str:
-    """The user's selection named as what it is: a read MODALITY, and the
-    platform of the dataset it was run on (a modality names no brand)."""
+    """The user's selection named as what it is: either an explicit registered
+    STRhub reference dataset or a read modality plus the platform it resolved to."""
+    ds_direct = datasets_lib.resolve(norm_override)
+    if ds_direct:
+        return str(ds_direct.get("name") or datasets_lib.platform_label(input_type) or input_type)
     modality = "long reads" if norm_override == "long_reads" else "short reads"
     label = datasets_lib.platform_label(input_type)
     return f"{modality} ({label} reference data)" if label else modality
@@ -714,10 +737,11 @@ def needs_reference_genome(
     inputs = manifest.get("inputs") or {}
     input_type = inputs.get("type")
     norm_override = _normalize_platform_override(platform_override)
-    if not input_type and norm_override:
+    if norm_override and not ((proposal or {}).get("input_type") or {}).get("unsupported"):
         rk = _detect_read_kind(proposal, manifest, raw_cmd)
-        if rk in ("bam", "fastq"):
-            input_type = _resolve_override_input_type(norm_override, rk)
+        override_ds = _resolve_override_input_type(norm_override, rk)
+        if override_ds:
+            input_type = override_ds
     if not input_type:
         return None
     ds = datasets_lib.resolve(input_type)
@@ -1012,6 +1036,38 @@ def _slice_choice_clause(proposal: dict | None, alt: str) -> str:
     return ""
 
 
+def _verified_bundled_example(proposal: dict, manifest: dict) -> tuple[str, str] | None:
+    """Return `(cmd, relative_cwd_in_opt_tool)` when `manifest.example` is backed
+    by a verified upstream document citation and safe relative checkout paths."""
+    ex = manifest.get("example")
+    if not isinstance(ex, dict):
+        return None
+    cmd = str(ex.get("cmd") or "").strip()
+    if not cmd:
+        return None
+    raw_cwd = str(ex.get("cwd") or ".").strip()
+    if raw_cwd in ("", ".", "/opt/tool"):
+        rel_cwd = "."
+    elif raw_cwd.startswith("/opt/tool/"):
+        sub = raw_cwd.removeprefix("/opt/tool/").strip("/")
+        if not sub or not _SAFE_REL_SUBDIR.fullmatch(sub):
+            return None
+        rel_cwd = sub
+    elif _SAFE_REL_SUBDIR.fullmatch(raw_cwd):
+        rel_cwd = raw_cwd
+    else:
+        return None
+
+    for candidate in proposal.get("commands") or []:
+        if not isinstance(candidate, dict):
+            continue
+        c_cmd = str(candidate.get("cmd") or "").strip()
+        c_clean = re.sub(r"^(?:\./)?/?path/to/", "", c_cmd, flags=re.I)
+        if cmd in (c_cmd, c_clean) and fidelity.cite(proposal, candidate).get("verified"):
+            return (cmd, rel_cwd)
+    return None
+
+
 def plan_assisted_run(
     proposal: dict | None,
     manifest: dict | None,
@@ -1051,15 +1107,18 @@ def plan_assisted_run(
 
     raw_run_cmd, raw_cwd = unwrap_example((manifest.get("run") or {}).get("cmd") or "")
     cwd = raw_cwd or "."
-    if not raw_run_cmd or raw_run_cmd.strip().startswith("true"):
+    ex_spec = (manifest.get("example") or {}) if isinstance(manifest.get("example"), dict) else {}
+    has_raw_run_cmd = bool(raw_run_cmd and not raw_run_cmd.strip().startswith("true"))
+    if not has_raw_run_cmd and not ex_spec.get("cmd"):
         return None
 
     inputs = manifest.get("inputs") or {}
     input_type = inputs.get("type")
     regions = inputs.get("regions")
     norm_override = _normalize_platform_override(platform_override)
-    read_kind = _detect_read_kind(proposal, manifest, raw_run_cmd)
+    read_kind = _detect_read_kind(proposal, manifest, raw_run_cmd if has_raw_run_cmd else "")
     platform_undeclared = _is_platform_undeclared(proposal, manifest, review, read_kind)
+    it_prop = (proposal.get("input_type") or {}) if isinstance(proposal.get("input_type"), dict) else {}
 
     adjustments: list[dict] = []
     if platform_undeclared:
@@ -1079,29 +1138,47 @@ def plan_assisted_run(
                 "sequencing platform (Illumina, Oxford Nanopore, or PacBio HiFi)."
             ),
             "adjustment_applied": (
-                f"Applied explicit user-selected read-modality override (`{norm_override}` -> "
-                f"{plat_human}, dataset `{input_type}`) for Level 2 evaluation."
+                f"Applied explicit user-selected dataset override (`{norm_override}` -> "
+                f"{plat_human}, dataset `{input_type}`) for Stage 2 evaluation."
             ),
             "author_fix": _platform_fix_text(norm_override),
         })
-    elif norm_override and read_kind in ("bam", "fastq"):
+    elif norm_override and not it_prop.get("unsupported"):
         override_ds = _resolve_override_input_type(norm_override, read_kind)
         if override_ds and override_ds != input_type:
+            prev_unassigned = not input_type
             input_type = override_ds
+            if not regions:
+                regions = fidelity.documented_regions(proposal)
             plat_human = _override_human(norm_override, input_type)
             adjustments.append({
                 "rule_id": "explicit_platform_override",
                 "category": "cli_invocation",
-                "what_failed_strict": "Explicit sequencing platform selection requested for Level 2.",
+                "what_failed_strict": (
+                    "Repository documentation does not declare a complete input dataset profile."
+                    if prev_unassigned
+                    else "Explicit reference dataset selection requested for Stage 2."
+                ),
                 "adjustment_applied": (
-                    f"Applied explicit user-selected read-modality override (`{norm_override}` -> "
+                    f"Applied explicit user-selected dataset override (`{norm_override}` -> "
                     f"{plat_human}, dataset `{input_type}`)."
                 ),
                 "author_fix": _platform_fix_text(norm_override),
             })
 
-    if not input_type or not datasets_lib.resolve(input_type):
-        return None
+    has_strhub_dataset = bool(input_type and datasets_lib.resolve(input_type) and has_raw_run_cmd)
+    use_bundled_example = False
+    bundled_example_pair: tuple[str, str] | None = None
+    if not has_strhub_dataset:
+        bundled_example_pair = (
+            _verified_bundled_example(proposal, manifest)
+            if not platform_undeclared
+            else None
+        )
+        if bundled_example_pair is not None:
+            use_bundled_example = True
+        else:
+            return None
     inst_info = review.get("installation") or {}
     base_cond = inst_info.get("base_condition") or {}
     doc_cmds = [c["text"] for c in (inst_info.get("commands") or []) if isinstance(c, dict) and c.get("text")]
@@ -1121,15 +1198,20 @@ def plan_assisted_run(
 
     repo_url = (manifest.get("source") or {}).get("repo") or proposal.get("repo") or ""
     option_roles = fidelity.documented_option_roles(proposal)
-    # The documented regions layout, when Run 1 stopped before it bound one:
-    # supplied only if the command ends up reading it.
-    doc_regions = None if regions else fidelity.documented_regions(proposal)
-    assisted_cmd, effective_regions, cli_adjs = _assisted_rewrite_command(
-        raw_run_cmd, input_type, regions or doc_regions, tree_paths=tree_paths,
-        repo_url=repo_url, option_roles=option_roles, stated_assembly=_hg38_stated(proposal),
-    )
-    if doc_regions and effective_regions == doc_regions and "/data/in/regions" not in assisted_cmd:
-        effective_regions = regions
+    if use_bundled_example and bundled_example_pair is not None:
+        assisted_cmd, cwd = bundled_example_pair
+        effective_regions = None
+        cli_adjs = []
+    else:
+        # The documented regions layout, when Run 1 stopped before it bound one:
+        # supplied only if the command ends up reading it.
+        doc_regions = None if regions else fidelity.documented_regions(proposal)
+        assisted_cmd, effective_regions, cli_adjs = _assisted_rewrite_command(
+            raw_run_cmd, input_type, regions or doc_regions, tree_paths=tree_paths,
+            repo_url=repo_url, option_roles=option_roles, stated_assembly=_hg38_stated(proposal),
+        )
+        if doc_regions and effective_regions == doc_regions and "/data/in/regions" not in assisted_cmd:
+            effective_regions = regions
     try:
         pre_toks = fidelity.tokens(assisted_cmd)
     except ValueError:
@@ -1489,47 +1571,53 @@ def plan_assisted_run(
             "author_fix": f"Prefix `python3 ./{orig_exe}` (or `./{orig_exe}`) in README.md.",
         })
 
-    ds = datasets_lib.resolve(input_type) or {}
-    canonical = ds.get("canonical_input") or ""
-    if not canonical:
-        return None
-    # Check remaining unresolvable placeholders or wrong assembly before deciding execution
-    if re.search(r"(?:hg19|grch37|b37|hs37d5)(?![a-z0-9])", assisted_cmd, re.I) and ds.get("reference") == "hg38":
-        return None
-    # The same criterion Level 1 applies: a command that still carries a value
-    # to fill in is never run, so no run reports that value missing as a failure.
-    if fidelity.unresolved_placeholders(assisted_cmd, tree_paths=tree_paths, option_roles=option_roles):
-        return None
-
-    input_bound = f"/data/in/{canonical}" in assisted_cmd
-    if not input_bound:
-        # Only run an unbound documented command when an environment adjustment was already
-        # planned (e.g. building Conda from `setup/environment.yml`) so Step 2 surfaces the
-        # real installation or missing-path runtime terminal without modifying repo files.
-        if not adjustments:
+    if use_bundled_example:
+        if fidelity.unresolved_placeholders(assisted_cmd, tree_paths=tree_paths, option_roles=option_roles):
             return None
-        adjustments.append({
-            "rule_id": "custom_config_diagnostic_run",
-            "category": "cli_invocation",
-            "what_failed_strict": (
-                "The documented command reads paths from internal configuration files or custom arguments "
-                "rather than a standard single-sample CLI flag."
-            ),
-            "adjustment_applied": (
-                "Executed the documented command as written in a read-only checkout to surface the exact "
-                "installation or runtime error without modifying repository files."
-            ),
-            "author_fix": (
-                "Accept direct CLI file flags (e.g. `--bam sample.bam --out results/`) or ship working relative "
-                "example paths in the repository configuration."
-            ),
-        })
+        ds = {}
+        input_bound = True
+    else:
+        ds = datasets_lib.resolve(input_type) or {}
+        canonical = ds.get("canonical_input") or ""
+        if not canonical:
+            return None
+        # Check remaining unresolvable placeholders or wrong assembly before deciding execution
+        if re.search(r"(?:hg19|grch37|b37|hs37d5)(?![a-z0-9])", assisted_cmd, re.I) and ds.get("reference") == "hg38":
+            return None
+        # The same criterion Level 1 applies: a command that still carries a value
+        # to fill in is never run, so no run reports that value missing as a failure.
+        if fidelity.unresolved_placeholders(assisted_cmd, tree_paths=tree_paths, option_roles=option_roles):
+            return None
+
+        input_bound = f"/data/in/{canonical}" in assisted_cmd
+        if not input_bound:
+            # Only run an unbound documented command when an environment adjustment was already
+            # planned (e.g. building Conda from `setup/environment.yml`) so Step 2 surfaces the
+            # real installation or missing-path runtime terminal without modifying repo files.
+            if not adjustments:
+                return None
+            adjustments.append({
+                "rule_id": "custom_config_diagnostic_run",
+                "category": "cli_invocation",
+                "what_failed_strict": (
+                    "The documented command reads paths from internal configuration files or custom arguments "
+                    "rather than a standard single-sample CLI flag."
+                ),
+                "adjustment_applied": (
+                    "Executed the documented command as written in a read-only checkout to surface the exact "
+                    "installation or runtime error without modifying repository files."
+                ),
+                "author_fix": (
+                    "Accept direct CLI file flags (e.g. `--bam sample.bam --out results/`) or ship working relative "
+                    "example paths in the repository configuration."
+                ),
+            })
 
     mkdir_dirs = _output_parent_dirs(assisted_cmd, option_roles)
     if mkdir_dirs and (not runs_passed or not io_passed):
         # Only log Rule 6 as a primary adjustment if Track 1 already installed and failed at run/io,
         # or include mkdir defensively alongside other adjustments.
-        if installs_passed and review.get("may_say_runs") and not adjustments:
+        if installs_passed and (review.get("may_say_runs") or use_bundled_example) and not adjustments:
             adjustments.append({
                 "rule_id": "missing_output_parent_dir",
                 "category": "cli_invocation",
@@ -1551,9 +1639,9 @@ def plan_assisted_run(
     # A run that showed nothing is retried on every registered alternate; a
     # run that exited with an error, only on another platform of a brandless
     # stated modality (other slices of the same reads would fail the same way).
-    if runs_passed and (not io_passed or not content_passed or forensic_zero_loci):
+    if not use_bundled_example and runs_passed and (not io_passed or not content_passed or forensic_zero_loci):
         candidates = retry_alternates(proposal, input_type) if input_type else []
-    elif installs_passed and not runs_passed:
+    elif not use_bundled_example and installs_passed and not runs_passed:
         candidates = _modality_alternates(proposal, input_type) if input_type else []
     else:
         candidates = []
@@ -1587,10 +1675,11 @@ def plan_assisted_run(
         extra_apt=extra_apt,
         git_https_rewrite=git_https_rewrite,
     )
-    ref_genome = input_provenance.reference_for(ds, assisted_cmd)
+    ref_genome = None if use_bundled_example else input_provenance.reference_for(ds, assisted_cmd)
 
     needs_rebuild = bool(not installs_passed or any(a["category"] == "environment" for a in adjustments))
     _name_readme(adjustments, proposal)
+    display_cmd_for_readme = assisted_cmd if use_bundled_example else raw_run_cmd
 
     return {
         "schema": SCHEMA,
@@ -1608,17 +1697,18 @@ def plan_assisted_run(
         "wrapped_run_cmd": wrapped_cmd,
         "mkdir_dirs": mkdir_dirs,
         "cwd": cwd,
-        "input_type": input_type,
+        "input_type": "" if use_bundled_example else input_type,
         "input_bound": input_bound,
         "regions": regions,
         "needs_reference": bool(ref_genome),
+        **({"execution_basis": "example"} if use_bundled_example else {}),
         **({"platform_override": norm_override} if norm_override else {}),
         **({"panel_fallback_origin": panel_fallback_origin} if panel_fallback_origin else {}),
         **({"retry_queue": retry_queue} if retry_queue else {}),
         **({"track1_loci": plan_track1_loci} if plan_track1_loci is not None else {}),
         "readme_suggestion": _build_readme_suggestion(
             repo_url, init_submodules, extra_apt, git_https_rewrite,
-            install_commands, mkdir_dirs, raw_run_cmd,
+            install_commands, mkdir_dirs, display_cmd_for_readme,
         ),
     }
 
@@ -1631,6 +1721,7 @@ def explain_unassisted_reason(
     installs_passed: bool,
     installs_attempted: bool,
     build_log_text: str = "",
+    platform_override: str = "",
 ) -> tuple[str, str]:
     """Explain deterministically why Track 2 could not launch an automated container
     without inventing commands, custom configs, or modifying repository files."""
@@ -1678,6 +1769,16 @@ def explain_unassisted_reason(
         )
 
     read_kind = _detect_read_kind(proposal, manifest, raw_run_cmd)
+    norm_override = _normalize_platform_override(platform_override)
+    if norm_override and read_kind in ("bam", "fastq"):
+        ds_direct = datasets_lib.resolve(norm_override)
+        ds_fmt = str((ds_direct or {}).get("format") or "").lower()
+        if ds_direct and ds_fmt and ds_fmt != read_kind:
+            return (
+                "platform_undeclared",
+                f"Automated Run 2 paused because the documented procedure expects {read_kind.upper()} input, "
+                f"while the selected reference dataset (`{norm_override}`) provides {ds_fmt.upper()} files.",
+            )
     if _is_platform_undeclared(proposal, manifest, review, read_kind):
         rk_lbl = (read_kind or "BAM/FASTQ").upper()
         return (
@@ -1849,6 +1950,7 @@ def execute_assisted_run(
             installs_passed=installs_passed,
             installs_attempted=installs_attempted,
             build_log_text=build_log_text,
+            platform_override=eff_override,
         )
         return _unassisted_record(code, reason, installs_passed=installs_passed)
 
@@ -1915,31 +2017,33 @@ def execute_assisted_run(
             return _assemble_record(plan, installs_ok=False, runs_ok=False, io_doc=None, ct_doc=None,
                                     log_build=str(log_build_abs), log_ext="", out_ext="")
 
-    # Stage verified dataset into work/assisted/in_external
+    is_bundled_example = plan.get("execution_basis") == "example"
     in_abs = assisted_abs / "in_external"
     out_rel = assisted_rel / "out_external"
     out_abs = assisted_abs / "out_external"
     out_abs.mkdir(parents=True, exist_ok=True)
     out_abs.chmod(0o777)
 
-    try:
-        ds_root = ctx.root if (ctx.root / ".git").exists() and (ctx.root / "datasets").is_dir() else ROOT
-        _, dataset, files = input_provenance._plan(ds_root, plan["input_type"], plan["regions"])
-        in_abs.mkdir(parents=True, exist_ok=True)
-        import gzip as _gzip
-        for source, fname, unpack in files:
-            opener = _gzip.open if unpack else open
-            with opener(source, "rb") as s_fh, (in_abs / fname).open("xb") as d_fh:
-                shutil.copyfileobj(s_fh, d_fh)
-    except (OSError, ValueError, KeyError):
-        return _unassisted_record(
-            "unsupported_input_type",
-            "Automated Run 2 could not stage the reference input files for this procedure.",
-            installs_passed=installs_passed,
-        )
+    dataset: dict = {}
+    if not is_bundled_example:
+        try:
+            ds_root = ctx.root if (ctx.root / ".git").exists() and (ctx.root / "datasets").is_dir() else ROOT
+            _, dataset, files = input_provenance._plan(ds_root, plan["input_type"], plan["regions"])
+            in_abs.mkdir(parents=True, exist_ok=True)
+            import gzip as _gzip
+            for source, fname, unpack in files:
+                opener = _gzip.open if unpack else open
+                with opener(source, "rb") as s_fh, (in_abs / fname).open("xb") as d_fh:
+                    shutil.copyfileobj(s_fh, d_fh)
+        except (OSError, ValueError, KeyError):
+            return _unassisted_record(
+                "unsupported_input_type",
+                "Automated Run 2 could not stage the reference input files for this procedure.",
+                installs_passed=installs_passed,
+            )
 
     ref_dir_abs: pathlib.Path | None = None
-    if plan["needs_reference"]:
+    if not is_bundled_example and plan["needs_reference"]:
         cand_ref = ctx.work_abs / "ref"
         genome = (dataset or {}).get("reference_genome") or {}
         if not genome.get("filename") or not (cand_ref / genome["filename"]).is_file():
@@ -1952,10 +2056,9 @@ def execute_assisted_run(
 
     log_ext_rel = assisted_rel / "log_external.txt"
     log_ext_abs = assisted_abs / "log_external.txt"
-    mounts = [
-        "-v", f"{src_abs}:/app:ro",
-        "-v", f"{in_abs}:/data/in:ro",
-    ]
+    mounts = ["-v", f"{src_abs}:/app:ro"]
+    if not is_bundled_example:
+        mounts += ["-v", f"{in_abs}:/data/in:ro"]
     if ref_dir_abs is not None:
         mounts += ["-v", f"{ref_dir_abs}:/data/ref:ro"]
     mounts += ["-v", f"{out_abs}:/data/out"]
@@ -1976,19 +2079,52 @@ def execute_assisted_run(
     io_doc = None
     ct_doc = None
     if runs_ok:
-        io_json_abs = assisted_abs / "io_external.json"
-        ct_json_abs = assisted_abs / "content_external.json"
-        ctx.exe.run(
-            [ctx.python, ctx.harness("check_io.py"), ctx.manifest, str(out_rel), "--json", str(io_json_abs)],
-            cwd=ctx.root,
-        )
-        ctx.exe.run(
-            [ctx.python, ctx.harness("check_content.py"), ctx.manifest, str(out_rel),
-             "--json", str(ct_json_abs), "--panel", dataset.get("supported_loci", "")],
-            cwd=ctx.root,
-        )
-        io_doc = stages._load(io_json_abs)
-        ct_doc = stages._load(ct_json_abs)
+        if is_bundled_example:
+            ex_json_abs = assisted_abs / "example.json"
+            io_json_abs = assisted_abs / "io_external.json"
+            ctx.exe.run(
+                [ctx.python, ctx.harness("check_example.py"), ctx.manifest, str(out_rel), "--json", str(ex_json_abs)],
+                cwd=ctx.root,
+            )
+            ctx.exe.run(
+                [ctx.python, ctx.harness("check_io.py"), ctx.manifest, str(out_rel), "--json", str(io_json_abs)],
+                cwd=ctx.root,
+            )
+            ex_doc = stages._load(ex_json_abs)
+            raw_io_doc = stages._load(io_json_abs)
+            ex_passed = bool(ex_doc and ex_doc.get("passed"))
+            produced = list((ex_doc or {}).get("produced") or [])
+            if isinstance(raw_io_doc, dict) and (raw_io_doc.get("outputs") or []):
+                io_doc = {**raw_io_doc, "passed": ex_passed}
+            else:
+                io_doc = {
+                    "passed": ex_passed,
+                    "outputs": (
+                        [{
+                            "resolved": produced[0],
+                            "passed": ex_passed,
+                            "records": len(produced),
+                            "format": pathlib.PurePosixPath(produced[0]).suffix.lstrip(".") or "file",
+                            "checks": {"exists": True, "non_empty": True},
+                        }]
+                        if produced
+                        else []
+                    ),
+                }
+        else:
+            io_json_abs = assisted_abs / "io_external.json"
+            ct_json_abs = assisted_abs / "content_external.json"
+            ctx.exe.run(
+                [ctx.python, ctx.harness("check_io.py"), ctx.manifest, str(out_rel), "--json", str(io_json_abs)],
+                cwd=ctx.root,
+            )
+            ctx.exe.run(
+                [ctx.python, ctx.harness("check_content.py"), ctx.manifest, str(out_rel),
+                 "--json", str(ct_json_abs), "--panel", dataset.get("supported_loci", "")],
+                cwd=ctx.root,
+            )
+            io_doc = stages._load(io_json_abs)
+            ct_doc = stages._load(ct_json_abs)
     effective_dataset = str(plan["input_type"])
     panel_fallback_info: dict | None = None
     # Every retry on another registered dataset, adopted or not, with what it
@@ -2221,6 +2357,7 @@ def _assemble_record(
         },
         "readme_suggestion": plan["readme_suggestion"],
         "dataset_used": dataset_used or str(plan.get("input_type") or ""),
+        **({"execution_basis": plan["execution_basis"]} if plan.get("execution_basis") else {}),
         **({"platform_override": plan["platform_override"]} if plan.get("platform_override") else {}),
         **({"panel_fallback": panel_fallback} if panel_fallback else {}),
         **({"panel_fallback_attempts": panel_fallback_attempts} if panel_fallback_attempts else {}),

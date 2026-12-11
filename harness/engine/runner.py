@@ -108,7 +108,10 @@ def run(plan: dict, work: pathlib.Path, root: pathlib.Path, exe: Executor | None
         and plan_in_type
         and _retry_alternates(ctx, plan_in_type)
     )
-    track1_passed = verified and ext.passed and io_ok and not med_fallback_candidate
+    ex_doc = stages._load(ctx.result_abs("example.json"))
+    ex_ok = bool(ex_doc.get("passed")) if isinstance(ex_doc, dict) else False
+    track1_example_passed = bool(not ctx.ready("external_ready") and ex.passed and ex_ok)
+    track1_passed = (verified and ext.passed and io_ok and not med_fallback_candidate) or track1_example_passed
     if not infra and av.passed and not track1_passed:
         prop_path = _proposal_path(ctx)
         mf_raw = ctx.plan.get("manifest") or ""

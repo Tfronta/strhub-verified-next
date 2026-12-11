@@ -347,7 +347,11 @@ def _build(proposal: dict, slug: str, submitted_by: str = "third_party",
         )
     )
     has_declared_unsupported_input = bool(
-        (input_type and not datasets_lib.resolve(input_type))
+        (
+            input_type
+            and not datasets_lib.resolve(input_type)
+            and it.get("how") != "counted"
+        )
         or it.get("unsupported")
     )
     if has_declared_unsupported_input and not ex:

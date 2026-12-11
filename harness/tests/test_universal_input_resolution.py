@@ -254,6 +254,162 @@ def test_generic_prefixes_and_metavariables_bind_without_extensions(
     assert rw["substitutions"][0]["replacement"] == expected_target
 
 
+def test_word_count_mentions_never_assign_dataset_or_fake_scope_boundary():
+    import assisted_remediation as ar
+    import certificate_text as ct
+
+    # Fictional FASTQ tool that mentions "SNP" 7 times in biological prose without declaring platform:
+    # must NEVER be stamped with an unregistered dataset or classified as `ours` (Outside automated scope).
+    readme = (
+        "# SynthForensicFastq\n\n"
+        "Processes FASTQ files containing flanking SNP markers. "
+        "Each SNP haplotype, SNP allele, SNP flanking site, SNP locus, SNP variant, and SNP read is logged.\n\n"
+        "## Usage\n\n```bash\nsynthfq --fastq reads.fastq --out calls.tsv\n```\n"
+    )
+    tree = {
+        "tree": [
+            {"path": "README.md", "type": "blob", "size": len(readme)},
+            {"path": "pyproject.toml", "type": "blob", "size": 120},
+        ],
+        "truncated": False,
+    }
+    prop = dr.detect("example-org/SynthForensicFastq", "b" * 40, tree, readme, "README.md")
+    assert prop["input_type"]["best"] is None
+    assert prop["input_type"]["candidates"] == []
+
+    built = pm.build(prop, "trial-synth-fq")
+    assert built["manifest"]["inputs"] == {}
+    assert "no_reference_dataset" not in built["limitations"]
+    s1 = ct.step1_says(
+        {"verdict": verdict.decide({"available": True, "installs": False, "runs": False, "io": False, "content": False},
+                                   procedure=built["procedure"], manifest=built["manifest"], recipe_proposal=prop),
+         "gates": {"available": True, "installs": False, "runs": False, "io": False, "content": False},
+         "procedure_review": built["procedure"],
+         "input_contract": built["manifest"]["inputs"]},
+    )
+    assert s1["code"] != "ours"
+
+    code, reason = ar.explain_unassisted_reason(
+        prop, built["manifest"], built["procedure"],
+        installs_passed=False, installs_attempted=False,
+    )
+    assert code == "platform_undeclared"
+    assert "sequencing platform is undeclared" in reason
+
+
+def test_explicit_registered_dataset_override_stages_in_stage2_and_refuses_format_mismatch():
+    import assisted_remediation as ar
+
+    readme = (
+        "# SynthForensicFastq\n\n"
+        "Takes input FASTQ reads and writes STR profiles.\n\n"
+        "## Usage\n\n```bash\nsynthfq --fastq reads.fastq --out calls.tsv\n```\n"
+    )
+    tree = {
+        "tree": [
+            {"path": "README.md", "type": "blob", "size": len(readme)},
+            {"path": "pyproject.toml", "type": "blob", "size": 120},
+        ],
+        "truncated": False,
+    }
+    prop = dr.detect("example-org/SynthForensicFastq", "c" * 40, tree, readme, "README.md")
+    built = pm.build(prop, "trial-synth-fq-override")
+
+    # Matching registered FASTQ dataset override plans Stage 2 cleanly.
+    plan_ok = ar.plan_assisted_run(
+        prop, built["manifest"], built["procedure"],
+        installs_passed=False, installs_attempted=False, runs_passed=False, io_passed=False,
+        platform_override="illumina-str-fastq",
+    )
+    assert plan_ok is not None
+    assert plan_ok["input_type"] == "illumina-str-fastq"
+    assert any(a["rule_id"] == "explicit_platform_override" for a in plan_ok["adjustments"])
+
+    # Mismatched BAM dataset override is refused (never forced into a FASTQ command).
+    plan_mismatch = ar.plan_assisted_run(
+        prop, built["manifest"], built["procedure"],
+        installs_passed=False, installs_attempted=False, runs_passed=False, io_passed=False,
+        platform_override="illumina-bam-hg38",
+    )
+    assert plan_mismatch is None
+    code_mm, reason_mm = ar.explain_unassisted_reason(
+        prop, built["manifest"], built["procedure"],
+        installs_passed=False, installs_attempted=False,
+        platform_override="illumina-bam-hg38",
+    )
+    assert code_mm == "platform_undeclared"
+    assert "FASTQ" in reason_mm and "BAM" in reason_mm
+
+
+def test_stage2_falls_back_to_bundled_example_only_when_modality_outside_strhub_datasets():
+    import assisted_remediation as ar
+
+    # 1. Fictional MAF alignment caller (outside STRhub's BAM/FASTQ datasets) shipping a working bundled example
+    # and a root pyproject.toml without a copyable README install block -> Stage 2 plans bundled example!
+    readme_maf = (
+        "# FictionalMafCaller\n\n"
+        "Genotypes tandem repeats from multiple alignment files (MAF).\n\n"
+        "## Quickstart\n\n```bash\nmafcaller examples/demo_repeats.txt examples/demo_align.maf > out/calls.tsv\n```\n"
+    )
+    tree_maf = {
+        "tree": [
+            {"path": "README.md", "type": "blob", "size": len(readme_maf)},
+            {"path": "pyproject.toml", "type": "blob", "size": 120},
+            {"path": "examples/demo_repeats.txt", "type": "blob", "size": 80},
+            {"path": "examples/demo_align.maf", "type": "blob", "size": 240},
+        ],
+        "truncated": False,
+    }
+    prop_maf = dr.detect("example-org/FictionalMafCaller", "d" * 40, tree_maf, readme_maf, "README.md",
+                         extras={"files": {"pyproject.toml": '[project]\nname = "mafcaller"\n[project.scripts]\nmafcaller = "mafcaller:main"\n'}})
+    assert prop_maf["example"] is not None
+    assert "examples/demo_align.maf" in prop_maf["example"]["inputs_in_repo"]
+    built_maf = pm.build(prop_maf, "trial-maf-bundled")
+    plan_maf = ar.plan_assisted_run(
+        prop_maf, built_maf["manifest"], built_maf["procedure"],
+        installs_passed=False, installs_attempted=False, runs_passed=False, io_passed=False,
+    )
+    assert plan_maf is not None
+    assert plan_maf.get("execution_basis") == "example"
+    assert plan_maf["input_type"] == ""
+    assert "examples/demo_align.maf" in plan_maf["unwrapped_run_cmd"]
+
+    # 2. If a relative data file named by the command is missing from the tree, propose_example refuses it.
+    tree_missing = {
+        "tree": [
+            {"path": "README.md", "type": "blob", "size": len(readme_maf)},
+            {"path": "pyproject.toml", "type": "blob", "size": 120},
+            {"path": "examples/demo_align.maf", "type": "blob", "size": 240},
+        ],
+        "truncated": False,
+    }
+    prop_missing = dr.detect("example-org/FictionalMafCaller", "e" * 40, tree_missing, readme_maf, "README.md")
+    assert prop_missing["example"] is None
+
+    # 3. Anti-bias invariant: a BAM tool with undeclared platform and a bundled toy BAM must NOT bypass
+    # `platform_undeclared` by running the toy BAM in Stage 2.
+    readme_bam_toy = (
+        "# FictionalBamCaller\n\n"
+        "Calls STRs from aligned BAM reads.\n\n"
+        "## Quickstart\n\n```bash\nbamcaller --bam examples/toy.bam --out calls.vcf\n```\n"
+    )
+    tree_bam_toy = {
+        "tree": [
+            {"path": "README.md", "type": "blob", "size": len(readme_bam_toy)},
+            {"path": "pyproject.toml", "type": "blob", "size": 120},
+            {"path": "examples/toy.bam", "type": "blob", "size": 512},
+        ],
+        "truncated": False,
+    }
+    prop_bam = dr.detect("example-org/FictionalBamCaller", "f" * 40, tree_bam_toy, readme_bam_toy, "README.md",
+                         extras={"files": {"pyproject.toml": '[project]\nname = "bamcaller"\n[project.scripts]\nbamcaller = "bamcaller:main"\n'}})
+    built_bam = pm.build(prop_bam, "trial-bam-antibias")
+    assert ar.plan_assisted_run(
+        prop_bam, built_bam["manifest"], built_bam["procedure"],
+        installs_passed=False, installs_attempted=False, runs_passed=False, io_passed=False,
+    ) is None
+
+
 def test_no_forcing_guardrails_remain_intact():
     from tests import test_no_forcing_guardrails as guardrails
 

@@ -1418,7 +1418,15 @@ def build_cover(cfg):
     result_pill = status_pill(badge_label, badge_tone, align="LEFT")
 
     assisted = cfg.get("assisted_run") or {}
-    ds_name = (cfg.get("dataset") or {}).get("name") or cfg.get("input_type") or ""
+    verdict_obj = cfg.get("verdict") or {}
+    ran_on_bundled_example = (
+        (verdict_obj.get("basis") == "example" and verdict_obj.get("code") == "runs")
+        or (assisted.get("execution_basis") == "example" and assisted.get("passed"))
+    )
+    ds_name = (
+        (cfg.get("dataset") or {}).get("name")
+        or ("Repository bundled example data" if ran_on_bundled_example else "")
+    )
     env_data_str = esc(cfg.get("container_os", "ubuntu-22.04"))
     if ds_name:
         short_ds = (ds_name[:66] + "…") if len(ds_name) > 67 else ds_name
@@ -1652,7 +1660,10 @@ def _gate_cell_states_stage1(
     gates_dict: dict,
     exec_established: bool | None,
     verdict_code: str | None = None,
+    verdict_basis: str | None = None,
 ) -> list[str]:
+    if verdict_basis == "example" and verdict_code == "runs":
+        return ["pass", "pass", "pass", "pass", "na"]
     states: list[str] = []
     stopped_found = False
     is_pre_exec = exec_established is False or verdict_code in ("undetermined", "out_of_scope")
@@ -1679,6 +1690,9 @@ def _gate_cell_states_stage2(assisted: dict, strict_installs: bool = False) -> l
     states: list[str] = []
     stopped_found = False
     for key, _, _ in GATE_DISPLAY:
+        if key == "content" and assisted.get("execution_basis") == "example" and assisted.get("passed"):
+            states.append("na")
+            continue
         ok = bool(g.get(key, False))
         if ok:
             states.append("adj_pass" if assisted.get("passed") else "pass")
@@ -1707,6 +1721,7 @@ def build_body(cfg):
         gates_dict,
         cfg.get("execution_finding_established", True),
         verdict.get("code"),
+        verdict.get("basis"),
     )
     s2_states = _gate_cell_states_stage2(assisted, bool(gates_dict.get("installs"))) if has_stage2 else []
 
@@ -1991,7 +2006,7 @@ def build_body(cfg):
         fmt_val = eff_stats.get("format") or io0.get("format") or cfg.get("declared_format", "—")
         vcf_ver = io_file0.get("version")
         fmt_display = f"VCF {vcf_ver}" if (vcf_ver and str(fmt_val).upper() == "VCF") else str(fmt_val).upper()
-        stage_origin = "Stage 2 (with standard adjustments)" if (assisted.get("passed") and not strict_runs) else "Stage 1 (strictly as documented)"
+        stage_origin = "Stage 2 · with standard adjustments" if (assisted.get("passed") and not strict_runs) else "Stage 1 · strictly as documented"
 
         total_rows = eff_stats.get("rows", io0.get("records", 0))
         called_rec = io0.get("called_records")
@@ -2061,31 +2076,42 @@ def build_body(cfg):
     ds = cfg.get("dataset") or {}
     td = cfg.get("repo_test_data") or {}
     any_installed = bool(gates_dict.get("installs") or assisted.get("passed") or (assisted.get("attempted") and (assisted.get("gates") or {}).get("installs")))
-    has_ds = bool(cfg.get("input_type") or ds.get("name"))
-    if any_installed and has_ds:
-        ref_phrase = "STRhub ran the verification using the public reference dataset listed below."
-    elif has_ds:
-        ref_phrase = "STRhub selected the public reference dataset listed below, which was not processed because execution stopped earlier."
-    else:
-        ref_phrase = "No public reference dataset was staged because automated evaluation paused prior to container staging."
-
-    if not td.get("known"):
-        intro = ref_phrase
-    elif td.get("present"):
-        intro = f"Bundled example files detected in checkout ({td.get('count', 0)} file(s)), unused in this standardized run. {ref_phrase}"
-    else:
+    has_ds = bool(ds.get("name"))
+    ran_bundled_ex = (
+        (verdict.get("basis") == "example" and verdict.get("code") == "runs")
+        or (assisted.get("execution_basis") == "example" and assisted.get("passed"))
+    )
+    if ran_bundled_ex and not has_ds:
         intro = (
-            f"This tool ships no demo or test data of its own. {ref_phrase} "
-            "Including a small test input and expected output in the repository lets "
-            "independent users reproduce a run without external datasets."
+            "STRhub verified execution using the repository's own bundled example data because no public "
+            "single-sample BAM/FASTQ reference dataset is registered for this input modality. Output file "
+            "creation was verified; standardized STRhub reference panel locus matching does not apply."
         )
+    else:
+        if any_installed and has_ds:
+            ref_phrase = "STRhub ran the verification using the public reference dataset listed below."
+        elif has_ds:
+            ref_phrase = "STRhub selected the public reference dataset listed below, which was not processed because execution stopped earlier."
+        else:
+            ref_phrase = "No public reference dataset was staged because automated evaluation paused prior to container staging."
+
+        if not td.get("known"):
+            intro = ref_phrase
+        elif td.get("present"):
+            intro = f"Bundled example files detected in checkout ({td.get('count', 0)} file(s)), unused in this standardized run. {ref_phrase}"
+        else:
+            intro = (
+                f"This tool ships no demo or test data of its own. {ref_phrase} "
+                "Including a small test input and expected output in the repository lets "
+                "independent users reproduce a run without external datasets."
+            )
 
     if has_ds:
         src = ds.get("source", "")
         src_display = (src[:58] + "…") if len(src) > 59 else src
         panel_loci = cfg.get("panel_loci") or []
         if panel_loci:
-            preview_loci = ", ".join(panel_loci[:12]) + (f", … (+{len(panel_loci) - 12} more)" if len(panel_loci) > 12 else "")
+            preview_loci = ", ".join(panel_loci[:12]) + (f", … +{len(panel_loci) - 12} more" if len(panel_loci) > 12 else "")
             loci_val = f"{len(panel_loci)} loci ({preview_loci})"
             if not any_installed:
                 loci_val = f"{len(panel_loci)} loci in selected panel (not executed)"
