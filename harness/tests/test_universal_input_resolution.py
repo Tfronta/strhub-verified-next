@@ -410,6 +410,52 @@ def test_stage2_falls_back_to_bundled_example_only_when_modality_outside_strhub_
     ) is None
 
 
+def test_stage2_supplies_python3_dev_for_c_extension_pip_builds():
+    import assisted_remediation as ar
+
+    # 1. Stage 2 root `pyproject.toml` / `setup.py` virtualenv builds supply `python3-dev`
+    # so any PyPI C-extension dependency compiles cleanly on Ubuntu 22.04.
+    readme_root_pkg = (
+        "# FictionalPyCaller (Illumina)\n\n"
+        "Takes aligned Illumina BAM reads.\n\n"
+        "## Usage\n\n```bash\npycaller --bam sample.bam --out calls.tsv\n```\n"
+    )
+    tree_pkg = {
+        "tree": [
+            {"path": "README.md", "type": "blob", "size": len(readme_root_pkg)},
+            {"path": "pyproject.toml", "type": "blob", "size": 120},
+        ],
+        "truncated": False,
+    }
+    prop_pkg = dr.detect("example-org/FictionalPyCaller", "1" * 40, tree_pkg, readme_root_pkg, "README.md")
+    built_pkg = pm.build(prop_pkg, "trial-pycaller-pkg")
+    plan_pkg = ar.plan_assisted_run(
+        prop_pkg, built_pkg["manifest"], built_pkg["procedure"],
+        installs_passed=False, installs_attempted=False, runs_passed=False, io_passed=False,
+    )
+    assert plan_pkg is not None
+    assert "python3-dev" in plan_pkg["extra_apt"]
+    assert "python3-dev" in plan_pkg["dockerfile"]
+
+    # 2. When Stage 1 attempted a documented `pip install .` build and failed on missing `Python.h`,
+    # Stage 2 detects `Python.h: No such file` in `log_build.txt` and installs `python3-dev`.
+    readme_doc_pip = (
+        "# FictionalCExtCaller (Illumina)\n\n"
+        "## Install\n\n```bash\npip install .\n```\n\n"
+        "## Usage\n\n```bash\ncextcaller --bam sample.bam --out calls.tsv\n```\n"
+    )
+    prop_cext = dr.detect("example-org/FictionalCExtCaller", "2" * 40, tree_pkg, readme_doc_pip, "README.md")
+    built_cext = pm.build(prop_cext, "trial-cext-pip")
+    plan_cext = ar.plan_assisted_run(
+        prop_cext, built_cext["manifest"], built_cext["procedure"],
+        installs_passed=False, installs_attempted=True, runs_passed=False, io_passed=False,
+        build_log_text="src/ext.c:12:10: fatal error: Python.h: No such file or directory\ncompilation terminated.\n",
+    )
+    assert plan_cext is not None
+    assert "python3-dev" in plan_cext["extra_apt"]
+    assert any(a["rule_id"] == "missing_apt_build_tool" for a in plan_cext["adjustments"])
+
+
 def test_no_forcing_guardrails_remain_intact():
     from tests import test_no_forcing_guardrails as guardrails
 

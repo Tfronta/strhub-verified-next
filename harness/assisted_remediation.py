@@ -131,6 +131,8 @@ _BUILD_LOG_APT_RULES: tuple[tuple[re.Pattern[str], tuple[str, ...], str], ...] =
      ("libssl-dev",), "OpenSSL development headers (`libssl-dev`)"),
     (re.compile(r"(?:(?:n?curses)\.h:\s*No such file|cannot find -l(?:n?cursesw?)\b)", re.I),
      ("libncurses5-dev",), "ncurses development headers (`libncurses5-dev`)"),
+    (re.compile(r"Python\.h:\s*No such file", re.I),
+     ("python3-dev",), "Python C extension headers (`python3-dev`)"),
 )
 
 _SAFE_REL_SUBDIR = re.compile(r"^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$")
@@ -1287,6 +1289,7 @@ def plan_assisted_run(
             })
         elif "pyproject.toml" in tree_paths or "setup.py" in tree_paths:
             pkg_file = "pyproject.toml" if "pyproject.toml" in tree_paths else "setup.py"
+            extra_apt = ["python3-dev"]
             remote_git_cmd = _detect_remote_git_pip_in_docs(proposal, inst_info)
             if remote_git_cmd:
                 ref_short = str((manifest.get("source") or {}).get("ref") or proposal.get("ref") or "")[:12] or "HEAD"
@@ -1469,6 +1472,13 @@ def plan_assisted_run(
                 ):
                     pre_pkgs.extend(mapped)
                     pre_reasons.append(f"undeclared `{tool_cmd}`")
+        if (
+            not uses_conda
+            and any(re.search(r"\b(?:pip3?\s+install|setup\.py\b)", c) for c in install_commands)
+            and "python3-dev" not in declared_apt
+        ):
+            pre_pkgs.append("python3-dev")
+            pre_reasons.append("undeclared `python3-dev`")
         pre_pkgs = _dedupe(pre_pkgs)
         pre_reasons = _dedupe(pre_reasons)
         if pre_pkgs:
