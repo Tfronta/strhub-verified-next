@@ -46,7 +46,7 @@ def test_hipstr_runs_its_documented_install_and_command_on_strhub_s_inputs(tmp_p
     cited = r["procedure"]["command_review"]["citations"][0]
     assert cited["verified"] and cited["continued"] and (cited["line"], cited["end_line"]) == (69, 72)
     assert " ".join(m["run"]["cmd"].split()).startswith(
-        "cd '.' && touch /tmp/.strhub_mark && ( ./HipSTR --bams /data/in/input.bam --fasta /data/ref/hg38.fa "
+        "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; ./HipSTR --bams /data/in/input.bam --fasta /data/ref/hg38.fa "
         "--regions /data/in/regions.bed --str-vcf str_calls.vcf.gz )")
     assert [s["role"] for s in r["procedure"]["command_review"]["substitutions"]] == ["read_path", "reference_path", "regions_path"]
     assert m["outputs"][0] == {"path": "**/*.vcf*", "format": "vcf", "min_records": 1}

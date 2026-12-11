@@ -86,7 +86,7 @@ def example_wrapper(cmd: str, cwd: str) -> str:
     """
     cmd = cmd.strip()
     return (
-        f"cd {cwd!r} && touch /tmp/.strhub_mark && ( {cmd} ); rc=$?; "
+        f"cd {cwd!r} && touch /tmp/.strhub_mark && ( set -o pipefail; {cmd} ); rc=$?; "
         # -xdev: stay on the image's own filesystem. From a WORKDIR of `/`,
         # /proc and /sys are "newer" than the mark by construction, and copying
         # them passed a command that did not even exist; /data/out is a mount
@@ -100,7 +100,10 @@ def example_wrapper(cmd: str, cwd: str) -> str:
     )
 
 
-_WRAPPED = re.compile(r"^cd (?P<cwd>'[^']*'|\S+) && touch /tmp/\.strhub_mark && \( (?P<cmd>.+?) \); rc=\$\?; ", re.S)
+_WRAPPED = re.compile(
+    r"^cd (?P<cwd>'[^']*'|\S+) && touch /tmp/\.strhub_mark && \( (?:set -o pipefail; )?(?P<cmd>.+?) \); rc=\$\?; ",
+    re.S,
+)
 
 
 def unwrap_example(cmd: str) -> tuple[str, str | None]:

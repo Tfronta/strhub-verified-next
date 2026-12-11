@@ -200,6 +200,17 @@ _rule(
 )
 
 _rule(
+    # Written by harness/engine/stages.py when `docker build` exceeds the
+    # automated runner's build ceiling.
+    r"STRhub: the build was stopped at the time limit of (\d+) minutes",
+    "error", "build_timeout",
+    "The build did not finish within its time limit ({0} minutes)",
+    "The container build was stopped at the automated runner's build time limit "
+    "({0} minutes). Whether dependency resolution stalled or compilation needs "
+    "longer than the public runner allows is not established here.",
+)
+
+_rule(
     r"[Oo]ut of memory|Cannot allocate memory|MemoryError|std::bad_alloc",
     "error", "oom",
     "Out of memory",
@@ -719,6 +730,7 @@ REVIEW_LABELS = {
     "segfault": "Tool crashed (segmentation fault)",
     "oom": "Ran out of memory",
     "run_timeout": "Did not finish in time",
+    "build_timeout": "Build did not finish in time",
     "build_download_failed": "A download in the build failed",
     "interpreter_missing": "Interpreter named by a script not found",
     "cmake_package_missing": "CMake could not find a required system library",

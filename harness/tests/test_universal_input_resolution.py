@@ -456,6 +456,141 @@ def test_stage2_supplies_python3_dev_for_c_extension_pip_builds():
     assert any(a["rule_id"] == "missing_apt_build_tool" for a in plan_cext["adjustments"])
 
 
+def test_example_wrapper_propagates_failing_upstream_exit_code_across_posix_pipes(tmp_path):
+    import subprocess
+    import prepare
+
+    inner = "nonexistent_fictional_caller_xyz --bam sample.bam | grep '^#CHROM' -A 1 | cut -f 1,2,4"
+    wrapped = prepare.example_wrapper(inner, str(tmp_path))
+    assert prepare.unwrap_example(wrapped) == (inner, str(tmp_path))
+
+    # Backward compatibility with historical manifests recorded before `set -o pipefail;`
+    legacy = wrapped.replace("( set -o pipefail; ", "( ", 1)
+    assert prepare.unwrap_example(legacy) == (inner, str(tmp_path))
+
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    proc = subprocess.run(["/bin/bash", "-c", wrapped.replace("/data/out", str(out_dir))], capture_output=True, text=True)
+    assert proc.returncode != 0
+
+
+def test_stage2_root_manifest_initializes_git_submodules_when_gitmodules_present():
+    import assisted_remediation as ar
+
+    readme = (
+        "# FictionalSubmodCaller (Illumina)\n\n"
+        "Calls repeats from Illumina FASTQ reads.\n\n"
+        "## Usage\n\n```bash\n./bin/submod_caller reads_1.fq reads_2.fq > calls.tsv\n```\n"
+    )
+    tree = {
+        "tree": [
+            {"path": "README.md", "type": "blob", "size": len(readme)},
+            {"path": "Makefile", "type": "blob", "size": 120},
+            {"path": ".gitmodules", "type": "blob", "size": 95},
+        ],
+        "truncated": False,
+    }
+    prop = dr.detect("example-org/FictionalSubmodCaller", "3" * 40, tree, readme, "README.md")
+    built = pm.build(prop, "trial-submod-root")
+    plan = ar.plan_assisted_run(
+        prop, built["manifest"], built["procedure"],
+        installs_passed=False, installs_attempted=False, runs_passed=False, io_passed=False,
+    )
+    assert plan is not None
+    assert plan["init_submodules"] is True
+    rule_ids = [a["rule_id"] for a in plan["adjustments"]]
+    assert "standard_manifest_in_root" in rule_ids
+    assert "uninitialized_submodules" in rule_ids
+
+
+def test_constructive_feedback_distinguishes_build_vs_runtime_diagnostics_and_install_reasons():
+    import diagnose_log
+    import generate_pdf
+
+    # 1. Build timeout is recognized by diagnose_log and surfaced in PDF constructive feedback
+    bto_log = "Solving environment: ...working... STRhub: the build was stopped at the time limit of 20 minutes.\n"
+    diags = diagnose_log.diagnose(bto_log)
+    assert any(d["id"] == "build_timeout" and d["examples"] == ["20"] for d in diags)
+
+    fb_timeout = generate_pdf.build_constructive_feedback({
+        "gates": {"available": True, "installs": False, "runs": False, "io": False, "content": False},
+        "verdict": {"code": "fails", "reason": "The environment did not build from the declared install steps."},
+        "install_detail": {"passed": False, "diagnostics": diags},
+        "build_log_text": bto_log,
+        "run_log_text": "",
+    })
+    assert any("20-minute automated runner time limit" in it["observed"] for it in fb_timeout["items"])
+    assert fb_timeout["honest_note"] == ""
+
+    # 2. Build-phase missing Python module and build-phase missing `./configure` never claim setup completed
+    fb_build_diags = generate_pdf.build_constructive_feedback({
+        "gates": {"available": True, "installs": False, "runs": False, "io": False, "content": False},
+        "verdict": {"code": "undetermined", "reason": "No copyable install block."},
+        "assisted_run": {
+            "attempted": True,
+            "passed": False,
+            "gates": {"available": True, "installs": False, "runs": False, "io": False, "content": False},
+            "adjustments": [],
+            "diagnostics": {
+                "build": [
+                    {"id": "missing_module", "severity": "error", "examples": ["zyx_build_ext"]},
+                    {"id": "cmd_not_found", "severity": "error", "examples": ["./vendor_sub/configure"]},
+                ],
+            },
+        },
+        "build_log_text": "",
+        "run_log_text": "",
+    })
+    ids = [it["id"] for it in fb_build_diags["items"]]
+    assert "diag_missing_module_build" in ids
+    assert "diag_cmd_not_found_build" in ids
+    for it in fb_build_diags["items"]:
+        assert "After setup completed" not in it["observed"]
+    mod_it = next(it for it in fb_build_diags["items"] if it["id"] == "diag_missing_module_build")
+    assert "`zyx_build_ext`" in mod_it["observed"] and "pyproject.toml" in mod_it["suggestion"]
+    cmd_it = next(it for it in fb_build_diags["items"] if it["id"] == "diag_cmd_not_found_build")
+    assert "`./vendor_sub/configure`" in cmd_it["observed"] and "--recursive" in cmd_it["suggestion"]
+
+    # 3. Pre-execution install suggestions match remote-Git URL vs out-of-profile step
+    fb_remote_git = generate_pdf.build_constructive_feedback({
+        "gates": {"available": True, "installs": False, "runs": False, "io": False, "content": False},
+        "verdict": {
+            "code": "undetermined",
+            "reason": "Documented installation installs from a remote Git URL or ref (README.md, line 12: `pip install git+https://example.org/synth.git`); Level 1 stops.",
+            "blockers": [{"code": "install_not_copyable"}],
+        },
+        "procedure_review": {
+            "install_ready": False,
+            "installation": {
+                "gap": "commit",
+                "reason": "Documented installation installs from a remote Git URL or ref (README.md, line 12: `pip install git+https://example.org/synth.git`).",
+            },
+        },
+        "assisted_run": {"attempted": False, "passed": False, "skip_reason_code": "platform_undeclared"},
+    })
+    inst_remote = next(it for it in fb_remote_git["items"] if it["id"] == "doc_missing_install")
+    assert "pip install ." in inst_remote["suggestion"]
+
+    fb_out_profile = generate_pdf.build_constructive_feedback({
+        "gates": {"available": True, "installs": False, "runs": False, "io": False, "content": False},
+        "verdict": {
+            "code": "undetermined",
+            "reason": "An installation step is outside this profile (README.md, line 19: `conda create -n $CUSTOM_ENV`); STRhub does not interpret, complete or skip it.",
+            "blockers": [{"code": "install_not_copyable"}],
+        },
+        "procedure_review": {
+            "install_ready": False,
+            "installation": {
+                "gap": "commit",
+                "reason": "An installation step is outside this profile (README.md, line 19: `conda create -n $CUSTOM_ENV`).",
+            },
+        },
+        "assisted_run": {"attempted": False, "passed": False, "skip_reason_code": "platform_undeclared"},
+    })
+    inst_out = next(it for it in fb_out_profile["items"] if it["id"] == "doc_missing_install")
+    assert "self-contained commands from the repository root" in inst_out["suggestion"]
+
+
 def test_no_forcing_guardrails_remain_intact():
     from tests import test_no_forcing_guardrails as guardrails
 

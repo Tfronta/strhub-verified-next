@@ -1396,6 +1396,32 @@ def plan_assisted_run(
                 })
         else:
             return None
+        if ssh_files and not git_https_rewrite:
+            git_https_rewrite = True
+            adjustments.append({
+                "rule_id": "ssh_git_url_in_build",
+                "category": "environment",
+                "what_failed_strict": (
+                    f"Build file(s) (`{', '.join(ssh_files)}`) clone public GitHub dependencies via "
+                    "`git@github.com:` SSH URLs, which fail without a configured SSH key."
+                ),
+                "adjustment_applied": (
+                    'Configured Git HTTPS URL rewrite (`git config --global url."https://github.com/".insteadOf "git@github.com:"`).'
+                ),
+                "author_fix": (
+                    f"Replace `git@github.com:` with `https://github.com/` in `{', '.join(ssh_files)}` "
+                    "so clean checkouts build without SSH keys."
+                ),
+            })
+        if ".gitmodules" in tree_paths and not init_submodules:
+            init_submodules = True
+            adjustments.append({
+                "rule_id": "uninitialized_submodules",
+                "category": "environment",
+                "what_failed_strict": "Repository contains `.gitmodules`, but README.md did not specify `--recursive`.",
+                "adjustment_applied": "Initialized Git submodules (`git submodule update --init --recursive`) before building.",
+                "author_fix": "Document `git clone --recursive <repo-url>` in README.md.",
+            })
     elif installs_attempted and not installs_passed:
         # Rule 1: missing standard Ubuntu build tools or `-dev` libraries.
         # Because `make`/`./configure`/`cmake` abort on the first missing tool or header,

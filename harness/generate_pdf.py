@@ -801,13 +801,22 @@ def _reviewer_log_findings(
                 f"Relax exact version pins (`==` or `=`) on secondary packages inside `{manifest_file}` so Conda can resolve compatible current builds.",
             ))
 
+        m_bto = re.search(r"STRhub: the build was stopped at the time limit of (\d+) minutes", build_log, re.I)
+        if m_bto:
+            mins = m_bto.group(1)
+            findings.append((
+                "build_timeout",
+                f"Environment build exceeded the {mins}-minute automated runner time limit before completing.",
+                "If setup uses a large or strictly pinned Conda manifest, trim unused packages or specify a lightweight dependency set (or `mamba`) so clean environments resolve within standard CI limits.",
+            ))
+
         m_pip = re.search(r"No matching distribution found for\s+([^\s\n]+)", build_log, re.I)
         if not is_conda_conflict and (re.search(r"Requires-Python", build_log, re.I) or m_pip):
             pkg = f" (`{_strip_container_prefix(m_pip.group(1))}`)" if m_pip else ""
             findings.append((
                 "pip_version_conflict",
                 f"Observed a compatibility mismatch between the active Python version and requested packages{pkg}.",
-                "Create a Conda environment pinned to a Python version matching the release era before installing dependencies.",
+                "Declare the required Python version explicitly in `README.md` (for example by creating a Conda or virtual environment with a compatible Python version) before installing dependencies.",
             ))
 
         m_hdr = re.search(r"fatal error:\s*([^\s:]+\.h(?:pp)?):\s*No such file", build_log, re.I)
@@ -1083,22 +1092,24 @@ def build_constructive_feedback(cfg: dict) -> dict:
         for fid, where, try_next in rev_findings:
             push_unique(f"rev_{fid}", where, try_next)
 
-        all_diags: list[dict] = []
+        all_diags: list[tuple[str, dict]] = []
         if a_attempted:
             if isinstance(assisted.get("diagnostics"), dict):
-                for lst in assisted["diagnostics"].values():
+                for leg_name, lst in assisted["diagnostics"].items():
                     if isinstance(lst, list):
-                        all_diags.extend(lst)
+                        ph = "build" if leg_name == "build" or not inst_ok else "runtime"
+                        all_diags.extend((ph, d) for d in lst if isinstance(d, dict))
         else:
             inst_det = cfg.get("install_detail") or {}
             if isinstance(inst_det.get("diagnostics"), list):
-                all_diags.extend(inst_det["diagnostics"])
+                all_diags.extend(("build", d) for d in inst_det["diagnostics"] if isinstance(d, dict))
             if isinstance(cfg.get("diagnostics"), dict):
-                for lst in cfg["diagnostics"].values():
+                for leg_name, lst in cfg["diagnostics"].items():
                     if isinstance(lst, list):
-                        all_diags.extend(lst)
+                        ph = "build" if leg_name == "build" or not inst_ok else "runtime"
+                        all_diags.extend((ph, d) for d in lst if isinstance(d, dict))
 
-        for d in all_diags:
+        for phase, d in all_diags:
             did = d.get("id")
             exs = d.get("examples") or []
             ex0 = str(exs[0]).strip() if exs else ""
@@ -1109,12 +1120,48 @@ def build_constructive_feedback(cfg: dict) -> dict:
                     f"Compilation stopped while downloading or unpacking an external dependency archive{t_lbl}.",
                     "Update the external download URL in build scripts to an active release mirror, or allow linking a system-installed library.",
                 )
+            elif did == "build_timeout" and not any(x["id"] == "rev_build_timeout" for x in items):
+                mins = ex0 or "20"
+                push_unique(
+                    "diag_build_timeout",
+                    f"Environment build exceeded the {mins}-minute automated runner time limit before completing.",
+                    "If setup uses a large or strictly pinned Conda manifest, trim unused packages or specify a lightweight dependency set (or `mamba`) so clean environments resolve within standard CI limits.",
+                )
+            elif did == "run_timeout":
+                mins = ex0 or "20"
+                push_unique(
+                    "diag_run_timeout",
+                    f"Execution exceeded the {mins}-minute automated runner time limit before finishing.",
+                    "Document expected runtime or include a small target-region quickstart example in `README.md` for fast installation checks.",
+                )
             elif did == "conda_unsatisfiable" and not any(x["id"] == "rev_conda_pin_conflict" for x in items):
                 push_unique(
                     "diag_conda_unsatisfiable",
                     "Environment resolution stopped because Conda dependency constraints conflict on current Linux x86_64 channels (`UnsatisfiableError`).",
                     "Relax strict legacy version pins (`==` or `=`) on secondary packages in the Conda manifest.",
                 )
+            elif did in ("pip_unresolvable", "python_version_mismatch") and not any(
+                x["id"] == "rev_pip_version_conflict" for x in items
+            ):
+                pkg_lbl = f" (`{ex0}`)" if ex0 else ""
+                push_unique(
+                    "diag_pip_unresolvable",
+                    f"Observed a compatibility mismatch between the active Python version and requested packages{pkg_lbl}.",
+                    "Declare the required Python version explicitly in `README.md` (for example by creating a Conda or virtual environment with a compatible Python version) before installing dependencies.",
+                )
+            elif did in ("missing_module", "import_error") and ex0:
+                if phase == "build":
+                    push_unique(
+                        f"diag_{did}_build",
+                        f"Package installation failed while importing Python module `{ex0}` during the build step.",
+                        f"Declare `{ex0}` as a build prerequisite (for example under `[build-system] requires` in `pyproject.toml` or as a pre-install step in `README.md`) before running `pip install`.",
+                    )
+                else:
+                    push_unique(
+                        f"diag_{did}",
+                        f"Execution stopped because Python module `{ex0}` was missing or failed to import in the active environment.",
+                        f"Include `{ex0}` (with compatible version constraints) in the environment manifest or installation steps in `README.md`.",
+                    )
             elif did == "autotools_aux_missing" and not any(x["id"] == "rev_autotools_aux_missing" for x in items):
                 push_unique(
                     "diag_autotools_aux",
@@ -1138,11 +1185,23 @@ def build_constructive_feedback(cfg: dict) -> dict:
             elif did == "cmd_not_found" and ex0 and not any(
                 x["id"] in ("rev_missing_helper_binary", "rev_missing_invoked_executable") for x in items
             ):
-                push_unique(
-                    "diag_cmd_not_found",
-                    f"After setup completed, required executable `{ex0}` was absent from `PATH` at runtime.",
-                    f"Declare the package or build step installing `{ex0}` in `README.md`, or add its directory to `PATH`.",
-                )
+                if phase == "build":
+                    sug_build_cmd = (
+                        f"Ensure `{ex0}` exists in the repository checkout (for example by initializing Git submodules with `git clone --recursive` or generating it with `autoreconf -i` before running the build)."
+                        if "/" in ex0
+                        else f"Declare the system or environment package providing `{ex0}` in the `README.md` installation steps before running the build."
+                    )
+                    push_unique(
+                        "diag_cmd_not_found_build",
+                        f"Compilation or installation stopped because command or script `{ex0}` was not found during the build.",
+                        sug_build_cmd,
+                    )
+                else:
+                    push_unique(
+                        "diag_cmd_not_found",
+                        f"After setup completed, required executable `{ex0}` was absent from `PATH` at runtime.",
+                        f"Declare the package or build step installing `{ex0}` in `README.md`, or add its directory to `PATH`.",
+                    )
 
         has_log_cause = any(x["id"].startswith(("rev_", "diag_")) for x in items)
         return {
@@ -1174,15 +1233,34 @@ def build_constructive_feedback(cfg: dict) -> dict:
         )
     ):
         v_reason = str(verdict.get("reason") or "").strip()
+        inst_reason = str(((proc_rev.get("installation") or {}).get("reason")) or v_reason).strip()
         obs_inst = (
             v_reason
             if (v_reason and re.search(r"\bline \d+\b", v_reason, re.I))
             else "Automated evaluation found no copyable installation code block in public documentation."
         )
+        if re.search(r"installs from a remote Git URL or ref", inst_reason, re.I):
+            sug_inst = (
+                "Install directly from the cloned repository checkout (for example `python3 -m venv .venv && "
+                "source .venv/bin/activate && pip install .`) rather than a remote `git+https://...` URL so every "
+                "run builds the exact audited commit."
+            )
+        elif re.search(r"installation step is outside this profile", inst_reason, re.I):
+            sug_inst = (
+                "Write the installation block as literal, self-contained commands from the repository root "
+                "(declaring required system compilers or packages via `apt-get install`, without unexpanded shell "
+                "variables like `$VAR`), or ship a root build manifest (`environment.yml`, `pyproject.toml`, "
+                "`Makefile`, or `CMakeLists.txt`)."
+            )
+        else:
+            sug_inst = (
+                "Add a fenced `bash` code block under `## Installation` in `README.md` listing the exact commands "
+                "to build or install from a clean checkout (`conda`, `pip`, `make`, `cmake`, or `cargo`)."
+            )
         push_unique(
             "doc_missing_install",
             obs_inst,
-            "Add a fenced `bash` code block under `## Installation` in `README.md` listing the exact commands to build or install from a clean checkout (`conda`, `pip`, `make`, or `cmake`).",
+            sug_inst,
         )
 
     if skip_code == "no_run_command" or "no_command" in blocker_codes or "command" in gap_items:

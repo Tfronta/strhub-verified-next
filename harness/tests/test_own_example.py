@@ -111,7 +111,7 @@ def test_prepare_plans_the_example_without_the_external_leg(tmp_path):
     assert kv["install_ready"] == "1" and kv["example_ready"] == "1"
     assert kv["procedure_ready"] == "0" and kv["external_ready"] == "0"
     # The README's command, untouched, inside the capture wrapper, from the root of the checkout.
-    assert kv["example_cmd"].startswith("cd '.' && touch /tmp/.strhub_mark && ( " + EXAMPLE + " ); rc=$?")
+    assert kv["example_cmd"].startswith("cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; " + EXAMPLE + " ); rc=$?")
     assert not (tmp_path / "work" / "in_external").exists()
 
 
