@@ -36,7 +36,8 @@ _REFERENCE_WORDS = {"ref", "reference", "fasta", "fa", "fna", "genome"}
 _CONFIG_WORDS = {"config", "cfg", "conf", "configuration"}
 #: Words that say an option takes no file of that role: a negation
 #: (`--exclude-regions`) or a setting about it (`--output-format`, `--min-repeats`).
-_NOT_THE_FILE = {"exclude", "excluded", "excl", "skip", "ignore", "blacklist", "mask", "no", "not", "without",
+_NOT_THE_FILE = {"exclude", "excluded", "excl", "skip", "ignore", "blacklist", "mask", "offtarget", "offtargets",
+                 "background", "decoy", "negative", "no", "not", "without",
                  "format", "fmt", "type", "mode", "level", "compression", "verbosity", "verbose",
                  "min", "max", "minimum", "maximum", "num", "number", "count", "size", "length", "len",
                  "threshold", "cutoff", "build", "version", "threads", "cores", "jobs"}
@@ -107,6 +108,8 @@ def value_role(flag: str, value: str, option_roles: dict[str, str] | None = None
     if role is not None or not flag or not str(flag).startswith("-"):
         return role
     name = str(flag).split("=", 1)[0]
+    if _NOT_THE_FILE & set(flag_words(name)):
+        return None
     raw = str(value or "")
     raw = raw[1:-1] if len(raw) > 1 and raw[0] == raw[-1] and raw[0] in "'\"" else raw
     _, inner = _is_wrapped_placeholder(raw)
@@ -366,6 +369,22 @@ def _implied_item_kind(item: str, ds_kind: str | None) -> tuple[str | None, bool
 #: paired-end sample. They are one sample, never a list of samples to reduce.
 MATES_LIMITATION = ("paired-end mate files of one sample (read 1 / read 2) cannot be mapped "
                     "to the single registered sample; mates are never collapsed")
+#: Limitation recorded when a command names distinct relational/comparative
+#: sample roles (case/control, tumor/normal, trio) rather than a homogeneous list.
+DISTINCT_ROLE_LIMITATION = ("distinct sample roles (such as case/control, tumor/normal, or trio inputs) "
+                            "cannot be collapsed to a single sample")
+_RELATIONAL_SAMPLE_ROLES = frozenset({
+    "case", "cases", "control", "controls", "ctrl",
+    "tumor", "tumour", "normal", "norm", "germline", "somatic",
+    "mother", "mom", "maternal", "father", "dad", "paternal",
+    "child", "proband", "offspring", "son", "daughter",
+    "treated", "untreated", "baseline", "before", "after",
+    "donor", "recipient", "affected", "unaffected", "carrier", "wildtype",
+})
+_COMPARATIVE_SUBCOMMANDS = frozenset({
+    "compare", "comparison", "diff", "differential",
+    "trio", "somatic", "case-control", "case_control", "versus", "vs",
+})
 #: A comma list beside a reduced sample list, of the same length, that no
 #: document aligns 1-to-1 with the input samples (`--chroms chr1,chr2`).
 UNDOCUMENTED_PARALLEL_LIMITATION = ("a parallel comma-separated list has no documented 1-to-1 alignment "
@@ -411,6 +430,76 @@ def has_paired_mates(items) -> bool:
     placeholder that names no format) is checked."""
     cands = [it for it in items if _implied_item_kind(it, None)[0] not in ("bam", "cram")]
     return any(are_paired_mates(x, y) for idx, x in enumerate(cands) for y in cands[idx + 1:])
+
+
+def has_distinct_sample_roles(items) -> bool:
+    """True when `items` carry two or more distinct relational/comparative sample
+    role names (`case.bam` vs `control.bam`, `tumor.bam` vs `normal.bam`,
+    `mother.bam`/`father.bam`/`proband.bam`), which are never interchangeable
+    with a single sample."""
+    roles_seen: set[str] = set()
+    for it in items or ():
+        stem = pathlib.PurePosixPath(_bare_item_name(str(it))).stem
+        stem = re.sub(r"\.(?:bam|cram|f(?:ast)?q)$", "", stem, flags=re.I)
+        for part in _name_parts(stem):
+            low = part.lower()
+            if low in _RELATIONAL_SAMPLE_ROLES:
+                roles_seen.add(low)
+    return len(roles_seen) >= 2
+
+
+def has_comparative_structure(command: str, option_roles: dict[str, str] | None = None) -> bool:
+    """True when `command` structurally expresses a multi-role comparison rather
+    than a single-sample or homogeneous variadic call:
+      1. Subcommand word is a comparative mode (`compare`, `diff`, `trio`, `somatic`)
+         alongside >= 2 read tokens; or
+      2. Read files are supplied under >= 2 distinct option flags whose names
+         are not paired-end mates (e.g. `--case case.bam --control control.bam`)."""
+    try:
+        toks = tokens(command)
+    except ValueError:
+        return False
+    if len(toks) < 3:
+        return False
+    strip_q = lambda s: s[1:-1] if len(s) > 1 and s[0] == s[-1] and s[0] in "'\"" else s
+
+    read_entries: list[tuple[str, str]] = []
+    for idx in range(1, len(toks)):
+        val = strip_q(toks[idx])
+        prev = toks[idx - 1]
+        if val.startswith("-") and "=" in val:
+            k, v = val.split("=", 1)
+            v_clean = strip_q(v)
+            if flag_role(k, option_roles) != "output":
+                for part in v_clean.split(","):
+                    if READ_PATH.fullmatch(part):
+                        read_entries.append((k.lower(), part))
+            continue
+        if val.startswith("-") or flag_role(prev, option_roles) == "output" or prev in (">", ">>", "2>"):
+            continue
+        for part in val.split(","):
+            if READ_PATH.fullmatch(part):
+                read_entries.append((prev.lower() if prev.startswith("-") else "", part))
+
+    if len(read_entries) < 2:
+        return False
+    all_vals = [v for _, v in read_entries]
+    if has_distinct_sample_roles(all_vals):
+        return True
+    distinct_flags = [f for f, _ in read_entries if f]
+    if len(set(distinct_flags)) >= 2 and not has_paired_mates(all_vals):
+        return True
+
+    sub_idx = 1
+    first_arg = strip_q(toks[1])
+    if re.search(r"\.(?:py|sh|pl|r|jar)\Z", first_arg, re.I) and len(toks) > 2:
+        sub_idx = 2
+    sub_tok = strip_q(toks[sub_idx])
+    if not sub_tok.startswith("-") and not READ_PATH.fullmatch(sub_tok):
+        sub_low = sub_tok.lower()
+        if sub_low in _COMPARATIVE_SUBCOMMANDS or any(p.lower() in _COMPARATIVE_SUBCOMMANDS for p in _name_parts(sub_low)):
+            return True
+    return False
 
 
 def _is_user_read_slot_item(item: str, tree_set: set[str], *, after_input_flag: bool, strict_only: bool = False) -> bool:
@@ -542,7 +631,8 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
     ds_kind = _read_kind(canonical) if canonical else None
     ds_gz = canonical.endswith(".gz") if canonical else False
     tree_set = {p.lstrip("./") for p in (tree_paths or ())}
-    eff_one_sample = one_sample
+    comparative_cmd = has_comparative_structure(command, option_roles)
+    eff_one_sample = bool(one_sample and not comparative_cmd)
 
     def _item_compatible(item: str, flag_kind: str | None = None) -> bool:
         if not canonical or not ds_kind:
@@ -622,7 +712,8 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
                 if (len(parts) >= 2
                         and all(_is_user_read_slot_item(p, tree_set, after_input_flag=after_in, strict_only=strict_only) for p in parts)
                         and _item_compatible(parts[0], fk)
-                        and not has_paired_mates(parts)):
+                        and not has_paired_mates(parts)
+                        and not has_distinct_sample_roles(parts)):
                     comma_lens.append(len(parts))
         if len(comma_lens) == 1:
             collapsed_list_len = comma_lens[0]
@@ -644,7 +735,8 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
             cand_values = [_strip_quotes(tok_matches[k].group()) for k in cand_indices]
             if (len(cand_indices) >= 2
                     and cand_indices == list(range(cand_indices[0], cand_indices[0] + len(cand_indices)))
-                    and not has_paired_mates(cand_values)):
+                    and not has_paired_mates(cand_values)
+                    and not has_distinct_sample_roles(cand_values)):
                 space_multi_span = (cand_indices[0], cand_indices[-1])
                 collapsed_list_len = len(cand_indices)
 
@@ -690,6 +782,8 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
             if eq_fk is not None and canonical:
                 if "," in rval and has_paired_mates(rval.split(",")):
                     result["limitations"].append(MATES_LIMITATION)
+                elif "," in rval and (has_distinct_sample_roles(rval.split(",")) or comparative_cmd):
+                    result["limitations"].append(DISTINCT_ROLE_LIMITATION)
                 elif "," in rval:
                     parts = rval.split(",")
                     if eff_one_sample and len(parts) >= 2 and all(
@@ -769,6 +863,8 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
             )
             if read_list and has_paired_mates(parts):
                 result["limitations"].append(MATES_LIMITATION)
+            elif read_list and (has_distinct_sample_roles(parts) or comparative_cmd):
+                result["limitations"].append(DISTINCT_ROLE_LIMITATION)
             elif eff_one_sample and read_list:
                 if _item_compatible(parts[0], fk):
                     target, role = f"/data/in/{canonical}", "read_path"
@@ -846,7 +942,7 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
         )
         return result
     if any("cardinality does not match" in lim or "read-file kind" in lim
-           or lim in (MATES_LIMITATION, UNDOCUMENTED_PARALLEL_LIMITATION)
+           or lim in (MATES_LIMITATION, DISTINCT_ROLE_LIMITATION, UNDOCUMENTED_PARALLEL_LIMITATION)
            for lim in result["limitations"]):
         return result
     rewritten = command

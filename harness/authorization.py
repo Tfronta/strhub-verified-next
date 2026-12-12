@@ -120,13 +120,68 @@ def binding_validation(report: dict, manifest: dict) -> Validation:
     gates = report.get("gates")
     if not isinstance(gates, dict) or any(type(gates.get(k)) is not bool for k in ("available", "installs", "runs", "io", "content")):
         return Validation(False, "The report gate observations are missing or malformed.")
+    if (
+        (gates["installs"] and not gates["available"])
+        or (gates["runs"] and not gates["installs"])
+        or (gates["io"] and not gates["runs"])
+        or (gates["content"] and not gates["runs"])
+    ):
+        return Validation(False, "The report gate observations violate the monotonous execution ladder.")
+    if run.get("step_outcome") in ("skipped", "cancelled") and (
+        gates["runs"] or gates["io"] or gates["content"]
+    ):
+        return Validation(False, "The report records positive execution gates for a skipped or cancelled run step.")
     return Validation(True, "The report execution contract matches its manifest.")
+
+
+def assisted_validation(report: dict) -> Validation:
+    """Validate internal coherence of `assisted_run` whenever present on `report`."""
+    assisted = report.get("assisted_run")
+    if assisted is None:
+        return Validation(True, "No assisted run present.")
+    if not isinstance(assisted, dict):
+        return Validation(False, "The assisted run record is malformed.")
+    attempted = assisted.get("attempted")
+    passed = assisted.get("passed")
+    if type(attempted) is not bool or type(passed) is not bool:
+        return Validation(False, "The assisted run status flags must be boolean.")
+    a_gates = assisted.get("gates")
+    if not isinstance(a_gates, dict) or any(
+        type(a_gates.get(k)) is not bool for k in ("available", "installs", "runs", "io", "content")
+    ):
+        return Validation(False, "The assisted run gate observations are missing or malformed.")
+    if (
+        (a_gates["installs"] and not a_gates["available"])
+        or (a_gates["runs"] and not a_gates["installs"])
+        or (a_gates["io"] and not a_gates["runs"])
+        or (a_gates["content"] and not a_gates["io"])
+    ):
+        return Validation(False, "The assisted run gates violate the monotonous execution ladder.")
+    if not attempted:
+        if passed or a_gates["runs"] or a_gates["io"] or a_gates["content"]:
+            return Validation(False, "An unattempted assisted run cannot carry positive execution gates or pass.")
+        return Validation(True, "Unattempted assisted run is coherent.")
+    if passed and not (a_gates["available"] and a_gates["installs"] and a_gates["runs"] and a_gates["io"]):
+        return Validation(False, "An assisted run marked passed must have passed available, installs, runs, and io gates.")
+    if assisted.get("content_verified") is True and not (passed and a_gates["content"]):
+        return Validation(False, "An assisted run cannot claim content_verified without passing content and io gates.")
+    trace = assisted.get("execution_trace")
+    if trace is not None:
+        if not isinstance(trace, dict):
+            return Validation(False, "The assisted run execution_trace is malformed.")
+        run_tr = trace.get("run") or {}
+        if isinstance(run_tr, dict) and run_tr.get("executed") is False and (a_gates["runs"] or passed):
+            return Validation(False, "An assisted run whose run step was not executed cannot pass runs.")
+    return Validation(True, "The assisted run record is coherent.")
 
 
 def report_validation(report: dict) -> Validation:
     """Check the preserved evidence, actual report contract and derived verdict."""
     if not isinstance(report, dict):
         return Validation(False, "A structured report is required.")
+    assisted_chk = assisted_validation(report)
+    if not assisted_chk.valid:
+        return assisted_chk
     review = report.get("procedure_review")
     evidence = review.get("evidence") if isinstance(review, dict) else None
     manifest = evidence.get("manifest") if isinstance(evidence, dict) else None

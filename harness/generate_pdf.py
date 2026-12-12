@@ -579,6 +579,15 @@ def _make_canvas_class(cfg):
 
 
 # ── Unified 3-Stage Classification & Constructive Diagnosis ───────────────────
+def _strict_runs(verdict: dict | None, gates: dict | None) -> bool:
+    """Authoritative Stage 1 pass check: explicit verdict wins; gates apply only to legacy records without verdict."""
+    code = (verdict or {}).get("code")
+    if code:
+        return code == "runs"
+    g = gates or {}
+    return bool(g.get("runs") and g.get("io"))
+
+
 def _is_scope_boundary(cfg: dict) -> bool:
     if has_undetermined_input_gap(cfg):
         return False
@@ -588,7 +597,7 @@ def _is_scope_boundary(cfg: dict) -> bool:
     step1 = cfg.get("step1") or {}
     assisted = cfg.get("assisted_run") or {}
     skip_code = str(assisted.get("skip_reason_code") or "")
-    strict_runs = code == "runs" or bool(gates.get("runs") and gates.get("io"))
+    strict_runs = _strict_runs(verdict, gates)
     if skip_code in ("unsupported_input_type", "runner_resource_boundary"):
         return True
     if step1.get("code") == "ours" or code == "out_of_scope":
@@ -615,7 +624,7 @@ def compute_unified_badge(cfg: dict) -> tuple[str, str]:
     code = verdict.get("code")
     assisted = cfg.get("assisted_run") or {}
     has_errs = bool(diagnose_log.summarize(cfg.get("diagnostics") or {}))
-    strict_runs = code == "runs" or bool(gates.get("runs") and gates.get("io"))
+    strict_runs = _strict_runs(verdict, gates)
 
     if strict_runs:
         return (
@@ -646,7 +655,7 @@ def describe_stage_outcomes(cfg: dict) -> list[dict]:
     code = verdict.get("code")
     step1 = cfg.get("step1") or {}
     assisted = cfg.get("assisted_run") or {}
-    strict_runs = code == "runs" or bool(gates.get("runs") and gates.get("io"))
+    strict_runs = _strict_runs(verdict, gates)
 
     # Stage 1
     if strict_runs:
@@ -674,6 +683,8 @@ def describe_stage_outcomes(cfg: dict) -> list[dict]:
     a_gates = assisted.get("gates") or {}
     if strict_runs and not assisted:
         s2_status, s2_color, s2_tone = "Not needed · Passed directly in Stage 1", "#64748B", "neutral"
+    elif assisted.get("exploration_retained_stage1") or (strict_runs and not assisted.get("passed")):
+        s2_status, s2_color, s2_tone = "Explored alternate STR panel(s) · Stage 1 result retained", "#64748B", "neutral"
     elif not assisted.get("attempted"):
         s2_status, s2_color, s2_tone = "Could not start · Requires manual setup", "#1E293B", "neutral"
     elif assisted.get("passed"):
@@ -960,12 +971,32 @@ def _reviewer_log_findings(
             ))
 
     has_custom_cfg = any(a.get("rule_id") == "custom_config_diagnostic_run" for a in adjustments)
-    if not findings and (has_custom_cfg or cfg_files):
+    cli_or_cfg_validation_re = re.compile(
+        r"(?:^|\n)\s*usage:\s"
+        r"|\bunrecognized arguments?\b"
+        r"|\binvalid (?:option|argument|parameter|config|choice)\b"
+        r"|\bmissing required\b"
+        r"|\berror:\s*(?:the following arguments?|argument\s+-)"
+        r"|\b(?:working|current|same)\s+directory\b"
+        r"|\b(?:ConfigError|ValidationError|ArgumentError)\b",
+        re.I,
+    )
+    crash_or_signal_re = re.compile(
+        r"\b(?:segmentation fault|sigsegv|sigabrt|sigbus|bus error|illegal instruction|core dumped|aborted)\b"
+        r"|\[exit 13\d\]",
+        re.I,
+    )
+    if (
+        not findings
+        and (has_custom_cfg or cfg_files)
+        and cli_or_cfg_validation_re.search(run_log)
+        and not crash_or_signal_re.search(run_log)
+    ):
         m_launch = re.match(r"^(?:(?:bash|sh|python3?|perl)\s+)?(\.?/?[A-Za-z0-9_./-]+\.(?:sh|py|pl))\b", run_cmd.strip())
         script_lbl = f"`{m_launch.group(1)}`" if m_launch else "the wrapper script"
         findings.append((
             "wrapper_or_config_validation",
-            f"Dependencies installed cleanly, then {script_lbl} stopped while validating CLI flags or internal config paths{f' ({cfg_list})' if cfg_list else ''}.",
+            f"Dependencies installed cleanly, and {script_lbl} exited after printing a CLI argument, working-directory, or configuration validation message{f' ({cfg_list})' if cfg_list else ''}.",
             f"Check {script_lbl} `-h` for required flags and populate local file paths{f' in {cfg_list}' if cfg_list else ''} before running.",
         ))
 
@@ -979,7 +1010,7 @@ def build_constructive_feedback(cfg: dict) -> dict:
     code = verdict.get("code")
     assisted = cfg.get("assisted_run") or {}
     step1 = cfg.get("step1") or {}
-    strict_runs = code == "runs" or bool(gates.get("runs") and gates.get("io"))
+    strict_runs = _strict_runs(verdict, gates)
     a_passed = assisted.get("passed") is True
     a_attempted = assisted.get("attempted") is True
     skip_code = str(assisted.get("skip_reason_code") or "")
@@ -1936,9 +1967,19 @@ def build_body(cfg):
         if assisted.get("attempted"):
             a_passed = assisted.get("passed") is True
             a_gates = assisted.get("gates") or {}
+            a_trace_run = (assisted.get("execution_trace") or {}).get("run") or {}
+            run_actually_executed = (
+                bool(a_trace_run.get("executed"))
+                if "executed" in a_trace_run
+                else bool(a_gates.get("installs"))
+            )
             if a_passed:
                 s2_title = f"Stage 2 · Runs with standard adjustments ({len(adjs)} adjustment(s), 0 source files edited)"
                 s2_bg, s2_bd, s2_col = WARNING_CARD_BG, WARNING_BORDER, WARNING_HEX
+            elif assisted.get("exploration_retained_stage1"):
+                n_alt = len(assisted.get("panel_fallback_attempts") or []) or 1
+                s2_title = f"Stage 2 · Explored {n_alt} alternate STR panel(s); no additional loci matched (Stage 1 result retained)"
+                s2_bg, s2_bd, s2_col = GRAY_LIGHT, BORDER, "#475569"
             elif a_gates.get("runs"):
                 s2_title = f"Stage 2 · Executed with {len(adjs)} adjustment(s): ran without valid output (0 source files edited)"
                 s2_bg, s2_bd, s2_col = GRAY_LIGHT, BORDER, DESTRUCTIVE_HEX
@@ -1975,15 +2016,21 @@ def build_body(cfg):
                 cmd_seq.append(f"apt-get update && apt-get install -y {' '.join(vc['extra_apt'])}")
             for ic in (vc.get("install") or []):
                 cmd_seq.append(str(ic))
-            for md in (vc.get("mkdir_dirs") or []):
-                cmd_seq.append(f"mkdir -p {md}")
-            if vc.get("run"):
-                unwrapped_s2, _ = assisted_remediation.unwrap_example(str(vc["run"]))
-                cmd_seq.append(re.sub(r"\s+", " ", unwrapped_s2).strip())
+            if run_actually_executed:
+                for md in (vc.get("mkdir_dirs") or []):
+                    cmd_seq.append(f"mkdir -p {md}")
+                if vc.get("run"):
+                    unwrapped_s2, _ = assisted_remediation.unwrap_example(str(vc["run"]))
+                    cmd_seq.append(re.sub(r"\s+", " ", unwrapped_s2).strip())
 
             if cmd_seq:
                 s2_els.append(vspace(2))
-                lbl = "Verified Stage 2 commands (reproducible from clean checkout):" if a_passed else "Commands executed in Stage 2 container:"
+                if a_passed:
+                    lbl = "Verified Stage 2 commands (reproducible from clean checkout):"
+                elif run_actually_executed:
+                    lbl = "Commands executed in Stage 2 container:"
+                else:
+                    lbl = "Build commands executed in Stage 2 container (run command not reached):"
                 s2_els.append(Paragraph(f'<font name="Helvetica-Bold" color="#0F172A">{lbl}</font>', ST["muted_sm"]))
                 s2_els.append(vspace(1))
                 s2_cmd_tbl = Table(
@@ -2044,7 +2091,7 @@ def build_body(cfg):
             els.append(boxed(s2_eval_els, bg=GRAY_LIGHT, border_color=BORDER, pad=6.0, left_pad=10))
 
     # Recorded Terminal Error Excerpt (when Stage 2 or Stage 1 stopped with an execution/build failure)
-    strict_runs = verdict.get("code") == "runs" or bool(gates_dict.get("runs") and gates_dict.get("io"))
+    strict_runs = _strict_runs(verdict, gates_dict)
     term_excerpt = (cfg.get("active_terminal_excerpt") or cfg.get("failure_excerpt") or "").strip()
     if term_excerpt and not strict_runs and not assisted.get("passed"):
         els.append(vspace(2.5))
@@ -2058,9 +2105,15 @@ def build_body(cfg):
     # §3 Output Evidence & Verification Data
     els.append(section_num("3", "Output Plausibility Evidence and Verification Data"))
 
-    eff_stats = cfg.get("effective_stats") or cfg.get("stats") or {}
-    eff_io_detail = cfg.get("effective_io_detail") or cfg.get("io_detail") or {}
-    eff_cd_detail = cfg.get("effective_content_detail") or cfg.get("content_detail") or {}
+    use_s2_prov = bool(cfg.get("use_stage2_provenance"))
+    if use_s2_prov:
+        eff_stats = cfg.get("effective_stats") or {}
+        eff_io_detail = cfg.get("effective_io_detail") or {}
+        eff_cd_detail = cfg.get("effective_content_detail") or {}
+    else:
+        eff_stats = cfg.get("effective_stats") if "effective_stats" in cfg else (cfg.get("stats") or {})
+        eff_io_detail = cfg.get("effective_io_detail") if "effective_io_detail" in cfg else (cfg.get("io_detail") or {})
+        eff_cd_detail = cfg.get("effective_content_detail") if "effective_content_detail" in cfg else (cfg.get("content_detail") or {})
     io_outputs = eff_io_detail.get("outputs") or []
     io0 = io_outputs[0] if io_outputs and isinstance(io_outputs[0], dict) else {}
     io_files = io0.get("files") or []
@@ -2084,7 +2137,11 @@ def build_body(cfg):
         fmt_val = eff_stats.get("format") or io0.get("format") or cfg.get("declared_format", "—")
         vcf_ver = io_file0.get("version")
         fmt_display = f"VCF {vcf_ver}" if (vcf_ver and str(fmt_val).upper() == "VCF") else str(fmt_val).upper()
-        stage_origin = "Stage 2 · with standard adjustments" if (assisted.get("passed") and not strict_runs) else "Stage 1 · strictly as documented"
+        stage_origin = (
+            "Stage 2 · with standard adjustments"
+            if (use_s2_prov or (assisted.get("passed") and not strict_runs))
+            else "Stage 1 · strictly as documented"
+        )
 
         total_rows = eff_stats.get("rows", io0.get("records", 0))
         called_rec = io0.get("called_records")
@@ -2153,7 +2210,13 @@ def build_body(cfg):
     # Reference Dataset Provenance (compact) — preserves registered claims.py string `d4faa91634f1`
     ds = cfg.get("dataset") or {}
     td = cfg.get("repo_test_data") or {}
-    any_installed = bool(gates_dict.get("installs") or assisted.get("passed") or (assisted.get("attempted") and (assisted.get("gates") or {}).get("installs")))
+    s1_ran_on_ds = bool(gates_dict.get("runs") and verdict.get("basis") != "example")
+    s2_ran_on_ds = bool(
+        assisted.get("attempted")
+        and (assisted.get("gates") or {}).get("runs")
+        and assisted.get("execution_basis") != "example"
+    )
+    any_ran_on_dataset = s2_ran_on_ds if use_s2_prov else (s1_ran_on_ds or s2_ran_on_ds)
     has_ds = bool(ds.get("name"))
     ran_bundled_ex = (
         (verdict.get("basis") == "example" and verdict.get("code") == "runs")
@@ -2166,7 +2229,7 @@ def build_body(cfg):
             "creation was verified; standardized STRhub reference panel locus matching does not apply."
         )
     else:
-        if any_installed and has_ds:
+        if any_ran_on_dataset and has_ds:
             ref_phrase = "STRhub ran the verification using the public reference dataset listed below."
         elif has_ds:
             ref_phrase = "STRhub selected the public reference dataset listed below, which was not processed because execution stopped earlier."
@@ -2191,7 +2254,7 @@ def build_body(cfg):
         if panel_loci:
             preview_loci = ", ".join(panel_loci[:12]) + (f", … +{len(panel_loci) - 12} more" if len(panel_loci) > 12 else "")
             loci_val = f"{len(panel_loci)} loci ({preview_loci})"
-            if not any_installed:
+            if not any_ran_on_dataset:
                 loci_val = f"{len(panel_loci)} loci in selected panel (not executed)"
         else:
             loci_val = "—"
@@ -2271,7 +2334,7 @@ def build_body(cfg):
     lim_items = cert.get("limitations") or limitations_for(
         cfg.get("dataset"),
         input_type=cfg.get("input_type"),
-        executed=any_installed,
+        executed=any_ran_on_dataset,
     )
     scope_not_emph = esc(SCOPE_NOT).replace(
         "This is not an analytical validation.",
@@ -2572,14 +2635,29 @@ def load_config(
     cmd_lines_body = _format_cmd(clean_raw_cmd)
     cmd_lines = [env_note, ""] + cmd_lines_body
 
-    # Dataset
+    # Dataset & Stage Provenance (dataset, output stats, and stage origin travel together)
     assisted = report.get("assisted_run") or {}
-    input_type = (
-        m.get("inputs", {}).get("type")
-        or report.get("procedure_review", {}).get("input_type")
-        or (report.get("dataset") or {}).get("type")
-        or (assisted.get("dataset_used") or "")
+    strict_runs_cfg = _strict_runs(report.get("verdict"), gates)
+    use_stage2_provenance = bool(
+        (not strict_runs_cfg and assisted.get("attempted") and not assisted.get("exploration_retained_stage1"))
+        or (
+            strict_runs_cfg
+            and not gates.get("content")
+            and assisted.get("passed")
+            and assisted.get("panel_fallback")
+        )
     )
+    if use_stage2_provenance and assisted.get("execution_basis") == "example":
+        input_type = ""
+    elif use_stage2_provenance and assisted.get("dataset_used"):
+        input_type = str(assisted.get("dataset_used"))
+    else:
+        input_type = (
+            m.get("inputs", {}).get("type")
+            or report.get("procedure_review", {}).get("input_type")
+            or (report.get("dataset") or {}).get("type")
+            or (assisted.get("dataset_used") or "")
+        )
     ds_file = pathlib.Path(datasets_path) if datasets_path else pathlib.Path("datasets/index.json")
     if not ds_file.exists():
         fallback_ds = pathlib.Path(__file__).resolve().parent.parent / "datasets" / "index.json"
@@ -2589,7 +2667,12 @@ def load_config(
     if ds_file.exists() and input_type:
         ds_index = json.loads(ds_file.read_text())
         dataset = ds_index.get("datasets", {}).get(input_type, {})
-    if not dataset and report.get("dataset"):
+    if (
+        not dataset
+        and report.get("dataset")
+        and not (use_stage2_provenance and assisted.get("execution_basis") == "example")
+        and (not use_stage2_provenance or not input_type or (report.get("dataset") or {}).get("type") in (None, "", input_type))
+    ):
         dataset = report["dataset"]
 
     panel_loci: list[str] = []
@@ -2673,11 +2756,9 @@ def load_config(
             "format": declared_format,
         }
 
-    # Effective output stats across Stage 1 or passing Stage 2
-    effective_stats = dict(stats)
-    effective_io_detail = report.get("io_detail") or {}
-    effective_content_detail = report.get("content_detail") or {}
-    if not effective_stats and assisted.get("passed"):
+    # Effective output stats — strictly isolated to the stage that owns provenance (no cross-stage mixing)
+    if use_stage2_provenance:
+        effective_stats: dict = {}
         a_cd = assisted.get("content_detail") or {}
         a_io = assisted.get("io_detail") or {}
         a_outs = a_cd.get("outputs") or []
@@ -2691,8 +2772,12 @@ def load_config(
             }
         effective_io_detail = a_io
         effective_content_detail = a_cd
+    else:
+        effective_stats = dict(stats)
+        effective_io_detail = report.get("io_detail") or {}
+        effective_content_detail = report.get("content_detail") or {}
 
-    loci_with_depth = [(l, d) for l, d in (effective_stats or stats).get("top_loci_by_depth", [])]
+    loci_with_depth = [(l, d) for l, d in effective_stats.get("top_loci_by_depth", [])]
 
     _published = publishable if publishable is not None else report.get("mode") != "trial"
 
@@ -2718,6 +2803,7 @@ def load_config(
         "command_presentation":          command_presentation(recorded_run),
         "container_os":                  (m.get("environment", {}).get("os") or ["ubuntu-22.04"])[0],
         "input_type":                    input_type,
+        "use_stage2_provenance":         use_stage2_provenance,
         "panel":                         PANEL_MAP.get(input_type, dataset.get("panel_label") or input_type or "STR"),
         "stats":                         stats,
         "effective_stats":               effective_stats,
@@ -2728,7 +2814,7 @@ def load_config(
         "declared_output":               declared_output,
         "declared_format":               declared_format,
         "loci_with_depth":               loci_with_depth,
-        "loci_list":                     (effective_stats or stats).get("str_loci", []),
+        "loci_list":                     effective_stats.get("str_loci", []),
         "panel_loci":                    panel_loci,
         "dataset":                       dataset,
         "datasets":                      report.get("datasets") or [],

@@ -1868,22 +1868,86 @@ def main() -> int:
             if d_issues:
                 a_diags[d_key] = d_issues
 
+        def _serialize_attempt_list(raw_list: list | None, prefix: str) -> list[dict]:
+            out_list: list[dict] = []
+            for att_idx, raw_att in enumerate(raw_list or [], 1):
+                if not isinstance(raw_att, dict):
+                    continue
+                att_copy = {k: v for k, v in raw_att.items() if k != "log_path"}
+                raw_att_log = str(raw_att.get("log_path") or "").strip()
+                if raw_att_log:
+                    att_p = pathlib.Path(raw_att_log)
+                    if not att_p.is_absolute():
+                        att_p = ROOT / att_p
+                    ds_slug = re.sub(r"[^a-zA-Z0-9_-]+", "-", str(raw_att.get("dataset") or f"alt{att_idx}")).strip("-")
+                    if att_p.is_file() and att_p.stat().st_size > 0:
+                        dest_att_log = f"{slug}.log-{prefix}-{att_idx}-{ds_slug}.txt"
+                        shutil.copy2(att_p, reports / dest_att_log)
+                        att_copy["log"] = dest_att_log
+                        logs[f"{prefix}-{att_idx}"] = dest_att_log
+                    att_term = att_p.with_suffix(att_p.suffix + ".terminal")
+                    if att_term.is_file() and att_term.stat().st_size > 0:
+                        dest_att_term = f"{slug}.terminal-{prefix}-{att_idx}-{ds_slug}.txt"
+                        shutil.copy2(att_term, reports / dest_att_term)
+                        att_copy["terminal"] = dest_att_term
+                        terminals[f"{prefix}-{att_idx}"] = dest_att_term
+                out_list.append(att_copy)
+            return out_list
+
+        serialized_attempts = _serialize_attempt_list(assisted_raw.get("panel_fallback_attempts"), "assisted-attempt")
+        exec_trace_out = None
+        if isinstance(assisted_raw.get("execution_trace"), dict):
+            exec_trace_out = dict(assisted_raw["execution_trace"])
+            if isinstance(exec_trace_out.get("run"), dict):
+                run_tr_copy = dict(exec_trace_out["run"])
+                if isinstance(run_tr_copy.get("attempts"), list):
+                    run_tr_copy["attempts"] = _serialize_attempt_list(run_tr_copy["attempts"], "assisted-run")
+                exec_trace_out["run"] = run_tr_copy
+        if logs:
+            report["logs"] = logs
+        if terminals:
+            report["terminals"] = terminals
+
         report["assisted_run"] = {
             "schema": assisted_raw.get("schema", "strhub-assisted-remediation/1"),
             "attempted": True,
             "evaluated": True,
             "passed": bool(assisted_raw.get("passed")),
+            **(
+                {"selection_mode": assisted_raw["selection_mode"]}
+                if assisted_raw.get("selection_mode")
+                else {}
+            ),
+            **(
+                {"exploration_retained_stage1": True}
+                if assisted_raw.get("exploration_retained_stage1")
+                else {}
+            ),
             "level": assisted_raw.get("level", "none"),
             "content_verified": bool(assisted_raw.get("content_verified")),
             "gates": assisted_raw.get("gates") or {},
             "adjustments": assisted_raw.get("adjustments") or [],
+            **(
+                {"execution_trace": exec_trace_out}
+                if exec_trace_out is not None
+                else {}
+            ),
+            **(
+                {"source_integrity": assisted_raw["source_integrity"]}
+                if isinstance(assisted_raw.get("source_integrity"), dict)
+                else {}
+            ),
             "verified_commands": assisted_raw.get("verified_commands") or {},
             "readme_suggestion": assisted_raw.get("readme_suggestion", ""),
             **({"dataset_used": assisted_raw["dataset_used"]} if assisted_raw.get("dataset_used") else {}),
+            **(
+                {"execution_basis": assisted_raw["execution_basis"]}
+                if assisted_raw.get("execution_basis")
+                else {}
+            ),
             **({"platform_override": assisted_raw["platform_override"]} if assisted_raw.get("platform_override") else {}),
             **({"panel_fallback": assisted_raw["panel_fallback"]} if assisted_raw.get("panel_fallback") else {}),
-            **({"panel_fallback_attempts": assisted_raw["panel_fallback_attempts"]}
-               if assisted_raw.get("panel_fallback_attempts") else {}),
+            **({"panel_fallback_attempts": serialized_attempts} if serialized_attempts else {}),
             "io_detail": a_io,
             "content_detail": assisted_raw.get("content_detail") or {},
             **({"output_preview": a_preview} if a_preview is not None else {}),
@@ -1895,6 +1959,7 @@ def main() -> int:
         if report["assisted_run"]["passed"]:
             vc = report["assisted_run"].get("verified_commands") or {}
             a_rules = {str(a.get("rule_id") or "") for a in (report["assisted_run"].get("adjustments") or []) if isinstance(a, dict)}
+            is_bundled_ex = report["assisted_run"].get("execution_basis") == "example"
             cur_needed = list(report.get("needed_beyond_repo") or [])
             updated_needed: list[str] = []
             has_test_data = False
@@ -1903,8 +1968,11 @@ def main() -> int:
                 if item.startswith("Test data:"):
                     has_test_data = True
                     updated_needed.append(
-                        "Test data: no sample from the repository was used, so a public "
-                        "reference sample stood in."
+                        "Test data: execution ran on bundled example data included in the repository "
+                        "because no single-sample reference dataset applies to this input contract."
+                        if is_bundled_ex
+                        else "Test data: no sample from the repository was used, so a public "
+                             "reference sample stood in."
                     )
                 elif item.startswith("A base environment for the documented installation:"):
                     has_base_env = True

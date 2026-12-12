@@ -2453,6 +2453,21 @@ _SAMPLE_ORDER_DOC_TAIL = (
     r"(?:--?)?(?:BAM|CRAM|FASTQ|read|input|alignment|sample)s?\b|\bfor\s+--?\w+\b|\brespectively\b)"
 )
 
+#: Documentary minimum-cardinality (>= 2) or multi-role constraints indicating
+#: that one sample is NOT a valid instance of the input list.
+_SAMPLE_COUNT_NOUN = r"(?:samples?|files?|bams?|crams?|sams?|f(?:ast)?qs?|individuals?|subjects?|replicates?|alignments?|inputs?|genomes?)"
+MULTI_SAMPLE_MIN_CARDINALITY_RE = re.compile(
+    rf"\bat\s+least\s+(?:two|three|four|[2-9]|\d{{2,}})\s+(?:[\w-]+\s+){{0,2}}?{_SAMPLE_COUNT_NOUN}\b"
+    rf"|\b(?:two|three|four|[2-9])\s+or\s+more\s+(?:[\w-]+\s+){{0,2}}?{_SAMPLE_COUNT_NOUN}\b"
+    rf"|\b(?:minimum|min\.?)\s+(?:of\s+)?(?:two|three|four|[2-9]|\d{{2,}})\s+(?:[\w-]+\s+){{0,2}}?{_SAMPLE_COUNT_NOUN}\b"
+    rf"|(?:>=?\s*[2-9]|>\s*1)\s*{_SAMPLE_COUNT_NOUN}\b"
+    rf"|\b(?:requires?|must\s+(?:provide|supply|have|pass|specify|include|contain)|needs?)\s+(?:at\s+least\s+)?"
+    rf"(?:a\s+pair\s+of|two|three|four|[2-9]|multiple\s+{_SAMPLE_COUNT_NOUN}|case[-/\s]+(?:and\s+)?control|tumor[-/\s]+(?:and\s+)?normal|a\s+trio)\b"
+    r"|\bcannot\s+(?:be\s+)?run\s+on\s+a\s+single\s+sample\b"
+    r"|\bsingle[- ]sample\s+(?:mode\s+|analysis\s+|execution\s+)?is\s+not\s+supported\b",
+    re.I,
+)
+
 
 def detect_regions_format(readme: str, docs: list[dict] | None = None,
                           readme_name: str | None = None) -> dict:
@@ -2600,22 +2615,72 @@ def detect_single_sample_bams(readme: str, docs: list[dict] | None = None,
                               command: str | None = None) -> dict:
     """Whether the repository's documentation defines the read input as a LIST
     of files (comma- or space-separated, "one or more", a repeated synopsis
-    slot), so one registered sample is a valid instance of it. When the
-    command also supplies auxiliary comma-separated option lists, reduction is
-    allowed only if every such option is documented as aligned 1-to-1 with the
-    input read files and has the exact same cardinality."""
+    slot) with NO minimum-cardinality >= 2 constraint or comparative role split,
+    so one registered sample is a valid instance of it. When the command also
+    supplies auxiliary comma-separated option lists, reduction is allowed only
+    if every such option is documented as aligned 1-to-1 with the input read
+    files and has the exact same cardinality."""
+    import fidelity as _fidelity
+
     blocked = {"allowed": False, "file": None, "line": None, "text": None,
-               "evidence_source": None, "paired_flags": []}
+               "evidence_source": None, "paired_flags": [], "multi_sample_required": False}
     rn = readme_name or "README.md"
     sources: list[tuple[str, str]] = [(rn, readme)]
     for d in docs or []:
         if d.get("origin") != "wiki" and d.get("path") and d.get("text"):
             sources.append((d["path"], d["text"]))
 
+    roles_map = option_role_map([t for _, t in sources])
+    if command and _fidelity.has_comparative_structure(command, roles_map):
+        return {
+            **blocked,
+            "multi_sample_required": True,
+            "reason": "command specifies distinct comparative or multi-role sample inputs",
+        }
+
+    cmd_flags = {t.split("=", 1)[0].lower() for t in (command or "").split() if t.startswith("-")}
+    read_flags = {f for f in cmd_flags if _is_read_input_flag(f)}
+
+    for file_path, text in sources:
+        lines = text.splitlines()
+        for idx, line in enumerate(lines):
+            plain = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line).replace("*", "").replace("`", "")
+            if not MULTI_SAMPLE_MIN_CARDINALITY_RE.search(plain):
+                continue
+            line_flags = {f.lower() for f in _DOC_FLAG.findall(plain)}
+            # Reject if the line names no unrelated flag (either names the command's read flag
+            # or states a general command/input cardinality requirement).
+            if not line_flags or not read_flags or (line_flags & read_flags):
+                return {
+                    **blocked,
+                    "multi_sample_required": True,
+                    "file": file_path,
+                    "line": idx + 1,
+                    "text": line.strip()[:300],
+                    "evidence_source": f"{file_path}:L{idx + 1}",
+                }
+
     list_hit = None
     for file_path, text in sources:
-        for line_no, line in enumerate(text.splitlines(), 1):
+        lines = text.splitlines()
+        for idx, line in enumerate(lines):
+            line_no = idx + 1
             if _read_list_doc_line(line, command):
+                # Also check the immediate following line in case a bullet wraps across two lines
+                next_plain = (
+                    re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", lines[idx + 1]).replace("*", "").replace("`", "")
+                    if idx + 1 < len(lines) and not lines[idx + 1].lstrip().startswith(("-", "*", "#"))
+                    else ""
+                )
+                if next_plain and MULTI_SAMPLE_MIN_CARDINALITY_RE.search(next_plain):
+                    return {
+                        **blocked,
+                        "multi_sample_required": True,
+                        "file": file_path,
+                        "line": line_no + 1,
+                        "text": lines[idx + 1].strip()[:300],
+                        "evidence_source": f"{file_path}:L{line_no + 1}",
+                    }
                 list_hit = {
                     "allowed": True,
                     "file": file_path,
@@ -2623,6 +2688,7 @@ def detect_single_sample_bams(readme: str, docs: list[dict] | None = None,
                     "text": line.strip()[:300],
                     "evidence_source": f"{file_path}:L{line_no}",
                     "paired_flags": [],
+                    "multi_sample_required": False,
                 }
                 break
         if list_hit:
@@ -2840,7 +2906,13 @@ def _example_input_tokens(cmd: str) -> list[str]:
             continue
         cleaned = raw_t.strip("'\"<>(),")
         if cleaned:
-            out.append(cleaned)
+            parts = [part.strip("'\"<>()") for part in cleaned.split(",") if part.strip("'\"<>()")]
+            if len(parts) >= 2 and all(
+                re.search(r"\.[A-Za-z0-9]{2,6}(?:\.gz)?$", part) for part in parts
+            ):
+                out.extend(parts)
+            else:
+                out.append(cleaned)
     return out
 
 
