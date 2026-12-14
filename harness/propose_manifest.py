@@ -419,10 +419,10 @@ def check_documented_files(run_cmd: str, proposal: dict, input_type: str,
     for i, t in enumerate(toks):
         path = t.strip("'\"").lstrip("./")
         prev = toks[i - 1] if i else ""
-        if REFERENCE_GENOME_FILE.search(path) and path not in tree:
+        if REFERENCE_GENOME_FILE.search(path) and not fidelity._in_tree(path, tree):
             continue
         if (_is_input_file_flag(prev, opt_roles) and DATA_FILE.search(path) and not t.startswith(("/data/", "-"))
-                and path not in tree and "*" not in path):
+                and not fidelity._in_tree(path, tree) and "*" not in path):
             caveats.append(f"File: the documented command reads {t} (after {prev}), which is neither in "
                            "the repository nor among STRhub's data.")
             out.append("documented_file_missing")
@@ -432,7 +432,8 @@ def check_documented_files(run_cmd: str, proposal: dict, input_type: str,
             k_flag = k if k.startswith("-") else f"--{k}"
             if ((_is_input_file_flag(k_flag, opt_roles) or INPUT_FILE_FLAG.match(f"--{k.split('_')[-1]}"))
                     and DATA_FILE.search(v_clean)
-                    and not REFERENCE_GENOME_FILE.search(v_clean) and not v.startswith("/data/") and v_clean not in tree and "*" not in v_clean):
+                    and not REFERENCE_GENOME_FILE.search(v_clean) and not v.startswith("/data/")
+                    and not fidelity._in_tree(v_clean, tree) and "*" not in v_clean):
                 caveats.append(f"File: the documented command reads {v} (in {t}), which is neither in "
                                "the repository nor among STRhub's data.")
                 out.append("documented_file_missing")

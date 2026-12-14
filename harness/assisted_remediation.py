@@ -2058,6 +2058,11 @@ def explain_unassisted_reason(
             f"for {kind_desc}.",
         )
 
+    prop_cmds_un = ((proposal or {}).get("commands") or []) if isinstance(proposal, dict) else []
+    is_non_shell_api = bool(
+        prop_cmds_un and isinstance(prop_cmds_un[0], dict) and prop_cmds_un[0].get("non_shell_api")
+    )
+
     if not raw_run_cmd or raw_run_cmd.strip().startswith("true"):
         return (
             "no_run_command",
@@ -2076,7 +2081,7 @@ def explain_unassisted_reason(
 
     read_kind = _detect_read_kind(proposal, manifest, raw_run_cmd)
     norm_override = _normalize_platform_override(platform_override)
-    if norm_override and read_kind in ("bam", "fastq"):
+    if not is_non_shell_api and norm_override and read_kind in ("bam", "fastq"):
         ds_direct = datasets_lib.resolve(norm_override)
         ds_fmt = str((ds_direct or {}).get("format") or "").lower()
         if ds_direct and ds_fmt and ds_fmt != read_kind:
@@ -2085,7 +2090,7 @@ def explain_unassisted_reason(
                 f"Automated Run 2 paused because the documented procedure expects {read_kind.upper()} input, "
                 f"while the selected reference dataset (`{norm_override}`) provides {ds_fmt.upper()} files.",
             )
-    if _is_platform_undeclared(proposal, manifest, review, read_kind):
+    if not is_non_shell_api and _is_platform_undeclared(proposal, manifest, review, read_kind):
         rk_lbl = (read_kind or "BAM/FASTQ").upper()
         return (
             "platform_undeclared",
@@ -2143,8 +2148,7 @@ def explain_unassisted_reason(
             "root build manifest was found to build the environment automatically.",
         )
 
-    prop_cmds_un = ((proposal or {}).get("commands") or []) if isinstance(proposal, dict) else []
-    if prop_cmds_un and isinstance(prop_cmds_un[0], dict) and prop_cmds_un[0].get("non_shell_api"):
+    if is_non_shell_api:
         return (
             "no_run_command",
             "Automated Run 2 was evaluated, and the repository documents an interactive library function call "

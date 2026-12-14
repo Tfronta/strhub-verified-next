@@ -606,3 +606,132 @@ def test_assemble_record_exit_127_updates_conda_manifest_author_fix():
     adj0 = rec["adjustments"][0]
     assert "exit 127" in adj0["adjustment_applied"]
     assert "compilation step" in adj0["author_fix"]
+
+
+@pytest.mark.parametrize("db_dir, bed_file, cfg_file", [
+    ("catalog/markers_v2", "catalog/loci.bed", "etc/defaults.cfg"),
+    ("resources/panels-fixed", "resources/panel.sort.bed", "config/runtime.txt"),
+])
+def test_shipped_repo_directory_on_minus_b_is_not_bound_as_second_bam_read_input(db_dir, bed_file, cfg_file):
+    readme = (
+        "# FlankCall\n\n"
+        "Calls tandem repeat alleles from Oxford Nanopore (ONT) long-read BAM alignments (GRCh38/hg38).\n\n"
+        "## Installation\n\n"
+        "```bash\n"
+        "conda env create -f environment.yml\n"
+        "conda activate flankcall\n"
+        "```\n\n"
+        "## Usage\n\n"
+        "```bash\n"
+        f"bash scripts/run_caller.sh -i sample.bam -r yes -t ont -f {db_dir} -b {db_dir} -l {bed_file} -o Results -c {cfg_file}\n"
+        "```\n\n"
+        "## Output\n"
+        "Writes tab-separated allele summaries (`*.tsv`) under `Results/`.\n"
+    )
+    paths = (
+        "README.md",
+        "environment.yml",
+        "scripts/run_caller.sh",
+        f"{db_dir}/MARKER1.bed",
+        f"{db_dir}/MARKER1.fa",
+        bed_file,
+        cfg_file,
+    )
+    tree = {
+        "repo": "https://github.com/example-org/FlankCall",
+        "ref": "c" * 40,
+        "tree": [{"path": p, "type": "blob", "size": 120} for p in paths],
+        "truncated": False,
+    }
+    extras = {
+        "files": {
+            "environment.yml": "name: flankcall\ndependencies:\n  - python=3.10\n  - samtools\n",
+        }
+    }
+    prop = dr.detect("example-org/FlankCall", "c" * 40, tree, readme, "README.md", extras=extras)
+    assert prop["commands"], "expected command candidate"
+    top_cmd = prop["commands"][0]
+    assert top_cmd["single_sample_reads"] is True
+    assert top_cmd["multi_sample_reads"] is False
+
+    built = pm.build(prop, "trial-flankcall")
+    assert not built["limitations"]
+    rev = built["procedure"]
+    assert rev["may_say_runs"] is True
+    assert rev["install_ready"] is True
+    eff_cmd = built["manifest"]["run"]["cmd"]
+    assert "-i /data/in/input.bam" in eff_cmd
+    assert f"-b {db_dir}" in eff_cmd
+    assert f"-f {db_dir}" in eff_cmd
+
+
+def test_minus_b_disambiguation_preserves_fastq_and_still_rejects_two_bams():
+    import fidelity
+
+    assert dr.kind_from_command("repeat_scan -b fast -i sample_reads.fastq.gz -o calls.vcf") == "fastq"
+    cmd_fastq = "repeat_scan -b fast -i sample_reads.fastq -o calls.vcf"
+    assert dr.kind_from_command(cmd_fastq) == "fastq"
+    assert dr.read_sample_count(cmd_fastq) == 1
+    rw_fq = fidelity.rewrite(cmd_fastq, "illumina-str-fastq")
+    assert not rw_fq["limitations"]
+    assert len(rw_fq["read_bindings"]) == 1
+    assert "-b fast -i /data/in/sample.fastq" in rw_fq["command"]
+
+    for two_bam_cmd in (
+        "repeat_pair -i normal.bam -b tumor.bam -o calls.vcf",
+        "repeat_pair -i normal.bam -b <tumor_bam> -o calls.vcf",
+    ):
+        assert dr.read_sample_count(two_bam_cmd) == 2
+        rw_two = fidelity.rewrite(two_bam_cmd, "illumina-bam-hg38")
+        assert any("multiple read inputs" in lim for lim in rw_two["limitations"])
+
+
+def test_non_shell_r_library_package_never_reports_platform_undeclared():
+    readme = (
+        "# RepeatScoreR\n\n"
+        "An R package for scoring repeat expansions in aligned BAM files.\n\n"
+        "See `vignettes/scoring.Rmd` for usage inside R.\n"
+    )
+    rmd = (
+        "---\ntitle: Scoring\n---\n\n"
+        "Load aligned BAM files in R:\n\n"
+        "```r\n"
+        "scores <- compute_repeat_scores(\n"
+        "  bam_meta = meta_df\n"
+        ")\n"
+        "```\n"
+    )
+    paths = ("README.md", "DESCRIPTION", "NAMESPACE", "R/compute_repeat_scores.R", "vignettes/scoring.Rmd")
+    tree = {
+        "repo": "https://github.com/example-org/RepeatScoreR",
+        "ref": "d" * 40,
+        "tree": [{"path": p, "type": "blob", "size": 120} for p in paths],
+        "truncated": False,
+    }
+    extras = {
+        "docs": [{"path": "vignettes/scoring.Rmd", "text": rmd, "origin": "doc"}],
+        "files": {"DESCRIPTION": "Package: RepeatScoreR\nVersion: 0.2.0\n"},
+    }
+    prop = dr.detect("example-org/RepeatScoreR", "d" * 40, tree, readme, "README.md", extras=extras)
+    assert prop["commands"] and prop["commands"][0].get("non_shell_api") is True
+    built = pm.build(prop, "trial-repeatscorer")
+    code, _ = ar.explain_unassisted_reason(
+        prop,
+        built["manifest"],
+        built["procedure"],
+        installs_passed=False,
+        installs_attempted=False,
+    )
+    assert code == "no_standard_installer"
+    assert code != "platform_undeclared"
+
+    prop_with_env = {**prop, "tree_paths": [*prop["tree_paths"], "environment.yml"]}
+    code_env, reason_env = ar.explain_unassisted_reason(
+        prop_with_env,
+        built["manifest"],
+        built["procedure"],
+        installs_passed=False,
+        installs_attempted=False,
+    )
+    assert code_env == "no_run_command"
+    assert "interactive library function call" in reason_env

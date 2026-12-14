@@ -1436,11 +1436,11 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
                 "cohort_cmd": is_cohort_cmd,
                 # One read slot (the two mates of a pair count once), not a
                 # list of several samples' reads.
-                "single_sample_reads": (not is_cohort_cmd) and kind_from_command(text) in ("bam", "fastq")
-                                       and read_sample_count(text) == 1,
+                "single_sample_reads": (not is_cohort_cmd) and kind_from_command(text, tree_set) in ("bam", "fastq")
+                                       and read_sample_count(text, workflow["option_roles"], tree_set) == 1,
                 # Several samples' reads in one invocation (`--bams a,b,c`):
                 # the same step for one sample, when documented, comes first.
-                "multi_sample_reads": read_sample_count(text) >= 2,
+                "multi_sample_reads": read_sample_count(text, workflow["option_roles"], tree_set) >= 2,
                 "main_verb": sub in MAIN_VERBS or _subcommand_reads(sub),
                 # A usage synopsis (`tool <in> [--opt1 X] [--opt2 Y] ...`) is not
                 # a worked example command: when the documentation also shows a
@@ -1462,7 +1462,7 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
     # calls (.vcf/.bcf) and none on sequencing reads. However many entry points
     # it packages, it has no read-genotyping command to propose.
     non_help = [c for c in cands if not c["help_only"]]
-    if non_help and all(kind_from_command(c["cmd"]) == "vcf" for c in non_help):
+    if non_help and all(kind_from_command(c["cmd"], tree_set) == "vcf" for c in non_help):
         return []
     # Best first: the tool's own program; not a help, drawing or conversion
     # command; the analysis verb when the tool has subcommands; a concrete
@@ -2025,7 +2025,8 @@ def _command_args(cmd: str, option_roles: dict[str, str] | None = None) -> list[
     return [(o, v) for o, v in pairs if not _writes(o, option_roles)]
 
 
-def command_read_items(cmd: str, option_roles: dict[str, str] | None = None) -> list[tuple[str, str]]:
+def command_read_items(cmd: str, option_roles: dict[str, str] | None = None,
+                       tree_paths: set[str] | None = None) -> list[tuple[str, str]]:
     """The sequencing-read files a documented command reads, as (kind, item):
     `bam` (BAM/CRAM), `fastq`, or `fasta` (reads kept as FASTA, given to a
     read option). Read from the command's structure: a file's extension first,
@@ -2033,7 +2034,13 @@ def command_read_items(cmd: str, option_roles: dict[str, str] | None = None) -> 
     A number is never a file (`-b 32` is a batch size, not a BAM), and a
     reference FASTA (`--ref hg38.fa`) is not reads."""
     out: list[tuple[str, str]] = []
-    for opt, value in _command_args(cmd, option_roles):
+    args = _command_args(cmd, option_roles)
+    tree_set = {p.lstrip("./") for p in (tree_paths or ())}
+    has_explicit_reads = any(
+        any(rx.search(_bare(x)) for _, rx in _READ_FILE_EXT)
+        for _, v in args for x in v.split(",") if x
+    )
+    for opt, value in args:
         for item in (x for x in value.split(",") if x):
             bare = _bare(item)
             if not bare or re.fullmatch(r"[\d.]+[kKmMgG]?", bare):
@@ -2047,8 +2054,15 @@ def command_read_items(cmd: str, option_roles: dict[str, str] | None = None) -> 
             if kind is None and re.search(r"\.[A-Za-z]\w*$", bare):
                 continue   # another file format (.bed, .json, .txt, .vcf ...)
             if kind is None and opt:
-                if _BAM_FLAG.fullmatch(opt) or (opt == "-b" and not bare.startswith("-")):
+                if _BAM_FLAG.fullmatch(opt):
                     kind = "bam"
+                elif opt == "-b" and not bare.startswith("-"):
+                    is_bam_placeholder = bool(
+                        _BAM_PLACEHOLDER.fullmatch(bare)
+                        or any(_BAM_PLACEHOLDER.fullmatch(p) for p in fidelity._name_parts(bare))
+                    )
+                    if not fidelity._in_tree(bare, tree_set) and (not has_explicit_reads or is_bam_placeholder):
+                        kind = "bam"
                 elif _FASTQ_FLAG.fullmatch(opt):
                     kind = "fastq"
             if kind is None and (not opt or _is_read_input_flag(opt)):
@@ -2089,12 +2103,13 @@ def command_read_items(cmd: str, option_roles: dict[str, str] | None = None) -> 
     return out
 
 
-def read_sample_count(cmd: str, option_roles: dict[str, str] | None = None) -> int:
+def read_sample_count(cmd: str, option_roles: dict[str, str] | None = None,
+                      tree_paths: set[str] | None = None) -> int:
     """How many samples' reads the command takes: its read files, with the two
     mate files of one paired-end sample (`x_R1_001.fastq.gz` / `x_R2_001...`)
     counted once. A BAM/CRAM holds both mates, so `s1.bam s2.bam` are two
     samples."""
-    pool = list(command_read_items(cmd, option_roles))
+    pool = list(command_read_items(cmd, option_roles, tree_paths))
     count = 0
     while pool:
         kind, first = pool.pop(0)
@@ -2106,12 +2121,12 @@ def read_sample_count(cmd: str, option_roles: dict[str, str] | None = None) -> i
     return count
 
 
-def kind_from_command(cmd: str) -> str | None:
+def kind_from_command(cmd: str, tree_paths: set[str] | None = None) -> str | None:
     """What a documented command visibly takes: reads (BAM/CRAM or FASTQ, by
     file extension first, then by the option or placeholder that names them)
     or, failing those, alignments or calls it reads rather than writes (.maf,
     .vcf). Reads kept as FASTA are neither BAM nor FASTQ: None."""
-    kinds = [k for k, _ in command_read_items(cmd)]
+    kinds = [k for k, _ in command_read_items(cmd, tree_paths=tree_paths)]
     if "bam" in kinds:
         return "bam"
     if "fastq" in kinds:

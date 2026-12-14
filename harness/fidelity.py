@@ -502,6 +502,15 @@ def has_comparative_structure(command: str, option_roles: dict[str, str] | None 
     return False
 
 
+def _in_tree(path: str, tree_set: set[str]) -> bool:
+    """Whether `path` names a file or directory present in the commit's `tree_set`."""
+    clean = str(path or "").lstrip("./").rstrip("/")
+    if not clean or not tree_set:
+        return False
+    prefix = clean + "/"
+    return clean in tree_set or any(p.startswith(prefix) for p in tree_set)
+
+
 def _is_user_read_slot_item(item: str, tree_set: set[str], *, after_input_flag: bool, strict_only: bool = False) -> bool:
     if not item or item.startswith(("-", "/data/")) or item in (">", ">>", "2>", "|", "&&", ";"):
         return False
@@ -520,11 +529,11 @@ def _is_user_read_slot_item(item: str, tree_set: set[str], *, after_input_flag: 
             return True
         if wrapped:
             return not _names_non_read(inner)
-        if clean in tree_set or _NON_READ_EXT.search(inner):
+        if _in_tree(clean, tree_set) or _NON_READ_EXT.search(inner):
             return False
         return bool(re.fullmatch(r"[\w./-]+", inner))
     # Positional slot: must NOT exist in `tree_paths` of the commit.
-    if clean in tree_set or _NON_READ_EXT.search(inner):
+    if _in_tree(clean, tree_set) or _NON_READ_EXT.search(inner):
         return False
     if READ_PATH.fullmatch(inner):
         return True
@@ -565,7 +574,7 @@ def unresolved_placeholders(command: str, tree_paths=None,
                 or val.startswith(("-", "/data/"))
                 or re.fullmatch(r"\d+(?:\.\d+)?", val)):
             continue
-        if val.lstrip("./") in tree_set:
+        if _in_tree(val, tree_set):
             continue
         if "." not in pathlib.PurePosixPath(val).name:
             if flag_role(prev, option_roles) == "config" or _SYMBOLIC_PLACEHOLDER.fullmatch(val):
@@ -661,6 +670,17 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
         t.startswith("-") and _input_flag_kind(t.split("=", 1)[0], strict_only=strict_only,
                                                option_roles=option_roles) is not None
         for t in toks[1:])
+    has_explicit_read_arg = any(
+        idx_t > 0
+        and READ_PATH.fullmatch(_strip_quotes(t.split("=", 1)[-1] if t.startswith("-") and "=" in t else t))
+        and value_role(
+            t.split("=", 1)[0] if t.startswith("-") and "=" in t else toks[idx_t - 1],
+            _strip_quotes(t.split("=", 1)[-1] if t.startswith("-") and "=" in t else t),
+            option_roles,
+        ) is None
+        for idx_t, t in enumerate(toks)
+        if not (t.startswith("-") and "=" not in t)
+    )
 
     def _slot_flag_info(idx: int, val: str) -> tuple[bool, str | None, bool]:
         """Return `(after_input_flag, flag_kind, is_positional_slot)` for token `idx`."""
@@ -671,6 +691,12 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
         # A value whose extension names another role (`-b regions.bed`) is
         # not read data, whatever the option is usually for.
         if fk is not None and value_role(prev, val, option_roles) is None:
+            if prev.lower() == "-b" and has_explicit_read_arg:
+                _, inner_val = _is_wrapped_placeholder(val)
+                if not READ_PATH.fullmatch(inner_val) and not any(
+                    re.fullmatch(r"(?:bam|cram)s?", p, re.I) for p in _name_parts(inner_val)
+                ):
+                    return False, None, False
             return True, fk, False
         if prev.startswith("-") or prev in (">", ">>", "2>"):
             return False, None, False
@@ -730,7 +756,7 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
                 if (after_in or is_pos) and _is_user_read_slot_item(
                     val_tok, tree_set, after_input_flag=after_in, strict_only=strict_only
                 ) and _item_compatible(val_tok, fk):
-                    if val_tok.lstrip("./") not in tree_set:
+                    if not _in_tree(val_tok, tree_set):
                         cand_indices.append(idx)
             cand_values = [_strip_quotes(tok_matches[k].group()) for k in cand_indices]
             if (len(cand_indices) >= 2
@@ -888,7 +914,7 @@ def rewrite(command: str, input_type: str | None, regions: str | None = None, on
             elif len(parts) >= 2:
                 result["limitations"].append("parallel comma-separated list cardinality does not match the input sample list")
         elif regions_mount and prev_role == "regions" and (REGION_PATH.fullmatch(value) or wrapped) \
-                and value.lstrip("./") not in tree_set and not value.startswith("/data/"):
+                and not _in_tree(value, tree_set) and not value.startswith("/data/"):
             target, role = regions_mount, "regions_path"
             regions_used = True
         elif prev_role == "output" and wrapped:
