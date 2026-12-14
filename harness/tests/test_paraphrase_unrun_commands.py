@@ -497,3 +497,112 @@ def test_install_wget_does_not_masquerade_as_external_example_download():
 def test_shell_redirection_into_untracked_subdir_still_precreates_parent_dir():
     dirs = ar._shell_redirect_parent_dirs("./caller --bam /data/in/input.bam > nested_results/calls.vcf")
     assert dirs == ["nested_results"]
+
+
+@pytest.mark.parametrize("native_manifest, install_doc", [
+    ("kmercall.nimble", "curl https://example.org/nim-init.sh -sSf > init.sh && sh init.sh\nnimble install"),
+    ("Cargo.toml", "curl https://sh.rustup.rs -sSf | sh\ncargo install --path ."),
+])
+def test_scratch_cd_command_ranking_and_undocumented_helper_conda_env_abstention(
+    native_manifest, install_doc,
+):
+    readme = (
+        "# KmerCall\n\n"
+        "Detects tandem repeat expansions from Illumina short-read sequencing BAM data.\n"
+        "See `docs/install.md`, `docs/run.md`, and `docs/test.md`.\n"
+    )
+    doc_install = f"# Install\n\n```bash\n{install_doc}\n```\n"
+    doc_run = (
+        "# Run\n\n"
+        "```bash\n"
+        "kmercall call --output-prefix results/$sample -f $ref_fa /path/to/$sample.bam $sample.bin\n"
+        "```\n\n"
+        "Writes `<prefix>-genotype.txt`.\n"
+    )
+    doc_test = (
+        "# End-to-end tests\n\n"
+        "```bash\n"
+        "mkdir -p scratch_tests\n"
+        "cd scratch_tests\n"
+        "../kmercall call -o single/demo demo.bam single/demo.bin\n"
+        "```\n"
+    )
+    helper_env = "name: kmercall_helpers\ndependencies:\n  - python=3.10\n  - pandas\n  - scipy\n"
+    paths = ("README.md", native_manifest, "environment.yml", "docs/install.md", "docs/run.md", "docs/test.md")
+    tree = {
+        "repo": "https://github.com/example-org/KmerCall",
+        "ref": "e" * 40,
+        "tree": [{"path": p, "type": "blob", "size": 180} for p in paths],
+        "truncated": False,
+    }
+    extras = {
+        "docs": [
+            {"path": "docs/install.md", "text": doc_install, "origin": "doc"},
+            {"path": "docs/run.md", "text": doc_run, "origin": "doc"},
+            {"path": "docs/test.md", "text": doc_test, "origin": "doc"},
+        ],
+        "files": {
+            "environment.yml": helper_env,
+            native_manifest: 'version = "0.1.0"\n',
+        },
+    }
+    prop = dr.detect("example-org/KmerCall", "e" * 40, tree, readme, "README.md", extras=extras)
+    assert prop["commands"], "expected detected commands"
+    assert prop["commands"][0]["file"] == "docs/run.md"
+    assert not prop["commands"][0]["cmd"].startswith("../")
+
+    built = pm.build(prop, "trial-kmercall")
+    prop["limitations"] = built["limitations"]
+    rev = authorization.prepare_review(
+        prop, built["manifest"], built["limitations"],
+        (built["manifest"].get("caveats") or {}).get("items") or [],
+    )
+    plan = ar.plan_assisted_run(
+        prop, built["manifest"], rev,
+        installs_passed=False, installs_attempted=False, runs_passed=False, io_passed=False,
+    )
+    assert plan is None
+    code, reason = ar.explain_unassisted_reason(
+        prop, built["manifest"], rev,
+        installs_passed=False, installs_attempted=False,
+    )
+    assert code == "no_standard_installer"
+    assert native_manifest in reason
+
+
+def test_assemble_record_exit_127_updates_conda_manifest_author_fix():
+    plan = {
+        "adjustments": [
+            {
+                "rule_id": "standard_manifest_in_root",
+                "category": "environment",
+                "what_failed_strict": "No literally copyable installation code block was admitted from README.md.",
+                "adjustment_applied": "Built Conda environment directly from root `environment.yml` shipped in the commit.",
+                "author_fix": "Add a copyable installation block to README.md:\n`conda env create -n tool -f environment.yml && conda activate tool`.",
+            }
+        ],
+        "install_commands": ["conda env create --name strhub_assisted --file=environment.yml"],
+        "extra_apt": [],
+        "init_submodules": False,
+        "git_https_rewrite": False,
+        "mkdir_dirs": [],
+        "unwrapped_run_cmd": "kmercall --bam /data/in/input.bam --out out.tsv",
+        "dockerfile": "FROM ubuntu:22.04\n",
+        "readme_suggestion": "",
+        "input_bound": True,
+    }
+    rec = ar._assemble_record(
+        plan,
+        installs_ok=True,
+        runs_ok=False,
+        io_doc=None,
+        ct_doc=None,
+        log_build="b.log",
+        log_ext="e.log",
+        out_ext="out",
+        run_executed=True,
+        run_exit_code=127,
+    )
+    adj0 = rec["adjustments"][0]
+    assert "exit 127" in adj0["adjustment_applied"]
+    assert "compilation step" in adj0["author_fix"]

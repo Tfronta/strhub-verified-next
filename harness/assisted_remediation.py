@@ -331,6 +331,60 @@ def _hg38_stated(proposal: dict | None) -> dict | None:
     return None
 
 
+_UNCOVERED_NATIVE_MANIFEST_RE = re.compile(
+    r"^(?:[^/]+\.nimble|Cargo\.toml|go\.mod|build\.zig|meson\.build|[^/]+\.cabal|stack\.yaml)$",
+    re.I,
+)
+_NATIVE_COMPILER_SPEC_RE = re.compile(
+    r"\b(?:nim|nimble|rust|cargo|go|golang|zig|meson|ghc|cabal)\b",
+    re.I,
+)
+
+
+def _uncovered_compiled_manifest(
+    proposal: dict | None,
+    tree_paths: set[str],
+    env_file: str,
+) -> str | None:
+    """Return a root compiled-language manifest filename when `env_file` is not
+    documented as the repository's installation recipe and does not install the
+    tool package or compiler toolchain needed to build that manifest."""
+    if not isinstance(proposal, dict) or not env_file:
+        return None
+    native_files = sorted(p for p in tree_paths if _UNCOVERED_NATIVE_MANIFEST_RE.match(p))
+    if not native_files:
+        return None
+    if "setup.py" in tree_paths or "pyproject.toml" in tree_paths:
+        return None
+
+    doc_chunks = [str(proposal.get("readme_text") or ""), str(proposal.get("docs_text") or "")]
+    for d in proposal.get("source_documents") or []:
+        if isinstance(d, dict) and d.get("text"):
+            doc_chunks.append(str(d["text"]))
+    all_docs = "\n".join(doc_chunks)
+    env_name = pathlib.PurePosixPath(env_file).name
+    if re.search(rf"(?<![\w/.-]){re.escape(env_name)}(?![\w.-])", all_docs, re.I):
+        return None
+
+    env_text = str(((proposal.get("upstream_files") or {}).get(env_file)) or "")
+    pkg_names = {
+        str(n).lower()
+        for n in (
+            list(proposal.get("tool_names") or [])
+            + list(((proposal.get("packaging") or {}).get("packages") or []))
+            + list(((proposal.get("packaging") or {}).get("executables") or []))
+        )
+        if str(n).strip()
+    }
+    if env_text:
+        if _NATIVE_COMPILER_SPEC_RE.search(env_text):
+            return None
+        for nm in pkg_names:
+            if re.search(rf"^\s*-\s*(?:[\w-]+::)?{re.escape(nm)}(?:\s|[=<>!]|$)", env_text, re.I | re.M):
+                return None
+    return native_files[0]
+
+
 def _proposed_conda_file(proposal: dict | None, tree_paths: set[str]) -> str | None:
     """The Conda YAML environment manifest identified in the repository tree
     (`proposal['build']`), whatever file name it uses, or None."""
@@ -1407,17 +1461,23 @@ def plan_assisted_run(
     # --- Installation remediation (Rules 1, 2, 3, 4) -------------------------
     if not review.get("install_ready"):
         proposed_conda_file = _proposed_conda_file(proposal, tree_paths)
+        cand_env_file = (
+            "environment.yml"
+            if "environment.yml" in tree_paths
+            else "environment.yaml"
+            if "environment.yaml" in tree_paths
+            else (str(proposed_conda_file) if proposed_conda_file else "")
+        )
+        uncovered_native = (
+            _uncovered_compiled_manifest(proposal, tree_paths, cand_env_file)
+            if cand_env_file
+            else None
+        )
         # Rule 4: standard declarative root packaging manifests take precedence;
         # `install.sh` is executed only when no declarative manifest applies and
         # the repository documentation explicitly cites `install.sh`.
-        if "environment.yml" in tree_paths or "environment.yaml" in tree_paths or proposed_conda_file:
-            env_file = (
-                "environment.yml"
-                if "environment.yml" in tree_paths
-                else "environment.yaml"
-                if "environment.yaml" in tree_paths
-                else str(proposed_conda_file)
-            )
+        if cand_env_file and not uncovered_native:
+            env_file = cand_env_file
             loc_prefix = "root " if "/" not in env_file else ""
             install_commands = [
                 f"conda env create --name strhub_assisted --file={env_file}",
@@ -2060,6 +2120,22 @@ def explain_unassisted_reason(
         or _proposed_conda_file(proposal, tree_paths) is not None
         or ("install.sh" in tree_paths and _is_documented_install_script(proposal, "install.sh"))
     )
+    cand_env_un = (
+        "environment.yml"
+        if "environment.yml" in tree_paths
+        else "environment.yaml"
+        if "environment.yaml" in tree_paths
+        else (_proposed_conda_file(proposal, tree_paths) or "")
+    )
+    if isinstance(review, dict) and not review.get("install_ready") and cand_env_un:
+        uncovered_un = _uncovered_compiled_manifest(proposal, tree_paths, cand_env_un)
+        if uncovered_un and not ({"Makefile", "CMakeLists.txt"} & tree_paths):
+            return (
+                "no_standard_installer",
+                f"Automated Run 2 was evaluated, and `{cand_env_un}` installs auxiliary packages without "
+                f"compiling the repository's `{uncovered_un}` target (whose documented toolchain setup is "
+                "outside the automated profile).",
+            )
     if isinstance(review, dict) and not review.get("install_ready") and not has_installer:
         return (
             "no_standard_installer",
@@ -2506,6 +2582,23 @@ def _assemble_record(
             break
     passed = False if force_not_adopted else bool(installs_ok and ext_runs_ok and io_ok)
     selection_mode = "multi_panel_exploration" if panel_fallback_attempts else "single_run"
+    out_adjustments = [dict(a) for a in (plan.get("adjustments") or [])]
+    if run_exit_code == 127 and not ext_runs_ok:
+        for adj in out_adjustments:
+            if (
+                adj.get("rule_id") == "standard_manifest_in_root"
+                and "Built Conda environment" in str(adj.get("adjustment_applied") or "")
+            ):
+                m_ef = re.search(r"`([^`]+\.ya?ml)`", str(adj.get("adjustment_applied") or ""))
+                ef_lbl = m_ef.group(1) if m_ef else "environment.yml"
+                adj["adjustment_applied"] = (
+                    f"Built Conda environment from `{ef_lbl}`, which resolved auxiliary packages "
+                    "without installing or compiling the invoked runtime executable (`exit 127`)."
+                )
+                adj["author_fix"] = (
+                    f"Include the primary executable or build toolchain in `{ef_lbl}`, or document "
+                    "the compilation step after `conda activate` in `README.md`."
+                )
     return {
         "schema": SCHEMA,
         "attempted": True,
@@ -2516,7 +2609,7 @@ def _assemble_record(
         "level": level,
         "content_verified": ct_ok if not force_not_adopted else False,
         "gates": gates,
-        "adjustments": plan["adjustments"],
+        "adjustments": out_adjustments,
         "execution_trace": {
             "build": {
                 "planned": list(plan["install_commands"]),

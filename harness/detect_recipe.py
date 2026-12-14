@@ -1343,9 +1343,28 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
     lower_exes = {e.lower() for e in executables or []}
     for rank, src in enumerate(command_sources(readme, readme_name, docs)):
         rst = src["file"].lower().endswith(".rst")
+        prev_code_line = -99
+        cwd_stack: list[str] = []
         for line_no, ln in _code_lines_numbered(src["text"]):
+            if line_no - prev_code_line > 3:
+                cwd_stack.clear()
+            prev_code_line = line_no
             text = ln.strip()
             if not text or text.startswith("#"):
+                continue
+            m_cd = re.match(r"^cd\s+([^\s;|&]+)\s*$", text)
+            if m_cd:
+                cd_arg = m_cd.group(1).strip("'\"")
+                if cd_arg == "..":
+                    if cwd_stack:
+                        cwd_stack.pop()
+                elif cd_arg not in (".", "-") and not cd_arg.startswith(("/", "$", "~", "<")):
+                    for part in cd_arg.strip("/").split("/"):
+                        if part == "..":
+                            if cwd_stack:
+                                cwd_stack.pop()
+                        elif part and part != ".":
+                            cwd_stack.append(part)
                 continue
             # "Usage: tool [-h] ..." blocks quote the synopsis, which is still the
             # best statement of how the tool is invoked when nothing else is shown.
@@ -1394,6 +1413,9 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
                 continue
             sub = _subcommand(" ".join(words[idx:]), prog)
             is_cohort_cmd = _is_cohort_command(text, workflow)
+            cwd_rel = "/".join(cwd_stack)
+            in_tracked_dir = bool(cwd_rel) and any(p.startswith(cwd_rel + "/") for p in tree_set)
+            scratch_cwd = bool(cwd_stack) and not in_tracked_dir and words[idx].startswith("../")
             cands.append({
                 "cmd": text,
                 # Where it was read: the cite for "the documented command", and
@@ -1407,6 +1429,7 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
                 "entry_point": prog.lower() in lower_exes,
                 "has_input_flag": has_in,
                 "has_output_flag": has_out,
+                "scratch_cwd": scratch_cwd,
                 "help_only": (bool(HELP_ONLY.match(" ".join(words[idx:]))) or (sub in HELPER_VERBS)
                               or bool(SYNOPSIS_CHOICES.search(text)) or bool(HELPER_NAME.search(prog))
                               or bool(INSTALLER.match(prog))),
@@ -1460,6 +1483,7 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
                               # mode before its SNP mode (lusSTR strs / snps).
                               bool(re.search(r"snps?", c.get("subcommand") or "", re.I)),
                               c["synopsis"],
+                              c["scratch_cwd"],
                               bool(re.search(r",\.\.\.|…|\bpath/to/", c["cmd"], re.I)),
                               not (c["has_input_flag"] and c["has_output_flag"]),
                               not c["has_input_flag"], c["piped"],
@@ -3525,8 +3549,11 @@ def detect(slug: str, ref: str, tree_resp: dict, readme: str, readme_name: str |
         "docs_read": [{"path": d["path"], "origin": d["origin"]} for d in docs],
         "commands": commands,
         "source_documents": command_sources(readme, readme_name, docs),
-        "upstream_files": ({build["file"]: files[build["file"]]}
-                           if build.get("method") in ("dockerfile", "make") and files.get(build.get("file")) else {}),
+        "upstream_files": {
+            **({build["file"]: files[build["file"]]}
+               if build.get("method") in ("dockerfile", "make") and files.get(build.get("file")) else {}),
+            **{k: v for k, v in files.items() if CONDA_ENV_FILE.search(k) and v},
+        },
         "input_type": input_type,
         "regions": regions,
         "single_sample_bams": single_sample_bams,
