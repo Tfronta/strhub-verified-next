@@ -3026,9 +3026,9 @@ def detect_output(readme: str, commands: list[dict], docs: list[dict] | None = N
     scores.sort(key=lambda x: (-x[1], OUTPUT_PRIORITY.get(x[0], 9)))
     best = scores[0][0] if scores and scores[0][1] else None
     evidence_source: str | None = None
+    roles = option_role_map([readme] + [d["text"] for d in docs or [] if d.get("text")])
     # The command writes a file with an explicit format extension: that settles it.
     if commands:
-        roles = option_role_map([readme] + [d["text"] for d in docs or [] if d.get("text")])
         written = next((m for opt, val in _written_values(commands[0]["cmd"], roles)
                         if (m := re.fullmatch(r"\S+\.(vcf|tsv|csv|json)(?:\.gz)?", _bare(val), re.I))), None)
         if written:
@@ -3039,14 +3039,45 @@ def detect_output(readme: str, commands: list[dict], docs: list[dict] | None = N
     if best and not evidence_source:
         rx = dict(OUTPUT_SIGNALS).get(best)
         sources = [(rn, readme)] + [(d["path"], d["text"]) for d in (docs or []) if d.get("path") and d.get("text")]
+        tier1_source: str | None = None
+        tier2_source: str | None = None
+        out_heading_re = re.compile(r"\b(?:outputs?|results?)\b", re.I)
+        in_heading_re = re.compile(r"\b(?:inputs?|arguments?|parameters?|options?)\b", re.I)
+        lead_opt_re = re.compile(r"^\s*(?:[-*+]\s+)?`?(--[A-Za-z0-9][\w-]*|-[A-Za-z0-9])\b")
         for file_path, doc_text in sources:
-            for line_no, ln in enumerate(doc_text.splitlines(), 1):
+            in_output_sec = False
+            doc_lines = doc_text.splitlines()
+            for idx, ln in enumerate(doc_lines):
+                line_no = idx + 1
+                hm = re.match(r"^#{1,4}\s+(.+?)\s*$", ln)
+                if hm:
+                    htxt = hm.group(1)
+                    in_output_sec = bool(out_heading_re.search(htxt) and not in_heading_re.search(htxt))
+                    continue
+                if idx + 1 < len(doc_lines) and re.match(r"^[=-]{3,}\s*$", doc_lines[idx + 1]) and ln.strip():
+                    in_output_sec = bool(out_heading_re.search(ln) and not in_heading_re.search(ln))
+                    continue
                 cleaned = NOT_OUTPUT_FILES.sub(" ", ln)
-                if rx and rx.search(cleaned):
-                    evidence_source = f"{file_path}:L{line_no}"
+                if not (rx and rx.search(cleaned)):
+                    continue
+                line_roles = {r for _, _, r, _ in _option_definitions(ln)}
+                lm = lead_opt_re.match(ln)
+                if lm and lm.group(1) in roles:
+                    line_roles.add(roles[lm.group(1)])
+                if "output" in line_roles:
+                    tier1_source = f"{file_path}:L{line_no}"
                     break
-            if evidence_source:
+                if line_roles and "output" not in line_roles:
+                    continue
+                if best != "bed" and re.search(r"\bbed\s+format\b", cleaned, re.I) and not in_output_sec:
+                    continue
+                if in_output_sec and not tier1_source:
+                    tier1_source = f"{file_path}:L{line_no}"
+                elif not tier2_source:
+                    tier2_source = f"{file_path}:L{line_no}"
+            if tier1_source:
                 break
+        evidence_source = tier1_source or tier2_source
         if not evidence_source and commands and commands[0].get("line"):
             c0 = commands[0]
             evidence_source = f"{c0.get('file') or rn}:L{c0['line']}"

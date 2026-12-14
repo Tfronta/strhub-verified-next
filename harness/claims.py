@@ -57,6 +57,7 @@ REGISTER: dict[str, tuple[str, str]] = {
     # not work, because neither run established that (docs/PLAN-Paso-1.md).
     "ccff4373961a": ("certificate_text", "gates"),  # That does not mean the tool does not work. It means a third party following the repository docum
     "f43f5b8909df": ("certificate_text", "readme"),  # Nothing was executed. That does not mean the tool does not work: what the guide asks for is miss
+    "cf354a830cc1": ("certificate_text", "gates"),  # The documented installation completed cleanly in an isolated container, and the runtime command was
     "ef1d9f98ef6e": ("verdict", "run"),  # The tool did not finish within the run's time limit, so it was stopped.
     "06e75c4bbbd2": ("verdict", "tree"),  # The documented command reads a file that is not in the repository at this commit and that STRhub doe
     # The one diagnostic sentence that still speaks about the author's side: a

@@ -62,6 +62,38 @@ def _sanitize_preview_line(line: str, max_chars: int = 240) -> str:
     return cleaned
 
 
+def _preferred_output_files(
+    content_detail: dict | None,
+    io_detail: dict | None,
+) -> list[str]:
+    """Order candidate output paths for preview selection: verified multi-locus
+    content files first, then remaining content entries, then IO glob matches."""
+    seen: set[str] = set()
+    ordered: list[str] = []
+
+    def _add(val: object) -> None:
+        s = str(val or "").strip()
+        if s and s not in seen:
+            seen.add(s)
+            ordered.append(s)
+
+    c_outs = [o for o in ((content_detail or {}).get("outputs") or []) if isinstance(o, dict)]
+    for o in c_outs:
+        stats = o.get("stats") if isinstance(o.get("stats"), dict) else {}
+        loci_n = int(stats.get("distinct_str_loci") or stats.get("distinct_loci") or 0)
+        if o.get("passed") or loci_n > 0:
+            _add(o.get("resolved"))
+    for o in c_outs:
+        _add(o.get("resolved"))
+    for o in ((io_detail or {}).get("outputs") or []):
+        if isinstance(o, dict):
+            _add(o.get("resolved"))
+            for f in o.get("files") or []:
+                if isinstance(f, dict):
+                    _add(f.get("resolved"))
+    return ordered
+
+
 def build_output_preview(
     out_dir: pathlib.Path | None,
     preferred_rel: list[str] | None = None,
@@ -1817,15 +1849,7 @@ def main() -> int:
         else (pathlib.Path(args.log_example).parent / "out_example" if args.log_example
               else ROOT / "work" / "out_example")
     )
-    io_outs = (io_detail or {}).get("outputs") or []
-    preferred_ext: list[str] = []
-    for o in io_outs:
-        if isinstance(o, dict):
-            if o.get("resolved"):
-                preferred_ext.append(str(o["resolved"]))
-            for f in o.get("files") or []:
-                if isinstance(f, dict) and f.get("resolved"):
-                    preferred_ext.append(str(f["resolved"]))
+    preferred_ext = _preferred_output_files(content_detail, io_detail)
     preview = build_output_preview(ext_out_dir, preferred_ext, leg="external")
     if preview is None:
         preferred_ex = [str(x) for x in (example_detail.get("produced") or []) if isinstance(x, str)]
@@ -1870,14 +1894,8 @@ def main() -> int:
             if not a_out_dir.is_absolute():
                 a_out_dir = ROOT / a_out_dir
         a_io = assisted_raw.get("io_detail") or {}
-        a_pref: list[str] = []
-        for o in a_io.get("outputs") or []:
-            if isinstance(o, dict):
-                if o.get("resolved"):
-                    a_pref.append(str(o["resolved"]))
-                for f in o.get("files") or []:
-                    if isinstance(f, dict) and f.get("resolved"):
-                        a_pref.append(str(f["resolved"]))
+        a_ct = assisted_raw.get("content_detail") or {}
+        a_pref = _preferred_output_files(a_ct, a_io)
         a_preview = build_output_preview(a_out_dir, a_pref, leg="assisted") if assisted_raw.get("passed") else None
         a_diags: dict[str, list[dict]] = {}
         for d_key, raw_p in (("build", a_paths.get("log_build", "")), ("external", a_paths.get("log_external", ""))):

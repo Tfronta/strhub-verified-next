@@ -99,10 +99,14 @@ def test_no_sentence_of_step_1_says_the_tool_does_not_work():
     blockers = [""] + list(ct.STEP1_BLOCKERS)
     for code in codes:
         for blocker in blockers:
-            body = ct.step1_says(_report(code, blocker=blocker, reason="."))["body"]
-            for claim in ("the tool does not work", "the tool is broken", "the tool fails"):
-                if claim in body:
-                    assert f"does not mean {claim}" in body, (code, blocker, claim)
+            for gates in (None, {"available": True, "installs": True, "runs": False, "io": False, "content": False}):
+                rep = _report(code, blocker=blocker, reason=".")
+                if gates:
+                    rep["gates"] = gates
+                body = ct.step1_says(rep)["body"]
+                for claim in ("the tool does not work", "the tool is broken", "the tool fails"):
+                    if claim in body:
+                        assert f"does not mean {claim}" in body, (code, blocker, claim)
 
 
 def test_an_amended_procedure_is_not_published_as_the_tool_failing():

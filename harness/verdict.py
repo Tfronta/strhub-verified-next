@@ -24,8 +24,9 @@ Pure function, no I/O, so the policy is testable line by line.
 """
 from __future__ import annotations
 
-import sys
 import pathlib
+import re
+import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import diagnose_log  # noqa: E402
@@ -67,6 +68,19 @@ BLOCKERS = {
                     "environment at the pinned commit. The command reads a file that is not in the "
                     "repository at that commit. Shipping it, or a documented step that fetches it, would "
                     "let a new user run the command as written.",
+        },
+    },
+    "documented_external_download": {
+        "what": "The documented example fetches external test files over the network before running; "
+                "STRhub's offline verification container runs strictly from the pinned commit without "
+                "downloading external archives.",
+        "ask_owner": {
+            "title": "Include a small self-contained test slice in the repository for offline verification",
+            "body": "STRhub Verified built and installed the tool from a clean checkout at the pinned "
+                    "commit. The documented example downloads external test data over the network before "
+                    "running, and STRhub's runtime container executes offline (`--network none`) so every "
+                    "verified input is pinned. Including a small self-contained test slice directly in the "
+                    "repository would let reviewers and STRhub run the documented command out of the box.",
         },
     },
     "no_reference_dataset": {
@@ -194,6 +208,84 @@ def blockers_for(gates: dict, limits: list[str], gaps: list[dict], ids: set[str]
         if code not in seen:
             seen.append(code)
     return [{"code": c, **BLOCKERS[c]} for c in seen[:3]]
+
+
+_NET_FETCH_LINE_RE = re.compile(
+    r"^\s*(?:\$\s*)?(?:wget|curl|aria2c|gdown)\b[^\n]*https?://(\S+)",
+    re.I,
+)
+_INSTALL_HEADING_RE = re.compile(
+    r"\b(?:install(?:ation)?|build(?:ing)?|compil(?:e|ing|ation)|setup|prerequisites?|requirements?|dependencies)\b",
+    re.I,
+)
+_EXAMPLE_HEADING_RE = re.compile(
+    r"\b(?:examples?|quick[\s-]*start|usage|tutorial|demo|test(?:ing)?|running|getting[\s-]*started)\b",
+    re.I,
+)
+_GENERIC_STEM_STOP = {
+    "path", "data", "file", "files", "http", "https", "github",
+    "main", "master", "release", "releases", "download", "downloads",
+    "archive", "latest", "input", "output", "sample",
+}
+
+
+def _documents_external_data_download(proposal: dict | None) -> bool:
+    """True when repository documentation explicitly shows a network download
+    command (`wget`, `curl`, `aria2c`, `gdown`) for example/usage inputs."""
+    if not isinstance(proposal, dict):
+        return False
+    docs: list[str] = []
+    if isinstance(proposal.get("readme_text"), str) and proposal["readme_text"]:
+        docs.append(proposal["readme_text"])
+    for d in proposal.get("source_documents") or []:
+        if isinstance(d, dict) and isinstance(d.get("text"), str) and d["text"]:
+            docs.append(d["text"])
+    if not docs:
+        return False
+
+    cmd_text = " ".join(
+        str(c.get("cmd") or "")
+        for c in (proposal.get("commands") or [])
+        if isinstance(c, dict)
+    )
+    cmd_stems = {
+        tok.lower()
+        for tok in re.findall(r"[A-Za-z0-9_]{4,}", cmd_text)
+        if tok.lower() not in _GENERIC_STEM_STOP
+    }
+
+    for doc in docs:
+        section_kind = "other"
+        lines = doc.splitlines()
+        for idx, ln in enumerate(lines):
+            hm = re.match(r"^#{1,4}\s+(.+?)\s*$", ln)
+            htxt = hm.group(1) if hm else (
+                ln.strip()
+                if idx + 1 < len(lines) and re.match(r"^[=-]{3,}\s*$", lines[idx + 1]) and ln.strip()
+                else ""
+            )
+            if htxt:
+                if _EXAMPLE_HEADING_RE.search(htxt) and not _INSTALL_HEADING_RE.search(htxt):
+                    section_kind = "example"
+                elif _INSTALL_HEADING_RE.search(htxt):
+                    section_kind = "install"
+                else:
+                    section_kind = "other"
+                continue
+            m = _NET_FETCH_LINE_RE.search(ln)
+            if not m:
+                continue
+            if section_kind == "example":
+                return True
+            url_tail = m.group(1).rsplit("/", 1)[-1]
+            url_stems = {
+                tok.lower()
+                for tok in re.findall(r"[A-Za-z0-9_]{4,}", url_tail)
+                if tok.lower() not in _GENERIC_STEM_STOP
+            }
+            if section_kind != "install" and cmd_stems and (url_stems & cmd_stems):
+                return True
+    return False
 
 
 def _ids(diagnostics: dict[str, list[dict]] | None) -> set[str]:
@@ -479,6 +571,12 @@ def decide(gates: dict, diagnostics: dict[str, list[dict]] | None = None,
     install_attempted = (procedure or {}).get("install_ready") is not False
     v["blockers"] = blockers_for(gates or {}, limits, gaps, _ids(diagnostics),
                                  executed=executed, install_attempted=install_attempted)
+    if any(b["code"] == "documented_file_missing" for b in v["blockers"]) and _documents_external_data_download(proposal):
+        v["blockers"] = [
+            {"code": "documented_external_download", **BLOCKERS["documented_external_download"]}
+            if b["code"] == "documented_file_missing" else b
+            for b in v["blockers"]
+        ]
     if v.get("failure_phase") == "build" and any(b["code"] == "build_failed" for b in v["blockers"]):
         v["blockers"] = (
             [b for b in v["blockers"] if b["code"] == "build_failed"]

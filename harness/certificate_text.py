@@ -310,6 +310,12 @@ STEP1_CANNOT_TELL = (
     "missing from the repository documentation (README, linked docs, and build files) at this commit. "
     "We suggest adding it so you can try the link again on the new commit."
 )
+STEP1_INSTALLED_CANNOT_RUN = (
+    "The documented installation completed cleanly in an isolated container, and the runtime command "
+    "was not executed. That does not mean the tool does not work: running the documented command "
+    "unamended requires inputs or details not bundled in the repository checkout at this commit. "
+    "We suggest adding it so you can try the link again on the new commit."
+)
 STEP1_OURS = "The limitation is ours. Nothing here is a finding about the tool."
 
 
@@ -358,6 +364,13 @@ def step1_says(report: dict) -> dict:
         return said("ours", "STRhub could not attempt the documented run.",
                     " ".join(x for x in (reason, STEP1_OURS) if x))
     missing = [block] if block else _gap_blocks(verdict.get("readme_gaps") or [])
+    if bool((report.get("gates") or {}).get("installs")):
+        return said(
+            "cannot_tell",
+            "The documented installation succeeded; the example command could not run unamended.",
+            " ".join(x for x in (reason, STEP1_INSTALLED_CANNOT_RUN) if x),
+            missing,
+        )
     return said("cannot_tell", "As documented, a third party cannot tell how to run it.",
                 " ".join(x for x in (reason, STEP1_CANNOT_TELL) if x), missing)
 

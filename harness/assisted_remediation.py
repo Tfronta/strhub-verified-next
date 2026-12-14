@@ -827,6 +827,41 @@ def _assisted_rewrite_command(
     return base_cmd, eff_regions, adjustments
 
 
+def _shell_redirect_parent_dirs(unwrapped_cmd: str) -> list[str]:
+    """Relative parent directories targeted by shell output redirection (`>`).
+    Unlike CLI flags handled by the program itself, POSIX shell redirection
+    fails before `exec` when the target parent directory does not exist."""
+    try:
+        toks = fidelity.tokens(unwrapped_cmd)
+    except ValueError:
+        return []
+    dirs: list[str] = []
+    for i, raw in enumerate(toks):
+        prev = toks[i - 1] if i else ""
+        if prev not in (">", ">>", "1>", "2>", "&>"):
+            continue
+        val = raw[1:-1] if len(raw) > 1 and raw[0] == raw[-1] and raw[0] in "'\"" else raw
+        if val.startswith(("/", "-", "<")) or ".." in val.split("/"):
+            continue
+        parent = str(pathlib.PurePosixPath(val).parent)
+        if parent and parent != "." and _SAFE_REL_SUBDIR.fullmatch(parent):
+            dirs.append(parent)
+    return _dedupe(dirs)
+
+
+def _to_maintainer_example_cmd(cmd: str) -> str:
+    """Convert container mount paths in a verified Track 2 command back into
+    clean local example filenames suitable for a repository README block."""
+    normalized = re.sub(r"\s+", " ", (cmd or "").strip())
+    normalized = re.sub(r"/data/in/input\.(bam|cram|fastq\.gz|fastq)\b", r"sample.\1", normalized)
+    normalized = re.sub(r"/data/in/regions\.json\b", "variant_catalog.json", normalized)
+    normalized = re.sub(r"/data/in/([A-Za-z0-9._-]+)", r"\1", normalized)
+    normalized = re.sub(r"/data/ref/([A-Za-z0-9._-]+)", r"\1", normalized)
+    normalized = re.sub(r"/data/out/([A-Za-z0-9._/-]+)", r"\1", normalized)
+    normalized = re.sub(r"/data/out\b", "results", normalized)
+    return normalized
+
+
 def _output_parent_dirs(unwrapped_cmd: str, option_roles: dict[str, str] | None = None) -> list[str]:
     """Detect relative parent directories written by explicit output flags or
     shell `>` redirection so Track 2 can pre-create them with `mkdir -p`: the
@@ -1796,11 +1831,19 @@ def plan_assisted_run(
                 ),
             })
 
-    mkdir_dirs = _output_parent_dirs(assisted_cmd, option_roles)
-    if mkdir_dirs and (not runs_passed or not io_passed):
-        # Only log Rule 6 as a primary adjustment if Track 1 already installed and failed at run/io,
-        # or include mkdir defensively alongside other adjustments.
-        if installs_passed and (review.get("may_say_runs") or use_bundled_example) and not adjustments:
+    def _not_in_tree(d: str) -> bool:
+        return not any(p == d or p.startswith(d + "/") for p in tree_paths)
+
+    candidate_dirs = [d for d in _output_parent_dirs(assisted_cmd, option_roles) if _not_in_tree(d)]
+    redirect_dirs = [d for d in _shell_redirect_parent_dirs(assisted_cmd) if _not_in_tree(d)]
+    stage1_ran = bool(
+        installs_passed
+        and (review.get("may_say_runs") or (use_bundled_example and review.get("example_ready")))
+    )
+    mkdir_dirs: list[str] = []
+    if (not runs_passed or not io_passed):
+        if stage1_ran and candidate_dirs and not adjustments:
+            mkdir_dirs = candidate_dirs
             adjustments.append({
                 "rule_id": "missing_output_parent_dir",
                 "category": "cli_invocation",
@@ -1808,13 +1851,14 @@ def plan_assisted_run(
                 "adjustment_applied": "Pre-created output parent directory (`mkdir -p " + " ".join(mkdir_dirs) + "`).",
                 "author_fix": "Add `mkdir -p " + " ".join(mkdir_dirs) + "` before the command in README.md.",
             })
-        elif adjustments:
+        elif redirect_dirs:
+            mkdir_dirs = redirect_dirs
             adjustments.append({
                 "rule_id": "missing_output_parent_dir",
                 "category": "cli_invocation",
-                "what_failed_strict": "Command targets nested output path(s) `" + ", ".join(mkdir_dirs) + "`.",
+                "what_failed_strict": "The documented command redirects output into a subdirectory (`" + ", ".join(mkdir_dirs) + "`) that does not exist in a clean checkout.",
                 "adjustment_applied": "Pre-created output parent directory (`mkdir -p " + " ".join(mkdir_dirs) + "`).",
-                "author_fix": "Ensure README.md includes `mkdir -p " + " ".join(mkdir_dirs) + "` or create output directories automatically.",
+                "author_fix": "Add `mkdir -p " + " ".join(mkdir_dirs) + "` before the command in README.md.",
             })
 
     # Dataset choice is fixed before execution. Content/locus counts never
@@ -1862,7 +1906,11 @@ def plan_assisted_run(
 
     needs_rebuild = bool(not installs_passed or any(a["category"] == "environment" for a in adjustments))
     _name_readme(adjustments, proposal)
-    display_cmd_for_readme = assisted_cmd if use_bundled_example else raw_run_cmd
+    display_cmd_for_readme = (
+        assisted_cmd
+        if use_bundled_example
+        else (_to_maintainer_example_cmd(assisted_cmd) if input_bound else raw_run_cmd)
+    )
 
     return {
         "schema": SCHEMA,

@@ -336,3 +336,164 @@ def test_nondefault_conda_yaml_reports_command_blocker_not_missing_installer(
     assert code == "unresolved_placeholders"
     assert code != "no_standard_installer"
     assert "still carries values to fill in" in reason
+
+
+def test_preferred_output_files_prioritizes_verified_content_table_over_auxiliary_glob_match(tmp_path):
+    import report as report_mod
+
+    out_dir = tmp_path / "out_ext"
+    aux_dir = out_dir / "run_out" / "details" / "chr19"
+    aux_dir.mkdir(parents=True)
+    aux_file = aux_dir / "chr19_100_200.phased_reads.txt"
+    aux_file.write_text("read_id\tallele\nr1\t12\n")
+    summary_file = out_dir / "run_out" / "sample.summary_calls.tsv"
+    summary_file.write_text("#locus\tallele1\tallele2\nCSF1PO\t10\t12\nTH01\t6\t9\n")
+
+    io_detail = {"outputs": [{"path": "**/*.t[sx][vt]", "resolved": "run_out/details/chr19/chr19_100_200.phased_reads.txt"}]}
+    content_detail = {
+        "outputs": [{
+            "resolved": "run_out/sample.summary_calls.tsv",
+            "passed": True,
+            "stats": {"rows": 2, "distinct_str_loci": 2},
+        }],
+    }
+    pref = report_mod._preferred_output_files(content_detail, io_detail)
+    assert pref[0] == "run_out/sample.summary_calls.tsv"
+    prev = report_mod.build_output_preview(out_dir, pref, leg="assisted")
+    assert prev is not None
+    assert prev["file"] == "run_out/sample.summary_calls.tsv"
+    assert "CSF1PO" in "\n".join(prev["lines"])
+
+
+@pytest.mark.parametrize("readme_body, expected_line", [
+    (
+        "# LocusCaller\n\n"
+        "## Options\n"
+        "- `-i BAM`: aligned reads in BAM format.\n"
+        "- `-b BED`: target repeat coordinates, a tab-delimited text file in BED format.\n"
+        "- `-o PREFIX`: output prefix.\n\n"
+        "## Output\n"
+        "Writes `<PREFIX>.calls.tsv`, a tab-delimited summary table of repeat alleles.\n",
+        9,
+    ),
+    (
+        "# RepeatMeasure\n\n"
+        "### Arguments\n"
+        "`--regions FILE`  A tab-separated file in BED format listing repeat intervals.\n"
+        "`--out-prefix P`  Writes tab-separated genotype summary table (`P.tsv`).\n",
+        5,
+    ),
+])
+def test_detect_output_does_not_cite_bed_input_option_as_tsv_output_evidence(readme_body, expected_line):
+    cmds = [{"cmd": "python3 caller.py -i sample.bam -b loci.bed -o out/sample", "line": 20, "file": "README.md"}]
+    res = dr.detect_output(readme_body, cmds, docs=[], readme_name="README.md")
+    assert res["format"] == "tsv"
+    assert res["evidence_source"] == f"README.md:L{expected_line}"
+
+
+@pytest.mark.parametrize("fetch_cmd, run_cmd", [
+    (
+        "wget https://example.org/downloads/demo_bundle_v1.tar.gz\ntar -xzf demo_bundle_v1.tar.gz",
+        "python3 repeat_tool.py -i path/to/demo_bundle_v1/reads.bam -r path/to/demo_bundle_v1/GRCh37.fa -b path/to/demo_bundle_v1/loci.bed -o out_dir/sample",
+    ),
+    (
+        "curl -L -O https://zenodo.org/records/99999/files/quickstart_pack.tgz\ntar -xzf quickstart_pack.tgz",
+        "python3 repeat_tool.py -i quickstart_pack/ont.bam -r quickstart_pack/hg19.fasta -b quickstart_pack/repeats.bed -o results_sub/test1",
+    ),
+])
+def test_external_download_blocker_step1_installed_and_stage2_clean_readme_snippet(fetch_cmd, run_cmd):
+    readme = (
+        "# RepeatTool\n\n"
+        "Quantifies tandem repeats from Oxford Nanopore long-read BAM alignments. "
+        "Works with GRCh38/hg38 or any user-supplied reference genome FASTA.\n\n"
+        "## Installation\n\n"
+        "```bash\n"
+        "conda env create -f environment.yml\n"
+        "conda activate rtool\n"
+        "```\n\n"
+        "## Options\n"
+        "- `-i`: input BAM file.\n"
+        "- `-r`: reference genome FASTA.\n"
+        "- `-b`: repeat regions BED file.\n"
+        "- `-o`: output prefix.\n\n"
+        "### Repeat regions BED format\n"
+        "| Col | Field |\n"
+        "| --- | --- |\n"
+        "| 1 | chromosome |\n"
+        "| 2 | start coordinate (0-based) |\n"
+        "| 3 | end coordinate |\n"
+        "| 4 | repeat unit motif |\n\n"
+        "## Quick start example\n\n"
+        f"```bash\n{fetch_cmd}\n{run_cmd}\n```\n\n"
+        "## Output\n"
+        "Writes `<prefix>.summary.tsv` with repeat counts.\n"
+    )
+    paths = ("README.md", "environment.yml", "repeat_tool.py")
+    tree = {
+        "repo": "https://github.com/example-org/RepeatTool",
+        "ref": "c" * 40,
+        "tree": [{"path": p, "type": "blob", "size": 200} for p in paths],
+        "truncated": False,
+    }
+    extras = {"upstream_files": {"environment.yml": "name: rtool\ndependencies:\n  - python=3.10\n  - pysam\n"}}
+    prop = dr.detect("example-org/RepeatTool", "c" * 40, tree, readme, "README.md", extras=extras)
+    built = pm.build(prop, "trial-repeattool")
+    prop["limitations"] = built["limitations"]
+    rev = authorization.prepare_review(
+        prop, built["manifest"], built["limitations"],
+        (built["manifest"].get("caveats") or {}).get("items") or [],
+    )
+    v = verdict.decide(G_INSTALLED, recipe_proposal=prop, procedure=rev, manifest=built["manifest"])
+    assert v["code"] == "undetermined"
+    blocker_codes = [b["code"] for b in v["blockers"]]
+    assert "documented_external_download" in blocker_codes
+    assert "documented_file_missing" not in blocker_codes
+
+    s1 = ct.step1_says({"gates": dict(G_INSTALLED), "verdict": v, "procedure_review": rev})
+    assert s1["code"] == "cannot_tell"
+    assert "Nothing was executed" not in s1["body"]
+    assert "installation" in s1["headline"].lower()
+
+    plan = ar.plan_assisted_run(
+        prop, built["manifest"], rev,
+        installs_passed=True, installs_attempted=True, runs_passed=False, io_passed=False,
+    )
+    assert plan is not None
+    rule_ids = [a["rule_id"] for a in plan["adjustments"]]
+    assert "example_on_another_assembly" in rule_ids
+    assert "missing_output_parent_dir" not in rule_ids
+    assert plan["mkdir_dirs"] == []
+    assert "GRCh37" not in plan["readme_suggestion"]
+    assert "hg19" not in plan["readme_suggestion"]
+    assert "sample.bam" in plan["readme_suggestion"]
+    assert "hg38.fa" in plan["readme_suggestion"]
+    assert "regions.bed" in plan["readme_suggestion"]
+
+
+def test_install_wget_does_not_masquerade_as_external_example_download():
+    readme = (
+        "# NativeCaller\n\n"
+        "Calls tandem repeats from Illumina short-read BAM files.\n\n"
+        "## Installation\n\n"
+        "```bash\n"
+        "wget https://example.org/releases/htslib-1.19.tar.bz2\n"
+        "make\n"
+        "```\n\n"
+        "## Usage\n\n"
+        "```bash\n"
+        "./native_caller --bam sample.bam --ref hg38.fa --catalog custom_panel.json --out calls.vcf\n"
+        "```\n"
+    )
+    tree = {
+        "repo": "https://github.com/example-org/NativeCaller",
+        "ref": "d" * 40,
+        "tree": [{"path": "README.md", "type": "blob", "size": 200}, {"path": "Makefile", "type": "blob", "size": 80}],
+        "truncated": False,
+    }
+    prop = dr.detect("example-org/NativeCaller", "d" * 40, tree, readme, "README.md")
+    assert verdict._documents_external_data_download(prop) is False
+
+
+def test_shell_redirection_into_untracked_subdir_still_precreates_parent_dir():
+    dirs = ar._shell_redirect_parent_dirs("./caller --bam /data/in/input.bam > nested_results/calls.vcf")
+    assert dirs == ["nested_results"]
