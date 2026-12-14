@@ -32,7 +32,7 @@ from _pdf_logo import LOGO_B64  # noqa: E402
 from command_record import presentation as command_presentation  # noqa: E402
 from certificate_text import (  # noqa: E402
     conclusion_items_for, plain_conclusion_items_for, install_meaning,
-    headline, execution_finding_established, stage_states, limitations_for,
+    headline, execution_finding_established, stage_states, limitations_for, step1_says,
     AS_IS_HEADING, NOT_DOCUMENTED, display_name, has_undetermined_input_gap,
     PURPOSE, EXEC_SCOPE, NOT_EVALUATED, SCOPE_STATEMENT, SCOPE_NOT, DISCLAIMER, OUT_OF_SCOPE, LIMITATIONS,
 )
@@ -343,9 +343,9 @@ def pass_badge(state="pass") -> PillBadge:
     if state == "blocked":
         return PillBadge(
             "Blocked",
-            TEAL,
-            WHITE,
-            border=None,
+            NEUTRAL_PILL_BG,
+            colors.HexColor("#475569"),
+            border=NEUTRAL_BORDER,
             font_size=7.4,
             pad_x=8.5,
             pad_y=2.8,
@@ -371,6 +371,59 @@ def pass_badge(state="pass") -> PillBadge:
     )
 
 
+def _wrap_long_mono_line(cleaned: str, width: int) -> list[str]:
+    """Wrap a single monospace line cleanly: keep CLI flags paired with their
+    values, indent shell continuations, and split overlong file paths at `/`
+    rather than mid-filename."""
+    if len(cleaned) <= width:
+        return [cleaned]
+    is_cmd = cleaned.startswith("$ ") or (
+        cleaned.startswith("    ") and not cleaned.lstrip().startswith("#")
+    )
+    lead_spaces = len(cleaned) - len(cleaned.lstrip(" "))
+    cont_indent = "    " if is_cmd else (" " * min(lead_spaces, 12))
+    next_width = max(16, width - len(cont_indent))
+    out: list[str] = []
+    rem = cleaned
+    cur_indent = ""
+    while rem:
+        avail = max(16, width - len(cur_indent))
+        if len(rem) <= avail:
+            out.append(cur_indent + rem)
+            break
+        window = rem[: avail + 1]
+        min_ws = 2 if (not out and rem.startswith("$ ")) else (lead_spaces + 1 if not out else 1)
+        ws_cut = window.rfind(" ")
+        if ws_cut >= min_ws:
+            head = rem[:ws_cut].rstrip(" ")
+            tail = rem[ws_cut:].lstrip(" ")
+            # Keep a trailing short CLI flag (`-b`, `--out`) paired with its value on the next line.
+            if is_cmd:
+                m_dangling = re.match(r"^(.+\S)\s+(-[A-Za-z0-9][\w-]*)$", head)
+                if m_dangling and len(m_dangling.group(1).lstrip(" $")) >= 3:
+                    head = m_dangling.group(1).rstrip(" ")
+                    tail = f"{m_dangling.group(2)} {tail}".strip()
+            # If `head` is only a standalone flag and `tail` is an overlong token that still
+            # would not fit on the next line, prefer splitting the path after `/` instead.
+            head_core = head.lstrip(" ")
+            only_flag = is_cmd and (" " not in head_core) and head_core.startswith("-")
+            if not (only_flag and len(tail) > next_width):
+                out.append(cur_indent + head)
+                rem = tail
+                cur_indent = cont_indent
+                continue
+        slash_cut = rem[:avail].rfind("/")
+        if slash_cut >= min_ws:
+            out.append(cur_indent + rem[: slash_cut + 1])
+            rem = rem[slash_cut + 1 :]
+            cur_indent = cont_indent
+            continue
+        out.append(cur_indent + rem[:avail])
+        rem = rem[avail:]
+        cur_indent = cont_indent
+    return out
+
+
 def _wrap_mono_text(raw_text: str, width: int = 92, max_lines: int | None = None) -> str:
     """Wrap monospace blocks cleanly so long flags or paths never clip horizontally."""
     norm = str(raw_text or "").replace("\r\n", "\n").replace("\r", "\n").expandtabs(4)
@@ -387,16 +440,7 @@ def _wrap_mono_text(raw_text: str, width: int = 92, max_lines: int | None = None
         if len(cleaned) <= width:
             wrapped.append(cleaned)
         else:
-            chunks = textwrap.wrap(
-                cleaned,
-                width=width,
-                expand_tabs=False,
-                replace_whitespace=False,
-                drop_whitespace=False,
-                break_long_words=True,
-                break_on_hyphens=False,
-            )
-            wrapped.extend(c.rstrip() for c in chunks)
+            wrapped.extend(_wrap_long_mono_line(cleaned, width))
     while wrapped and not wrapped[-1]:
         wrapped.pop()
     if max_lines is not None and len(wrapped) > max_lines:
@@ -1849,7 +1893,7 @@ def build_body(cfg):
                 pass_badge(s1_states[idx]),
                 pass_badge(s2_states[idx]),
             ])
-        col_ws = [33 * mm, CW - 33 * mm - 27 * mm - 29 * mm, 27 * mm, 29 * mm]
+        col_ws = [32 * mm, CW - 32 * mm - 30 * mm - 31 * mm, 30 * mm, 31 * mm]
     else:
         g_rows = [[
             Paragraph("GATE", ST["tbl_header"]),
@@ -1884,7 +1928,23 @@ def build_body(cfg):
     els.append(vspace(3.0))
 
     # Stage 1 Summary Card
-    step1 = cfg.get("step1") or {}
+    step1 = dict(cfg.get("step1") or {})
+    if (
+        gates_dict.get("installs")
+        and step1.get("code") == "cannot_tell"
+        and "Nothing was executed." in str(step1.get("body") or "")
+    ):
+        prev_missing = list(step1.get("missing") or [])
+        prev_missing_text = list(step1.get("missing_text") or [])
+        step1 = step1_says({
+            "gates": gates_dict,
+            "verdict": verdict,
+            "procedure_review": cfg.get("procedure_review") or {},
+        })
+        if not step1.get("missing") and prev_missing:
+            step1["missing"] = prev_missing
+        if not step1.get("missing_text") and prev_missing_text:
+            step1["missing_text"] = prev_missing_text
     s1_parts = [
         Paragraph(
             '<font name="Helvetica-Bold" size="9" color="#0F172A">Stage 1 · Strictly as documented</font>',
@@ -1908,12 +1968,25 @@ def build_body(cfg):
     elif verdict.get("reason"):
         s1_parts.append(Paragraph(fmt_inline(verdict["reason"]), ST["body_sm"]))
 
-    if step1.get("missing_text"):
-        missing_joined = "  ·  ".join(esc(m) for m in step1["missing_text"])
+    _pdf_block_labels = {
+        "install": "copyable installation commands",
+        "command": "a concrete single-command example",
+        "input": "declared input files reachable in a clean checkout",
+        "output": "an explicit output file or format declaration",
+    }
+    missing_items = [
+        _pdf_block_labels.get(str(k), str(k))
+        for k in (step1.get("missing") or [])
+        if k
+    ] or [str(m) for m in (step1.get("missing_text") or []) if m]
+    if missing_items:
+        missing_joined = "; ".join(esc(m) for m in missing_items)
+        req_url = "https://strhub.app/verified/requirements"
         s1_parts.append(vspace(1.2))
         s1_parts.append(Paragraph(
-            f'<font name="Helvetica-Bold" color="#64748B">Missing block(s) ({esc(step1.get("guide", "docs/GUIA-PASO-1.md"))}):</font> '
-            f'<font color="#0F172A">{missing_joined}</font>',
+            f'<font name="Helvetica-Bold" color="#64748B">Needed for unamended Stage 1 execution:</font> '
+            f'<font color="#0F172A">{missing_joined}</font> '
+            f'<font color="#64748B">(see {link(req_url, "strhub.app/verified/requirements")}).</font>',
             ST["body_sm"],
         ))
 
@@ -2187,7 +2260,14 @@ def build_body(cfg):
         if check_labels:
             ev_rows.append(("Structural checks", esc(" · ".join(check_labels))))
         if called_loci:
-            ev_rows.append(("Detected STR loci", esc(loci_str)))
+            loci_spans = [
+                f'<font name="Courier" size="7.8">{esc(loc)}</font>'
+                for loc in called_loci[:28]
+            ]
+            loci_markup = "  ·  ".join(loci_spans)
+            if len(called_loci) > 28:
+                loci_markup += esc(f"  (+{len(called_loci) - 28} more in JSON record)")
+            ev_rows.append(("Detected STR loci", loci_markup))
 
         evt = Table(
             [[Paragraph(k, ST["meta_label"]), Paragraph(v, ST["body_sm"])] for k, v in ev_rows],
@@ -2323,8 +2403,16 @@ def build_body(cfg):
             k0 = known[0]
             raw_k = re.sub(r"\s+", " ", str(k0.get("text") or "")).strip()
             short_k = (raw_k[:220] + "…") if len(raw_k) > 221 else raw_k
+            raw_heading = str(k0.get("heading") or "").strip()
+            cite_subject = (
+                "README"
+                if not raw_heading or re.fullmatch(r"(?:known\s+)?limitations?", raw_heading, re.I)
+                else raw_heading
+            )
+            line_ref = k0.get("line")
+            cite_loc = f"{esc(cite_subject)}, line {esc(str(line_ref))}" if line_ref else esc(cite_subject)
             notes_els.append(Paragraph(
-                f'<font name="Helvetica-Bold" color="#0F172A">Author-noted limitation ({esc(k0.get("heading", "README"))} L{k0.get("line", "?")}):</font> '
+                f'<font name="Helvetica-Bold" color="#0F172A">Author-noted limitation ({cite_loc}):</font> '
                 f'{fmt_inline(short_k)}',
                 ST["body_sm"],
             ))
@@ -2359,7 +2447,7 @@ def build_body(cfg):
     ]
     for idx_l, lim in enumerate(lim_items):
         scope_els.append(Paragraph(
-            f'<font color="#00909c">•</font>  {esc(lim)}',
+            f'<font color="#00909c">◆</font>  {esc(lim)}',
             S(
                 f"lim_{idx_l}",
                 fontSize=8.4,

@@ -524,3 +524,162 @@ def test_undetermined_input_vs_declared_unsupported_modality_no_contradiction(tm
     assert gp._web_report_info({"permalink": "", "dispatch_id": "tr_abc123_demo"})[0] == (
         "https://strhub.app/verified/trial/tr_abc123_demo"
     )
+
+
+def test_pdf_cli_wrapping_neutral_blocked_pill_no_spanish_guide_leak_and_coord_loci(tmp_path, monkeypatch):
+    pytest.importorskip("reportlab")
+    pypdf = pytest.importorskip("pypdf")
+    monkeypatch.chdir(tmp_path)
+
+    # 1. Pure CLI wrapping helper keeps flags paired with values, indents continuations,
+    #    and breaks deep paths after `/` instead of slicing mid-filename.
+    long_flag_cmd = (
+        "$ repeat_caller.py -i /data/in/input.bam -t bam -d long_q20 "
+        "-r /data/ref/hg38.fa -b /data/in/regions.bed -c 4 -o ./out_dir/SAMPLE01"
+    )
+    wrapped_cmd = gp._wrap_mono_text(long_flag_cmd, width=88)
+    w_lines = wrapped_cmd.splitlines()
+    assert len(w_lines) == 2
+    assert not w_lines[0].endswith(" -b")
+    assert w_lines[1].startswith("    -b /data/in/regions.bed")
+
+    deep_path_line = (
+        "    -i path/to/Synthetic_v1_demo_archive/SAMPLE01/"
+        "sample01_long_reads_3flowcells.build37.example_regions.bam \\"
+    )
+    wrapped_path = gp._wrap_mono_text(deep_path_line, width=88).splitlines()
+    assert len(wrapped_path) == 2
+    assert wrapped_path[0].endswith("/")
+    assert wrapped_path[1].startswith("    sample01_long_reads_3flowcells.build37.example_regions.bam \\")
+
+    # 2. `Blocked` gate badge uses neutral grey pill background rather than institutional teal.
+    blocked_pill = gp.pass_badge("blocked")
+    assert blocked_pill.bg == gp.NEUTRAL_PILL_BG
+    assert blocked_pill.bg != gp.TEAL
+
+    # 3. End-to-end rendered PDF checks: no Spanish internal `docs/GUIA-PASO-1.md` path,
+    #    installed-not-run Stage 1 refreshes old "Nothing was executed." copy, coordinate
+    #    loci retain `:`, and redundant `(Limitation L...)` heading is cleaned.
+    mpath = _write_fictional_case(
+        tmp_path,
+        slug="coord-probe",
+        tool_name="CoordProbe",
+        repo="https://github.com/synth-lab/coord-probe",
+        run_cmd=(
+            "coord_probe.py -i path/to/demo_bundle/SAMPLE01/sample01_demo_reads.build37.example_regions.bam "
+            "-r path/to/demo_bundle/SAMPLE01/build37_chr1.fasta "
+            "-b path/to/demo_bundle/SAMPLE01/demo_regions.bed -o ./probe_out/SAMPLE01"
+        ),
+        report_overrides={
+            "level": "installs",
+            "gates": {"available": True, "installs": True, "runs": False, "io": False, "content": False},
+            "verdict": {
+                "code": "undetermined",
+                "title": "Could not be determined",
+                "reason": "The documented command reads a file not present in the checkout.",
+            },
+            "step1": {
+                "code": "cannot_tell",
+                "headline": "As documented, a third party cannot tell how to run it.",
+                "body": "Nothing was executed. That does not mean the tool does not work.",
+                "missing": ["input"],
+                "missing_text": ["The declared input"],
+                "guide": "docs/GUIA-PASO-1.md",
+            },
+            "run": {"step_outcome": "skipped"},
+            "content_detail": {},
+            "io_detail": {},
+            "author_known_issues": [
+                {
+                    "heading": "Limitation",
+                    "line": 287,
+                    "text": "CoordProbe quantifies simple motifs; mixed motifs are not supported.",
+                }
+            ],
+            "assisted_run": {
+                "evaluated": True,
+                "attempted": True,
+                "passed": True,
+                "level": "content",
+                "dataset_used": "ont-bam-hg38",
+                "gates": {"available": True, "installs": True, "runs": True, "io": True, "content": True},
+                "adjustments": [
+                    {
+                        "rule_id": "example_on_another_assembly",
+                        "what_failed_strict": "Example names another reference assembly.",
+                        "adjustment_applied": "Substituted staged GRCh38/hg38 sample, reference, and regions.",
+                        "author_fix": "Add a GRCh38/hg38 example command to README.md.",
+                    }
+                ],
+                "verified_commands": {
+                    "install": ["pip install ."],
+                    "mkdir_dirs": [],
+                    "run": (
+                        "coord_probe.py -i /data/in/input.bam -r /data/ref/hg38.fa "
+                        "-b /data/in/regions.bed -c 4 -o ./probe_out/SAMPLE01"
+                    ),
+                },
+                "io_detail": {
+                    "outputs": [
+                        {
+                            "resolved": "probe_out/SAMPLE01.summary.tsv",
+                            "format": "tsv",
+                            "passed": True,
+                            "records": 3,
+                            "checks": {"exists": True, "non_empty": True, "parses_as_tsv": True},
+                        }
+                    ]
+                },
+                "content_detail": {
+                    "outputs": [
+                        {
+                            "resolved": "probe_out/SAMPLE01.summary.tsv",
+                            "checks": {"given_loci_recognised": True},
+                            "stats": {
+                                "rows": 3,
+                                "distinct_str_loci": 3,
+                                "str_loci": [
+                                    "chr10:129294244-129294295",
+                                    "chr21:19181973-19182099",
+                                    "chr4:154587736-154587823",
+                                ],
+                            },
+                        }
+                    ]
+                },
+            },
+        },
+    )
+    pdf_out = tmp_path / "coord-probe.pdf"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "harness" / "generate_pdf.py"),
+            "--manifest",
+            str(mpath),
+            "--datasets",
+            str(ROOT / "datasets" / "index.json"),
+            "--out",
+            str(pdf_out),
+            "--publishable",
+            "false",
+            "--dispatch-id",
+            "tr_synth_coord01",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert proc.returncode == 0 and pdf_out.is_file()
+    reader = pypdf.PdfReader(str(pdf_out))
+    full_text = "\n".join(p.extract_text() or "" for p in reader.pages)
+
+    assert "GUIA-PASO-1.md" not in full_text
+    assert "Nothing was executed." not in full_text
+    assert "Needed for unamended Stage 1 execution:" in full_text
+    assert "declared input files reachable in a clean checkout" in full_text
+    assert "$ pip install ." in full_text
+    assert "chr10:129294244-129294295" in full_text
+    assert "chr4:154587736-154587823" in full_text
+    assert "Author-noted limitation (README, line 287):" in full_text
+    assert "Limitation L287" not in full_text
