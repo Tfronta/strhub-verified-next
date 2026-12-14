@@ -201,10 +201,61 @@ MAX_FILE_BYTES = 200_000
 MAX_DOCS = 12
 MAX_WIKI = 6
 
-#: Where usage is written when it is not in the README. A link from the README
-#: to one of these, inside the repository, is followed.
+#: Where usage is written when it is not in the README. A link or explicit
+#: filename reference from the README inside the repository is followed, along
+#: with standard root and subfolder documentation files outside vendored trees.
 DOC_EXT = (".md", ".markdown", ".rst", ".txt", ".rmd")
 MD_LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)|href=[\"']([^\"']+)[\"']|<(https?://[^>\s]+)>|`([^`]+)`_")
+_ROOT_README_RE = re.compile(r"^readme(?:\.[^/]+)?$", re.I)
+_ROOT_PLAIN_DOC_RE = re.compile(
+    r"^(?:install(?:ation)?|building|build|compiling|setup|usage|quickstart|quick[-_]start|"
+    r"getting[-_]started|tutorial|manual|guide|howto|how[-_]to)$",
+    re.I,
+)
+_DOC_STEM_RE = re.compile(
+    r"^(?:readme|\d*[-_ ]*(?:install(?:ation)?|building|build|compiling|setup|usage|quick[-_]?start|"
+    r"getting[-_]?started|tutorial|manual|guide|examples?|running|howto|how[-_]to|intro(?:duction)?))"
+    r"(?:[-_ .][\w.-]+)?$",
+    re.I,
+)
+_ADMIN_DOC_RE = re.compile(
+    r"(?:^|/)(?:changelog|changes|news|history|authors?|credits|contributors?|contributing|"
+    r"code[_-]of[_-]conduct|licen[cs]e|copying|notice|patents?|security|release[_-]?notes?|todo)"
+    r"(?:\.[^/]+)?$",
+    re.I,
+)
+_DOC_SUBDIR_RE = re.compile(
+    r"^(?:docs?|documentation|manual|wiki|vignettes?|guides?|examples?|tutorials?)/(?:[^/]+/)?[^/]+$",
+    re.I,
+)
+_PLAIN_DOC_REF_RE = re.compile(
+    r"\b(?:see|refer\s+to|read|check|consult|follow)\s+(?:the\s+)?[`\"']?([A-Za-z0-9_./-]+)[`\"']?",
+    re.I,
+)
+
+
+def _is_repo_doc_candidate(path: str, *, allow_any_linked_txt: bool = False) -> bool:
+    """True when `path` is a human-facing repository documentation file (not a
+    build manifest, vendored dependency doc, data table, or root README)."""
+    if not path or _ROOT_README_RE.match(path) or VENDOR_DIRS.search(path) or _ADMIN_DOC_RE.search(path):
+        return False
+    pp = pathlib.PurePosixPath(path)
+    if pp.name in BUILD_CONTENT_NAMES or CONDA_ENV_FILE.search(path):
+        return False
+    low_name = pp.name.lower()
+    if len(pp.parts) == 1:
+        if _ROOT_PLAIN_DOC_RE.match(pp.name):
+            return True
+        if low_name.endswith(DOC_EXT):
+            return allow_any_linked_txt or bool(_DOC_STEM_RE.match(pp.stem))
+        return False
+    if OUTPUT_DIRS.search(path):
+        return False
+    if low_name.endswith((".md", ".markdown", ".rst", ".rmd")):
+        return True
+    if low_name.endswith(".txt"):
+        return allow_any_linked_txt or bool(_DOC_STEM_RE.match(pp.stem))
+    return False
 
 
 def build_content_paths(paths: list[str]) -> list[str]:
@@ -255,11 +306,35 @@ def catalog_content_paths(tree: list[dict], max_bytes: int = 250_000) -> list[st
 
 
 def linked_docs(readme: str, slug: str, paths: set[str]) -> tuple[list[str], list[str]]:
-    """In-repository documents and wiki pages the README links to, in the
-    order it links them: ([repo paths], [wiki page names])."""
+    """In-repository documents and wiki pages the README links or refers to,
+    followed by standard unlinked repository documentation files:
+    ([repo paths], [wiki page names])."""
     owner_repo = slug.lower()
     repo_docs: list[str] = []
     wiki: list[str] = []
+    non_vendor_by_lower: dict[str, str] = {}
+    for p in sorted(paths):
+        if not VENDOR_DIRS.search(p):
+            non_vendor_by_lower.setdefault(p.lower(), p)
+
+    def _add_doc(candidate: str, *, linked: bool = False) -> None:
+        clean = candidate.strip().lstrip("./")
+        if not clean:
+            return
+        resolved = clean if clean in paths else non_vendor_by_lower.get(clean.lower())
+        if resolved and _is_repo_doc_candidate(resolved, allow_any_linked_txt=linked):
+            if resolved not in repo_docs:
+                repo_docs.append(resolved)
+            return
+        base_dir = clean.rstrip("/")
+        for rname in README_NAMES:
+            sub_readme = f"{base_dir}/{rname}"
+            hit = sub_readme if sub_readme in paths else non_vendor_by_lower.get(sub_readme.lower())
+            if hit and _is_repo_doc_candidate(hit, allow_any_linked_txt=True):
+                if hit not in repo_docs:
+                    repo_docs.append(hit)
+                return
+
     for m in MD_LINK.finditer(readme):
         target = next(g for g in m.groups() if g)
         target = target.split("#")[0].strip()
@@ -274,23 +349,35 @@ def linked_docs(readme: str, slug: str, paths: set[str]) -> tuple[list[str], lis
             continue
         b = re.match(rf"https?://github\.com/{re.escape(owner_repo)}/(?:blob|tree)/[^/]+/(.+)", target, re.I)
         path = b.group(1) if b else (None if re.match(r"^[a-z]+:", target) else target.lstrip("./"))
-        if not path:
-            continue
-        if path in paths and path.lower().endswith(DOC_EXT) and path not in repo_docs:
-            repo_docs.append(path)
-        elif path.rstrip("/") + "/README.md" in paths and path not in repo_docs:
-            repo_docs.append(path.rstrip("/") + "/README.md")
-    # A docs/ folder the README never links still holds the usage often
-    # enough (ExpansionHunter's docs/03_Usage.md): its top-level pages come
-    # after the linked ones, by name.
-    # Usage-like names first (STRique's docs/examples/intro.md, MPSproto's
-    # doc/MPSproto_tutorial.Rmd), then the rest by name; two levels down.
-    usage = re.compile(r"usage|tutorial|example|quick|getting|start|run|install|manual|guide|intro", re.I)
-    auto = [p for p in sorted(paths)
-            if re.match(r"^(?:docs?|documentation|manual|wiki|vignettes?)/(?:[^/]+/)?[^/]+\.(?:md|rst|rmd)$", p, re.I)
-            and p not in repo_docs and not re.search(r"changelog|license|contributing|code_of_conduct|release",
-                                                     p, re.I)]
-    auto.sort(key=lambda p: (not usage.search(p), p.count("/"), p))
+        if path:
+            _add_doc(path, linked=True)
+
+    # Plain-text prose pointers ("See INSTALL for details", "refer to Example/README.md")
+    # are followed when they name an actual documentation file in the commit tree.
+    for m_ref in _PLAIN_DOC_REF_RE.finditer(readme):
+        ref_target = m_ref.group(1).rstrip(".,;:)")
+        if ref_target:
+            _add_doc(ref_target, linked=False)
+
+    # Unlinked standard documentation in the root (`INSTALL`, `USAGE.md`, etc.)
+    # and in `docs/`, `documentation/`, `manual/`, `vignettes/`, `examples/`,
+    # or `tutorials/` folders (up to two levels down, never inside vendored trees).
+    usage = re.compile(r"usage|tutorial|example|quick|getting|start|run|install|build|manual|guide|intro", re.I)
+    example_top = re.compile(r"^(?:examples?|tutorials?)/", re.I)
+    auto = [
+        p for p in sorted(paths)
+        if p not in repo_docs
+        and (p.count("/") == 0 or _DOC_SUBDIR_RE.match(p))
+        and _is_repo_doc_candidate(p, allow_any_linked_txt=False)
+    ]
+    auto.sort(
+        key=lambda p: (
+            0 if p.count("/") == 0 else (2 if example_top.match(p) else 1),
+            not usage.search(p),
+            p.count("/"),
+            p.lower(),
+        )
+    )
     repo_docs += auto
     return repo_docs[:MAX_DOCS], wiki[:MAX_WIKI]
 
@@ -1274,8 +1361,10 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
                 if pr is None:
                     return False
                 low = pr.lower()
+                stem_no_ver = re.sub(r"[-_]v?\d+(?:\.(?:\d+|x))*\Z", "", low, flags=re.I)
                 if (low in lower_names or low in lower_exes
-                        or low.removesuffix(".py").removesuffix(".sh") in lower_names):
+                        or low.removesuffix(".py").removesuffix(".sh") in lower_names
+                        or (stem_no_ver != low and (stem_no_ver in lower_names or stem_no_ver in lower_exes))):
                     return True
                 return any(w.split("/")[-1] == pr and "/" in w and w.split("/")[0].lower() in lower_names
                            for w in text.split())
@@ -1554,12 +1643,12 @@ _READ_MODALITY_CUE = (
 PLATFORM_CUE = re.compile(r"^#\s+\S|\bdesigned\b|\bintended\b|\btakes?\b|\binputs?\b|\baccepts?\b"
                           r"|\btechnology\b|\bplatforms?\b|\bsequencing data\b|\btailored\b"
                           r"|\bspecifically\b|\boptimi[sz]ed\b|\bbuilt for\b|\bworks (?:with|on)\b"
-                          r"|\bsupports?\b|\bfrom (?:[\w-]+ ){0,4}(?:data|reads|samples?)\b|\bgenotyping\b"
+                          r"|\bsupports?\b|\bfrom\s+(?:[\w-]+\s+){0,4}(?:data|reads|samples?|sequencing|alignments?|bams?|crams?|fastqs?)\b|\bgenotyping\b"
                           # What the tool needs or runs on: "Requires Illumina WGS
                           # BAM files", "Runs on nanopore data", "expects HiFi reads".
                           r"|\brequire[sd]?\b|\brequiring\b|\bneeds?\b|\bexpects?\b|\bruns?\s+(?:on|with)\b"
                           r"|\boperates?\s+on\b|\bcompatible\s+with\b|\bonly\s+(?:for|with|on)\b"
-                          r"|\bfor\s+(?:[\w-]+\s+){0,3}(?:data|reads|samples|sequencing|bams?|crams?|fastqs?)\b"
+                          r"|\bfor\s+(?:[\w-]+\s+){0,4}(?:data|reads|samples?|sequencing|alignments?|bams?|crams?|fastqs?)\b"
                           r"|" + _READ_MODALITY_CUE, re.I)
 #: A sentence about where the tool CAME from, not what it is for now:
 #: LongTR's README says HipSTR "was initially designed for ... Illumina" and
@@ -1599,10 +1688,24 @@ def read_input_statements(readme: str) -> dict:
     against: list[dict] = []
     modality: list[dict] = []
     modality_against: set[str] = set()
+    raw_lines = readme.splitlines()
+    setext_headings = {
+        idx + 1
+        for idx in range(len(raw_lines) - 1)
+        if raw_lines[idx].strip()
+        and not raw_lines[idx].startswith(("    ", "\t", "```", "~~~"))
+        and re.match(r"^(?:={3,}|-{3,})\s*$", raw_lines[idx + 1].strip())
+    }
     under_input_heading = False
     for no, text in _sentences(readme):
-        if re.match(r"^#{1,4}\s", text):
-            under_input_heading = bool(INPUT_HEADING.match(text))
+        if re.match(r"^(?:={3,}|-{3,})$", text):
+            continue
+        is_setext_heading = no in setext_headings
+        if re.match(r"^#{1,4}\s", text) or is_setext_heading:
+            under_input_heading = bool(
+                INPUT_HEADING.match(text)
+                or (is_setext_heading and re.match(r"^inputs?\b", text, re.I))
+            )
         shown = text[:200]
         # Never infer sequencing platform from GitHub owner/org URLs or external links.
         text_no_urls = _URL_RE.sub(" ", text)
@@ -1618,7 +1721,7 @@ def read_input_statements(readme: str) -> dict:
             continue  # "do not recommend X" is not a recommendation of X
         if kinds and RECOMMEND_CUE.search(text) and recommendation is None:
             recommendation = {"kind": kinds[0], "line": no, "text": shown}
-        if PLATFORM_CUE.search(text_no_urls):
+        if is_setext_heading or PLATFORM_CUE.search(text_no_urls):
             historical = bool(HISTORICAL.search(text_no_urls))
             for pl, rx in PLATFORM_WORDS.items():
                 if not rx.search(text_no_urls):

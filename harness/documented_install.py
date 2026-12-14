@@ -77,9 +77,9 @@ _LEADING_INSTALL = re.compile(
     r"^(?:apt|apt-get|yum|dnf|brew|conda|mamba|pip3?|python3? -m pip|python3? -m venv|python3? setup\.py|make|cmake|\./configure|autoreconf|cargo|"
     r"wget|curl|tar|unzip|docker|git clone|git submodule|bash|sh|Rscript|nimble|go|source activate|(?:source|\.) \S+/bin/activate)(?:\s|$)")
 #: Documents whose filename identifies them as the repository's main or
-#: installation documentation (checked before auxiliary docs like annotation guides).
+#: installation documentation (checked before auxiliary docs like example or annotation guides).
 _PRIMARY_INSTALL_DOC = re.compile(
-    r"(?:^|/)(?:readme(?:\.[^/]+)?|\d*[-_ ]*(?:install(?:ation)?|build(?:ing)?|setup|getting[-_ ]?started|quick[-_ ]?start)[^/]*)$",
+    r"^(?:readme(?:\.[^/]+)?|(?!examples?/|tutorials?/)(?:.+/)?\d*[-_ ]*(?:install(?:ation)?|build(?:ing)?|compiling|setup|getting[-_ ]?started|quick[-_ ]?start)[^/]*)$",
     re.I,
 )
 TOK = r"[\w./=:+,-]+"
@@ -128,11 +128,20 @@ def digest(text: str) -> str:
 _STANDALONE_BACKTICK = re.compile(r"^(?:(?:[*+-]|\d+[.)])\s+)?`{1,3}([^`\s][^`]*\s[^`]*)`{1,3}$")
 
 
+_SETEXT_UNDERLINE = re.compile(r"^\s*(?:={3,}|-{3,}|~{3,})\s*$")
+_STANDALONE_BOLD_HEADING = re.compile(r"^(?:\*\*|__)([A-Za-z][^*\n_]{1,60})(?:\*\*|__)\s*:?\s*$")
+
+
 def _blocks(text: str) -> list[dict]:
     """Every code block of a document (fenced, indented, or standalone inline-code
-    command lines), with the heading it sits under and the line of each of its rows."""
+    command lines), with the ATX, Setext, or standalone bold heading it sits under
+    and the line of each of its rows."""
     out, heading, current, fence = [], "", None, None
-    for number, row in enumerate(text.splitlines(), 1):
+    lines = text.splitlines()
+    idx = 0
+    while idx < len(lines):
+        number = idx + 1
+        row = lines[idx]
         marker = re.match(r"^\s*(`{3,}|~{3,})([^`]*)$", row)
         if fence:
             # Closed only by a fence of the same character, at least as long,
@@ -142,6 +151,7 @@ def _blocks(text: str) -> list[dict]:
                 fence, current = None, None
             else:
                 current["rows"].append((number, row))
+            idx += 1
             continue
         m_bt = _STANDALONE_BACKTICK.match(row.strip())
         if m_bt:
@@ -151,14 +161,40 @@ def _blocks(text: str) -> list[dict]:
                 current = {"heading": heading, "rows": [], "indented": False}
                 out.append(current)
             current["rows"].append((number, m_bt.group(1).strip()))
+            idx += 1
+            continue
+        # Setext underline (`Heading\n====` or `Heading\n----`) takes precedence over
+        # `~~~` fence opening when immediately preceded by a non-indented heading title.
+        if (
+            idx + 1 < len(lines)
+            and row.strip()
+            and not row.startswith(("    ", "\t"))
+            and not marker
+            and not re.match(r"^#{1,6}\s", row)
+            and not re.match(r"^\s*(?:[*+-]|\d+[.)])\s", row)
+            and _SETEXT_UNDERLINE.match(lines[idx + 1])
+        ):
+            heading, current = row.strip(), None
+            idx += 2
             continue
         if marker:
             fence = (marker[1][0], len(marker[1]))
             current = {"heading": heading, "rows": [], "indented": False}
             out.append(current)
+            idx += 1
             continue
         if re.match(r"^#{1,6}\s", row):
             heading, current = row.strip(), None
+            idx += 1
+            continue
+        m_bold = (
+            _STANDALONE_BOLD_HEADING.match(row.strip())
+            if not row.startswith(("    ", "\t"))
+            else None
+        )
+        if m_bold:
+            heading, current = m_bold.group(1).strip(), None
+            idx += 1
             continue
         if row.startswith("    ") or row.startswith("\t"):
             if current is None or not current.get("indented"):
@@ -167,6 +203,7 @@ def _blocks(text: str) -> list[dict]:
             current["rows"].append((number, row))
         elif row.strip():
             current = None
+        idx += 1
     return out
 
 
@@ -523,7 +560,9 @@ def _scan_docs(
                 f"An installation step uses a non-Debian/Ubuntu package manager with no documented apt equivalent "
                 f"({doc['file']}, line {n}: `{c}`); STRhub does not translate or skip it."
             ), None
-        commands += doc_commands
+        if doc_commands:
+            commands += doc_commands
+            break
     remote_only = remote_self_alternatives[0] if (not commands and remote_self_alternatives) else None
     return commands, published, scanned, clone_submodules, None, remote_only
 
@@ -587,22 +626,14 @@ def discover(proposal: dict) -> dict:
             )
             result["remote_git_install"] = fallback_remote
         return result
-    builders = [
-        c["text"] for c in commands
-        if not re.match(
-            r"(?:cd|mkdir|conda activate|source activate|(?:source|\.) \S+/bin/activate|"
-            r"(?:python3? -m )?pip3? --version|python3? --version|git submodule (?:init|sync|update))\b",
-            c["text"],
-        )
-    ]
-    if len(set(builders)) != len(builders):
-        result["reason"] = ("More than one installation is documented with the same steps; "
-                            "STRhub does not choose between them.")
-        return result
-
     # Every file and directory a step names is in the commit, from where the step stands.
     here, made = pathlib.PurePosixPath("."), set()
     venv_activate: str | None = None
+    builders: list[tuple[str, str]] = []
+    _non_builder_re = re.compile(
+        r"(?:cd|mkdir|conda activate|source activate|(?:source|\.) \S+/bin/activate|"
+        r"(?:python3? -m )?pip3? --version|python3? --version|git submodule (?:init|sync|update))\b"
+    )
     for c in commands:
         text = c["text"]
         named = [m[1] for m in FILE_OPTION.finditer(text)]
@@ -647,6 +678,13 @@ def discover(proposal: dict) -> dict:
                 result["reason"] = (f"An installation step reads a file the commit does not hold "
                                     f"({c['file']}, line {c['line']}: `{text}`).")
                 return result
+        if not _non_builder_re.match(text):
+            builders.append((str(here), text))
+
+    if len(set(builders)) != len(builders):
+        result["reason"] = ("More than one installation is documented with the same steps; "
+                            "STRhub does not choose between them.")
+        return result
 
     uses_conda = any(USES_CONDA.match(c["text"]) for c in commands)
     submodules_documented = bool(

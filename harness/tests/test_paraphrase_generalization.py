@@ -453,3 +453,166 @@ def test_the_runner_asks_the_registry_not_a_name_suffix():
     assert 'endswith("-med")' not in src
     src_ar = (ROOT / "harness" / "assisted_remediation.py").read_text()
     assert 'f"{input_type}-med"' not in src_ar and 'f"{effective_dataset}-med"' not in src_ar
+
+
+# --- 6. repository documentation discovery and Setext headings -------------------
+
+@pytest.mark.parametrize("readme_pointer,install_doc,usage_doc", [
+    ("See INSTALL for build steps.", "INSTALL", "examples/README.md"),
+    ("Please refer to BUILDING.txt before running.", "BUILDING.txt", "tutorial/quickstart.md"),
+    ("Consult docs/setup.txt for compilation.", "docs/setup.txt", "Example/README.md"),
+    ("Build details live in the repository tree.", "INSTALL.rst", "tutorials/usage.txt"),
+    ("No hyperlink in this README.", "QUICKSTART", "guides/running.md"),
+])
+def test_standard_repo_docs_are_discovered_without_reading_vendor_or_data_tables(
+    readme_pointer, install_doc, usage_doc
+):
+    paths = {
+        "README.md",
+        "Makefile",
+        "requirements.txt",
+        "CMakeLists.txt",
+        "LICENSE",
+        "CHANGELOG.md",
+        install_doc,
+        usage_doc,
+        # Vendored dependency docs and tabular data files must never be read as tool docs:
+        "htslib/INSTALL",
+        "htslib/test/fastqs_README.txt",
+        "third_party/libfoo-1.2.3/README.md",
+        "vendor/helper/USAGE.md",
+        "examples/materials/sample_list.txt",
+        "Example/Materials/LocusTable.txt",
+        "results/summary.md",
+    }
+    readme = f"FictionalCaller\n===============\nShort-read Illumina STR caller. {readme_pointer}\n"
+    found, wiki = dr.linked_docs(readme, "fictional-org/fictionalcaller", paths)
+    assert wiki == []
+    assert install_doc in found
+    assert usage_doc in found
+    assert "README.md" not in found
+    for excluded in (
+        "Makefile",
+        "requirements.txt",
+        "CMakeLists.txt",
+        "LICENSE",
+        "CHANGELOG.md",
+        "htslib/INSTALL",
+        "htslib/test/fastqs_README.txt",
+        "third_party/libfoo-1.2.3/README.md",
+        "vendor/helper/USAGE.md",
+        "examples/materials/sample_list.txt",
+        "Example/Materials/LocusTable.txt",
+        "results/summary.md",
+    ):
+        assert excluded not in found
+
+
+@pytest.mark.parametrize("heading_block", [
+    "Building\n========\n",
+    "Installation\n------------\n",
+    "**Compilation**\n",
+    "## Setup\n",
+])
+def test_setext_and_indented_multi_file_docs_establish_procedure_without_forcing(heading_block):
+    import authorization
+    import documented_install as di
+    import propose_manifest as pm
+
+    slug = "fictional-org/ tandemc".replace(" ", "")
+    ref = "a" * 40
+    readme = (
+        "tandemc\n"
+        "=======\n"
+        "Profiles repeats from Illumina BAM alignments on hg38.\n\n"
+        "Building\n"
+        "========\n"
+        "See INSTALL for details.\n"
+    )
+    install_txt = (
+        f"{heading_block}\n"
+        "1) Compile bundled codec:\n\n"
+        "    cd codec\n"
+        "    make\n\n"
+        "2) Compile main binary:\n\n"
+        "    cd ..\n"
+        "    make\n"
+    )
+    example_readme = (
+        "Usage Guide\n"
+        "===========\n\n"
+        "Run the genotyper:\n\n"
+        "    ./tandemc-1.x\n"
+        "        --bam sample.bam\n"
+        "        --fasta hg38.fa\n"
+        "        --out calls.vcf\n"
+    )
+    file_map = {
+        "README.md": readme,
+        "INSTALL": install_txt,
+        "Example/README.md": example_readme,
+        "Makefile": "all:\n\tcc main.c -o tandemc\n",
+        "codec/Makefile": "all:\n\tcc codec.c -c\n",
+    }
+    tree_paths = list(file_map.keys())
+    doc_paths, _ = dr.linked_docs(readme, slug, set(tree_paths))
+    assert doc_paths == ["INSTALL", "Example/README.md"]
+
+    docs = [{"path": p, "origin": "repo", "text": file_map[p]} for p in doc_paths]
+    tree_resp = {"tree": [{"path": p, "type": "blob"} for p in tree_paths]}
+    proposal = dr.detect(
+        slug, ref, tree_resp, readme, "README.md",
+        extras={"docs": docs, "files": {"Makefile": file_map["Makefile"]}},
+    )
+    inst = di.discover(proposal)
+    assert inst["ready"] is True
+    assert [c["text"] for c in inst["commands"]] == ["cd codec", "make", "cd ..", "make"]
+    assert all(c["file"] == "INSTALL" for c in inst["commands"])
+
+    built = pm.build(proposal, "trial-tandemc", submitted_by="third_party")
+    assert proposal["commands"] and proposal["commands"][0]["file"] == "Example/README.md"
+    assert proposal["input_type"]["best"] == "illumina-bam-hg38"
+    review = authorization.prepare_review(
+        proposal, built["manifest"], built["limitations"],
+        (built["manifest"].get("caveats") or {}).get("items") or [],
+    )
+    assert review["install_ready"] is True
+
+    # Honest non-forcing check: if INSTALL instead writes `cd tandemc/codec` (assuming
+    # parent of clone) without that directory existing inside the checkout, it stops
+    # and cites INSTALL's exact line rather than claiming no install doc exists.
+    broken_install = install_txt.replace("    cd codec\n", "    cd tandemc/codec\n")
+    broken_proposal = dr.detect(
+        slug, ref, tree_resp, readme, "README.md",
+        extras={
+            "docs": [{"path": "INSTALL", "origin": "repo", "text": broken_install}, docs[1]],
+            "files": {"Makefile": file_map["Makefile"]},
+        },
+    )
+    broken_inst = di.discover(broken_proposal)
+    assert broken_inst["ready"] is False
+    assert "INSTALL" in broken_inst["reason"] and "tandemc/codec" in broken_inst["reason"]
+
+    # If both README.md and INSTALL document `make` in root, README.md wins without
+    # concatenating INSTALL as a false duplicate; whereas two `make` blocks in the
+    # same document and same directory are still refused as ambiguous alternatives.
+    readme_with_make = "# tandemc\n## Build\n```sh\nmake\n```\n"
+    both_proposal = dr.detect(
+        slug, ref, tree_resp, readme_with_make, "README.md",
+        extras={
+            "docs": [{"path": "INSTALL", "origin": "repo", "text": "Building\n========\n\n    make\n"}],
+            "files": {"Makefile": file_map["Makefile"]},
+        },
+    )
+    both_inst = di.discover(both_proposal)
+    assert both_inst["ready"] is True
+    assert [c["text"] for c in both_inst["commands"]] == ["make"]
+
+    ambig_readme = "# tandemc\n## Option A: Build\n```sh\nmake\n```\n## Option B: Install\n```sh\nmake\n```\n"
+    ambig_proposal = dr.detect(
+        slug, ref, tree_resp, ambig_readme, "README.md",
+        extras={"docs": [], "files": {"Makefile": file_map["Makefile"]}},
+    )
+    ambig_inst = di.discover(ambig_proposal)
+    assert ambig_inst["ready"] is False
+    assert "More than one installation" in ambig_inst["reason"]
