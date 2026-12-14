@@ -110,6 +110,8 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
         transformation["limitations"] += pre_review["limitations"]
         transformation["prerequisite"] = pre_review
     amendments = _command_amendments(cited, rewritten, expected)
+    if commands and commands[0].get("non_shell_api"):
+        amendments.append({"code": "command_profile_unsupported", "what": "The cited snippet is an interactive library function call rather than a shell CLI invocation; STRhub does not wrap or execute non-shell API expressions directly."})
     if commands and commands[0].get("prerequisite"):
         amendments.append({"code": "prerequisite_profile_unsupported", "what": "A preceding command inferred from a shared filename is not proof of the documented execution sequence; it is not automatically chained."})
     raw_cmd = (manifest.get("run") or {}).get("cmd") or ""
@@ -349,7 +351,7 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
                     paired_sources.append(p_entry["evidence_source"])
             # The cited command shows a multi-sample list; it does not say one
             # sample is a valid instance of it. Only a document that defines the
-            # input as a list of files backs the reduction.
+            # input as accepting a single sample backs the reduction.
             if ver.get("verified") and ss.get("allowed"):
                 inferences["single_sample_bams"] = {
                     **ver,
@@ -549,8 +551,9 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
                           else "counted_unproven"),
                 "supported_platforms": [p["platform"] for p in plat_list],
                 # A stated modality that names no brand: the documentation gave
-                # the modality, the dataset registry the dataset and the other
-                # datasets of that modality a failed run is retried on.
+                # the modality, the dataset registry the default dataset, and the
+                # other registered datasets for that modality (never auto-retried;
+                # selectable only via explicit platform selection).
                 **({"modality": input_evidence.get("modality"), "dataset": dataset_id,
                     "registered_alternates": fidelity.datasets_lib.modality_alternates(dataset_id)}
                    if modality_choice else {}),

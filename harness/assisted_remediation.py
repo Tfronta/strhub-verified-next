@@ -403,7 +403,7 @@ def _is_multi_sample_required(
     if raw_cmd and isinstance(proposal, dict):
         readme_txt = str(proposal.get("readme_text") or "")
         docs = [d for d in (proposal.get("source_documents") or []) if isinstance(d, dict) and d.get("origin") != "wiki"]
-        if readme_txt and detect_recipe.read_sample_count(raw_cmd) >= 2:
+        if readme_txt and detect_recipe.read_sample_count(raw_cmd, option_roles) >= 2:
             chk = detect_recipe.detect_single_sample_bams(
                 readme_txt,
                 [{"path": d.get("file"), "text": d.get("text"), "origin": d.get("origin")} for d in docs if d.get("file") != "README.md"],
@@ -416,9 +416,28 @@ def _is_multi_sample_required(
 
 
 _AUX_DATA_EXT_RE = re.compile(
-    r"\.(?:bed|json|tsv|csv|txt|ya?ml|cfg|conf|config|ini|toml|pa|model|pkl)(?:\.gz)?\Z",
+    r"\.(?:bed|json|tsv|csv|txt|ya?ml|cfg|conf|config|ini|toml|model|pkl)(?:\.gz)?\Z",
     re.I,
 )
+
+
+def _is_documented_install_script(proposal: dict | None, script_name: str = "install.sh") -> bool:
+    """True only when non-wiki repository documentation explicitly cites or invokes
+    `script_name` (e.g. `./install.sh`, `bash install.sh`, `sh install.sh`)."""
+    if not isinstance(proposal, dict):
+        return False
+    esc_name = re.escape(script_name)
+    rx = re.compile(
+        rf"(?:^|[\s`'\"(])(?:\./|(?:ba)?sh\s+(?:\./)?){esc_name}(?=$|[\s`'\").,;])",
+        re.I | re.M,
+    )
+    texts: list[str] = []
+    for d in proposal.get("source_documents") or []:
+        if isinstance(d, dict) and d.get("origin") != "wiki" and d.get("text"):
+            texts.append(str(d["text"]))
+    if proposal.get("readme_text"):
+        texts.append(str(proposal["readme_text"]))
+    return any(rx.search(t) for t in texts)
 
 
 def _missing_unshipped_aux_files(
@@ -479,8 +498,9 @@ def _assisted_rewrite_command(
     tree_paths: set[str] | None = None,
     repo_url: str = "",
     option_roles: dict[str, str] | None = None,
+    paired_roles: dict[str, str] | None = None,
     stated_assembly: dict | None = None,
-    allow_multi_collapse: bool = True,
+    allow_multi_collapse: bool = False,
 ) -> tuple[str, str | None, list[dict]]:
     """Apply generic CLI adjustments (parent-folder prefix resolution, `key=file`
     input/regions/reference bindings, and single- or multi-sample positional read
@@ -572,7 +592,7 @@ def _assisted_rewrite_command(
         # Case 5a: homogeneous comma-separated sample list (`--bams a.bam,b.bam`) collapsed via one_sample=True
         one_rw = fidelity.rewrite(
             working_cmd, input_type, regions=eff_regions, one_sample=True, strict_only=True,
-            option_roles=option_roles, example_assembly=example_assembly,
+            paired_roles=paired_roles, option_roles=option_roles, example_assembly=example_assembly,
         )
         if f"/data/in/{canonical}" in one_rw["command"] and not one_rw["limitations"]:
             adjustments.append({
@@ -582,8 +602,10 @@ def _assisted_rewrite_command(
                 "adjustment_applied": f"Collapsed the multi-sample input list to the single reference sample `/data/in/{canonical}`.",
                 "author_fix": "Include a single-sample invocation example in README.md alongside multi-sample syntax.",
             })
-        base_cmd = one_rw["command"]
-        chosen_rw = one_rw
+            base_cmd = one_rw["command"]
+            chosen_rw = one_rw
+        else:
+            base_cmd = strict_rw["command"]
     else:
         base_cmd = strict_rw["command"]
     if (example_assembly and fidelity.OTHER_ASSEMBLY.search(working_cmd)
@@ -862,7 +884,9 @@ def needs_reference_genome(
     regions = inputs.get("regions") or (fidelity.documented_regions(proposal) if isinstance(proposal, dict) else None)
     candidate_cmd, _, _ = _assisted_rewrite_command(
         raw_cmd, input_type, regions, tree_paths=tree_paths, repo_url=repo_url,
-        option_roles=fidelity.documented_option_roles(proposal), stated_assembly=_hg38_stated(proposal),
+        option_roles=fidelity.documented_option_roles(proposal),
+        paired_roles=fidelity.documented_parallel_roles(proposal),
+        stated_assembly=_hg38_stated(proposal),
     )
     return input_provenance.reference_for(ds, candidate_cmd)
 
@@ -1200,12 +1224,16 @@ def plan_assisted_run(
     recognized on the default slice, when it counted them."""
     if not isinstance(proposal, dict) or not isinstance(manifest, dict) or not isinstance(review, dict):
         return None
-    if runs_passed and io_passed and content_passed and not forensic_zero_loci:
+    if runs_passed and io_passed:
         return None
 
     # Never retry hardware/licensing ceilings in Track 2.
     compat = manifest.get("compatibility") or {}
     if any(compat.values()):
+        return None
+    commands = [c["text"] for c in ((review or {}).get("installation") or {}).get("commands", [])
+                if isinstance(c, dict) and c.get("text")]
+    if _detect_python_floor_upgrade(commands, build_log_text)[1]:
         return None
     if build_log_text:
         log_ids = {i.get("id") for i in diagnose_log.diagnose(build_log_text)}
@@ -1220,6 +1248,9 @@ def plan_assisted_run(
     cwd = raw_cwd or "."
     ex_spec = (manifest.get("example") or {}) if isinstance(manifest.get("example"), dict) else {}
     has_raw_run_cmd = bool(raw_run_cmd and not raw_run_cmd.strip().startswith("true"))
+    prop_cmds = proposal.get("commands") or []
+    if prop_cmds and isinstance(prop_cmds[0], dict) and prop_cmds[0].get("non_shell_api") and not ex_spec.get("cmd"):
+        return None
     if not has_raw_run_cmd and not ex_spec.get("cmd"):
         return None
 
@@ -1232,10 +1263,15 @@ def plan_assisted_run(
     it_prop = (proposal.get("input_type") or {}) if isinstance(proposal.get("input_type"), dict) else {}
 
     option_roles = fidelity.documented_option_roles(proposal)
+    paired_roles = fidelity.documented_parallel_roles(proposal)
     multi_sample_req = _is_multi_sample_required(proposal, raw_run_cmd if has_raw_run_cmd else "", option_roles)
+    single_sample_allowed = fidelity.documented_single_sample(proposal, raw_run_cmd)
+    reduction_unproven = detect_recipe.read_sample_count(raw_run_cmd, option_roles) > 1 and not single_sample_allowed
+    external_cardinality_blocked = multi_sample_req or reduction_unproven
+    external_input_blocked = external_cardinality_blocked or (platform_undeclared and not norm_override)
 
     adjustments: list[dict] = []
-    if platform_undeclared and not multi_sample_req:
+    if platform_undeclared and not external_input_blocked:
         if not norm_override or read_kind not in ("bam", "fastq"):
             return None
         input_type = _resolve_override_input_type(norm_override, read_kind)
@@ -1281,19 +1317,15 @@ def plan_assisted_run(
             })
 
     has_strhub_dataset = bool(
-        not multi_sample_req and input_type and datasets_lib.resolve(input_type) and has_raw_run_cmd
+        not external_input_blocked and input_type and datasets_lib.resolve(input_type) and has_raw_run_cmd
     )
     use_bundled_example = False
     bundled_example_pair: tuple[str, str] | None = None
     if not has_strhub_dataset:
-        bundled_example_pair = (
-            _verified_bundled_example(proposal, manifest)
-            if (not platform_undeclared or multi_sample_req)
-            else None
-        )
+        bundled_example_pair = _verified_bundled_example(proposal, manifest)
         if bundled_example_pair is not None:
             use_bundled_example = True
-            if multi_sample_req:
+            if external_cardinality_blocked:
                 adjustments = [a for a in adjustments if a.get("rule_id") != "explicit_platform_override"]
         else:
             return None
@@ -1325,8 +1357,9 @@ def plan_assisted_run(
         doc_regions = None if regions else fidelity.documented_regions(proposal)
         assisted_cmd, effective_regions, cli_adjs = _assisted_rewrite_command(
             raw_run_cmd, input_type, regions or doc_regions, tree_paths=tree_paths,
-            repo_url=repo_url, option_roles=option_roles, stated_assembly=_hg38_stated(proposal),
-            allow_multi_collapse=not multi_sample_req,
+            repo_url=repo_url, option_roles=option_roles, paired_roles=paired_roles,
+            stated_assembly=_hg38_stated(proposal),
+            allow_multi_collapse=single_sample_allowed and not multi_sample_req,
         )
         if doc_regions and effective_regions == doc_regions and "/data/in/regions" not in assisted_cmd:
             effective_regions = regions
@@ -1339,49 +1372,10 @@ def plan_assisted_run(
     # --- Installation remediation (Rules 1, 2, 3, 4) -------------------------
     if not review.get("install_ready"):
         proposed_conda_file = _proposed_conda_file(proposal, tree_paths)
-        other_root_manifests = {
-            "environment.yml", "environment.yaml", "pyproject.toml",
-            "setup.py", "Makefile", "CMakeLists.txt",
-        } & tree_paths
-        needs_repo_script_build = (
-            first_exe.startswith("./")
-            and "/" in first_exe[2:]
-            and first_exe[2:] not in tree_paths
-        )
-        # Rule 4: standard root packaging manifest or bootstrap script when README install block is missing/unusable
-        if "install.sh" in tree_paths and (not other_root_manifests or needs_repo_script_build):
-            install_commands = ["bash install.sh"]
-            uses_conda = bool("environment.yml" in tree_paths or "environment.yaml" in tree_paths)
-            extra_apt = _script_prerequisites((proposal.get("install_scripts") or {}).get("install.sh"))
-            adjustments.append({
-                "rule_id": "standard_manifest_in_root",
-                "category": "environment",
-                "what_failed_strict": "No literally copyable installation code block was admitted from README.md.",
-                "adjustment_applied": (
-                    "Executed root `install.sh` script shipped in the commit with the standard Ubuntu 22.04 packages "
-                    "that provide the programs the script runs"
-                    + (f" ({', '.join(f'`{x}`' for x in extra_apt)})." if extra_apt else ".")
-                ),
-                "author_fix": "Add a copyable installation block directly to README.md.",
-            })
-            if ssh_files:
-                git_https_rewrite = True
-                adjustments.append({
-                    "rule_id": "ssh_git_url_in_build",
-                    "category": "environment",
-                    "what_failed_strict": (
-                        f"Build file(s) (`{', '.join(ssh_files)}`) clone public GitHub dependencies via "
-                        "`git@github.com:` SSH URLs, which fail without a configured SSH key."
-                    ),
-                    "adjustment_applied": (
-                        'Configured Git HTTPS URL rewrite (`git config --global url."https://github.com/".insteadOf "git@github.com:"`).'
-                    ),
-                    "author_fix": (
-                        f"Replace `git@github.com:` with `https://github.com/` in `{', '.join(ssh_files)}` "
-                        "so clean checkouts build without SSH keys."
-                    ),
-                })
-        elif "environment.yml" in tree_paths or "environment.yaml" in tree_paths or proposed_conda_file:
+        # Rule 4: standard declarative root packaging manifests take precedence;
+        # `install.sh` is executed only when no declarative manifest applies and
+        # the repository documentation explicitly cites `install.sh`.
+        if "environment.yml" in tree_paths or "environment.yaml" in tree_paths or proposed_conda_file:
             env_file = (
                 "environment.yml"
                 if "environment.yml" in tree_paths
@@ -1426,7 +1420,7 @@ def plan_assisted_run(
                     ),
                     "adjustment_applied": (
                         f"Installed the exact pinned commit locally (`python -m pip install .` from `{pkg_file}` "
-                        "in an isolated Ubuntu 22.04 virtualenv; 0 source-code files modified, current dependencies "
+                        "in an isolated Ubuntu 22.04 virtualenv; no source patches applied by STRhub, current dependencies "
                         "resolved dynamically)."
                     ),
                     "author_fix": (
@@ -1492,6 +1486,38 @@ def plan_assisted_run(
                     "the root `CMakeLists.txt` shipped in the commit."
                 ),
                 "author_fix": "Add a copyable CMake installation block (`cmake -B build && cmake --build build`) to README.md.",
+            })
+            if ssh_files:
+                git_https_rewrite = True
+                adjustments.append({
+                    "rule_id": "ssh_git_url_in_build",
+                    "category": "environment",
+                    "what_failed_strict": (
+                        f"Build file(s) (`{', '.join(ssh_files)}`) clone public GitHub dependencies via "
+                        "`git@github.com:` SSH URLs, which fail without a configured SSH key."
+                    ),
+                    "adjustment_applied": (
+                        'Configured Git HTTPS URL rewrite (`git config --global url."https://github.com/".insteadOf "git@github.com:"`).'
+                    ),
+                    "author_fix": (
+                        f"Replace `git@github.com:` with `https://github.com/` in `{', '.join(ssh_files)}` "
+                        "so clean checkouts build without SSH keys."
+                    ),
+                })
+        elif "install.sh" in tree_paths and _is_documented_install_script(proposal, "install.sh"):
+            install_commands = ["bash install.sh"]
+            uses_conda = False
+            extra_apt = _script_prerequisites((proposal.get("install_scripts") or {}).get("install.sh"))
+            adjustments.append({
+                "rule_id": "standard_manifest_in_root",
+                "category": "environment",
+                "what_failed_strict": "No literally copyable installation code block was admitted from README.md.",
+                "adjustment_applied": (
+                    "Executed documented root `install.sh` script shipped in the commit with the standard Ubuntu 22.04 packages "
+                    "that provide the programs the script runs"
+                    + (f" ({', '.join(f'`{x}`' for x in extra_apt)})." if extra_apt else ".")
+                ),
+                "author_fix": "Add a copyable installation block (`bash install.sh`) directly to README.md.",
             })
             if ssh_files:
                 git_https_rewrite = True
@@ -1588,11 +1614,12 @@ def plan_assisted_run(
                 "adjustment_applied": "Initialized Git submodules (`git submodule update --init --recursive`) before building.",
                 "author_fix": "Document `git clone --recursive <repo-url>` in README.md.",
             })
-        # Rule 3: Conda Python version floor conflict
+        # An explicit interpreter version is part of the documented environment.
+        # A conflicting dependency requires review, not an automatic pin change.
         if uses_conda:
-            install_commands, py_adj = _detect_python_floor_upgrade(install_commands, build_log_text)
+            _, py_adj = _detect_python_floor_upgrade(install_commands, build_log_text)
             if py_adj:
-                adjustments.append(py_adj)
+                return None
         if not any(a["category"] == "environment" for a in adjustments):
             # Build failed for a reason none of our generic rules can safely fix.
             return None
@@ -1790,38 +1817,20 @@ def plan_assisted_run(
                 "author_fix": "Ensure README.md includes `mkdir -p " + " ".join(mkdir_dirs) + "` or create output directories automatically.",
             })
 
-    panel_fallback_origin: str | None = None
+    # Dataset choice is fixed before execution. Content/locus counts never
+    # authorize a new panel or platform, even when no calls were produced.
+    panel_fallback_origin = None
     retry_queue: list[str] = []
-    # A run that showed nothing is retried on every registered alternate; a
-    # run that exited with an error, only on another platform of a brandless
-    # stated modality (other slices of the same reads would fail the same way).
-    if not use_bundled_example and runs_passed and (not io_passed or not content_passed or forensic_zero_loci):
-        candidates = retry_alternates(proposal, input_type) if input_type else []
-    elif not use_bundled_example and installs_passed and not runs_passed:
-        candidates = _modality_alternates(proposal, input_type) if input_type else []
-    else:
-        candidates = []
-    if not adjustments and installs_passed and candidates:
-        panel_fallback_origin = str(input_type)
-        alt_type, retry_queue = candidates[0], candidates[1:]
-        input_type = alt_type
-        ds = datasets_lib.resolve(input_type) or ds
-        t1_loci = track1_loci if track1_loci is not None else (0 if forensic_zero_loci else None)
-        adjustments.append(_alternate_adjustment(
-            proposal, panel_fallback_origin, alt_type, runs_passed=runs_passed, io_passed=io_passed,
-            content_passed=content_passed, loci=t1_loci,
-        ))
-        plan_track1_loci = t1_loci
-    else:
-        plan_track1_loci = track1_loci
+    plan_track1_loci = track1_loci
 
-    if multi_sample_req and use_bundled_example and not adjustments:
+    stage1_example_already_ran = bool(installs_passed and review.get("example_ready"))
+    if external_cardinality_blocked and use_bundled_example and not adjustments and not stage1_example_already_ran:
         adjustments.append({
             "rule_id": "bundled_multi_sample_example",
             "category": "cli_invocation",
             "what_failed_strict": (
-                "The documented procedure requires multiple samples, so a single-sample "
-                "reference dataset cannot satisfy its cardinality constraint."
+                "Single-sample substitution is not authorized for this documented invocation. "
+                "The repository example retains all of its sample inputs."
             ),
             "adjustment_applied": (
                 "Executed the repository's own shipped multi-sample example command "
@@ -1906,6 +1915,12 @@ def explain_unassisted_reason(
             "Automated Run 2 was evaluated and skipped because special hardware, a graphical display, "
             "or proprietary licensing is required outside the CPU-only container runner.",
         )
+    commands = [c["text"] for c in ((review or {}).get("installation") or {}).get("commands", [])
+                if isinstance(c, dict) and c.get("text")]
+    if _detect_python_floor_upgrade(commands, build_log_text)[1]:
+        return ("documented_version_conflict",
+                "The documented interpreter version conflicts with dependency requirements. "
+                "Automated verification does not change version pins; manual review is required.")
     if build_log_text:
         log_ids = {i.get("id") for i in diagnose_log.diagnose(build_log_text)}
         if log_ids & diagnose_log.HARNESS_INCOMPATIBLE:
@@ -1989,15 +2004,27 @@ def explain_unassisted_reason(
         )
 
     std_manifests = {
-        "install.sh", "environment.yml", "environment.yaml",
+        "environment.yml", "environment.yaml",
         "pyproject.toml", "setup.py", "Makefile", "CMakeLists.txt",
     }
-    has_installer = bool(std_manifests & tree_paths) or _proposed_conda_file(proposal, tree_paths) is not None
+    has_installer = (
+        bool(std_manifests & tree_paths)
+        or _proposed_conda_file(proposal, tree_paths) is not None
+        or ("install.sh" in tree_paths and _is_documented_install_script(proposal, "install.sh"))
+    )
     if isinstance(review, dict) and not review.get("install_ready") and not has_installer:
         return (
             "no_standard_installer",
             "Automated Run 2 was evaluated, and neither a copyable installation block nor a standard "
             "root build manifest was found to build the environment automatically.",
+        )
+
+    prop_cmds_un = ((proposal or {}).get("commands") or []) if isinstance(proposal, dict) else []
+    if prop_cmds_un and isinstance(prop_cmds_un[0], dict) and prop_cmds_un[0].get("non_shell_api"):
+        return (
+            "no_run_command",
+            "Automated Run 2 was evaluated, and the repository documents an interactive library function call "
+            "rather than a standalone command-line invocation, so automatic CLI staging stopped without inventing a wrapper.",
         )
 
     if not input_type:
@@ -2027,7 +2054,8 @@ def explain_unassisted_reason(
     assisted_cmd, _, _ = _assisted_rewrite_command(
         raw_run_cmd, input_type, inputs.get("regions") or fidelity.documented_regions(proposal),
         tree_paths=tree_paths, repo_url=repo_url,
-        option_roles=opt_roles, stated_assembly=_hg38_stated(proposal),
+        option_roles=opt_roles, paired_roles=fidelity.documented_parallel_roles(proposal),
+        stated_assembly=_hg38_stated(proposal),
         allow_multi_collapse=False,
     )
     # In the order the plan applies them, so the reason given is the one that stopped it.
@@ -2049,6 +2077,22 @@ def explain_unassisted_reason(
         )
     canonical = ds.get("canonical_input") or ""
     if not canonical or f"/data/in/{canonical}" not in assisted_cmd:
+        if detect_recipe.read_sample_count(raw_run_cmd, opt_roles) > 1 and not fidelity.documented_single_sample(proposal, raw_run_cmd):
+            if installs_passed and isinstance(review, dict) and review.get("example_ready"):
+                return (
+                    "no_applicable_adjustment",
+                    "Automated Run 2 was evaluated, and the repository's bundled multi-sample example "
+                    "was already executed in Stage 1 with no additional standard adjustments applicable; "
+                    "external single-sample substitution is not authorized without documented 1-sample "
+                    "minimum cardinality.",
+                )
+            return (
+                "multi_sample_reduction_unproven",
+                "Automated Run 2 was evaluated, and the documented command passes multiple input "
+                "samples while the documentation does not state that a single sample is valid "
+                "(for example `one or more BAM files` or a single-sample invocation example), "
+                "so STRhub did not collapse the sample list automatically.",
+            )
         return (
             "custom_input_layout",
             "Automated Run 2 was evaluated, and the documented command expects an input directory "
@@ -2120,13 +2164,13 @@ def execute_assisted_run(
     track1_loci: int | None = None,
 ) -> dict | None:
     """Execute at most `MAX_ASSISTED_ATTEMPTS` (1) isolated Track 2 pass under
-    `work/assisted/` when Track 1 did not reach `runs + io + content`."""
+    `work/assisted/` when Track 1 did not reach `runs + io`; content never triggers a retry."""
     try:
         from harness.engine import stages
     except ImportError:
         from engine import stages
 
-    if not available_passed or (runs_passed and io_passed and content_passed and not forensic_zero_loci):
+    if not available_passed or (runs_passed and io_passed):
         return None
 
     build_log_path = ctx.work_abs / "log_build.txt"
@@ -2350,263 +2394,25 @@ def execute_assisted_run(
             )
             io_doc = stages._load(io_json_abs)
             ct_doc = stages._load(ct_json_abs)
-    effective_dataset = str(plan["input_type"])
-    effective_rc_run = int(rc_run)
-    total_container_runs = 1
-    panel_fallback_info: dict | None = None
-    # Every retry on another registered dataset, adopted or not, with its exact
-    # command, exit code, log path, and validation outcomes: never a silent skip.
-    panel_fallback_attempts: list[dict] = []
-
-    def _attempt(alt_type: str) -> dict:
-        entry = (datasets_lib.load_index().get("datasets") or {}).get(alt_type) or {}
-        return {
-            "dataset": alt_type,
-            "panel": entry.get("panel"),
-            "platform": entry.get("platform"),
-            "command": plan["unwrapped_run_cmd"],
-            "adopted": False,
-        }
-
-    def _retry_on(candidates: list[str], orig_ds: str, *, orig_runs_ok: bool, orig_io_ok: bool,
-                  orig_ct_ok: bool, orig_loci: int) -> bool:
-        """Run the built image on each registered alternate in turn and adopt
-        the first that shows more than `orig_ds` did."""
-        nonlocal effective_dataset, effective_rc_run, total_container_runs, io_doc, ct_doc, log_ext_abs, out_abs, panel_fallback_info
-        for alt_type in candidates:
-            attempt = _attempt(alt_type)
-            panel_fallback_attempts.append(attempt)
-            tag = alt_type.replace("/", "_")
-            in_alt_abs = assisted_abs / f"in_external_{tag}"
-            out_alt_rel = assisted_rel / f"out_external_{tag}"
-            out_alt_abs = assisted_abs / f"out_external_{tag}"
-            try:
-                out_alt_abs.mkdir(parents=True, exist_ok=True)
-                out_alt_abs.chmod(0o777)
-                _, alt_dataset, alt_files = input_provenance._plan(ds_root, alt_type, plan["regions"])
-                in_alt_abs.mkdir(parents=True, exist_ok=True)
-                import gzip as _gzip
-                for source, fname, unpack in alt_files:
-                    opener = _gzip.open if unpack else open
-                    with opener(source, "rb") as s_fh, (in_alt_abs / fname).open("xb") as d_fh:
-                        shutil.copyfileobj(s_fh, d_fh)
-                alt_log_rel = assisted_rel / f"log_external_{tag}.txt"
-                alt_log_abs = assisted_abs / f"log_external_{tag}.txt"
-                alt_mounts = [
-                    "-v", f"{src_abs}:/app:ro",
-                    "-v", f"{in_alt_abs}:/data/in:ro",
-                ]
-                if ref_dir_abs is not None:
-                    alt_mounts += ["-v", f"{ref_dir_abs}:/data/ref:ro"]
-                alt_mounts += ["-v", f"{out_alt_abs}:/data/out"]
-                argv_alt = [
-                    "bash", ctx.harness("run_container.sh"),
-                    f"{ctx.container_prefix}_assisted_{tag}",
-                    str(ctx.plan["timeout"]),
-                    str(alt_log_rel),
-                    *stages.HARDENING,
-                    *alt_mounts,
-                    assisted_image,
-                    plan["wrapped_run_cmd"],
-                ]
-                total_container_runs += 1
-                rc_alt = ctx.exe.run(argv_alt, timeout=int(ctx.plan["step_timeout"]) * 60, cwd=ctx.root)
-            except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
-                attempt["error"] = f"{type(exc).__name__}: {exc}"[:300]
-                attempt["exit_code"] = None
-                continue
-            attempt["exit_code"] = int(rc_alt)
-            attempt["runs"] = rc_alt == 0
-            attempt["log_path"] = str(alt_log_abs)
-            if rc_alt != 0:
-                continue
-            io_alt_abs = assisted_abs / f"io_external_{tag}.json"
-            ct_alt_abs = assisted_abs / f"content_external_{tag}.json"
-            ctx.exe.run(
-                [ctx.python, ctx.harness("check_io.py"), ctx.manifest, str(out_alt_rel), "--json", str(io_alt_abs)],
-                cwd=ctx.root,
-            )
-            ctx.exe.run(
-                [ctx.python, ctx.harness("check_content.py"), ctx.manifest, str(out_alt_rel),
-                 "--json", str(ct_alt_abs), "--panel", alt_dataset.get("supported_loci", "")],
-                cwd=ctx.root,
-            )
-            alt_io_doc = stages._load(io_alt_abs)
-            alt_ct_doc = stages._load(ct_alt_abs)
-            alt_loci = _distinct_loci_from_content(alt_ct_doc)
-            alt_io_ok = bool(alt_io_doc and alt_io_doc.get("passed"))
-            alt_ct_ok = bool(alt_ct_doc and alt_ct_doc.get("passed"))
-            attempt.update({"loci_detected": alt_loci, "io_passed": alt_io_ok, "content_passed": alt_ct_ok})
-            if not (alt_ct_ok or alt_loci > orig_loci or (alt_io_ok and not orig_io_ok)):
-                continue
-            attempt["adopted"] = True
-            effective_dataset = alt_type
-            effective_rc_run = int(rc_alt)
-            io_doc = alt_io_doc
-            ct_doc = alt_ct_doc
-            log_ext_abs = alt_log_abs
-            out_abs = out_alt_abs
-            panel_fallback_info = {
-                "from_dataset": orig_ds,
-                "to_dataset": alt_type,
-                "loci_detected": alt_loci,
-                **({"from_loci_detected": orig_loci} if orig_runs_ok else {}),
-            }
-            plan["adjustments"].append(_alternate_adjustment(
-                proposal, orig_ds, alt_type, runs_passed=orig_runs_ok, io_passed=orig_io_ok,
-                content_passed=orig_ct_ok, loci=orig_loci, alt_loci=alt_loci,
-            ))
-            _name_readme(plan["adjustments"], proposal)
-            return True
-        return False
-
-    force_not_adopted = False
-    all_stage2_attempts: list[dict] = []
-    if plan.get("panel_fallback_origin"):
-        orig_ds = str(plan["panel_fallback_origin"])
-        det_loci = _distinct_loci_from_content(ct_doc)
-        ct_passed_now = bool(ct_doc and ct_doc.get("passed"))
-        io_passed_now = bool(io_doc and io_doc.get("passed"))
-        from_loci = plan.get("track1_loci")
-        first_log_copy = assisted_abs / f"log_external_{effective_dataset.replace('/', '_')}_initial.txt"
-        if log_ext_abs.is_file():
-            shutil.copy2(log_ext_abs, first_log_copy)
-        first = {
-            **_attempt(effective_dataset),
-            "exit_code": int(rc_run),
-            "runs": runs_ok,
-            "log_path": str(first_log_copy if first_log_copy.is_file() else log_ext_abs),
-        }
-        if runs_ok:
-            first.update({"loci_detected": det_loci, "io_passed": io_passed_now, "content_passed": ct_passed_now})
-        panel_fallback_attempts.append(first)
-        shows_more = runs_ok and (ct_passed_now or det_loci > int(from_loci or 0) or (io_passed_now and not io_passed))
-        queue = [a for a in plan.get("retry_queue") or [] if a != effective_dataset]
-        if not shows_more and queue:
-            planned = [a for a in plan["adjustments"]
-                       if a.get("rule_id") in ("alternate_slice_fallback", "alternate_platform_fallback")]
-            plan["adjustments"] = [a for a in plan["adjustments"] if a not in planned]
-            if _retry_on(queue, orig_ds, orig_runs_ok=runs_passed, orig_io_ok=io_passed,
-                         orig_ct_ok=content_passed, orig_loci=int(from_loci or 0)):
-                all_stage2_attempts = list(panel_fallback_attempts)
-                tree_sha_after = _source_tree_sha256(src_abs)
-                return _assemble_record(
-                    plan, installs_ok=True, runs_ok=True, io_doc=io_doc, ct_doc=ct_doc,
-                    log_build=str(log_build_abs), log_ext=str(log_ext_abs), out_ext=str(out_abs),
-                    dataset_used=effective_dataset, panel_fallback=panel_fallback_info,
-                    panel_fallback_attempts=panel_fallback_attempts,
-                    all_stage2_attempts=all_stage2_attempts,
-                    build_executed=build_executed, build_exit_code=rc_build,
-                    run_executed=True, run_exit_code=effective_rc_run,
-                    total_container_runs=total_container_runs,
-                    tree_sha_before=tree_sha_before, tree_sha_after=tree_sha_after,
-                )
-            plan["adjustments"] = planned + plan["adjustments"]
-        if runs_passed and io_passed and not ct_passed_now and det_loci == 0:
-            # Track 1 already passed execution + IO on the default slice, and no alternate
-            # recognized additional panel loci either: retain Track 1 as the primary outcome
-            # while preserving the complete multi-panel exploration record (never return None).
-            force_not_adopted = True
-            first["adopted"] = False
-            for adj in plan["adjustments"]:
-                if adj.get("rule_id") in ("alternate_slice_fallback", "alternate_platform_fallback",
-                                          "medical_panel_fallback"):
-                    adj["adjustment_applied"] = (
-                        adj["adjustment_applied"].rstrip(".")
-                        + f"; explored {len(panel_fallback_attempts)} alternate slice(s) with 0 panel loci matched, "
-                        f"retaining Stage 1's `{orig_ds}` result."
-                    )
-        else:
-            first["adopted"] = True
-            panel_fallback_info = {
-                "from_dataset": orig_ds,
-                "to_dataset": effective_dataset,
-                "loci_detected": det_loci,
-                **({"from_loci_detected": int(from_loci)} if from_loci is not None else {}),
-            }
-            for adj in plan["adjustments"]:
-                # `medical_panel_fallback` is the id records written before it was named for what it does carry.
-                if adj.get("rule_id") in ("alternate_slice_fallback", "alternate_platform_fallback",
-                                          "medical_panel_fallback"):
-                    adj["adjustment_applied"] = adj["adjustment_applied"].rstrip(".") + (
-                        f"; it recognized {_loci_phrase(det_loci)} of that panel"
-                        + (f", against {_loci_phrase(int(from_loci))} on `{orig_ds}`" if from_loci is not None else "")
-                        + "."
-                    ) if runs_ok else adj["adjustment_applied"].rstrip(".") + "; it exited with an error."
-        all_stage2_attempts = list(panel_fallback_attempts)
-    elif not is_bundled_example and plan.get("input_bound", True) and (
-        (runs_ok and retry_alternates(proposal, effective_dataset) and (
-            not io_doc
-            or not io_doc.get("passed")
-            or not ct_doc
-            or not ct_doc.get("passed")
-            or _distinct_loci_from_content(ct_doc) == 0
-        ))
-        or (not runs_ok and _modality_alternates(proposal, effective_dataset))
-    ):
-        orig_ds = effective_dataset
-        orig_log_copy = assisted_abs / f"log_external_{orig_ds.replace('/', '_')}_initial.txt"
-        if log_ext_abs.is_file():
-            shutil.copy2(log_ext_abs, orig_log_copy)
-        orig_io_ok = bool(io_doc and io_doc.get("passed"))
-        orig_ct_ok = bool(ct_doc and ct_doc.get("passed"))
-        orig_loci = _distinct_loci_from_content(ct_doc)
-        initial_attempt = {
-            **_attempt(orig_ds),
-            "exit_code": int(rc_run),
-            "runs": runs_ok,
-            "log_path": str(orig_log_copy if orig_log_copy.is_file() else log_ext_abs),
-        }
-        if runs_ok:
-            initial_attempt.update({"loci_detected": orig_loci, "io_passed": orig_io_ok, "content_passed": orig_ct_ok})
-        candidates = (retry_alternates(proposal, orig_ds) if runs_ok
-                      else _modality_alternates(proposal, orig_ds))
-        adopted_alt = _retry_on(
-            candidates, orig_ds, orig_runs_ok=runs_ok,
-            orig_io_ok=orig_io_ok,
-            orig_ct_ok=orig_ct_ok,
-            orig_loci=orig_loci,
-        )
-        if adopted_alt and panel_fallback_info:
-            runs_ok = True
-        else:
-            initial_attempt["adopted"] = bool(runs_ok and orig_io_ok)
-        all_stage2_attempts = [initial_attempt, *panel_fallback_attempts]
-    else:
-        single_attempt = {
-            "dataset": "bundled_example" if is_bundled_example else effective_dataset,
-            "command": plan["unwrapped_run_cmd"],
-            "exit_code": int(rc_run),
-            "runs": runs_ok,
-            "io_passed": bool(io_doc and io_doc.get("passed")),
-            "content_passed": bool(ct_doc and ct_doc.get("passed")),
-            "adopted": bool(runs_ok and io_doc and io_doc.get("passed")),
-            "log_path": str(log_ext_abs),
-        }
-        all_stage2_attempts = [single_attempt]
-
-    tree_sha_after = _source_tree_sha256(src_abs)
+    # Exactly one assisted invocation on the dataset selected by the plan.
+    # The example and external Stage 1 legs remain separate in the run record.
+    attempt = {
+        "dataset": "bundled_example" if is_bundled_example else str(plan["input_type"]),
+        "command": plan["unwrapped_run_cmd"],
+        "exit_code": int(rc_run),
+        "runs": runs_ok,
+        "io_passed": bool(io_doc and io_doc.get("passed")),
+        "content_passed": bool(ct_doc and ct_doc.get("passed")),
+        "adopted": bool(runs_ok and io_doc and io_doc.get("passed")),
+        "log_path": str(log_ext_abs),
+    }
     return _assemble_record(
-        plan,
-        installs_ok=True,
-        runs_ok=runs_ok,
-        io_doc=io_doc,
-        ct_doc=ct_doc,
-        log_build=str(log_build_abs),
-        log_ext=str(log_ext_abs),
-        out_ext=str(out_abs),
-        dataset_used=effective_dataset,
-        panel_fallback=panel_fallback_info,
-        panel_fallback_attempts=panel_fallback_attempts,
-        all_stage2_attempts=all_stage2_attempts,
-        force_not_adopted=force_not_adopted,
-        build_executed=build_executed,
-        build_exit_code=rc_build,
-        run_executed=True,
-        run_exit_code=effective_rc_run,
-        total_container_runs=total_container_runs,
-        tree_sha_before=tree_sha_before,
-        tree_sha_after=tree_sha_after,
+        plan, installs_ok=True, runs_ok=runs_ok, io_doc=io_doc, ct_doc=ct_doc,
+        log_build=str(log_build_abs), log_ext=str(log_ext_abs), out_ext=str(out_abs),
+        dataset_used=str(plan["input_type"]), all_stage2_attempts=[attempt],
+        build_executed=build_executed, build_exit_code=rc_build,
+        run_executed=True, run_exit_code=int(rc_run), total_container_runs=1,
+        tree_sha_before=tree_sha_before, tree_sha_after=_source_tree_sha256(src_abs),
     )
 
 
@@ -2689,6 +2495,8 @@ def _assemble_record(
                     "tree_sha256_after": tree_sha_after,
                     "checkout_unmodified": bool(tree_sha_before and tree_sha_before == tree_sha_after),
                     "carrier_origin": "strhub_deterministic_dockerfile",
+                    "scope": "host_checkout_only",
+                    "strhub_source_patches_applied": False,
                 }
             }
             if tree_sha_before

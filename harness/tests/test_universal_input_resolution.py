@@ -341,7 +341,7 @@ def test_explicit_registered_dataset_override_stages_in_stage2_and_refuses_forma
     assert "FASTQ" in reason_mm and "BAM" in reason_mm
 
 
-def test_stage2_falls_back_to_bundled_example_only_when_modality_outside_strhub_datasets():
+def test_stage2_uses_bundled_examples_without_guessing_external_input_platforms():
     import assisted_remediation as ar
 
     # 1. Fictional MAF alignment caller (outside STRhub's BAM/FASTQ datasets) shipping a working bundled example
@@ -386,8 +386,8 @@ def test_stage2_falls_back_to_bundled_example_only_when_modality_outside_strhub_
     prop_missing = dr.detect("example-org/FictionalMafCaller", "e" * 40, tree_missing, readme_maf, "README.md")
     assert prop_missing["example"] is None
 
-    # 3. Anti-bias invariant: a BAM tool with undeclared platform and a bundled toy BAM must NOT bypass
-    # `platform_undeclared` by running the toy BAM in Stage 2.
+    # 3. A bundled BAM example is its own evidence. It does not establish
+    # compatibility with an external STRhub sample or require a platform guess.
     readme_bam_toy = (
         "# FictionalBamCaller\n\n"
         "Calls STRs from aligned BAM reads.\n\n"
@@ -404,10 +404,14 @@ def test_stage2_falls_back_to_bundled_example_only_when_modality_outside_strhub_
     prop_bam = dr.detect("example-org/FictionalBamCaller", "f" * 40, tree_bam_toy, readme_bam_toy, "README.md",
                          extras={"files": {"pyproject.toml": '[project]\nname = "bamcaller"\n[project.scripts]\nbamcaller = "bamcaller:main"\n'}})
     built_bam = pm.build(prop_bam, "trial-bam-antibias")
-    assert ar.plan_assisted_run(
+    plan_bam = ar.plan_assisted_run(
         prop_bam, built_bam["manifest"], built_bam["procedure"],
         installs_passed=False, installs_attempted=False, runs_passed=False, io_passed=False,
-    ) is None
+    )
+    assert plan_bam is not None and plan_bam["execution_basis"] == "example"
+    assert plan_bam["input_type"] == ""
+    assert "examples/toy.bam" in plan_bam["unwrapped_run_cmd"]
+    assert "/data/in/input.bam" not in plan_bam["unwrapped_run_cmd"]
 
 
 def test_stage2_supplies_python3_dev_for_c_extension_pip_builds():

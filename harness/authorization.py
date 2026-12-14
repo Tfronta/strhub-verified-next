@@ -124,10 +124,10 @@ def binding_validation(report: dict, manifest: dict) -> Validation:
         (gates["installs"] and not gates["available"])
         or (gates["runs"] and not gates["installs"])
         or (gates["io"] and not gates["runs"])
-        or (gates["content"] and not gates["runs"])
+        or (gates["content"] and not gates["io"])
     ):
         return Validation(False, "The report gate observations violate the monotonous execution ladder.")
-    if run.get("step_outcome") in ("skipped", "cancelled") and (
+    if run.get("step_outcome") in ("skipped", "cancelled", "failure", "fail") and (
         gates["runs"] or gates["io"] or gates["content"]
     ):
         return Validation(False, "The report records positive execution gates for a skipped or cancelled run step.")
@@ -165,13 +165,10 @@ def assisted_validation(report: dict) -> Validation:
         return Validation(False, "An assisted run marked passed must have passed available, installs, runs, and io gates.")
     if assisted.get("content_verified") is True and not (passed and a_gates["content"]):
         return Validation(False, "An assisted run cannot claim content_verified without passing content and io gates.")
-    trace = assisted.get("execution_trace")
-    if trace is not None:
-        if not isinstance(trace, dict):
-            return Validation(False, "The assisted run execution_trace is malformed.")
-        run_tr = trace.get("run") or {}
-        if isinstance(run_tr, dict) and run_tr.get("executed") is False and (a_gates["runs"] or passed):
-            return Validation(False, "An assisted run whose run step was not executed cannot pass runs.")
+    from execution_contract import trace_errors
+    errors = trace_errors(assisted)
+    if errors:
+        return Validation(False, " ".join(errors))
     return Validation(True, "The assisted run record is coherent.")
 
 

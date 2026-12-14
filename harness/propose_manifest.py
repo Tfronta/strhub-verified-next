@@ -172,7 +172,7 @@ def _build(proposal: dict, slug: str, submitted_by: str = "third_party",
                               f"line {top.get('line')}); no sequencing platform was established from a documented statement.")
             else:
                 input_note = (f"Input: the documented command takes {kind} ({top.get('file') or 'README.md'}, "
-                              f"line {top.get('line')}); no sentence says so, so the command is what was read. "
+                              f"line {top.get('line')}); the input format was inferred from this invocation. "
                               f"This plan selects STRhub's {input_type} reference data.")
         elif it.get("how") == "read":
             docs = stmts.get("inputs") or []
@@ -205,8 +205,8 @@ def _build(proposal: dict, slug: str, submitted_by: str = "third_party",
             if plats:
                 input_note += f" Supported platforms documented: {plats}; STRhub selected {it.get('platform')} for this trial."
         if not input_note:
-            input_note = (f"Input: no sentence in the README says what the tool takes; "
-                          f"{input_type} is only a guess from mentions; it is not authorization to execute.")
+            input_note = (f"Input: the automated profile did not establish a complete compatible input contract; "
+                          f"{input_type} was detected, but this is not sufficient authorization to execute.")
             limitations.append("input_type_guessed")
     elif not it.get("unsupported"):
         sig_hits = it.get("signals") or {}
@@ -224,8 +224,8 @@ def _build(proposal: dict, slug: str, submitted_by: str = "third_party",
                           + "; sequencing platform is undeclared, so no reference dataset was assigned.")
         elif it.get("how") == "counted" and (sig_hits.get("bam") or sig_hits.get("fastq")):
             guessed_k = "BAM" if (sig_hits.get("bam") or 0) >= (sig_hits.get("fastq") or 0) else "FASTQ"
-            input_note = (f"Input: no sentence in the README says what the tool takes; "
-                          f"{guessed_k} is only a guess from mentions; it is not authorization to execute.")
+            input_note = (f"Input: the automated profile did not establish a complete compatible input contract; "
+                          f"{guessed_k} was detected, but this is not sufficient authorization to execute.")
             limitations.append("input_type_guessed")
     caveat_items: list[str] = []
     import fidelity
@@ -382,15 +382,24 @@ def _build(proposal: dict, slug: str, submitted_by: str = "third_party",
 
 #: Flags whose value is a file the tool READS (a reference, a catalog, a
 #: motif list, a model), as opposed to one it writes.
-INPUT_FILE_FLAG = re.compile(r"^--?(?:r|ref|reference|genome|motifs?|catalog|variant[-_]catalog|loci|regions?|"
+INPUT_FILE_FLAG = re.compile(r"^--?(?:r|ref|reference|genome|motifs?|catalog|loci|regions?|"
                              r"repeats?|db|database|model|library|lib|config|conf|in|input|i|b|bams?|bed|"
-                             r"annotation|table|rmsk|microsat)$", re.I)
-DATA_FILE = re.compile(r"\.(?:tsv|txt|json|bed|csv|pa|model|pkl|tab|gz|ini|cfg|conf|config|fa|fasta)$", re.I)
+                             r"annotation|table)$", re.I)
+DATA_FILE = re.compile(r"\.(?:tsv|txt|json|bed|csv|model|pkl|tab|gz|ini|cfg|conf|config|fa|fasta)$", re.I)
 #: A reference genome is STRhub's to supply (fidelity.rewrite mounts the one
 #: the dataset is aligned to). When it cannot, that is a limitation of the
 #: substitution profile and is recorded there: it is never a file to ask the
 #: tool's author to ship.
 REFERENCE_GENOME_FILE = re.compile(r"\.(?:fa|fasta|fna)(?:\.(?:gz|bgz))?$|\.2bit$", re.I)
+
+
+def _is_input_file_flag(flag: str, option_roles: dict[str, str] | None = None) -> bool:
+    import fidelity
+    if not flag or not flag.startswith("-"):
+        return False
+    if INPUT_FILE_FLAG.match(flag) or dr._is_read_input_flag(flag):
+        return True
+    return fidelity.flag_role(flag, option_roles) in ("regions", "reference", "config")
 
 
 def check_documented_files(run_cmd: str, proposal: dict, input_type: str,
@@ -400,9 +409,11 @@ def check_documented_files(run_cmd: str, proposal: dict, input_type: str,
     dataset. STRhub puts nothing in its place; the command is not run and the
     report says which file. A reference genome is not such a file: it is
     STRhub's to supply."""
+    import fidelity
     from prepare import unwrap_example
     cmd, _ = unwrap_example(run_cmd)
     tree = set(proposal.get("tree_paths") or [])
+    opt_roles = fidelity.documented_option_roles(proposal)
     out: list[str] = []
     toks = cmd.split()
     for i, t in enumerate(toks):
@@ -410,7 +421,7 @@ def check_documented_files(run_cmd: str, proposal: dict, input_type: str,
         prev = toks[i - 1] if i else ""
         if REFERENCE_GENOME_FILE.search(path) and path not in tree:
             continue
-        if (INPUT_FILE_FLAG.match(prev) and DATA_FILE.search(path) and not t.startswith(("/data/", "-"))
+        if (_is_input_file_flag(prev, opt_roles) and DATA_FILE.search(path) and not t.startswith(("/data/", "-"))
                 and path not in tree and "*" not in path):
             caveats.append(f"File: the documented command reads {t} (after {prev}), which is neither in "
                            "the repository nor among STRhub's data.")
@@ -418,7 +429,9 @@ def check_documented_files(run_cmd: str, proposal: dict, input_type: str,
         elif "=" in path and not path.startswith("-"):
             k, v = path.split("=", 1)
             v_clean = v.strip("'\"").lstrip("./")
-            if (INPUT_FILE_FLAG.match(f"--{k.split('_')[-1]}") and DATA_FILE.search(v_clean)
+            k_flag = k if k.startswith("-") else f"--{k}"
+            if ((_is_input_file_flag(k_flag, opt_roles) or INPUT_FILE_FLAG.match(f"--{k.split('_')[-1]}"))
+                    and DATA_FILE.search(v_clean)
                     and not REFERENCE_GENOME_FILE.search(v_clean) and not v.startswith("/data/") and v_clean not in tree and "*" not in v_clean):
                 caveats.append(f"File: the documented command reads {v} (in {t}), which is neither in "
                                "the repository nor among STRhub's data.")

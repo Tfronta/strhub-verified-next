@@ -220,9 +220,9 @@ def test_hipstr_provenance_separates_upstream_derived_and_harness_choices():
 
     # Mechanical bindings & trial adaptation.
     der = prov["derived"]
-    assert len(der["command_rewrites"]) == 3
-    assert der["single_sample_adaptation"]["applied"] is True
-    assert der["single_sample_adaptation"]["evidence_source"] == "README.md:L75"
+    assert len(der["command_rewrites"]) == 2
+    assert der["single_sample_adaptation"] is None
+    assert not built["procedure"]["may_say_runs"]
 
     # STRhub trial choices.
     hc = prov["harness_choices"]
@@ -343,7 +343,7 @@ def test_paired_sample_and_library_lists_reduce_consistently_with_evidence():
         "Long-read genotyping for Oxford Nanopore sequencing data.\n\n"
         "## Installation\n\n```\nmake\n```\n\n"
         "## Options\n\n"
-        "* **--bams** : a comma-separated list of [BAM/CRAM](#bams) files\n"
+        "* **--bams** : one or more [BAM/CRAM](#bams) files, comma-separated\n"
         "| **bam-samps** list | Comma separated list of samples in same order as BAM files. |\n"
         "| **bam-libs** list | Comma separated list of libraries in same order as BAM files. |\n\n"
         "## Usage\n\n```\n"

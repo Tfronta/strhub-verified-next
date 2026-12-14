@@ -144,7 +144,7 @@ _EXCLUDED_INPUT_FLAG_SUFFIX = re.compile(
 )
 _NON_READ_EXT = re.compile(
     r"\.(?:py|sh|pl|r|rmd|jl|groovy|jar|bed|vcf|bcf|json|tsv|csv|txt|fa|fasta|fna|2bit|"
-    r"ini|cfg|conf|config|ya?ml|toml|maf|bin|model|pkl|pa)(?:\.gz)?\Z",
+    r"ini|cfg|conf|config|ya?ml|toml|maf|bin|model|pkl)(?:\.gz)?\Z",
     re.I,
 )
 #: A part of a placeholder name that names read data: a read-file format, or
@@ -1121,8 +1121,7 @@ def aux_comma_flags(command: str) -> dict[str, list[str]]:
 
 def documented_single_sample(proposal: dict | None, command: str = "") -> bool:
     """Whether the repository's own documentation establishes that the read
-    input of `command` takes a LIST of files (so the one registered sample is a
-    valid instance of it), with a verified citation. Every parallel comma list
+    input of `command` permits one sample, with a verified citation. Every parallel comma list
     the documentation aligns 1-to-1 with the inputs must also be verified and
     of the same length. Without that backing a multi-sample list is never
     reduced; an undocumented parallel list is refused by `rewrite`."""
@@ -1133,6 +1132,9 @@ def documented_single_sample(proposal: dict | None, command: str = "") -> bool:
         return False
     if not verify_evidence_source(proposal, ss.get("evidence_source"), ss.get("text"))["verified"]:
         return False
+    import detect_recipe
+    if not detect_recipe._read_list_doc_line(str(ss.get("text") or ""), command):
+        return False
     if not command:
         return True
     in_flags, aux_flags = _all_comma_flags(command, documented_option_roles(proposal))
@@ -1141,7 +1143,7 @@ def documented_single_sample(proposal: dict | None, command: str = "") -> bool:
     for flag, vals in aux_flags.items():
         entry = paired.get(flag)
         if entry is None:
-            continue
+            return False
         if not verify_evidence_source(proposal, entry.get("evidence_source"), entry.get("text"))["verified"]:
             return False
         if read_items and len(vals) != len(read_items):

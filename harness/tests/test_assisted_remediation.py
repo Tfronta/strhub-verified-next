@@ -2,6 +2,7 @@
 report/index/PDF fields, and strict Track 1 non-mutation invariants."""
 from __future__ import annotations
 
+import copy
 import json
 import pathlib
 import subprocess
@@ -98,6 +99,20 @@ def test_straglr_positional_bam_triggers_rule5_and_stages_reference_genome():
 
 def test_longtr_build_failure_triggers_missing_apt_and_submodules():
     proposal, manifest, review = _eval_snapshot("longtr")
+    # The real snapshot only documents a list, so external reduction is blocked.
+    assert ar.plan_assisted_run(proposal, manifest, review, installs_passed=False,
+        installs_attempted=True, runs_passed=False, io_passed=False) is None
+    # Exercise the generic build rules independently with positive fictional evidence.
+    text = (
+        "--bams: one or more BAM files.\n"
+        "--bam-samps: comma-separated list of sample IDs, in the same order as the BAM files.\n"
+        "--bam-libs: comma-separated list of library IDs, in the same order as the BAM files.\n"
+    )
+    proposal["source_documents"].append({"file": "INPUTS.md", "text": text})
+    raw_longtr_cmd, _ = ar.unwrap_example(manifest["run"]["cmd"])
+    proposal["single_sample_bams"] = dr.detect_single_sample_bams(
+        "", [{"path": "INPUTS.md", "text": text, "origin": "doc"}], "README.md", raw_longtr_cmd
+    )
     assert review["install_ready"] is True
     # Even when Track 1 stopped on the very first command (`autoreconf: not found`) before
     # `./configure`, `cmake`, or `git clone git@github.com:` ran, Track 2 supplies the
@@ -429,7 +444,9 @@ def test_generic_multi_sample_equals_bed_repo_prefix_and_install_sh_plan():
       1) `<RepoDir>/...` parent-folder prefix when `<RepoDir>` matches repo URL and is not in `tree_paths`
       2) `key=file.bed` `=`-joined external regions parameter -> `/data/in/regions.bed` (`bed4`)
       3) Multiple space-separated positional BAMs (`sample1.bam sample2.bam`) -> `/data/in/input.bam`
-      4) Root `install.sh` selected when executable `./tools/bin/runner` is built by `install.sh`
+      4) Declarative root manifests (`environment.yml`) take priority over undocumented `install.sh`;
+         `install.sh` is executed in Stage 2 only when no declarative manifest applies AND
+         repository documentation explicitly cites `install.sh`.
     """
     proposal = {
         "repo": "https://github.com/example-org/PipelineTool",
@@ -456,6 +473,10 @@ def test_generic_multi_sample_equals_bed_repo_prefix_and_install_sh_plan():
         },
         "outputs": [{"path": "*.tsv", "format": "tsv"}],
     }
+    text = "Usage: runner BAM [BAM ...]"
+    proposal["source_documents"] = [{"file": "README.md", "text": text}]
+    proposal["single_sample_bams"] = {"allowed": True, "text": text,
+        "evidence_source": "README.md:L1", "paired_flags": []}
     review = {"install_ready": False, "may_say_runs": False, "blocker": "install_not_copyable"}
 
     plan = ar.plan_assisted_run(
@@ -468,7 +489,10 @@ def test_generic_multi_sample_equals_bed_repo_prefix_and_install_sh_plan():
         io_passed=False,
     )
     assert plan is not None
-    assert plan["install_commands"] == ["bash install.sh"]
+    assert plan["install_commands"] == [
+        "conda env create --name strhub_assisted --file=environment.yml",
+        "conda activate strhub_assisted",
+    ]
     assert plan["uses_conda"] is True
     assert plan["regions"] == "bed4"
     assert plan["unwrapped_run_cmd"] == (
@@ -477,6 +501,29 @@ def test_generic_multi_sample_equals_bed_repo_prefix_and_install_sh_plan():
     )
     rule_ids = {a["rule_id"] for a in plan["adjustments"]}
     assert {"standard_manifest_in_root", "repo_root_prefix", "equals_file_arg", "positional_reads_arg"} <= rule_ids
+
+    # Without `environment.yml`, an undocumented `install.sh` is never executed automatically:
+    prop_undoc_sh = copy.deepcopy(proposal)
+    prop_undoc_sh["tree_paths"] = ["README.md", "install.sh", "pipelines/wgs_bam_pipeline.groovy"]
+    assert ar.plan_assisted_run(
+        prop_undoc_sh, manifest, review,
+        installs_passed=False, installs_attempted=False, runs_passed=False, io_passed=False,
+    ) is None
+
+    # When `install.sh` IS explicitly cited in documentation and no declarative manifest exists, Stage 2 runs it:
+    prop_doc_sh = copy.deepcopy(prop_undoc_sh)
+    doc_text = "Install by running `./install.sh`.\nUsage: runner BAM [BAM ...]"
+    prop_doc_sh["source_documents"] = [{"file": "README.md", "text": doc_text}]
+    prop_doc_sh["single_sample_bams"] = {
+        "allowed": True, "text": "Usage: runner BAM [BAM ...]",
+        "evidence_source": "README.md:L2", "paired_flags": [],
+    }
+    plan_sh = ar.plan_assisted_run(
+        prop_doc_sh, manifest, review,
+        installs_passed=False, installs_attempted=False, runs_passed=False, io_passed=False,
+    )
+    assert plan_sh is not None
+    assert plan_sh["install_commands"] == ["bash install.sh"]
 
 
 def test_unassisted_evaluation_emits_diagnostic_record_and_fixes_pdf_conclusion():
@@ -526,8 +573,8 @@ def test_unassisted_evaluation_emits_diagnostic_record_and_fixes_pdf_conclusion(
         "assisted_run": rec_unassisted,
     }
     items = ct.plain_conclusion_items_for(cfg_undetermined)
-    assert "basic setup steps are missing from the public instructions" in items[0][1]
-    assert "Essential steps are missing" in items[1][1]
+    assert "could not establish a complete executable procedure" in items[0][1]
+    assert "Not established by this automated profile" in items[1][1]
 
     no_exec_interp = ct.interpret_result_items_for(cfg_undetermined)
     assert no_exec_interp[0][0] == "Absence of execution terminal transcript"
@@ -628,7 +675,7 @@ def test_remote_git_pip_replaced_by_local_pip_install_in_level2():
     assert plan is not None
     assert "python -m pip install ." in plan["install_commands"]
     adj = next(a for a in plan["adjustments"] if a["rule_id"] == "remote_git_pip_to_local")
-    assert "0 source-code files modified" in adj["adjustment_applied"]
+    assert "no source patches applied by STRhub" in adj["adjustment_applied"]
     assert "resolved dynamically" in adj["adjustment_applied"]
     assert "pip install ." in adj["author_fix"] and "pin" in adj["author_fix"].lower()
 
@@ -719,128 +766,12 @@ def test_modality_boundary_takes_priority_over_dockerignore_and_interprets_cause
     assert "because.dockerignore" not in reason_di
 
 
-def test_automatic_forensic_to_medical_slice_fallback_without_docker_rebuild(tmp_path):
-    proposal, manifest, _ = _eval_snapshot("hipstr")
-    manifest = {**manifest, "report": {"slug": "trial-med-fallback"}}
-    work = tmp_path / "work"
-    prop_dir = work / "proposal"
-    prop_dir.mkdir(parents=True)
-    mf_path = prop_dir / "manifest.yml"
-    df_path = prop_dir / "Dockerfile"
-    mf_path.write_text(yaml.safe_dump(manifest, sort_keys=False))
-    df_path.write_text("# carrier\n")
-    prop_json = tmp_path / "recipe_proposal.json"
-    prop_json.write_text(json.dumps(proposal, indent=2))
-
-    subprocess.run(
-        [sys.executable, str(ROOT / "harness" / "prepare.py"), "trial-med-fallback",
-         "--work", str(work), "--proposal", str(prop_json), "--plan-out", str(work / "plan.json")],
-        cwd=str(ROOT), capture_output=True, text=True, check=True,
-    )
-    ref_dir = work / "ref"
-    ref_dir.mkdir(parents=True, exist_ok=True)
-    (ref_dir / "hg38.fa").write_text(">chr4\nACGT\n")
-    (tmp_path / "datasets").symlink_to(ROOT / "datasets")
-    (tmp_path / "harness").symlink_to(ROOT / "harness")
-
-    class MedicalFallbackFake:
-        def __init__(self):
-            self.calls = []
-
-        def run(self, argv, *, log=None, timeout=None, cwd=None, env=None):
-            self.calls.append(list(argv))
-            if argv[0] == "git" and "clone" in argv:
-                dst = pathlib.Path(cwd) / argv[-1]
-                dst.mkdir(parents=True, exist_ok=True)
-                for p in proposal.get("tree_paths") or []:
-                    fp = dst / p
-                    fp.parent.mkdir(parents=True, exist_ok=True)
-                    fp.write_text(proposal["readme_text"] if p == "README.md" else "x\n")
-            elif len(argv) >= 2 and pathlib.Path(argv[1]).stem == "fidelity":
-                si_idx = argv.index("--source-install-dockerfile")
-                pathlib.Path(cwd, argv[si_idx + 1]).write_text("# carrier\n")
-            elif argv[0] == "bash" and argv[1].endswith("run_container.sh"):
-                joined = " ".join(argv)
-                assert ":/app:ro" in joined
-                log_p = pathlib.Path(cwd) / argv[4]
-                log_p.parent.mkdir(parents=True, exist_ok=True)
-                log_p.write_text("container run ok\n")
-            elif len(argv) >= 2 and argv[1].endswith("check_io.py"):
-                j_out = pathlib.Path(argv[argv.index("--json") + 1])
-                if not j_out.is_absolute():
-                    j_out = pathlib.Path(cwd) / j_out
-                j_out.parent.mkdir(parents=True, exist_ok=True)
-                is_assisted = "/assisted/" in " ".join(argv)
-                j_out.write_text(json.dumps({
-                    "passed": True,
-                    "outputs": [{"path": "*.vcf*", "format": "vcf", "resolved": "calls.vcf.gz",
-                                 "called_records": 5 if is_assisted else 0,
-                                 "checks": {"exists": True, "non_empty": True, "confined": True, "parses_as_vcf": True}}],
-                }))
-            elif len(argv) >= 2 and argv[1].endswith("check_content.py"):
-                j_out = pathlib.Path(argv[argv.index("--json") + 1])
-                if not j_out.is_absolute():
-                    j_out = pathlib.Path(cwd) / j_out
-                j_out.parent.mkdir(parents=True, exist_ok=True)
-                panel_arg = argv[argv.index("--panel") + 1]
-                if "illumina-bam-hg38-med" in panel_arg:
-                    j_out.write_text(json.dumps({
-                        "passed": True,
-                        "outputs": [{"resolved": "calls.vcf.gz", "stats": {
-                            "rows": 5, "malformed_rows": 0, "distinct_str_loci": 5,
-                            "str_loci": ["HTT", "FMR1", "DMPK", "ATXN1", "FXN"],
-                            "total_reads": 150, "max_sequence_depth": 40,
-                            "top_loci_by_depth": [["HTT", 40]],
-                        }}],
-                    }))
-                else:
-                    # Forensic slice produced 0 recognized STR loci!
-                    j_out.write_text(json.dumps({
-                        "passed": False,
-                        "outputs": [{"resolved": "calls.vcf.gz", "stats": {
-                            "rows": 0, "malformed_rows": 0, "distinct_str_loci": 0, "str_loci": [],
-                        }}],
-                    }))
-            if log:
-                pathlib.Path(log).parent.mkdir(parents=True, exist_ok=True)
-                with open(log, "a") as fh:
-                    fh.write(f"$ {' '.join(argv)}\n")
-            return 0
-
-        def output(self, argv, cwd=None):
-            self.calls.append(list(argv))
-            if argv[0] == "git" and "rev-parse" in argv:
-                return 0, manifest["source"]["ref"] + "\n"
-            return 0, ""
-
-    plan_doc = json.loads((work / "plan.json").read_text())
-    plan_doc["manifest"] = str(mf_path)
-    plan_doc["proposal"] = str(prop_json)
-    fake = MedicalFallbackFake()
-    rec = runner.run(plan_doc, pathlib.Path("work"), tmp_path, exe=fake, results=tmp_path / "results")
-
-    # ZERO Docker rebuild: only Track 1's single `docker build` ran!
-    docker_builds = [c for c in fake.calls if c[0] == "bash" and c[1].endswith("record_terminal.sh")]
-    assert len(docker_builds) == 1
-    assert rec["assisted"]["attempted"] is True
-    assert rec["assisted"]["passed"] is True
-    assert rec["assisted"]["dataset_used"] == "illumina-bam-hg38-med"
-    # Exact counts on BOTH slices: 0 recognized forensic loci, 5 medical loci.
-    assert rec["assisted"]["panel_fallback"] == {
-        "from_dataset": "illumina-bam-hg38",
-        "to_dataset": "illumina-bam-hg38-med",
-        "loci_detected": 5,
-        "from_loci_detected": 0,
-    }
-    adj = next(a for a in rec["assisted"]["adjustments"] if a["rule_id"] == "alternate_slice_fallback")
-    assert "recognized 0 loci of that panel" in adj["what_failed_strict"]
-    assert "recognized 5 loci of that panel, against 0 loci on `illumina-bam-hg38`" in adj["adjustment_applied"]
 
 
 
 
 @pytest.mark.parametrize("scenario", ["zero_loci", "exits_with_error"])
-def test_brandless_long_reads_retry_on_the_registered_other_long_read_platform(tmp_path, scenario):
+def test_content_counts_and_runtime_errors_never_change_the_selected_dataset(tmp_path, scenario):
     """Straglr's README states long reads and names no platform: Track 1 runs on the
     registry's long-read default (`ont-bam-hg38`). When that run recognizes 0 panel
     loci, or exits with an error, the built image is run again on the registry's other
@@ -929,115 +860,21 @@ def test_brandless_long_reads_retry_on_the_registered_other_long_read_platform(t
     plan_doc["manifest"] = str(mf_path)
     plan_doc["proposal"] = str(prop_json)
     assert plan_doc["input_type"] == "ont-bam-hg38"
-    rec = runner.run(plan_doc, pathlib.Path("work"), tmp_path, exe=LongReadFake(), results=tmp_path / "results")
+    fake = LongReadFake()
+    rec = runner.run(plan_doc, pathlib.Path("work"), tmp_path, exe=fake, results=tmp_path / "results")
 
-    assisted = rec["assisted"]
-    assert assisted["passed"] is True
-    assert assisted["dataset_used"] == "pacbio-hifi-bam-hg38"
-    assert assisted["panel_fallback"]["from_dataset"] == "ont-bam-hg38"
-    assert assisted["panel_fallback"]["to_dataset"] == "pacbio-hifi-bam-hg38"
-    assert assisted["panel_fallback"]["loci_detected"] == 5
-    tried = [a["dataset"] for a in assisted["panel_fallback_attempts"]]
-    assert tried[0] == "pacbio-hifi-bam-hg38"
-    assert all(datasets_lib.load_index()["datasets"][d]["read_modality"] == "long" for d in tried)
-    adopted = [a for a in assisted["panel_fallback_attempts"] if a["adopted"]]
-    assert [a["dataset"] for a in adopted] == ["pacbio-hifi-bam-hg38"] and adopted[0]["platform"] == "pacbio"
-    adj = next(a for a in assisted["adjustments"] if a["rule_id"] == "alternate_platform_fallback")
-    assert "states long reads and names no sequencing platform" in adj["what_failed_strict"]
-    assert "`ont-bam-hg38`, Oxford Nanopore" in adj["what_failed_strict"]
-    assert ("exited with an error" in adj["what_failed_strict"]) == (scenario == "exits_with_error")
-    assert "(`pacbio-hifi-bam-hg38`, PacBio HiFi), same STR panel; it recognized 5 loci" in adj["adjustment_applied"]
-    assert "PacBio HiFi" in adj["author_fix"] and "Oxford Nanopore" in adj["author_fix"]
-
-
-def test_a_retry_that_shows_nothing_moves_on_to_the_next_registered_alternate(tmp_path):
-    """Brandless long reads: Track 1 on the long-read default recognizes 0 loci, the
-    other long-read platform recognizes 0 as well, and the medical slice of the same
-    reads recognizes 5. Every dataset tried is recorded in order; only the one adopted
-    carries an adjustment, with the exact counts."""
-    proposal, _, _ = _eval_snapshot("hipstr")
-    proposal["input_type"].update({"platform": "ont", "platform_how": "stated", "platform_basis": "modality",
-                                   "modality": "long", "best": "ont-bam-hg38", "candidates": ["ont-bam-hg38"]})
-    built = pm.build(proposal, "trial-long-queue", submitted_by="third_party")
-    manifest = {**built["manifest"], "report": {"slug": "trial-long-queue"}}
-    assert manifest["inputs"]["type"] == "ont-bam-hg38"
-    work = tmp_path / "work"
-    prop_dir = work / "proposal"
-    prop_dir.mkdir(parents=True)
-    mf_path = prop_dir / "manifest.yml"
-    mf_path.write_text(yaml.safe_dump(manifest, sort_keys=False))
-    (prop_dir / "Dockerfile").write_text("# carrier\n")
-    prop_json = tmp_path / "recipe_proposal.json"
-    prop_json.write_text(json.dumps(proposal, indent=2))
-    subprocess.run(
-        [sys.executable, str(ROOT / "harness" / "prepare.py"), "trial-long-queue",
-         "--work", str(work), "--proposal", str(prop_json), "--plan-out", str(work / "plan.json")],
-        cwd=str(ROOT), capture_output=True, text=True, check=True,
-    )
-    ref_dir = work / "ref"
-    ref_dir.mkdir(parents=True, exist_ok=True)
-    (ref_dir / "hg38.fa").write_text(">chr4\nACGT\n")
-    (tmp_path / "datasets").symlink_to(ROOT / "datasets")
-    (tmp_path / "harness").symlink_to(ROOT / "harness")
-
-    class QueueFake:
-        def __init__(self):
-            self.calls = []
-
-        def run(self, argv, *, log=None, timeout=None, cwd=None, env=None):
-            self.calls.append(list(argv))
-            if argv[0] == "git" and "clone" in argv:
-                dst = pathlib.Path(cwd) / argv[-1]
-                dst.mkdir(parents=True, exist_ok=True)
-                for p in proposal.get("tree_paths") or []:
-                    fp = dst / p
-                    fp.parent.mkdir(parents=True, exist_ok=True)
-                    fp.write_text(proposal["readme_text"] if p == "README.md" else "x\n")
-            elif len(argv) >= 2 and pathlib.Path(argv[1]).stem == "fidelity":
-                si_idx = argv.index("--source-install-dockerfile")
-                pathlib.Path(cwd, argv[si_idx + 1]).write_text("# carrier\n")
-            elif argv[0] == "bash" and argv[1].endswith("run_container.sh"):
-                log_p = pathlib.Path(cwd) / argv[4]
-                log_p.parent.mkdir(parents=True, exist_ok=True)
-                log_p.write_text("container run ok\n")
-            elif len(argv) >= 2 and argv[1].endswith(("check_io.py", "check_content.py")):
-                j_out = pathlib.Path(argv[argv.index("--json") + 1])
-                if not j_out.is_absolute():
-                    j_out = pathlib.Path(cwd) / j_out
-                j_out.parent.mkdir(parents=True, exist_ok=True)
-                if argv[1].endswith("check_io.py"):
-                    j_out.write_text(json.dumps({"passed": True, "outputs": [{"resolved": "calls.vcf.gz"}]}))
-                elif "ont-bam-hg38-med" in argv[argv.index("--panel") + 1]:
-                    j_out.write_text(json.dumps({"passed": True, "outputs": [{"resolved": "calls.vcf.gz", "stats": {
-                        "rows": 5, "distinct_str_loci": 5, "str_loci": ["HTT", "FMR1", "DMPK", "ATXN1", "FXN"]}}]}))
-                else:
-                    j_out.write_text(json.dumps({"passed": False, "outputs": [{"resolved": "calls.vcf.gz", "stats": {
-                        "rows": 0, "distinct_str_loci": 0, "str_loci": []}}]}))
-            if log:
-                pathlib.Path(log).parent.mkdir(parents=True, exist_ok=True)
-                with open(log, "a") as fh:
-                    fh.write(f"$ {' '.join(argv)}\n")
-            return 0
-
-        def output(self, argv, cwd=None):
-            self.calls.append(list(argv))
-            if argv[0] == "git" and "rev-parse" in argv:
-                return 0, manifest["source"]["ref"] + "\n"
-            return 0, ""
-
-    plan_doc = json.loads((work / "plan.json").read_text())
-    plan_doc["manifest"] = str(mf_path)
-    plan_doc["proposal"] = str(prop_json)
-    rec = runner.run(plan_doc, pathlib.Path("work"), tmp_path, exe=QueueFake(), results=tmp_path / "results")
-
-    assisted = rec["assisted"]
-    assert assisted["passed"] is True and assisted["dataset_used"] == "ont-bam-hg38-med"
-    attempts = assisted["panel_fallback_attempts"]
-    assert [(a["dataset"], a["adopted"]) for a in attempts] == [
-        ("pacbio-hifi-bam-hg38", False), ("ont-bam-hg38-med", True)]
-    assert attempts[0]["loci_detected"] == 0 and attempts[1]["loci_detected"] == 5
-    assert assisted["panel_fallback"] == {"from_dataset": "ont-bam-hg38", "to_dataset": "ont-bam-hg38-med",
-                                          "loci_detected": 5, "from_loci_detected": 0}
-    retries = [a for a in assisted["adjustments"] if a["rule_id"].startswith("alternate_")]
-    assert [a["rule_id"] for a in retries] == ["alternate_slice_fallback"]
-    assert "recognized 5 loci of that panel, against 0 loci on `ont-bam-hg38`" in retries[0]["adjustment_applied"]
+    assisted = rec.get("assisted")
+    if scenario == "zero_loci":
+        assert assisted is None
+    else:
+        assert assisted and not assisted["passed"]
+        assert assisted["dataset_used"] == "ont-bam-hg38"
+        assert assisted["execution_trace"]["run"]["container_invocations"] == 1
+        assert assisted["execution_trace"]["run"]["exit_code"] == 1
+        attempts = assisted["execution_trace"]["run"]["attempts"]
+        assert len(attempts) == 1 and attempts[0]["dataset"] == "ont-bam-hg38"
+        assert pathlib.Path(attempts[0]["log_path"]).is_file()
+        assert authorization.assisted_validation({"assisted_run": assisted}).valid
+    calls = [c for c in fake.calls if c[0] == "bash" and c[1].endswith("run_container.sh")]
+    assert len(calls) == (1 if scenario == "zero_loci" else 2)
+    assert not any("pacbio-hifi-bam-hg38" in " ".join(c) or "ont-bam-hg38-med" in " ".join(c) for c in calls)

@@ -7,6 +7,7 @@ renderer. The rendering decides where a sentence sits on the page; this
 decides whether it may be said at all.
 """
 from __future__ import annotations
+from execution_contract import strict_runs as _strict_runs
 
 import datasets as datasets_lib
 import diagnose_log
@@ -448,11 +449,16 @@ def documented_run_executed(cfg: dict) -> bool:
     gates = cfg.get("gates") or {}
     if not gates.get("installs"):
         return False
+    verdict = cfg.get("verdict") or {}
+    if gates.get("example") is True or (
+        verdict.get("basis") == "example" and verdict.get("code") in ("runs", "fails")
+    ):
+        return True
+    outcome = cfg.get("run_step_outcome", (cfg.get("run") or {}).get("step_outcome"))
+    if outcome in ("skipped", "cancelled"):
+        return False
     if gates.get("runs"):
         return True
-    outcome = cfg.get("run_step_outcome")
-    if outcome == "skipped":
-        return False
     if outcome in ("success", "failure", "pass", "fail"):
         return True
     if (cfg.get("verdict") or {}).get("code") != "undetermined":
@@ -463,8 +469,9 @@ def documented_run_executed(cfg: dict) -> bool:
 def any_run_executed(cfg: dict) -> bool:
     """A documented command ran in Level 1 or in the assisted Level 2 track."""
     assisted = cfg.get("assisted_run") or {}
-    return bool(documented_run_executed(cfg) or assisted.get("passed")
-                or (assisted.get("attempted") and (assisted.get("gates") or {}).get("installs")))
+    executed = ((assisted.get("execution_trace") or {}).get("run") or {}).get("executed")
+    return bool(documented_run_executed(cfg) or (executed if executed is not None else
+                assisted.get("passed") or (assisted.get("gates") or {}).get("runs")))
 
 
 def test_data_item(cfg: dict, ds_name: str) -> tuple[str, str]:
@@ -512,6 +519,28 @@ def test_data_item(cfg: dict, ds_name: str) -> tuple[str, str]:
                     f"The repository ships example data ({n} file(s)), which was not used. {selected}")
         return ("No bundled demo data",
                 f"{cfg['tool_name']} ships no test or demo data of its own. {selected}")
+
+    verdict = cfg.get("verdict") or {}
+    ran_bundled_example = (
+        (verdict.get("basis") == "example" and documented_run_executed(cfg))
+        or (
+            not gates.get("runs")
+            and assisted.get("execution_basis") == "example"
+            and bool(
+                ((assisted.get("execution_trace") or {}).get("run") or {}).get("executed")
+                or assisted.get("passed")
+                or (assisted.get("gates") or {}).get("runs")
+            )
+        )
+    )
+    if ran_bundled_example:
+        n = td.get("count") or 0
+        count_note = f" ({n} file(s) detected in checkout)" if td.get("present") and n else ""
+        return (
+            "Repository bundled example data",
+            f"STRhub Verified executed the repository's own bundled example data{count_note}; "
+            "no external public reference sample was substituted for this run.",
+        )
 
     used = (f"STRhub Verified supplied {ds_name} as the reference input for this "
             "verification run. Users replicating this result should use the same or "
@@ -568,7 +597,7 @@ def conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
         assisted_note = (
             "Automated verification with adjustments",
             f"Although the literal documented procedure did not complete unchanged, the automated "
-            f"assisted track executed the pinned commit end-to-end without source-code edits using "
+            f"assisted track executed the pinned commit end-to-end (with no source patches applied by STRhub) using "
             f"{n_adj} standard environment/CLI adjustment(s) and produced structurally valid output.",
         )
 
@@ -738,7 +767,7 @@ def plain_conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
     assisted = cfg.get("assisted_run") or {}
     step1 = cfg.get("step1") or {}
     code = verdict.get("code")
-    strict_runs = code == "runs" or bool(gates.get("runs") and gates.get("io"))
+    strict_runs = _strict_runs(verdict, gates)
     a_passed = assisted.get("passed") is True
     a_attempted = assisted.get("attempted") is True
     a_installs = bool((assisted.get("gates") or {}).get("installs"))
@@ -763,7 +792,7 @@ def plain_conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
     elif a_passed:
         t1 = (
             "Yes. The authors' original software runs from start to finish and produces valid results "
-            "without any change to its source code."
+            "with no source patches applied by STRhub."
         )
         t2 = (
             "Not quite as written today, because minor setup details are missing. Following the "
@@ -777,7 +806,7 @@ def plain_conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
         )
         t2 = (
             "Not yet. Essential steps are missing or incomplete in the public instructions, and even with "
-            "standard setup adjustments (without changing source code) the analysis stopped before finishing "
+            "standard setup adjustments (with no source patches applied by STRhub) the analysis stopped before finishing "
             "(see the terminal error in Section 2)."
         )
     elif a_attempted:
@@ -787,8 +816,8 @@ def plain_conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
             "on a clean computer."
         )
         t2 = (
-            "Not yet for a direct automated setup: even with standard setup adjustments (without changing "
-            "source code), installation stopped before finishing on a clean computer (see the terminal error "
+            "Not yet for a direct automated setup: even with standard setup adjustments (with no source patches "
+            "applied by STRhub), installation stopped before finishing on a clean computer (see the terminal error "
             "in Section 2)."
         )
     elif ours:
@@ -809,12 +838,12 @@ def plain_conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
         )
     elif code == "undetermined":
         t1 = (
-            "Not tested automatically yet because basic setup steps are missing from the public "
-            "instructions. This does not mean the software does not work."
+            "Not tested automatically: the evaluator could not establish a complete executable "
+            "procedure from the inspected documentation. This does not mean the software does not work."
         )
         t2 = (
-            "Not yet. Essential steps are missing from the public instructions for another person "
-            "to run it step by step (see Section 1)."
+            "Not established by this automated profile. Review the cited instructions and the "
+            "evaluator limitations in Section 1."
         )
     elif gates.get("installs"):
         t1 = (
@@ -836,8 +865,12 @@ def plain_conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
         )
 
     ds_desc = dataset_full_description(cfg.get("dataset"), cfg.get("input_type"))
-    if verdict.get("basis") == "example" and gates.get("installs"):
+    if (verdict.get("basis") == "example" and code == "runs") or (a_passed and assisted.get("execution_basis") == "example"):
         t3 = "Tested on the example data provided directly by the authors."
+    elif (verdict.get("basis") == "example" and documented_run_executed(cfg)) or (
+        a_attempted and a_installs and assisted.get("execution_basis") == "example"
+    ):
+        t3 = "Attempted on the example data provided directly by the authors, stopping before a final result file was produced."
     elif strict_runs or a_passed:
         t3 = (
             f"Tested on public reference dataset: {ds_desc}."
@@ -876,7 +909,7 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
     assisted = cfg.get("assisted_run") or {}
     step1 = cfg.get("step1") or {}
     code = verdict.get("code")
-    strict_runs = code == "runs" or bool(gates.get("runs") and gates.get("io"))
+    strict_runs = _strict_runs(verdict, gates)
     a_passed = assisted.get("passed") is True
     a_attempted = assisted.get("attempted") is True
     eff_gates = (assisted.get("gates") or {}) if a_attempted else gates
@@ -889,6 +922,10 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
     exit_code = int(m_exits[-1].group(1)) if m_exits else None
 
     if strict_runs or a_passed:
+        ran_on_example = (
+            (strict_runs and verdict.get("basis") == "example")
+            or (not strict_runs and a_passed and assisted.get("execution_basis") == "example")
+        )
         return [
             (
                 "Execution return code (`exit 0`)",
@@ -897,9 +934,17 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
             (
                 "Observed verification outcome",
                 (
-                    "The software installed directly from its repository documentation, processed the reference sample, and generated a valid output file."
+                    (
+                        "The software installed directly from its repository documentation, processed the bundled example data, and generated its expected output."
+                        if ran_on_example
+                        else "The software installed directly from its repository documentation, processed the reference sample, and generated a valid output file."
+                    )
                     if strict_runs
-                    else "Literal repository instructions omitted minor environment or invocation details; after applying the standard adjustments in Section 2 (with zero source-code edits), the software installed, executed end-to-end, and generated valid output."
+                    else (
+                        "Literal repository instructions omitted minor environment or invocation details; after applying the standard adjustments in Section 2 (with no source patches applied by STRhub), the software installed, executed its bundled example end-to-end, and generated valid output."
+                        if ran_on_example
+                        else "Literal repository instructions omitted minor environment or invocation details; after applying the standard adjustments in Section 2 (with no source patches applied by STRhub), the software installed, executed end-to-end, and generated valid output."
+                    )
                 ),
             ),
             (
@@ -907,7 +952,11 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
                 (
                     "An independent third party can install and execute the software directly on a clean system by following the published repository documentation."
                     if strict_runs
-                    else "The upstream source code executes end-to-end on independent data using the environment and invocation steps documented in Section 2."
+                    else (
+                        "The upstream source code executes its bundled example end-to-end using the environment and invocation steps documented in Section 2."
+                        if ran_on_example
+                        else "The upstream source code executes end-to-end on independent data using the environment and invocation steps documented in Section 2."
+                    )
                 ),
             ),
         ]

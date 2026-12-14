@@ -219,7 +219,7 @@ def test_installed_and_not_run_is_said_as_such_not_as_missing_setup():
     items = dict(ct.plain_conclusion_items_for(cfg))
     works = items["Does the software work?"]
     assert "installed properly" in works and "was not run" in works
-    assert "basic setup steps are missing" not in works
+    assert "could not establish a complete executable procedure" not in works
     assert "stopped with an error" not in works
     assert items["What data was it tested on?"].startswith("No biological samples were processed")
 
@@ -235,7 +235,8 @@ def test_the_dataset_is_selected_not_supplied_when_the_command_did_not_run():
     {"run_step_outcome": None, "diagnostics": {"external": [{"id": "bad_option"}]}},
     {"run_step_outcome": "failure", "verdict": {"code": "fails", "basis": "gates"}},
     {"run_step_outcome": "fail"},   # the step ran, though no review established the finding
-    {"assisted_run": {"attempted": True, "passed": False, "gates": {"installs": True}}},
+    {"assisted_run": {"attempted": True, "passed": False, "gates": {"installs": True},
+                      "execution_trace": {"run": {"executed": True, "exit_code": 17, "passed": False}}}},
 ])
 def test_a_command_that_did_run_is_still_reported_as_run(over):
     cfg = _hybrid_cfg(**over)
@@ -247,7 +248,7 @@ def test_a_command_that_did_run_is_still_reported_as_run(over):
 def test_not_installed_keeps_its_own_wording():
     cfg = _hybrid_cfg(gates={"available": True, "installs": False, "runs": False, "io": False, "content": False})
     works = dict(ct.plain_conclusion_items_for(cfg))["Does the software work?"]
-    assert "basic setup steps are missing" in works
+    assert "could not establish a complete executable procedure" in works
 
 
 # --- 4. a file the program could not open ------------------------------------------

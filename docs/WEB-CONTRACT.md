@@ -101,6 +101,24 @@ are for:
 - `recipe`: `{ origin: "proposed" }`
 
 **What happened**
+- Execution observations must be coherent before presentation. A skipped or
+  cancelled strict run cannot have positive execution gates. A positive
+  assisted gate with a receipt requires `executed: true`, integer
+  `exit_code: 0` and `passed: true`; a reused Level 1 build is explicitly
+  distinguished by `reused_stage1_image`. Absent historical receipts remain
+  absent, never synthesized. IO/content receipts must agree with their gates.
+- `assisted_run.execution_trace.build.planned` contains the install command
+  array and `run.planned` the run command string (legacy booleans are accepted).
+  `run.attempts` preserves the single assisted invocation, exit status and log,
+  including unsuccessful attempts. No result-driven panel exploration occurs.
+- `assisted_run.source_integrity.scope: "host_checkout_only"` bounds the hashes
+  to the host checkout, not the installed container tree.
+  `strhub_source_patches_applied: false` means STRhub applied no source patches;
+  it is not proof that the documented build left every installed file intact.
+- The web's derived `contract_validation: { valid: false, issues: string[] }`
+  withdraws contradictory badges, level, conclusion, certificate and output
+  claims together. Original downloadable JSON/logs are preserved. The PDF
+  generator refuses contradictory execution receipts instead of certifying them.
 - `gates`: `{ available, installs, runs, io, content }`, booleans
 - `level`: the furthest gate passed (`none` … `content`)
 - `verdict`: `{ code, title, reason, basis?, readme_gaps?, blockers? }`;

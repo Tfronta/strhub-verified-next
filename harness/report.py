@@ -453,9 +453,9 @@ def _provenance_groups(prov: dict | None) -> tuple[list[str], list[str], list[st
             alts = pl.get("registered_alternates") or []
             hc_lines.append(
                 f"Platform used: `{pl['selected']}` (the documentation states {pl.get('modality')} reads and names "
-                f"no platform; STRhub ran the dataset registry's {pl.get('modality')}-read default "
+                f"no platform; STRhub selected the dataset registry's {pl.get('modality')}-read default "
                 f"`{pl.get('dataset')}`"
-                + (f"; registered {pl.get('modality')}-read alternate(s) for a retry in the same container: "
+                + (f"; other registered {pl.get('modality')}-read dataset(s) available on explicit selection (no automatic dataset retry): "
                    + ", ".join(f"`{a}`" for a in alts) if alts else "")
                 + ")"
             )
@@ -1300,9 +1300,24 @@ def _certificate_cfg(report: dict, m: dict) -> dict:
     declared = (m.get("outputs") or [{}])[0]
     outs = (report.get("content_detail") or {}).get("outputs") or []
     stats = outs[0].get("stats") or {} if outs and isinstance(outs[0], dict) else {}
-    input_type = ((m.get("inputs") or {}).get("type")
-                  or (report.get("procedure_review") or {}).get("input_type")
-                  or "")
+    verdict_obj = report.get("verdict") or {}
+    assisted_obj = report.get("assisted_run") or {}
+    ran_only_example = (
+        verdict_obj.get("basis") == "example"
+        or (
+            not (report.get("gates") or {}).get("runs")
+            and assisted_obj.get("execution_basis") == "example"
+        )
+    )
+    input_type = (
+        ""
+        if ran_only_example
+        else (
+            (m.get("inputs") or {}).get("type")
+            or (report.get("procedure_review") or {}).get("input_type")
+            or ""
+        )
+    )
     ds_entry: dict = {}
     if input_type:
         try:
@@ -1310,8 +1325,15 @@ def _certificate_cfg(report: dict, m: dict) -> dict:
             ds_entry = dict(index.get("datasets", {}).get(input_type) or {})
         except (OSError, json.JSONDecodeError):
             ds_entry = {}
-    ds_name = next((d.get("dataset") for d in (report.get("datasets") or [])
-                    if d.get("leg") == "external" and d.get("dataset")), None)
+    ds_name = (
+        None
+        if ran_only_example
+        else next(
+            (d.get("dataset") for d in (report.get("datasets") or [])
+             if d.get("leg") == "external" and d.get("dataset")),
+            None,
+        )
+    )
     if ds_name and not ds_entry.get("name"):
         ds_entry["name"] = ds_name
     return {
@@ -1442,7 +1464,7 @@ def main() -> int:
         "installs": _status(args.installs),
         "runs": _status(args.runs),
         "io": io_pass,
-        "content": content_pass,
+        "content": bool(content_pass and io_pass and _status(args.runs)),
     }
     # The tool's own example, outside the ladder: present only when the manifest
     # declared one, so older readers that iterate the five ladder gates see
@@ -2003,8 +2025,13 @@ def main() -> int:
             ):
                 updated_needed.insert(
                     0,
-                    "Test data: no sample from the repository was used, so a public "
-                    "reference sample stood in.",
+                    "Test data: execution ran on bundled example data included in the repository "
+                    "because no single-sample reference dataset applies to this input contract."
+                    if is_bundled_ex
+                    else (
+                        "Test data: no sample from the repository was used, so a public "
+                        "reference sample stood in."
+                    ),
                 )
             if not has_base_env:
                 extra_bits = []
@@ -2078,6 +2105,11 @@ def main() -> int:
     # executive summary, its closing lists and its conclusion, so the page can
     # print the same and a test can hold the two to it.
     report["certificate"] = certificate_for(report, _certificate_cfg(report, m))
+
+    from execution_contract import presentation_errors
+    contract_errors = presentation_errors(report)
+    if contract_errors:
+        raise ValueError("Inconsistent execution evidence: " + "; ".join(contract_errors))
 
     (reports / f"{slug}.json").write_text(json.dumps(report, indent=2))
 

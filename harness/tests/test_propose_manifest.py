@@ -22,7 +22,7 @@ def _valid(manifest_yml, tmp_path):
     return _manifest.load(str(p))  # raises on schema violation
 
 
-def test_hipstr_runs_its_documented_install_and_command_on_strhub_s_inputs(tmp_path):
+def test_list_only_snapshot_installs_but_does_not_reduce_samples(tmp_path):
     """HipSTR's README documents its installation, its command, its `--bams`
     comma-separated sample list (line 75), and its 6-column BED schema
     (lines 308-322). Step 1 infers those directly with full documentary
@@ -36,21 +36,12 @@ def test_hipstr_runs_its_documented_install_and_command_on_strhub_s_inputs(tmp_p
     assert [c["text"] for c in install["commands"]] == [
         "apt install make g++ zlib1g-dev libhts-dev libbz2-dev liblzma-dev", "make"]
     assert "apt install make g++ zlib1g-dev libhts-dev libbz2-dev liblzma-dev\\nmake\\n" in r["dockerfile"]
-    assert r["procedure"]["install_ready"] and r["procedure"]["may_say_runs"]
-    assert r["procedure"]["status_code"] == "VERIFIED_PROCEDURE_READY"
-    assert r["procedure"]["unbacked_inferences"] == []
-    assert r["procedure"]["inferences"]["regions"]["evidence_source"] == "README.md:L308-L322"
-    assert r["procedure"]["inferences"]["single_sample_bams"]["evidence_source"] == "README.md:L75"
-    assert m["inputs"] == {"type": "illumina-bam-hg38", "regions": "bed6_period_copynum"}
-    # The command is the README's, written over four lines there; only paths changed.
-    cited = r["procedure"]["command_review"]["citations"][0]
-    assert cited["verified"] and cited["continued"] and (cited["line"], cited["end_line"]) == (69, 72)
-    assert " ".join(m["run"]["cmd"].split()).startswith(
-        "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; ./HipSTR --bams /data/in/input.bam --fasta /data/ref/hg38.fa "
-        "--regions /data/in/regions.bed --str-vcf str_calls.vcf.gz )")
-    assert [s["role"] for s in r["procedure"]["command_review"]["substitutions"]] == ["read_path", "reference_path", "regions_path"]
-    assert m["outputs"][0] == {"path": "**/*.vcf*", "format": "vcf", "min_records": 1}
-    assert "example" not in m  # README shows placeholders, not shipped data
+    assert r["procedure"]["install_ready"]
+    assert not r["procedure"]["may_say_runs"]
+    assert not (r["procedure"]["inferences"].get("single_sample_bams") or {}).get("evidence_source")
+    assert r["procedure"]["provenance"]["derived"]["single_sample_adaptation"] is None
+    assert "run1.bam,run2.bam,run3.bam,run4.bam" in m["run"]["cmd"]
+    assert "example" not in m
 
 
 def test_a_dockerfile_in_the_repository_is_not_an_install_strhub_builds(tmp_path):
@@ -194,7 +185,7 @@ def test_a_readme_that_says_nothing_about_input_gets_a_guess_that_says_so(tmp_pa
     r = pm.build(proposal, "mytool-trial")
     m = _valid(r["manifest_yml"], tmp_path)
     note = next(c for c in m["caveats"]["items"] if c.startswith("Input:"))
-    assert note.startswith("Input: no sentence in the README says what the tool takes")
+    assert note.startswith("Input: the automated profile did not establish a complete compatible input contract")
     assert "input_type_guessed" in r["limitations"]
     proposal["limitations"] = r["limitations"]
     stopped = {"available": True, "installs": True, "runs": False, "io": False, "content": False}

@@ -260,10 +260,8 @@ novel reads=sample.bam blacklist=excluded.bed -o calls.tsv
 # ── Conditions 2, 3 & 4 (H3, H4, H5): Stage 2 Traceability & Validation ──────
 
 
-def test_h3_non_adopted_multi_panel_exploration_is_preserved_with_full_attempt_logs(tmp_path):
-    """When Stage 1 passed runs+io with 0 loci and alternate panels also detect 0 loci,
-    Stage 2 MUST NOT return None: every container attempt, exit code, command, and log
-    file is preserved under `selection_mode = 'multi_panel_exploration'`."""
+def test_h3_zero_loci_never_trigger_multi_panel_exploration(tmp_path):
+    """Valid IO completes verification even when no panel loci are detected."""
     work_dir = tmp_path / "work"
     reusable_checkout = work_dir / "ctx" / "xenostr"
     reusable_checkout.mkdir(parents=True)
@@ -291,35 +289,7 @@ def test_h3_non_adopted_multi_panel_exploration_is_preserved_with_full_attempt_l
 
     class ZeroLociExe:
         def run(self, argv, cwd=None, timeout=None, log=None, env=None):
-            base = pathlib.Path(cwd) if cwd else tmp_path
-            if argv[0] == "bash" and argv[1].endswith("run_container.sh"):
-                log_rel = pathlib.Path(argv[4])
-                log_p = log_rel if log_rel.is_absolute() else base / log_rel
-                log_p.parent.mkdir(parents=True, exist_ok=True)
-                log_p.write_text("$ python3 xenostr.py\ncompleted 0 loci\n")
-                log_p.with_suffix(log_p.suffix + ".terminal").write_text("$ python3 xenostr.py\ncompleted 0 loci\n")
-                return 0
-            if len(argv) >= 2 and argv[1].endswith("check_io.py"):
-                out_p = pathlib.Path(argv[argv.index("--json") + 1])
-                if not out_p.is_absolute():
-                    out_p = base / out_p
-                out_p.parent.mkdir(parents=True, exist_ok=True)
-                out_p.write_text(json.dumps({
-                    "passed": True,
-                    "outputs": [{"id": "calls", "format": "vcf", "passed": True, "resolved": "calls.vcf"}],
-                }))
-                return 0
-            if len(argv) >= 2 and argv[1].endswith("check_content.py"):
-                out_p = pathlib.Path(argv[argv.index("--json") + 1])
-                if not out_p.is_absolute():
-                    out_p = base / out_p
-                out_p.parent.mkdir(parents=True, exist_ok=True)
-                out_p.write_text(json.dumps({
-                    "passed": False,
-                    "outputs": [{"stats": {"distinct_str_loci": 0, "rows": 0}}],
-                }))
-                return 1
-            return 0
+            pytest.fail("Content failure must never trigger an assisted invocation")
 
     ctx = stages.Ctx(
         plan={
@@ -348,21 +318,7 @@ def test_h3_non_adopted_multi_panel_exploration_is_preserved_with_full_attempt_l
         forensic_zero_loci=True,
         track1_loci=0,
     )
-    assert res is not None, "Non-adopted multi-panel exploration must never return None"
-    assert res["attempted"] is True
-    assert res["passed"] is False
-    assert res["selection_mode"] == "multi_panel_exploration"
-    assert res["exploration_retained_stage1"] is True
-    assert res["source_integrity"]["checkout_unmodified"] is True
-    assert res["source_integrity"]["tree_sha256_before"] == res["source_integrity"]["tree_sha256_after"]
-
-    attempts = res["execution_trace"]["run"]["attempts"]
-    assert len(attempts) >= 1
-    for att in attempts:
-        assert att["adopted"] is False
-        assert att["exit_code"] == 0
-        assert "xenostr.py" in att["command"]
-        assert pathlib.Path(att["log_path"]).is_file()
+    assert res is None  # A completed run with valid IO never starts Stage 2 for content.
 
 
 def test_h4_report_validation_rejects_inconsistent_assisted_and_skipped_strict_records():
@@ -575,6 +531,11 @@ python3 bundletest.py --signal examples/demo.fast5 --out calls.vcf
     mf_iso.write_text(yaml.safe_dump(manifest))
     rec_path = run_env / "engine_record.json"
     rec_path.write_text(json.dumps({
+        "outcomes": {
+            "available": "success",
+            "installs": "skipped",
+            "runs_example": "skipped",
+        },
         "build": {"outcome": "skipped"},
         "external": {"outcome": "skipped"},
         "own": {"outcome": "skipped"},

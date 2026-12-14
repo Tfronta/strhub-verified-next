@@ -77,19 +77,21 @@ def test_hard_rule_2_every_inference_carries_verified_evidence_source():
     assert inferences["input_type"] == "README.md:L69"
     assert inferences["platform"] == "README.md:L36"
     assert inferences["regions"] == "README.md:L308-L322"
-    assert inferences["single_sample_bams"] == "README.md:L75"
+    assert inferences["single_sample_bams"] is None
     assert inferences["output"] == "README.md:L69"
 
-    for key in ("build", "run_command", "input_type", "platform", "regions", "single_sample_bams", "output"):
+    for key in ("build", "run_command", "input_type", "platform", "regions", "output"):
         ver = fidelity.verify_evidence_source(prop, inferences[key])
         assert ver["verified"], f"{key} citation {inferences[key]!r} failed verification"
 
     built = pm.build(prop, "hipstr-trial")
     review = built["procedure"]
-    assert review["may_say_runs"] is True
-    assert review["status_code"] == "VERIFIED_PROCEDURE_READY"
+    assert review["may_say_runs"] is False
     assert review["unbacked_inferences"] == []
     for key, entry in review["inferences"].items():
+        if key == "single_sample_bams":
+            assert not entry["verified"]
+            continue
         assert entry["verified"] is True, key
         assert entry["evidence_source"], key
 
@@ -129,10 +131,7 @@ def test_hard_rule_2_unbacked_or_ambiguous_parameters_fail_cleanly_with_status_c
     #    sample; mismatched parallel cardinality (`--bam-samps S1,S2` against 4 BAMs)
     #    blocks as FAILED_AMBIGUOUS_CLI.
     built_with_ss = pm.build(copy.deepcopy(prop), "hipstr-documented-list")
-    assert built_with_ss["procedure"]["provenance"]["derived"]["single_sample_adaptation"]["cardinality"] == {
-        "from": 4,
-        "to": 1,
-    }
+    assert built_with_ss["procedure"]["provenance"]["derived"]["single_sample_adaptation"] is None
     prop_no_ss = copy.deepcopy(prop)
     prop_no_ss["single_sample_bams"] = {"allowed": False, "file": None, "line": None,
                                         "text": None, "evidence_source": None}

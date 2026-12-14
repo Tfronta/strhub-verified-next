@@ -26,6 +26,8 @@ AUTOMATIC_MODULES = (
     "harness/source_install.py",
     "harness/procedure.py",
     "harness/fidelity.py",
+    "harness/execution_contract.py",
+    "harness/authorization.py",
     "harness/verdict.py",
     "harness/diagnose_log.py",
     "harness/report.py",
@@ -113,11 +115,21 @@ FORBIDDEN_ADHOC_PATTERNS = (
     "--tr-vcf",
     "tr-vcf",
     "--variant-catalog",
+    "--variant_catalog",
     "--ref_bed",
     "ref_bed",
     "--working_path",
     "working_path",
     "--fasta-ref",
+    "rmsk",
+    "microsat",
+    "RepBAM",
+    # Verbatim tool-specific README table/prose phrases must never be hardcoded:
+    "STR sequence structure",
+    "motif as last column",
+    "Motifs of the locus",
+    "repeat_unit_sequence",
+    "read dir",
     # Subcommands of individual tools: a subcommand names its reads by its parts.
     "from_bam",
     "from_fastq",
@@ -146,6 +158,35 @@ def _docstring_node_ids(tree: ast.AST) -> set[int]:
     return ids
 
 
+def _expand_regex_evasions(s: str) -> set[str]:
+    """Expand simple character-class separator (`[-_]`), prefix-alternation
+    (`from_(?:bam|fastq)`), and factored CLI flag (`--?(?:...|foo|...)`) patterns
+    so forbidden tokens cannot hide behind regex factoring."""
+    variants = {s}
+    for sep in ("-", "_"):
+        variants.add(re.sub(r"\[[-_/\\\s]+\]", sep, s))
+    expanded: set[str] = set()
+    alt_rx = re.compile(r"([a-z0-9_-]+)\(\?:([a-z0-9_-]+(?:\|[a-z0-9_-]+)+)\)")
+    flag_rx = re.compile(r"--\?\(\?:([a-z0-9_-]+(?:\|[a-z0-9_-]+)+)\)")
+    for v in variants:
+        expanded.add(v)
+        if alt_rx.search(v):
+            expanded.add(
+                alt_rx.sub(
+                    lambda m: " ".join(m.group(1) + part for part in m.group(2).split("|")),
+                    v,
+                )
+            )
+        if flag_rx.search(v):
+            expanded.add(
+                flag_rx.sub(
+                    lambda m: " ".join("--" + part for part in m.group(1).split("|")),
+                    v,
+                )
+            )
+    return expanded
+
+
 def test_no_tool_specific_identifiers_in_automatic_engine_ast():
     violations: list[str] = []
     for rel in AUTOMATIC_MODULES:
@@ -158,12 +199,13 @@ def test_no_tool_specific_identifiers_in_automatic_engine_ast():
                 # Strip regex word-boundary escapes (\b, \B) before boundary-matching
                 # so patterns like r"\bdownstream of genotyping\b" do not glue 'b' onto the word.
                 lowered = re.sub(r"\\[bB]", " ", node.value).lower()
+                candidates = _expand_regex_evasions(lowered)
                 for token in sorted(FORBIDDEN_TOOL_TOKENS):
-                    if re.search(rf"(?<![a-z0-9]){re.escape(token)}(?![a-z0-9])", lowered):
+                    if any(re.search(rf"(?<![a-z0-9]){re.escape(token)}(?![a-z0-9])", cand) for cand in candidates):
                         violations.append(f"{rel}:{node.lineno} contains tool-specific literal '{token}' in {node.value!r}")
                 for pat in FORBIDDEN_ADHOC_PATTERNS:
                     p_low = pat.lower()
-                    if re.search(rf"(?<![a-z0-9]){re.escape(p_low)}(?![a-z0-9])", lowered):
+                    if any(re.search(rf"(?<![a-z0-9]){re.escape(p_low)}(?![a-z0-9])", cand) for cand in candidates):
                         violations.append(f"{rel}:{node.lineno} contains ad-hoc tool pattern '{pat}' in {node.value!r}")
             elif isinstance(node, ast.Name):
                 lowered = node.id.lower()

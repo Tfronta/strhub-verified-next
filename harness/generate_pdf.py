@@ -27,6 +27,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import assisted_remediation  # noqa: E402
 import datasets as datasets_lib  # noqa: E402
 import diagnose_log  # noqa: E402
+from execution_contract import strict_runs as _strict_runs
 from _pdf_logo import LOGO_B64  # noqa: E402
 from command_record import presentation as command_presentation  # noqa: E402
 from certificate_text import (  # noqa: E402
@@ -579,13 +580,6 @@ def _make_canvas_class(cfg):
 
 
 # ── Unified 3-Stage Classification & Constructive Diagnosis ───────────────────
-def _strict_runs(verdict: dict | None, gates: dict | None) -> bool:
-    """Authoritative Stage 1 pass check: explicit verdict wins; gates apply only to legacy records without verdict."""
-    code = (verdict or {}).get("code")
-    if code:
-        return code == "runs"
-    g = gates or {}
-    return bool(g.get("runs") and g.get("io"))
 
 
 def _is_scope_boundary(cfg: dict) -> bool:
@@ -710,7 +704,7 @@ def describe_stage_outcomes(cfg: dict) -> list[dict]:
         {
             "title": "1. Strictly as documented",
             "badge": "Automated",
-            "how": "Follows only literal commands in documentation, adding zero extra packages or steps.",
+            "how": "Follows only literal commands in documentation, using the declared baseline environment and recording input path substitutions.",
             "status": s1_status,
             "status_color": s1_color,
             "card_tone": s1_tone,
@@ -718,7 +712,7 @@ def describe_stage_outcomes(cfg: dict) -> list[dict]:
         {
             "title": "2. With standard setup additions",
             "badge": "Automated",
-            "how": "Leaves source code untouched; adds missing build packages, root manifests, output folders, or CLI sample paths.",
+            "how": "STRhub applies no source patches; adds missing build packages, root manifests, output folders, or CLI sample paths.",
             "status": s2_status,
             "status_color": s2_color,
             "card_tone": s2_tone,
@@ -1089,7 +1083,7 @@ def build_constructive_feedback(cfg: dict) -> dict:
             "tone": "constructive",
             "eyebrow": "COLLABORATIVE FEEDBACK BASED ON OBSERVED EVIDENCE",
             "headline": "Small documentation additions that let users run it without adjustments",
-            "lead": "Execution succeeded end-to-end on unmodified source code (0 files edited). Adding the concrete details below lets new users reproduce it directly in Stage 1:",
+            "lead": "Execution succeeded end-to-end with no source patches applied by STRhub. Adding the concrete details below lets new users reproduce it directly in Stage 1:",
             "items": items,
             "honest_note": "",
         }
@@ -1239,7 +1233,7 @@ def build_constructive_feedback(cfg: dict) -> dict:
             "tone": "constructive",
             "eyebrow": "COLLABORATIVE FEEDBACK BASED ON OBSERVED EVIDENCE",
             "headline": "What stopped execution and constructive suggestions from the log",
-            "lead": "Every observation below comes directly from the clean-container build and runtime transcripts at this commit (0 source-code files modified):",
+            "lead": "Every observation below comes directly from the clean-container build and runtime transcripts at this commit (no source patches applied by STRhub):",
             "items": items,
             "honest_note": (
                 ""
@@ -1268,7 +1262,7 @@ def build_constructive_feedback(cfg: dict) -> dict:
         obs_inst = (
             v_reason
             if (v_reason and re.search(r"\bline \d+\b", v_reason, re.I))
-            else "Automated evaluation found no copyable installation code block in public documentation."
+            else "The automated profile did not admit a complete installation procedure from the inspected documentation."
         )
         if re.search(r"installs from a remote Git URL or ref", inst_reason, re.I):
             sug_inst = (
@@ -1300,7 +1294,7 @@ def build_constructive_feedback(cfg: dict) -> dict:
             (
                 "Installation succeeded cleanly, and automated testing paused because no single-command CLI invocation appeared in fenced documentation blocks."
                 if gates.get("installs")
-                else "No concrete command-line invocation block appeared in fenced documentation blocks."
+                else "The automated profile did not establish a complete command-line invocation from the inspected documentation."
             ),
             "Add a fenced one-line example command in `README.md` showing a sample input and output file (for graphical apps or multi-step pipelines, no standalone CLI block is expected).",
         )
@@ -1354,6 +1348,13 @@ def build_constructive_feedback(cfg: dict) -> dict:
             "doc_assembly_mismatch",
             "The cited example targets another reference assembly (such as `GRCh37`/`hg19`), while `GRCh38`/`hg38` compatibility is unstated.",
             "State supported reference builds explicitly in `README.md` and, if `GRCh38`/`hg38` is supported, include an `hg38` example command.",
+        )
+
+    if skip_code == "multi_sample_reduction_unproven":
+        push_unique(
+            "doc_multi_sample_unproven",
+            "The documented invocation passes multiple input samples, while the documentation does not state whether a single sample is valid.",
+            "Include a single-sample invocation example in `README.md` or state explicitly in the option reference that one or more input files (`1+`) are accepted.",
         )
 
     if skip_code == "custom_input_layout":
@@ -1542,7 +1543,7 @@ def build_cover(cfg):
         env_data_str += f"  ·  {esc(short_ds)}"
 
     mode_desc = (
-        "Automated 3-stage evaluation (Stages 1 and 2 evaluated · 0 source files modified)"
+        "Automated 3-stage evaluation (Stages 1 and 2 evaluated · no source patches applied by STRhub)"
         if (assisted.get("attempted") or assisted.get("evaluated"))
         else "Automated evaluation (Stage 1 executed literally from public documentation)"
     )
@@ -1599,9 +1600,9 @@ def build_cover(cfg):
         S("p3h", leading=14, spaceAfter=2.5),
     ))
     els.append(Paragraph(
-        "Stage 1 runs automatically following only what public documentation writes (adding nothing). "
+        "Stage 1 attempts documented commands in the declared baseline environment. "
         "If it stops, Stage 2 runs automatically adding standard build dependencies, root manifests, output folders, "
-        "or CLI sample paths while keeping source code untouched. When both stop, Stage 3 offers manual review by the STRhub team.",
+        "or CLI sample paths without applying source patches. When both stop, Stage 3 offers manual review by the STRhub team.",
         ST["body_sm"],
     ))
     els.append(vspace(2.8))
@@ -1974,20 +1975,20 @@ def build_body(cfg):
                 else bool(a_gates.get("installs"))
             )
             if a_passed:
-                s2_title = f"Stage 2 · Runs with standard adjustments ({len(adjs)} adjustment(s), 0 source files edited)"
+                s2_title = f"Stage 2 · Runs with standard adjustments ({len(adjs)} adjustment(s), no source patches applied by STRhub)"
                 s2_bg, s2_bd, s2_col = WARNING_CARD_BG, WARNING_BORDER, WARNING_HEX
             elif assisted.get("exploration_retained_stage1"):
                 n_alt = len(assisted.get("panel_fallback_attempts") or []) or 1
                 s2_title = f"Stage 2 · Explored {n_alt} alternate STR panel(s); no additional loci matched (Stage 1 result retained)"
                 s2_bg, s2_bd, s2_col = GRAY_LIGHT, BORDER, "#475569"
             elif a_gates.get("runs"):
-                s2_title = f"Stage 2 · Executed with {len(adjs)} adjustment(s): ran without valid output (0 source files edited)"
+                s2_title = f"Stage 2 · Executed with {len(adjs)} adjustment(s): ran without valid output (no source patches applied by STRhub)"
                 s2_bg, s2_bd, s2_col = GRAY_LIGHT, BORDER, DESTRUCTIVE_HEX
             elif a_gates.get("installs"):
-                s2_title = f"Stage 2 · Executed with {len(adjs)} adjustment(s): installed, then stopped while running (0 source files edited)"
+                s2_title = f"Stage 2 · Executed with {len(adjs)} adjustment(s): installed, then stopped while running (no source patches applied by STRhub)"
                 s2_bg, s2_bd, s2_col = GRAY_LIGHT, BORDER, DESTRUCTIVE_HEX
             else:
-                s2_title = f"Stage 2 · Executed with {len(adjs)} adjustment(s) and stopped during installation (0 source files edited)"
+                s2_title = f"Stage 2 · Executed with {len(adjs)} adjustment(s) and stopped during installation (no source patches applied by STRhub)"
                 s2_bg, s2_bd, s2_col = GRAY_LIGHT, BORDER, DESTRUCTIVE_HEX
 
             s2_els: list = [
@@ -2594,6 +2595,11 @@ def load_config(
             report_dir = rp.parent
             break
 
+    from execution_contract import presentation_errors
+    errors = presentation_errors(report)
+    if errors:
+        raise ValueError("Inconsistent execution evidence: " + "; ".join(errors))
+
     search_dirs = [
         report_dir,
         pathlib.Path("reports"),
@@ -2647,7 +2653,10 @@ def load_config(
             and assisted.get("panel_fallback")
         )
     )
-    if use_stage2_provenance and assisted.get("execution_basis") == "example":
+    stage1_example_basis = (report.get("verdict") or {}).get("basis") == "example"
+    if (use_stage2_provenance and assisted.get("execution_basis") == "example") or (
+        not use_stage2_provenance and stage1_example_basis
+    ):
         input_type = ""
     elif use_stage2_provenance and assisted.get("dataset_used"):
         input_type = str(assisted.get("dataset_used"))
@@ -2671,6 +2680,7 @@ def load_config(
         not dataset
         and report.get("dataset")
         and not (use_stage2_provenance and assisted.get("execution_basis") == "example")
+        and not (not use_stage2_provenance and stage1_example_basis)
         and (not use_stage2_provenance or not input_type or (report.get("dataset") or {}).get("type") in (None, "", input_type))
     ):
         dataset = report["dataset"]
@@ -2724,7 +2734,13 @@ def load_config(
             search_dirs,
         )
         run_log_text = _read_optional_file(
-            terms_map.get("external") or logs_map.get("external") or "",
+            terms_map.get("external")
+            or terms_map.get("example")
+            or terms_map.get("own")
+            or logs_map.get("external")
+            or logs_map.get("example")
+            or logs_map.get("own")
+            or "",
             search_dirs,
         )
         s1_inst_ok = bool(gates.get("installs"))

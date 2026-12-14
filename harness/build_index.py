@@ -24,6 +24,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import publish_layout  # noqa: E402
 from certificate_text import headline, COLOR_HEX  # noqa: E402
+from execution_contract import presentation_errors  # noqa: E402
 
 LABELS = {"none": "not run", "available": "Available", "installs": "Installs",
           "runs": "Runs", "io": "Runs + Expected IO",
@@ -121,6 +122,41 @@ def _dataset_types(datasets: list) -> list[str]:
 
 def _summary_entry(slug: str, r: dict, prefix: str = "") -> dict:
     """Compact, stable summary for index.json — what the web dashboard lists."""
+    contract_issues = presentation_errors(r)
+    tool = r.get("tool", {})
+    ref = r.get("source", {}).get("ref_resolved")
+    datasets = r.get("datasets") or []
+    if contract_issues:
+        return {
+            "slug": slug,
+            "name": tool.get("name", slug),
+            "version": tool.get("version"),
+            "variant": tool.get("variant"),
+            "sha": ref,
+            "committed": r.get("source", {}).get("committed"),
+            "instrument": r.get("instrument"),
+            "contract_valid": False,
+            "contract_issues": contract_issues,
+            "level": "none",
+            "label": "Inconsistent execution evidence",
+            "verdict": "undetermined",
+            "verdict_basis": "strhub_infra",
+            "assisted_runs": False,
+            "assisted_level": None,
+            "content_verified": False,
+            "errors_reported": False,
+            "generated": r.get("generated"),
+            "source_repo": r.get("source", {}).get("repo"),
+            "source_ref": ref,
+            "ci_run": r.get("ci_run"),
+            "distinct_str_loci": None,
+            "distinct_snp_markers": None,
+            "total_reads": None,
+            "external_state": None,
+            "dataset_types": _dataset_types(datasets),
+            "report": f"{prefix}{slug}.json",
+            "page": f"{prefix}{slug}.html",
+        }
     level = r.get("level", "none")
     stats = _stats(r) or {}
     datasets = r.get("datasets") or []
@@ -215,6 +251,7 @@ def _version_entry(slug: str, sha: str | None, r: dict, prefix: str, reports: pa
         "ci_run": e["ci_run"],
         "report": f"{prefix}{slug}.json",
         "page": f"{prefix}{slug}.html",
+        **({"contract_valid": False, "contract_issues": e["contract_issues"]} if e.get("contract_valid") is False else {}),
         **({"pdf": pdf_rel} if has_pdf else {}),
         # A tombstone (publish_layout.retire): the run is still here and its
         # page still opens, but it is no longer a result — the web keeps it
@@ -278,9 +315,15 @@ def build_catalogue(reports: pathlib.Path) -> dict:
 
 def _card(slug: str, r: dict, prefix: str = "") -> str:
     tool = r.get("tool", {})
-    label, shade = headline(r)
-    color = COLOR_HEX.get(shade, "#c33")
-    stats = _stats(r)
+    contract_issues = presentation_errors(r)
+    if contract_issues:
+        label = "Inconsistent execution evidence"
+        color = "#6b7280"
+        stats = None
+    else:
+        label, shade = headline(r)
+        color = COLOR_HEX.get(shade, "#c33")
+        stats = _stats(r)
     extra = ""
     if stats:
         n_str = stats.get("distinct_str_loci", stats.get("distinct_loci", 0))

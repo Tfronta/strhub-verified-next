@@ -77,7 +77,7 @@ def test_assisted_track_never_collapses_positional_mates_either():
     assert not any(a["rule_id"] == "positional_reads_arg" for a in adjustments)
     # Two different samples are still a (declared) Track 2 reduction.
     out2, _, adjustments2 = ar._assisted_rewrite_command(
-        "tool s1.fastq s3.fastq -o out", "illumina-str-fastq", None)
+        "tool s1.fastq s3.fastq -o out", "illumina-str-fastq", None, allow_multi_collapse=True)
     assert "/data/in/sample.fastq" in out2
     assert any(a["rule_id"] == "positional_reads_arg" for a in adjustments2)
 
@@ -86,10 +86,7 @@ MULTI_CMD = "tool call --bams a.bam,b.bam,c.bam --ref ref.fa -o out.vcf"
 
 
 @pytest.mark.parametrize("doc_line", [
-    "- `--bams`: comma-separated list of BAM files.",
     "--bams  One or more BAM/CRAM files, separated by commas.",
-    "`--bams` accepts multiple BAM files (comma-delimited).",
-    "**--bams** Comma separated list of input BAM files",
     "`--bams`: one or several alignment files, comma separated",
     "--bams FILE[,FILE...]  BAM files to genotype",
     "--bams <bam>[,...]  input alignments",
@@ -104,6 +101,9 @@ def test_every_wording_of_a_documented_read_list_backs_the_reduction(doc_line):
     "--bams  the input BAM file",                         # one file, not a list
     "--ref  comma-separated list of reference FASTA files",  # a list, of something else
     "--ref FILE[,FILE...]  reference",
+    "- `--bams`: comma-separated list of BAM files.",
+    "`--bams` accepts multiple BAM files (comma-delimited).",
+    "**--bams** Comma separated list of input BAM files",
     "This tool is fast.",
 ])
 def test_lines_that_do_not_document_a_read_list_back_nothing(doc_line):
@@ -422,7 +422,7 @@ def test_the_fallback_states_what_the_default_slice_actually_showed(io_passed, c
         assert "0 recognized" not in text and "recognized 0" not in text
 
 
-def test_the_planned_fallback_never_claims_zero_loci_when_track_1_counted_some():
+def test_content_failure_never_plans_a_fallback():
     snap = ROOT / "harness" / "testdata" / "benchmark" / "hipstr"
     import authorization
     import propose_manifest as pm
@@ -435,11 +435,7 @@ def test_the_planned_fallback_never_claims_zero_loci_when_track_1_counted_some()
     plan = ar.plan_assisted_run(proposal, built["manifest"], review, installs_passed=True,
                                 installs_attempted=True, runs_passed=True, io_passed=True,
                                 content_passed=False, track1_loci=3)
-    assert plan is not None and plan["input_type"] == "illumina-bam-hg38-med"
-    adj = next(a for a in plan["adjustments"] if a["rule_id"] == "alternate_slice_fallback")
-    assert "recognized 3 loci of that panel" in adj["what_failed_strict"]
-    assert "0 recognized" not in adj["what_failed_strict"]
-    assert plan["track1_loci"] == 3
+    assert plan is None  # Content counts never trigger a second dataset.
 
 
 def test_no_fallback_error_is_swallowed_silently():

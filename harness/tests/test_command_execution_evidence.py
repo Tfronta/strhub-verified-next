@@ -42,6 +42,8 @@ def test_pdf_uses_recorded_command_instead_of_a_later_manifest_edit(tmp_path, mo
     mpath.write_text(yaml.safe_dump(manifest))
     r = copy.deepcopy(REPORT)
     r["run"] = {"cmd": "original-command", "step_outcome": "skipped"}
+    r["gates"].update(runs=False, io=False, content=False)
+    r["verdict"] = {"code": "undetermined", "reason": "No command submitted"}
     (tmp_path / "example.json").write_text(json.dumps(r))
     cfg = generate_pdf.load_config(str(mpath))
     assert "original-command" in " ".join(cfg["cmd_lines"])

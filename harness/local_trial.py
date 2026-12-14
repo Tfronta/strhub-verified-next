@@ -351,6 +351,9 @@ def build_local_trial(repo_url: str, ref: str, ref_label: str, out_dir: pathlib.
                     rec = engine_runner.run(plan, work_dir, ROOT, exe=exe or Executor(), results=results_dir,
                                             image=f"strhub-trial:{run_slug}", container_prefix=run_slug)
                 engine_record.write(rec, record_path)
+        elif not run_docker:
+            infra_failure = "local preview mode (no container was built or executed on this machine)"
+            log_build.write_text("Local preview: installation and execution were not attempted.\n")
         elif not can_run_track1:
             # No proven procedure (and no deterministic Track 2 adjustment): nothing is built or run, and no process starts.
             log_build.write_text(
@@ -393,7 +396,7 @@ def build_local_trial(repo_url: str, ref: str, ref_label: str, out_dir: pathlib.
         else:
             # Nothing ran. The source is reachable (it was read to propose), the
             # rest never started.
-            cmd += ["--available", "pass", "--installs", "fail", "--runs", "skipped", "--example-runs", "skipped",
+            cmd += ["--available", "pass", "--installs", "skipped", "--runs", "skipped", "--example-runs", "skipped",
                     "--io", str(results_dir / "io_external.json"), "--content", str(results_dir / "content_external.json")]
         subprocess.run(cmd, cwd=str(ROOT), check=True, capture_output=True, text=True)
 

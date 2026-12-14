@@ -38,20 +38,6 @@ def _proposal_path(ctx: Ctx) -> pathlib.Path:
     return prop_path if prop_path.is_absolute() else ctx.root / prop_path
 
 
-def _retry_alternates(ctx: Ctx, input_type: str) -> list[str]:
-    """The registered datasets a run on `input_type` may be retried on in the
-    same container (datasets/index.json): the other slices of the same reads
-    (`slice_alternates`) and, when the documentation states a read modality
-    and names no brand, the same panel on another platform of that modality."""
-    import sys as _sys
-    harness_dir = str(ctx.root / "harness")
-    if harness_dir not in _sys.path:
-        _sys.path.insert(0, harness_dir)
-    import assisted_remediation
-    prop_path = _proposal_path(ctx)
-    proposal = stages._load(prop_path) if prop_path.is_file() else None
-    return assisted_remediation.retry_alternates(proposal if isinstance(proposal, dict) else None, input_type)
-
 
 def run(plan: dict, work: pathlib.Path, root: pathlib.Path, exe: Executor | None = None,
         python: str | None = None, results: pathlib.Path | None = None, image: str | None = None,
@@ -99,19 +85,10 @@ def run(plan: dict, work: pathlib.Path, root: pathlib.Path, exe: Executor | None
     track1_loci = (int(ct_stats.get("distinct_str_loci") or ct_stats.get("distinct_loci") or 0)
                    if isinstance(ct_doc, dict) else None)
     forensic_zero_loci = track1_loci == 0
-    plan_in_type = str(ctx.plan.get("input_type") or "")
-    med_fallback_candidate = bool(
-        verified
-        and ext.passed
-        and io_ok
-        and (not ct_ok or forensic_zero_loci)
-        and plan_in_type
-        and _retry_alternates(ctx, plan_in_type)
-    )
     ex_doc = stages._load(ctx.result_abs("example.json"))
     ex_ok = bool(ex_doc.get("passed")) if isinstance(ex_doc, dict) else False
     track1_example_passed = bool(not ctx.ready("external_ready") and ex.passed and ex_ok)
-    track1_passed = (verified and ext.passed and io_ok and not med_fallback_candidate) or track1_example_passed
+    track1_passed = (verified and ext.passed and io_ok) or track1_example_passed
     if not infra and av.passed and not track1_passed:
         prop_path = _proposal_path(ctx)
         mf_raw = ctx.plan.get("manifest") or ""

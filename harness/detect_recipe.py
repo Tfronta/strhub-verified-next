@@ -111,6 +111,7 @@ INPUT_SIGNALS = {
     "fastq": re.compile(r"\.f(?:ast)?q(?:\.gz)?\b|\bfastq\b|--fastq\b|\braw reads\b", re.I),
     # Brand: who made the sequencer (a count of these names a platform).
     "ont": re.compile(r"\bnanopore\b|\bont\b|\bR9\.4|\bR10\b|\bguppy\b|\bdorado\b", re.I),
+    "pacbio": re.compile(r"\bpacbio\b|\bpacific biosciences\b|\bhifi\b", re.I),
     "illumina": re.compile(r"\billumina\b|\bmiseq\b|\bnextseq\b|\bforenseq\b|\bpowerseq\b", re.I),
     # Modality: how long the reads are, whoever made them. Long reads come
     # from more than one platform, so they never name one.
@@ -1382,28 +1383,31 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
     # the program starts, not that it does anything (FDSTools' README).
     if uniq and all(c["help_only"] for c in uniq):
         uniq = []
-    # An R package with no CLI entry point is invoked via R function calls in
-    # its vignette/tutorial (`res = funcName(...)`).
-    if not uniq and any(s["file"].lower().endswith(".rmd") for s in command_sources(readme, readme_name, docs)):
+    # An R package with `DESCRIPTION` and `R/*.R` files that documents no shell
+    # CLI entry point is recorded as a non-shell API call (`non_shell_api: True`)
+    # so input/install gaps are reported honestly without executing R expressions in bash.
+    if not uniq and "DESCRIPTION" in tree_set and any(s["file"].lower().endswith(".rmd") for s in command_sources(readme, readme_name, docs)):
         r_funcs = {
             pathlib.PurePosixPath(p).stem
             for p in tree_set
             if re.match(r"^R/[A-Za-z][\w.]*\.[rR]$", p)
             and not re.search(r"plot|gui|print|summary|table|help", pathlib.PurePosixPath(p).stem, re.I)
         }
-        for rank, src in enumerate(command_sources(readme, readme_name, docs)):
-            for line_no, ln in _code_lines_numbered(src["text"]):
-                m_r = re.match(r"^(?:[\w.]+\s*(?:<-|=)\s*)?([A-Za-z][\w.]*)\s*\(", ln.strip())
-                if m_r and (m_r.group(1) in r_funcs or re.match(r"^(?:genotype|analyze|call)\w*$", m_r.group(1), re.I)):
-                    uniq.append({
-                        "cmd": ln.strip(), "file": src["file"], "origin": src["origin"],
-                        "line": line_no, "invokes": "R", "subcommand": m_r.group(1),
-                        "named_in_tree": True, "entry_point": True,
-                        "has_input_flag": True, "has_output_flag": True,
-                        "help_only": False, "main_verb": True, "synopsis": False,
-                        "piped": False, "needs_external_aux": False,
-                        "source_rank": rank, "rst": False,
-                    })
+        if r_funcs:
+            for rank, src in enumerate(command_sources(readme, readme_name, docs)):
+                for line_no, ln in _code_lines_numbered(src["text"]):
+                    m_r = re.match(r"^(?:[\w.]+\s*(?:<-|=)\s*)?([A-Za-z][\w.]*)\s*\(", ln.strip())
+                    if m_r and m_r.group(1) in r_funcs:
+                        uniq.append({
+                            "cmd": ln.strip(), "file": src["file"], "origin": src["origin"],
+                            "line": line_no, "invokes": "R", "subcommand": m_r.group(1),
+                            "named_in_tree": True, "entry_point": False,
+                            "has_input_flag": False, "has_output_flag": False,
+                            "help_only": False, "main_verb": True, "synopsis": False,
+                            "piped": False, "needs_external_aux": False,
+                            "non_shell_api": True,
+                            "source_rank": rank, "rst": False,
+                        })
     return uniq[:10]
 
 
@@ -1491,9 +1495,9 @@ KIND_WORDS = {
 #: "takes", "accepts", "-s input read dir", `--bam <file>`, `from_bam`, a line
 #: under an "Input(s)" heading.
 INPUT_CUE = re.compile(
-    r"\binputs?\b|\btakes?\b|\baccepts?\b|\bread dir\b|\bput\b[^\n]{0,60}\bfiles?\b"
-    r"|--(?:bams?|fastq|reads|in|vcfs?|fast5)\b|(?<![A-Za-z0-9])from_(?:bam|fastq)\b"
-    r"|\bthe (?:bam|fastq)[- ]files?\b", re.I)
+    r"\binputs?\b|\btakes?\b|\baccepts?\b"
+    r"|--(?:bams?|crams?|fastqs?|reads?|in|vcfs?|fast5|pod5)\b"
+    r"|\bthe (?:bam|cram|fastq)[- ]files?\b", re.I)
 INPUT_HEADING = re.compile(r"^#{1,4}\s*inputs?\b", re.I)
 RECOMMEND_CUE = re.compile(r"\btips?:|\brecommend|\bgood practice\b|\bwe suggest\b|\bprefer|"
                            r"\bbest (?:results|practice)\b|\bfaster\b|\bquicker\b", re.I)
@@ -1920,29 +1924,50 @@ def command_read_items(cmd: str, option_roles: dict[str, str] | None = None) -> 
                     kind = "bam"
                 elif _FASTQ_FLAG.fullmatch(opt):
                     kind = "fastq"
-            if kind is None:
+            if kind is None and (not opt or _is_read_input_flag(opt)):
                 if _BAM_PLACEHOLDER.fullmatch(bare):
                     kind = "bam"
                 elif _FASTQ_PLACEHOLDER.fullmatch(bare):
                     kind = "fastq"
             if kind:
                 out.append((kind, bare))
-    # `--reads X`, X naming no format: aligned reads next to the reference
-    # they were aligned against, raw reads (FASTQ) without one.
+    # `--reads X` / `-i a,b` / `--input a,b`, naming no format extension: aligned
+    # reads next to the reference they were aligned against, raw reads without one.
     if not out:
         args = _command_args(cmd, option_roles)
         kind = "bam" if any(o and _REFERENCE_FLAG.fullmatch(o) for o, _ in args) else "fastq"
-        out += [(kind, _bare(v)) for o, v in args
-                if o and re.fullmatch(r"--?reads?", o, re.I) and not re.search(r"\.\w+$", _bare(v))]
+        extless_read_opt = re.compile(
+            r"--?(?:(?:input[-_]?)?(?:reads?|alignments?)|inputs?|in)(?:[-_]?(?:files?|paths?|lists?|\d+))?|-i",
+            re.I,
+        )
+        fmt_keywords = {
+            "bam", "cram", "sam", "fastq", "fq", "fasta", "fa",
+            "vcf", "bed", "tsv", "csv", "json",
+        }
+        roles = option_roles or {}
+        for o, v in args:
+            if not o or not extless_read_opt.fullmatch(o) or _REFERENCE_FLAG.fullmatch(o):
+                continue
+            if roles.get(o.lower()) in ("regions", "reference", "output", "config"):
+                continue
+            for part in (x for x in v.split(",") if x):
+                b = _bare(part)
+                if (
+                    b
+                    and not re.search(r"\.\w+$", b)
+                    and not re.fullmatch(r"[\d.]+[kKmMgG]?", b)
+                    and b.lower() not in fmt_keywords
+                ):
+                    out.append((kind, b))
     return out
 
 
-def read_sample_count(cmd: str) -> int:
+def read_sample_count(cmd: str, option_roles: dict[str, str] | None = None) -> int:
     """How many samples' reads the command takes: its read files, with the two
     mate files of one paired-end sample (`x_R1_001.fastq.gz` / `x_R2_001...`)
     counted once. A BAM/CRAM holds both mates, so `s1.bam s2.bam` are two
     samples."""
-    pool = list(command_read_items(cmd))
+    pool = list(command_read_items(cmd, option_roles))
     count = 0
     while pool:
         kind, first = pool.pop(0)
@@ -2052,7 +2077,7 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
     """
     readme_no_urls = _URL_RE.sub(" ", readme)
     hits = {
-        k: len(rx.findall(readme_no_urls if k in ("illumina", "ont") else readme))
+        k: len(rx.findall(readme_no_urls if k in ("illumina", "ont", "pacbio") else readme))
         for k, rx in INPUT_SIGNALS.items()
     }
     assembly = detect_assembly(readme, docs, readme_name)
@@ -2093,7 +2118,15 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
             if st.get("modality"):
                 statements = {**statements, "modality": st["modality"], "modality_file": d["path"]}
                 break
-    ystr = hits["ystr"] >= 3
+    corpus_non_wiki = [readme] + [d["text"] for d in non_wiki_docs if d.get("text")]
+    full_non_wiki = "\n".join(corpus_non_wiki)
+    ystr_scope_rx = re.compile(
+        r"(?:^#{1,4}\s+[^\n]*\b(?:y[- ]?strs?|y[- ]chromosom(?:e|al)\s+strs?)\b"
+        r"|\b(?:for|profiles?|genotyp(?:e|es|ing)|call(?:s|ing)?|analyz(?:e|es|ing)|dedicated\s+to|specific(?:ally)?\s+(?:for|to))\s+"
+        r"(?:human\s+|male\s+|forensic\s+)?(?:y[- ]?strs?|y[- ]chromosom(?:e|al)\s+(?:strs?|short\s+tandem\s+repeats?))\b)",
+        re.I | re.M,
+    )
+    ystr = bool(ystr_scope_rx.search(full_non_wiki) and not re.search(r"\bautosom\w*\b", full_non_wiki, re.I))
     warnings: list[str] = []
     if assembly["incompatible_with_hg38"]:
         if assembly.get("against_hg38"):
@@ -2127,10 +2160,11 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
         # short-read datasets; long-read mentions name no platform at all. A
         # count never overrides a stated modality ("initially designed for
         # Illumina" ... "tailored for long reads" counts no Illumina).
-        if hits["ont"] == 0 and hits["illumina"] == 0:
+        brand_hits = {b: hits.get(b, 0) for b in ("ont", "pacbio", "illumina") if hits.get(b, 0) > 0}
+        if not brand_hits:
             counted = datasets_lib.modality_platform("short") if hits["short"] and not hits["long"] else None
         else:
-            counted = "ont" if hits["ont"] > hits["illumina"] else "illumina"
+            counted = max(brand_hits, key=lambda b: brand_hits[b])
         if counted and stated_modality and not stated_modality.get("historical") \
                 and _brand_modality(counted) != stated_modality["modality"]:
             return None
@@ -2397,25 +2431,63 @@ NOT_OUTPUT_FILES = re.compile(r"\b(?:requirements|CMakeLists|LICENSE|README|CHAN
 #: Order among equals: the format the Content gate reads best first.
 OUTPUT_PRIORITY = {"vcf": 0, "tsv": 1, "csv": 2, "json": 3}
 
-#: Explicit region/catalog schema specifications in repository documentation.
-#: Matched strictly on documented column/field layouts, never on tool names.
-REGION_SCHEMA_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("bed6_period_copynum", re.compile(r"\bCHROM\s*\|\s*START\s*\|\s*END\s*\|\s*MOTIF_LEN\s*\|\s*NUM_COPIES\b", re.I)),
-    ("bed5_period_motif", re.compile(r"\bCHROM\*{0,2}\s*\|\s*\*{0,2}START\*{0,2}\s*\|\s*\*{0,2}END\*{0,2}\s*\|\s*\*{0,2}MOTIF_LEN\*{0,2}\s*\|\s*\*{0,2}MOTIF\b", re.I)),
-    ("tsv11_flanking", re.compile(r"\|\s*Chr\s*\|\s*Start\s*\|\s*End\s*\|\s*Period\s*\|\s*Reference allele\s*\|\s*Marker\s*\|\s*STR\s*\|\s*STR sequence structure\b", re.I)),
-    ("bed4_repeat_def", re.compile(r"\bID=[^;\s]+;MOTIFS=[^;\s]+;STRUC=", re.I)),
-    ("json_variant_catalog", re.compile(r'"LocusStructure"\s*:', re.I)),
-    ("motif", re.compile(
-        r"\bCHROM\s*\|\s*START\s*\|\s*END\s*\|\s*MOTIF\b(?!_LEN)"
-        r"|\bfour\s+required\s+columns\s*:\s*`?chromosome`?\s*,\s*`?start_position`?\s*,\s*`?end_position`?\s*,\s*`?repeat_unit_sequence`?"
-        r"|\b4[- ]col(?:umn)?\s+BED\s+format\s*:\s*chromosome\s+start\s+end\s+(?:repeat|motif)\b"
-        r"|\b4-col\b[^\n]*?\bmotif\s+as\s+last\s+column\b"
-        r"|\|\s*4\s*\|\s*Motifs?\s+of\s+the\s+locus\b", re.I)),
-    ("bed4", re.compile(r"\b4[- ]col(?:umn)?\s+BED\s+format\s*:\s*(?:chrom(?:osome)?|chr)\s+start\s+end\s+(?:name|id|locus)\b", re.I)),
-]
-
 REGION_SECTION_HEADING = re.compile(
     r"^(?:#{1,4}\s+.*\b(?:bed|regions?|loci|catalog|repeat)\b|\*{1,2}Format\s+of\b[^\n]*\bBED\b)", re.I)
+
+
+def _clean_region_column_cell(raw: str) -> tuple[str, bool]:
+    txt = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", raw)
+    txt = re.sub(r"[*`]+", "", txt).strip()
+    optional = bool(re.search(r"\(\s*optional\b|\boptional\s*\)", txt, re.I))
+    txt = re.sub(r"\([^)]*\)", " ", txt)
+    txt = re.sub(r"[/_-]+", " ", txt)
+    txt = " ".join(txt.split())
+    return txt, optional
+
+
+def _classify_region_column(raw: str) -> tuple[str, bool]:
+    """Classify one documented column name/description into a semantic locus-schema role."""
+    txt, optional = _clean_region_column_cell(raw)
+    low = txt.lower()
+    if re.match(r"^(?:chrom(?:osome)?|chr|contig|ref(?:erence)?\s+chrom(?:osome)?)\b", low):
+        return "chrom", optional
+    if re.match(r"^(?:start(?:\s+pos(?:ition)?|\s+coord(?:inate)?)?|chromstart|begin)\b", low):
+        return "start", optional
+    if re.match(r"^(?:end(?:\s+pos(?:ition)?|\s+coord(?:inate)?)?|chromend|stop)\b", low):
+        return "end", optional
+    if re.match(r"^(?:motif\s+len(?:gth)?|period(?:\s+size|\s+len(?:gth)?)?|unit\s+len(?:gth)?|repeat\s+unit\s+len(?:gth)?)\b", low):
+        return "period", optional
+    if re.match(r"^(?:num(?:ber)?(?:\s+of)?\s+copies|copy\s*(?:num(?:ber)?|count)|ref(?:erence)?\s+copies|copies)\b", low):
+        return "copy_num", optional
+    if re.search(r"(?:5'?|upstream|left|3'?|downstream|right)\s*flank|\bflank(?:ing)?\s+seq(?:uence)?\b", low):
+        return "flank", optional
+    if re.match(r"^(?:motifs?|repeat\s+units?(?:\s+seq(?:uence)?)?|repeat\s+seq(?:uence)?|repeat|ru)\b", low):
+        return "motif", optional
+    if re.match(r"^(?:name|id|locus(?:\s+id|\s+name)?|marker(?:\s+name)?|region(?:\s+name|\s+id)?|trid)\b", low):
+        return "id", optional
+    return "other", optional
+
+
+def _schema_from_region_columns(cols: list[tuple[str, bool]]) -> str | None:
+    """Map an ordered list of `(semantic_role, is_optional)` columns to a registered
+    STRhub regions layout when and only when the required columns match a layout."""
+    req = list(cols)
+    while len(req) > 4 and req[-1][1]:
+        req.pop()
+    roles = tuple(r for r, _ in req)
+    if len(roles) < 4 or roles[:3] != ("chrom", "start", "end"):
+        return None
+    if roles == ("chrom", "start", "end", "id"):
+        return "bed4"
+    if roles in (("chrom", "start", "end", "motif"), ("chrom", "start", "end", "motif", "id")):
+        return "motif"
+    if roles in (("chrom", "start", "end", "period", "motif"), ("chrom", "start", "end", "period", "motif", "id")):
+        return "bed5_period_motif"
+    if roles in (("chrom", "start", "end", "period", "copy_num"), ("chrom", "start", "end", "period", "copy_num", "id")):
+        return "bed6_period_copynum"
+    if len(roles) == 11 and roles[3] == "period" and roles[-2:] == ("flank", "flank"):
+        return "tsv11_flanking"
+    return None
 
 #: A read-file noun: BAM/CRAM/FASTQ (alone or slash-joined), reads, alignments
 #: or input files. Matched on a line with Markdown links and emphasis removed.
@@ -2423,18 +2495,13 @@ _READ_FMT = r"(?:bam|cram|sam|f(?:ast)?q)s?(?:\s*/\s*(?:bam|cram|sam|f(?:ast)?q)
 _READ_FILE_NOUN = (
     rf"(?:(?:{_READ_FMT}|reads?|alignments?|input|sequencing)"
     r"(?:\s+(?:alignment|read|input|sequence|sequencing|data))?\s+files?\b"
-    rf"|{_READ_FMT}\b|alignments?\b|reads\b)"
+    rf"|{_READ_FMT}\b)"
 )
-#: Documentation that a read input takes a LIST of files, so one registered
-#: sample is a valid instance of it: "comma-separated list of BAM files",
-#: "space-delimited list of input files", "one or more FASTQ files",
-#: "multiple CRAMs can be given", "accepts several BAM files".
+#: Positive lower-bound evidence. A list's delimiter alone says nothing about
+#: its minimum cardinality. Optional repeated slots are handled below.
 READ_LIST_DOC_RE = re.compile(
-    r"\b(?:comma|space|whitespace|tab)[- ]?(?:separated|delimited)\s+list\s+of\s+(?:\S+\s+){0,3}?" + _READ_FILE_NOUN
-    + r"|\bone\s+or\s+(?:more|several|many)\s+(?:\S+\s+){0,2}?" + _READ_FILE_NOUN
-    + r"|\b(?:multiple|several|many)\s+(?:\S+\s+){0,2}?" + _READ_FILE_NOUN
-    + r"\s+(?:can|may)\s+be\s+(?:given|provided|specified|supplied|passed|listed)"
-    + r"|\baccepts?\s+(?:multiple|several|many|one\s+or\s+more)\s+(?:\S+\s+){0,2}?" + _READ_FILE_NOUN,
+    r"\bone\s+or\s+(?:more|several|many)\s+(?:\S+\s+){0,2}?" + _READ_FILE_NOUN
+    + r"|" + _READ_FILE_NOUN + r"\s*\(\s*one\s+or\s+(?:more|several|many)\s*\)",
     re.I,
 )
 #: A usage synopsis that repeats a read slot (`BAM [BAM ...]`, `<bam> [<bam> ...]`,
@@ -2457,13 +2524,15 @@ _SAMPLE_ORDER_DOC_TAIL = (
 #: that one sample is NOT a valid instance of the input list.
 _SAMPLE_COUNT_NOUN = r"(?:samples?|files?|bams?|crams?|sams?|f(?:ast)?qs?|individuals?|subjects?|replicates?|alignments?|inputs?|genomes?)"
 MULTI_SAMPLE_MIN_CARDINALITY_RE = re.compile(
-    rf"\bat\s+least\s+(?:two|three|four|[2-9]|\d{{2,}})\s+(?:[\w-]+\s+){{0,2}}?{_SAMPLE_COUNT_NOUN}\b"
-    rf"|\b(?:two|three|four|[2-9])\s+or\s+more\s+(?:[\w-]+\s+){{0,2}}?{_SAMPLE_COUNT_NOUN}\b"
-    rf"|\b(?:minimum|min\.?)\s+(?:of\s+)?(?:two|three|four|[2-9]|\d{{2,}})\s+(?:[\w-]+\s+){{0,2}}?{_SAMPLE_COUNT_NOUN}\b"
+    rf"\bat\s+least\s+(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[2-9]|\d{{2,}})\s+(?:[\w-]+\s+){{0,2}}?{_SAMPLE_COUNT_NOUN}\b"
+    rf"|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[2-9])\s+or\s+more\s+(?:[\w-]+\s+){{0,2}}?{_SAMPLE_COUNT_NOUN}\b"
+    rf"|\b(?:minimum|min\.?)\s+(?:of\s+)?(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[2-9]|\d{{2,}})\s+(?:[\w-]+\s+){{0,2}}?{_SAMPLE_COUNT_NOUN}\b"
     rf"|(?:>=?\s*[2-9]|>\s*1)\s*{_SAMPLE_COUNT_NOUN}\b"
     rf"|\b(?:requires?|must\s+(?:provide|supply|have|pass|specify|include|contain)|needs?)\s+(?:at\s+least\s+)?"
-    rf"(?:a\s+pair\s+of|two|three|four|[2-9]|multiple\s+{_SAMPLE_COUNT_NOUN}|case[-/\s]+(?:and\s+)?control|tumor[-/\s]+(?:and\s+)?normal|a\s+trio)\b"
+    rf"(?:a\s+pair\s+of|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[2-9]|multiple\s+{_SAMPLE_COUNT_NOUN}|case[-/\s]+(?:and\s+)?control|tumor[-/\s]+(?:and\s+)?normal|a\s+trio)\b"
     r"|\bcannot\s+(?:be\s+)?run\s+on\s+a\s+single\s+sample\b"
+    rf"|\b(?:minimum|min\.?)\s+{_SAMPLE_COUNT_NOUN}\s+(?:count\s+)?(?:is\s*|[:=]\s*)?(?:two|three|four|five|six|seven|eight|nine|ten|[2-9]|\d{{2,}})\b"
+    rf"|\b(?:a\s+)?single[- ]{_SAMPLE_COUNT_NOUN}\s+(?:is\s+)?(?:insufficient|unsupported|not\s+(?:enough|sufficient|supported|valid))\b"
     r"|\bsingle[- ]sample\s+(?:mode\s+|analysis\s+|execution\s+)?is\s+not\s+supported\b",
     re.I,
 )
@@ -2472,7 +2541,8 @@ MULTI_SAMPLE_MIN_CARDINALITY_RE = re.compile(
 def detect_regions_format(readme: str, docs: list[dict] | None = None,
                           readme_name: str | None = None) -> dict:
     """Detect the regions/catalog format when the repository's own documentation
-    explicitly specifies a unique column or JSON schema. Returns the format and
+    explicitly specifies a unique column or JSON/attribute schema via structured
+    tables, column declarations, or schema definitions. Returns the format and
     its exact documentary citation (`evidence_source`), marks `ambiguous: True`
     when two incompatible schemas match, or returns None when undocumented."""
     rn = readme_name or "README.md"
@@ -2481,35 +2551,90 @@ def detect_regions_format(readme: str, docs: list[dict] | None = None,
         if d.get("origin") != "wiki" and d.get("path") and d.get("text"):
             sources.append((d["path"], d["text"]))
     found: dict[str, dict] = {}
+
+    def _record(fmt: str, file_path: str, lines: list[str], idx_start: int, idx_end: int, line_text: str) -> None:
+        if fmt in found:
+            return
+        start_line = idx_start + 1
+        for back in range(idx_start - 1, max(-1, idx_start - 20), -1):
+            if REGION_SECTION_HEADING.search(lines[back].strip()):
+                start_line = back + 1
+                break
+        end_line = idx_end + 1
+        cite = f"{file_path}:L{start_line}-L{end_line}" if start_line != end_line else f"{file_path}:L{end_line}"
+        found[fmt] = {
+            "format": fmt,
+            "file": file_path,
+            "line": start_line,
+            "end_line": end_line,
+            "text": line_text.strip()[:300],
+            "evidence_source": cite,
+        }
+
+    numbered_row_rx = re.compile(r"^\|\s*(\d{1,2})\s*\|\s*([^|]+)\|")
+    inline_cols_rx = re.compile(
+        r"(?:\b(?:four|five|six|\d+)\s+(?:required\s+)?columns?\s*:\s*"
+        r"|\b(?:4|5|6)[- ]?col(?:umn)?s?\s+(?:bed|tsv|tab[- ]delimited)?\s*(?:format|file)?\s*[:(]\s*)"
+        r"([^\n.]+)",
+        re.I,
+    )
+    kv_attr_rx = re.compile(r"\b(?:ID|MOTIFS|STRUC)=[^;\s]+(?:;(?:ID|MOTIFS|STRUC)=[^;\s]+){2,}", re.I)
+
     for file_path, text in sources:
         lines = text.splitlines()
+        num_seq: list[tuple[int, int, int, list[tuple[str, bool]], str]] = []
         for idx, line in enumerate(lines):
-            line_no = idx + 1
-            for fmt, rx in REGION_SCHEMA_PATTERNS:
-                if fmt in found or not rx.search(line):
-                    continue
-                if fmt == "json_variant_catalog":
-                    window = "\n".join(lines[max(0, idx - 15):min(len(lines), idx + 16)])
-                    if '"ReferenceRegion"' not in window:
-                        continue
-                if fmt == "motif" and re.search(r"\|\s*4\s*\|\s*Motifs?\s+of\s+the\s+locus\b", line, re.I):
-                    window = "\n".join(lines[max(0, idx - 15):idx + 1])
-                    if not re.search(r"\|\s*1\s*\|\s*Chromosome.*\|\s*2\s*\|\s*Start.*\|\s*3\s*\|\s*End", window, re.I | re.S):
-                        continue
-                start_line = line_no
-                for back in range(idx - 1, max(-1, idx - 20), -1):
-                    if REGION_SECTION_HEADING.search(lines[back].strip()):
-                        start_line = back + 1
-                        break
-                cite = f"{file_path}:L{start_line}-L{line_no}" if start_line != line_no else f"{file_path}:L{line_no}"
-                found[fmt] = {
-                    "format": fmt,
-                    "file": file_path,
-                    "line": start_line,
-                    "end_line": line_no,
-                    "text": line.strip()[:300],
-                    "evidence_source": cite,
-                }
+            if re.search(r'"LocusStructure"\s*:', line):
+                window = "\n".join(lines[max(0, idx - 15):min(len(lines), idx + 16)])
+                if re.search(r'"ReferenceRegion"\s*:', window):
+                    _record("json_variant_catalog", file_path, lines, idx, idx, line)
+            m_kv = kv_attr_rx.search(line)
+            if m_kv:
+                keys = {part.split("=", 1)[0].upper() for part in m_kv.group(0).split(";") if "=" in part}
+                if {"ID", "MOTIFS", "STRUC"} <= keys:
+                    _record("bed4_repeat_def", file_path, lines, idx, idx, line)
+            if "|" in line:
+                raw_cells = [c.strip() for c in line.strip().strip("|").split("|")]
+                if len(raw_cells) >= 4 and not all(re.fullmatch(r"[:\-\s]+", c or "-") for c in raw_cells):
+                    classified = [_classify_region_column(c) for c in raw_cells]
+                    fmt = _schema_from_region_columns(classified)
+                    if fmt:
+                        _record(fmt, file_path, lines, idx, idx, line)
+            m_in = inline_cols_rx.search(line)
+            if m_in:
+                seg = m_in.group(1).strip().rstrip(")")
+                tokens = [t.strip() for t in (seg.split(",") if "," in seg else seg.split()) if t.strip()]
+                if len(tokens) >= 4:
+                    classified = [_classify_region_column(t) for t in tokens]
+                    fmt = _schema_from_region_columns(classified)
+                    if fmt:
+                        _record(fmt, file_path, lines, idx, idx, line)
+            stripped = line.strip()
+            if stripped and re.fullmatch(r"\|[\s:\-|]+\|?", stripped):
+                continue
+            m_num = numbered_row_rx.match(stripped)
+            if m_num:
+                n = int(m_num.group(1))
+                col_desc = m_num.group(2)
+                if n == 1:
+                    num_seq = [(1, idx, idx, [_classify_region_column(col_desc)], line)]
+                elif num_seq and n == num_seq[-1][0] + 1:
+                    _, st_i, _, prev_cols, _ = num_seq[-1]
+                    num_seq = [(n, st_i, idx, prev_cols + [_classify_region_column(col_desc)], line)]
+                else:
+                    num_seq = []
+            elif stripped and num_seq:
+                _, st_i, last_i, seq_cols, last_ln = num_seq[-1]
+                fmt = _schema_from_region_columns(seq_cols)
+                if fmt:
+                    _record(fmt, file_path, lines, st_i, last_i, last_ln)
+                num_seq = []
+        if num_seq:
+            _, st_i, last_i, seq_cols, last_ln = num_seq[-1]
+            fmt = _schema_from_region_columns(seq_cols)
+            if fmt:
+                _record(fmt, file_path, lines, st_i, last_i, last_ln)
+
     if len(found) == 1:
         only = next(iter(found.values()))
         return {**only, "ambiguous": False, "candidates": [only]}
@@ -2591,32 +2716,68 @@ def _paired_flag_doc_match(flag: str, line: str) -> str | None:
 
 
 def _read_list_doc_line(line: str, command: str | None) -> bool:
-    """Whether `line` documents a read input as taking a LIST of files. A line
-    that names options must name one the command uses as its read input."""
-    line = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line).replace("*", "").replace("`", "")
-    hit = READ_LIST_DOC_RE.search(line)
-    flags = {f.lower() for f in _DOC_FLAG.findall(line)}
+    """Whether `line` positively admits one read input for `command`.
+
+    When `command` uses explicit read-input flags (e.g. `--bams`), `line` must
+    bind to one of those read options (either naming the dashed flag or defining
+    its bare option name at the head of a bullet/table row). A repeated usage
+    synopsis slot (`BAM [BAM ...]`, `FILE[,FILE...]`) counts only when owned by
+    a read-input flag of `command` (or positional read usage when `command` has
+    no read flags), never when attached to another option like `--region`."""
+    plain = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line).replace("*", "").replace("`", "")
+    flags = {f.lower() for f in _DOC_FLAG.findall(plain)}
     cmd_flags = {t.split("=", 1)[0].lower() for t in (command or "").split() if t.startswith("-")}
     read_flags = {f for f in cmd_flags if _is_read_input_flag(f)}
-    if not hit:
-        syn = READ_LIST_SYNOPSIS_RE.search(line)
-        # A repeated slot is a read list when the slot names reads, or when
-        # the option it is given to is the command's read input (`--bams
-        # FILE[,FILE...]`).
-        if not (syn and (_READ_SLOT_NAME.search(syn.group(1)) or (flags & read_flags))):
+
+    def _binds_read_flag() -> bool:
+        if flags & read_flags:
+            return True
+        if flags:
             return False
-    if flags and command and read_flags and not (flags & read_flags):
-        return False
-    return True
+        bare_names = [re.escape(f.lstrip("-")) for f in read_flags if len(f.lstrip("-")) >= 2]
+        if not bare_names:
+            return False
+        return bool(
+            re.match(
+                rf"^\s*(?:[-+|•]\s*)?(?:{'|'.join(bare_names)})\s*(?:[:|]|--|\()",
+                plain,
+                re.I,
+            )
+        )
+
+    hit = READ_LIST_DOC_RE.search(plain)
+    if hit:
+        if command and read_flags:
+            return _binds_read_flag()
+        if flags and not any(_is_read_input_flag(f) for f in flags):
+            return False
+        return True
+
+    for syn in READ_LIST_SYNOPSIS_RE.finditer(plain):
+        before = plain[:syn.start()]
+        preceding = [m.group(1).lower() for m in _DOC_FLAG.finditer(before)]
+        owner_flag = preceding[-1] if preceding else None
+        if command and read_flags:
+            if owner_flag and owner_flag in read_flags:
+                return True
+            if owner_flag is None and _READ_SLOT_NAME.search(syn.group(1)) and _binds_read_flag():
+                return True
+        elif owner_flag is not None:
+            if _is_read_input_flag(owner_flag):
+                return True
+        else:
+            if _READ_SLOT_NAME.search(syn.group(1)):
+                return True
+    return False
 
 
 def detect_single_sample_bams(readme: str, docs: list[dict] | None = None,
                               readme_name: str | None = None,
                               command: str | None = None) -> dict:
-    """Whether the repository's documentation defines the read input as a LIST
-    of files (comma- or space-separated, "one or more", a repeated synopsis
-    slot) with NO minimum-cardinality >= 2 constraint or comparative role split,
-    so one registered sample is a valid instance of it. When the command also
+    """Whether the documentation positively permits a single read input:
+    "one or more" or a synopsis with optional additional slots. Merely naming
+    a list is insufficient. Conflicting cardinality or role evidence blocks
+    reduction. When the command also
     supplies auxiliary comma-separated option lists, reduction is allowed only
     if every such option is documented as aligned 1-to-1 with the input read
     files and has the exact same cardinality."""
@@ -2643,8 +2804,19 @@ def detect_single_sample_bams(readme: str, docs: list[dict] | None = None,
 
     for file_path, text in sources:
         lines = text.splitlines()
+        next_block = 0
         for idx, line in enumerate(lines):
-            plain = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line).replace("*", "").replace("`", "")
+            if idx < next_block:
+                continue
+            next_block = idx + 1
+            logical_line = line
+            for end_idx in range(idx + 1, len(lines)):
+                continuation = lines[end_idx]
+                if not continuation.strip() or continuation.lstrip().startswith(("-", "*", "#", "```")):
+                    break
+                logical_line += " " + continuation.strip()
+                next_block = end_idx + 1
+            plain = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", logical_line).replace("*", "").replace("`", "")
             if not MULTI_SAMPLE_MIN_CARDINALITY_RE.search(plain):
                 continue
             line_flags = {f.lower() for f in _DOC_FLAG.findall(plain)}
@@ -2656,8 +2828,10 @@ def detect_single_sample_bams(readme: str, docs: list[dict] | None = None,
                     "multi_sample_required": True,
                     "file": file_path,
                     "line": idx + 1,
-                    "text": line.strip()[:300],
-                    "evidence_source": f"{file_path}:L{idx + 1}",
+                    "end_line": next_block,
+                    "text": "\n".join(lines[idx:next_block]).strip()[:300],
+                    "evidence_source": (f"{file_path}:L{idx + 1}" +
+                                        (f"-L{next_block}" if next_block > idx + 1 else "")),
                 }
 
     list_hit = None
@@ -2749,8 +2923,7 @@ def detect_output(readme: str, commands: list[dict], docs: list[dict] | None = N
     scores.sort(key=lambda x: (-x[1], OUTPUT_PRIORITY.get(x[0], 9)))
     best = scores[0][0] if scores and scores[0][1] else None
     evidence_source: str | None = None
-    # The command writes a file with an extension, or the documentation states
-    # an explicit output glob (`logbam/RepBAM_*.log`): that settles it.
+    # The command writes a file with an explicit format extension: that settles it.
     if commands:
         roles = option_role_map([readme] + [d["text"] for d in docs or [] if d.get("text")])
         written = next((m for opt, val in _written_values(commands[0]["cmd"], roles)
@@ -2760,16 +2933,13 @@ def detect_output(readme: str, commands: list[dict], docs: list[dict] | None = N
             c0 = commands[0]
             if c0.get("line"):
                 evidence_source = f"{c0.get('file') or rn}:L{c0['line']}"
-    if best is None and re.search(r"[\w./-]+/[\w.*-]*\*[\w.-]*\.(?:log|txt|tsv)\b", text, re.I):
-        best = "tsv"
     if best and not evidence_source:
         rx = dict(OUTPUT_SIGNALS).get(best)
         sources = [(rn, readme)] + [(d["path"], d["text"]) for d in (docs or []) if d.get("path") and d.get("text")]
         for file_path, doc_text in sources:
             for line_no, ln in enumerate(doc_text.splitlines(), 1):
                 cleaned = NOT_OUTPUT_FILES.sub(" ", ln)
-                if (rx and rx.search(cleaned)) or (
-                        best == "tsv" and re.search(r"[\w./-]+/[\w.*-]*\*[\w.-]*\.(?:log|txt|tsv)\b", cleaned, re.I)):
+                if rx and rx.search(cleaned):
                     evidence_source = f"{file_path}:L{line_no}"
                     break
             if evidence_source:
