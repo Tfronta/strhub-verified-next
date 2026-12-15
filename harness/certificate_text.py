@@ -772,6 +772,59 @@ def has_undetermined_input_gap(cfg: dict) -> bool:
     return False
 
 
+def is_cli_mapping_pause(cfg: dict) -> bool:
+    """True when pre-execution stopped on a concrete command-line tool solely
+    because automated single-sample flag substitution could not map its
+    arguments without guessing (as opposed to missing documentation steps,
+    non-CLI libraries, unsupported input modalities, or hardware/GUI limits)."""
+    if has_undetermined_input_gap(cfg):
+        return False
+    gates = cfg.get("gates") or {}
+    verdict = cfg.get("verdict") or {}
+    code = verdict.get("code")
+    step1 = cfg.get("step1") or {}
+    assisted = cfg.get("assisted_run") or {}
+    if _strict_runs(verdict, gates) or assisted.get("passed") or assisted.get("attempted"):
+        return False
+    if code in ("fails", "out_of_scope") or step1.get("code") == "cannot_tell":
+        return False
+    skip_code = str(assisted.get("skip_reason_code") or "")
+    if skip_code in ("unsupported_input_type", "hardware_or_license", "runner_resource_boundary", "dockerignore_present"):
+        return False
+    proc_rev = cfg.get("procedure_review") or {}
+    blocker = str(proc_rev.get("blocker") or "")
+    if blocker in ("missing_input", "install_profile_unsupported"):
+        return False
+    v_low = str(verdict.get("reason") or "").lower()
+    s_low = str(assisted.get("skip_reason") or "").lower()
+    if "interactive library function call" in v_low or "interactive library function call" in s_low:
+        return False
+    if ".dockerignore" in v_low or ".dockerignore" in s_low:
+        return False
+    status_code = verdict.get("status_code") or proc_rev.get("status_code")
+    if status_code == "FAILED_AMBIGUOUS_CLI":
+        return True
+    if blocker in (
+        "command_profile_unsupported",
+        "input_not_substituted",
+        "prerequisite_profile_unsupported",
+        "working_directory_changed",
+        "command_changed",
+        "flag_injected",
+        "flag_dropped",
+    ):
+        return True
+    return any(
+        phrase in v_low
+        for phrase in (
+            "cannot be mapped to a single shared sample",
+            "outside the closed input substitution table",
+            "cannot establish that the cited command reads",
+            "input list cardinality is not changed",
+        )
+    )
+
+
 def plain_conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
     """Short, everyday-language conclusion in four bullet topics for a reader
     with no software or version-control background (no git/commit/Docker/CLI jargon)."""
@@ -784,14 +837,20 @@ def plain_conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
     a_passed = assisted.get("passed") is True
     a_attempted = assisted.get("attempted") is True
     a_installs = bool((assisted.get("gates") or {}).get("installs"))
-    ours = not has_undetermined_input_gap(cfg) and (
-        step1.get("code") == "ours"
-        or code == "out_of_scope"
-        or verdict.get("basis") in ("strhub_infra", "scope", "strhub")
-        or (
-            not step1.get("code")
-            and cfg.get("execution_finding_established") is False
-            and code not in ("undetermined", "fails")
+    cli_pause = is_cli_mapping_pause(cfg)
+    ours = (
+        not cli_pause
+        and not has_undetermined_input_gap(cfg)
+        and step1.get("code") != "cannot_tell"
+        and (
+            step1.get("code") == "ours"
+            or code == "out_of_scope"
+            or verdict.get("basis") in ("strhub_infra", "scope", "strhub")
+            or (
+                not step1.get("code")
+                and cfg.get("execution_finding_established") is False
+                and code not in ("undetermined", "fails")
+            )
         )
     )
 
@@ -832,6 +891,19 @@ def plain_conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
             "Not yet for a direct automated setup: even with standard setup adjustments (with no source patches "
             "applied by STRhub), installation stopped before finishing on a clean computer (see the terminal error "
             "in Section 2)."
+        )
+    elif cli_pause:
+        t1 = (
+            "The environment built cleanly when applicable, and automated setup paused because the "
+            "documented options could not be linked unambiguously to one reference sample without guessing. "
+            "This is an automated mapping boundary, not a fault in the software."
+            if gates.get("installs")
+            else "Not executed automatically because the documented options could not be linked unambiguously "
+            "to one reference sample without guessing. This is an automated mapping boundary, not a fault in the software."
+        )
+        t2 = (
+            "Our automated single-sample check could not map the documented options without guessing; "
+            "manual review by a person can verify execution directly."
         )
     elif ours:
         t1 = (
@@ -1092,10 +1164,31 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
             ),
         ]
 
-    ours = not has_undetermined_input_gap(cfg) and (
-        step1.get("code") == "ours"
-        or code == "out_of_scope"
-        or verdict.get("basis") in ("strhub_infra", "scope", "strhub")
+    cli_pause = is_cli_mapping_pause(cfg)
+    if cli_pause:
+        v_reason_cli = str(verdict.get("reason") or "").strip()
+        cli_body = (
+            f"Automated execution stopped before launching the command due to an automated input-mapping boundary: {v_reason_cli}"
+            if v_reason_cli
+            else "Automated execution stopped before launching the command because the documented arguments could not be mapped unambiguously to a single reference sample without guessing."
+        )
+        return [
+            ("Absence of execution terminal transcript", cli_body),
+            (
+                "Implications for reproducibility and technical review",
+                "This outcome reflects an automated argument-mapping boundary rather than a defect in the software; "
+                "Manual Verification (Stage 3) can evaluate the command directly.",
+            ),
+        ]
+
+    ours = (
+        not has_undetermined_input_gap(cfg)
+        and step1.get("code") != "cannot_tell"
+        and (
+            step1.get("code") == "ours"
+            or code == "out_of_scope"
+            or verdict.get("basis") in ("strhub_infra", "scope", "strhub")
+        )
     )
     if ours:
         v_reason_ours = str(verdict.get("reason") or "").strip()
@@ -1108,7 +1201,12 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
         unsup_info = ((ev_prop.get("input_type") or {}).get("unsupported") or {}) if isinstance(ev_prop, dict) else {}
         unsup_kinds = list(unsup_info.get("kinds") or []) if isinstance(unsup_info, dict) else []
 
-        if unsup_kinds or blocker_ours == "missing_input" or skip_code_ours == "unsupported_input_type" or "no reference sample" in v_low:
+        if "interactive library function call" in v_low or "interactive library function call" in skip_reason_ours.lower():
+            ours_body = (
+                "Automated execution was not initiated because this repository provides an interactive library "
+                "or function API rather than a standalone command-line executable."
+            )
+        elif unsup_kinds or blocker_ours == "missing_input" or skip_code_ours == "unsupported_input_type" or "no reference sample" in v_low:
             kind_map = {
                 "signal": "raw nanopore signal data (FAST5/POD5)",
                 "cohort": "multi-sample case-control cohort inputs",

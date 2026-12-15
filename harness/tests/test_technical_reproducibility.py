@@ -504,7 +504,7 @@ def test_unready_install_with_documented_regions_has_no_spurious_command_or_cwd_
     prop = dr.detect(slug, ref, src["tree_resp"], src["readme"], src["readme_name"], extras=src)
     built = pm.build(prop, "gangstr")
     codes = [a["code"] for a in built["procedure"]["amendments"]]
-    assert codes == ["install_profile_unsupported"]
+    assert codes == ["install_not_copyable"]
     assert "command_changed" not in codes and "working_directory_changed" not in codes
 
 

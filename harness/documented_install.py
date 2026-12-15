@@ -417,12 +417,18 @@ def _steps(row: str) -> list[str]:
     return parts if len(parts) > 1 and all(part and not re.search(r"[;&|<>$`*?(){}\\]", part) for part in parts) else [command]
 
 
+def _mask_html_comments(text: str) -> str:
+    """Blank out `<!-- ... -->` spans while preserving exact newline counts so
+    commented-out blocks are ignored without discarding the whole document."""
+    masked = re.sub(r"<!--[\s\S]*?-->", lambda m: "\n" * m.group(0).count("\n"), text)
+    return re.sub(r"<!--[\s\S]*", lambda m: "\n" * m.group(0).count("\n"), masked)
+
+
 def _documents(proposal: dict) -> list[dict]:
-    # A wiki is not versioned with the code, and a commented-out block is not
-    # something the document shows its reader.
+    # A wiki is not versioned with the code; HTML comments inside repository
+    # documents are masked during scanning so line numbers and raw hashes stay intact.
     return [d for d in proposal.get("source_documents") or []
-            if d.get("origin") != "wiki" and isinstance(d.get("text"), str) and d.get("file")
-            and "<!--" not in d["text"] and "-->" not in d["text"]]
+            if d.get("origin") != "wiki" and isinstance(d.get("text"), str) and d.get("file")]
 
 
 def _remote_git_reason(file_path: str, line_no: int, cmd_text: str, ref: str, *, checkout_mismatch: bool = False) -> str:
@@ -445,7 +451,7 @@ def _scan_raw_remote_git_in_docs(docs: list[dict], slug: str, ref: str,
     when `_scan_docs` found no ATX-headed installation commands."""
     for doc in docs:
         in_fence = False
-        for line_no, raw in enumerate(doc["text"].splitlines(), 1):
+        for line_no, raw in enumerate(_mask_html_comments(doc["text"]).splitlines(), 1):
             if re.match(r"^\s*(`{3,}|~{3,})", raw):
                 in_fence = not in_fence
                 continue
@@ -478,7 +484,7 @@ def _scan_docs(
         scanned.append({"path": doc["file"], "sha256": digest(doc["text"])})
         doc_commands: list[dict] = []
         doc_non_ubuntu: list[tuple[int, str]] = []
-        for block in _blocks(doc["text"]):
+        for block in _blocks(_mask_html_comments(doc["text"])):
             if not SECTION.search(block["heading"]) or _NON_INSTALL_HEADING.search(block["heading"]):
                 continue
             # An indented list (`* Python 2.7`) is prose, not a code block.

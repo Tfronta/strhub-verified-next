@@ -735,3 +735,155 @@ def test_non_shell_r_library_package_never_reports_platform_undeclared():
     )
     assert code_env == "no_run_command"
     assert "interactive library function call" in reason_env
+
+
+def test_html_comments_in_readme_never_push_missing_install_into_outside_scope():
+    import certificate_text as ct
+    import documented_install as di
+    import generate_pdf as gp
+    import verdict as vd
+
+    gates = {"available": True, "installs": False, "runs": False, "io": False, "content": False}
+
+    # 1) README with an HTML comment and no copyable source build -> cannot_tell (install), NOT ours/scope
+    readme_no_install = (
+        "<!-- markdownlint-disable MD033 -->\n"
+        "# MotifSeeker\n\n"
+        "Profiles tandem repeats from Illumina short-read BAM alignments (GRCh38/hg38).\n\n"
+        "## Installation\n\n"
+        "Available via `conda install bioconda::motifseeker`.\n\n"
+        "## Usage\n\n"
+        "```bash\n"
+        "motifseeker --bam sample.bam --ref hg38.fa --out calls.vcf\n"
+        "```\n"
+    )
+    paths = ("README.md", "CMakeLists.txt", "src/main.cpp")
+    tree = {
+        "repo": "https://github.com/example-org/MotifSeeker",
+        "ref": "e" * 40,
+        "tree": [{"path": p, "type": "blob", "size": 100} for p in paths],
+        "truncated": False,
+    }
+    prop = dr.detect("example-org/MotifSeeker", "e" * 40, tree, readme_no_install, "README.md")
+    built = pm.build(prop, "trial-motifseeker")
+    rev = built["procedure"]
+    assert rev["blocker"] == "install_not_copyable"
+    assert rev["basis"] == "recipe"
+    v = vd.decide(gates, recipe_proposal=prop, procedure=rev, manifest=built["manifest"])
+    s1 = ct.step1_says({"verdict": v, "procedure_review": rev, "gates": gates})
+    assert s1["code"] == "cannot_tell"
+    assert s1["missing"] == ["install"]
+    badge_lbl, badge_tone = gp.compute_unified_badge(
+        {"gates": gates, "verdict": v, "step1": s1, "procedure_review": rev, "assisted_run": {"attempted": False}}
+    )
+    assert badge_lbl != "Outside automated scope"
+    assert badge_tone == "red"
+
+    # 2) README with an HTML comment AND a valid copyable install block -> ready=True with exact line number
+    readme_with_install = (
+        "<!-- header comment\nspanning two lines -->\n"
+        "# MotifSeeker\n\n"
+        "## Installation\n\n"
+        "```bash\n"
+        "make\n"
+        "```\n"
+    )
+    prop_ok = dr.detect(
+        "example-org/MotifSeeker",
+        "e" * 40,
+        {
+            "repo": "https://github.com/example-org/MotifSeeker",
+            "ref": "e" * 40,
+            "tree": [{"path": p, "type": "blob", "size": 100} for p in ("README.md", "Makefile")],
+            "truncated": False,
+        },
+        readme_with_install,
+        "README.md",
+    )
+    plan_ok = di.discover(prop_ok)
+    assert plan_ok["ready"] is True
+    assert plan_ok["commands"][0]["line"] == 8
+
+
+def test_synopsis_placeholder_is_cannot_tell_while_concrete_ambiguous_cli_is_mapping_pause():
+    import certificate_text as ct
+    import generate_pdf as gp
+    import verdict as vd
+
+    gates_pre = {"available": True, "installs": False, "runs": False, "io": False, "content": False}
+    gates_inst = {"available": True, "installs": True, "runs": False, "io": False, "content": False}
+
+    # Case 1: Synopsis with `<command>` and `[options]` -> cannot_tell (missing command), NOT Outside automated scope
+    readme_syn = (
+        "# TwistCall\n\n"
+        "Takes Oxford Nanopore long-read BAM files as input.\n\n"
+        "## Installation\n\n"
+        "```bash\nmake\n```\n\n"
+        "## Usage\n\n"
+        "```bash\n"
+        "./twistcall [global options] <command> [command options]\n"
+        "```\n\n"
+        "Writes `.vcf` output.\n"
+    )
+    tree_syn = {
+        "repo": "https://github.com/example-org/TwistCall",
+        "ref": "f" * 40,
+        "tree": [{"path": p, "type": "blob", "size": 100} for p in ("README.md", "Makefile", "src/twistcall.cpp")],
+        "truncated": False,
+    }
+    prop_syn = dr.detect("example-org/TwistCall", "f" * 40, tree_syn, readme_syn, "README.md")
+    built_syn = pm.build(prop_syn, "trial-twistcall")
+    rev_syn = built_syn["procedure"]
+    assert rev_syn["blocker"] == "synopsis_trimmed"
+    assert rev_syn["basis"] == "recipe"
+    v_syn = vd.decide(gates_inst, recipe_proposal=prop_syn, procedure=rev_syn, manifest=built_syn["manifest"])
+    s1_syn = ct.step1_says({"verdict": v_syn, "procedure_review": rev_syn, "gates": gates_inst})
+    assert s1_syn["code"] == "cannot_tell"
+    assert s1_syn["missing"] == ["command"]
+    cfg_syn = {"gates": gates_inst, "verdict": v_syn, "step1": s1_syn, "procedure_review": rev_syn, "assisted_run": {"attempted": False}}
+    assert ct.is_cli_mapping_pause(cfg_syn) is False
+    assert gp.compute_unified_badge(cfg_syn)[0] != "Outside automated scope"
+
+    # Case 2: Concrete non-placeholder CLI whose flags collide on single-sample mapping -> Automated CLI mapping paused
+    cfg_cli = {
+        "gates": gates_inst,
+        "verdict": {
+            "code": "undetermined",
+            "basis": "scope",
+            "status_code": "FAILED_AMBIGUOUS_CLI",
+            "reason": "Multiple read inputs cannot be mapped to a single shared sample.",
+        },
+        "step1": {"code": "ours", "headline": "Stopped.", "body": "The limitation is ours."},
+        "procedure_review": {
+            "blocker": "command_profile_unsupported",
+            "basis": "scope",
+            "status_code": "FAILED_AMBIGUOUS_CLI",
+        },
+        "assisted_run": {"attempted": False, "evaluated": True, "passed": False, "skip_reason_code": "multi_sample_reduction_unproven"},
+    }
+    assert ct.is_cli_mapping_pause(cfg_cli) is True
+    assert gp.compute_unified_badge(cfg_cli) == ("Automated CLI mapping paused", "grey")
+    interp_cli = ct.interpret_result_items_for(cfg_cli)
+    assert "input-mapping boundary" in interp_cli[0][1]
+    assert "GPU" not in interp_cli[0][1]
+    concl_cli = ct.plain_conclusion_items_for(cfg_cli)
+    assert "automated mapping boundary" in concl_cli[0][1]
+    assert "special hardware" not in concl_cli[0][1]
+
+    # Case 3: Genuine scope boundary (unsupported FAST5 signal modality) -> Outside automated scope
+    cfg_fast5 = {
+        "gates": gates_pre,
+        "verdict": {
+            "code": "undetermined",
+            "basis": "recipe",
+            "reason": "STRhub holds no reference sample of the kind this procedure reads.",
+        },
+        "step1": {"code": "ours", "headline": "Scope.", "body": "The limitation is ours."},
+        "procedure_review": {
+            "blocker": "missing_input",
+            "evidence": {"proposal": {"input_type": {"best": None, "unsupported": {"kinds": ["signal"]}}}},
+        },
+        "assisted_run": {"attempted": False, "evaluated": True, "passed": False, "skip_reason_code": "unsupported_input_type"},
+    }
+    assert ct.is_cli_mapping_pause(cfg_fast5) is False
+    assert gp.compute_unified_badge(cfg_fast5) == ("Outside automated scope", "grey")

@@ -33,7 +33,7 @@ from command_record import presentation as command_presentation  # noqa: E402
 from certificate_text import (  # noqa: E402
     conclusion_items_for, plain_conclusion_items_for, install_meaning,
     headline, execution_finding_established, stage_states, limitations_for, step1_says,
-    AS_IS_HEADING, NOT_DOCUMENTED, display_name, has_undetermined_input_gap,
+    AS_IS_HEADING, NOT_DOCUMENTED, display_name, has_undetermined_input_gap, is_cli_mapping_pause,
     PURPOSE, EXEC_SCOPE, NOT_EVALUATED, SCOPE_STATEMENT, SCOPE_NOT, DISCLAIMER, OUT_OF_SCOPE, LIMITATIONS,
 )
 
@@ -636,6 +636,12 @@ def _is_scope_boundary(cfg: dict) -> bool:
     assisted = cfg.get("assisted_run") or {}
     skip_code = str(assisted.get("skip_reason_code") or "")
     strict_runs = _strict_runs(verdict, gates)
+    if step1.get("code") == "cannot_tell" and skip_code not in (
+        "unsupported_input_type",
+        "hardware_or_license",
+        "runner_resource_boundary",
+    ):
+        return False
     if skip_code in ("unsupported_input_type", "runner_resource_boundary"):
         return True
     if step1.get("code") == "ours" or code == "out_of_scope":
@@ -681,6 +687,8 @@ def compute_unified_badge(cfg: dict) -> tuple[str, str]:
             if eff_gates.get("installs")
             else ("Stopped during setup", "red")
         )
+    if is_cli_mapping_pause(cfg):
+        return ("Automated CLI mapping paused", "grey")
     if _is_scope_boundary(cfg):
         return ("Outside automated scope", "grey")
     return ("Could not start (missing steps)", "red")

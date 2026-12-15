@@ -126,13 +126,31 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
                 == str(proposal.get("repo") or "").removesuffix(".git").rstrip("/"))
     if not identity or not citations or not all(c["verified"] for c in citations):
         amendments.append({"code": "command_evidence_missing", "what": "The complete command and prerequisite must be established at the cited lines of this same pinned upstream commit; wiki text or a recipe label is not proof."})
+    is_non_shell_cmd = bool(commands and commands[0].get("non_shell_api"))
     cmd_lims = [
         item for item in (transformation["limitations"] or [])
         if not (not (manifest.get("inputs") or {}).get("type") and item == "no registered dataset for None")
     ]
+    is_placeholder_or_synopsis_lim = (
+        bool(cmd_lims)
+        and not is_non_shell_cmd
+        and all(
+            "unresolved placeholder" in item or "shell expansion or synopsis" in item
+            for item in cmd_lims
+        )
+    )
     if cmd_lims:
-        amendments.append({"code": "command_profile_unsupported", "what": " ".join(_sentence(item) for item in cmd_lims)})
-    if (manifest.get("inputs") or {}).get("type") and not transformation["read_bindings"]:
+        if is_placeholder_or_synopsis_lim:
+            if not any(a["code"] == "synopsis_trimmed" for a in amendments):
+                amendments.append({"code": "synopsis_trimmed", "what": " ".join(_sentence(item) for item in cmd_lims)})
+        else:
+            amendments.append({"code": "command_profile_unsupported", "what": " ".join(_sentence(item) for item in cmd_lims)})
+    if (
+        (manifest.get("inputs") or {}).get("type")
+        and not transformation["read_bindings"]
+        and not is_placeholder_or_synopsis_lim
+        and not is_non_shell_cmd
+    ):
         amendments.append({"code": "input_not_substituted", "what": "This evaluator cannot establish that the cited command reads the declared reference input; no config or input list was rewritten to make it do so."})
     inputs = manifest.get("inputs") or {}
     input_evidence = proposal.get("input_type") or {}
@@ -202,6 +220,7 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
     # STRhub's sample, and if the repository does not ship those files either,
     # running that command would fail with "file not found" of our staging.
     if cited and inputs.get("type") and not has_shipped_example \
+            and not is_placeholder_or_synopsis_lim and not is_non_shell_cmd \
             and re.search(r"\.(?:bam|cram|sam|fastq|fq|fasta|fa|bed|vcf)(?:\.gz)?\b|\b(?:bam|fastq|read|sample)[_-]?list\b", tool_cmd, re.I) \
             and "/data/in" not in tool_cmd and "/data/ref" not in tool_cmd:
         amendments.append({"code": "input_not_substituted",
@@ -414,7 +433,7 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
     elif any(a["code"] == "input_undetermined" for a in amendments):
         blocker, basis = "input_undetermined", "recipe"
     elif any(a["code"] == "published_image" for a in amendments):
-        blocker, basis = "published_image", "scope"
+        blocker, basis = "published_image", "recipe"
     elif amendments:
         blocker = amendments[0]["code"]
         basis = "recipe" if blocker in doc_amendment_codes else "scope"
