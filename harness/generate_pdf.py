@@ -2471,15 +2471,14 @@ def build_body(cfg):
         els.append(boxed(notes_els, bg=GRAY_LIGHT, border_color=BORDER, pad=7.0, left_pad=11))
 
     # §5 Dedicated Scope, Methodological Limitations, and Full Web Report Access
-    cert = cfg.get("certificate") or {}
-    lim_items = cert.get("limitations") or limitations_for(
+    lim_items = limitations_for(
         cfg.get("dataset"),
         input_type=cfg.get("input_type"),
         executed=any_ran_on_dataset,
     )
     scope_not_emph = esc(SCOPE_NOT).replace(
-        "This is not an analytical validation.",
-        '<font name="Helvetica-Bold" color="#0F172A">This is not an analytical validation.</font>',
+        "This is not a comparative benchmark or an analytical validation.",
+        '<font name="Helvetica-Bold" color="#0F172A">This is not a comparative benchmark or an analytical validation.</font>',
         1,
     )
     scope_els: list = [

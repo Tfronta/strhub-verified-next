@@ -822,4 +822,8 @@ def test_pdf_renders_outside_scope_for_cached_and_new_r_library_and_capillary_fs
     assert "Could not start (missing steps)" not in txt_fsa
     assert "Needed for unamended Stage 1 execution" not in txt_fsa
     assert "capillary electrophoresis" in txt_fsa.lower()
+    assert "No comparative benchmarking" in txt_fsa
+    assert "No truth-set comparison" in txt_fsa
+    assert "No forensic casework suitability" in txt_fsa
+    assert "No sequencing data were processed because execution did not complete" in txt_fsa
 

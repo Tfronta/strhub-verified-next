@@ -63,26 +63,27 @@ SCOPE_STATEMENT = ("Independent evaluation of reproducible execution for Linux c
                    "STR profiling and genotyping tools on MPS/NGS sequencing reads (FASTQ, BAM, CRAM). "
                    "It checks whether the tool installs, runs end-to-end, and produces structurally "
                    "valid output in a standardized CPU container.")
-SCOPE_NOT = ("Interactive R or Python library packages without a standalone CLI, desktop graphical "
-             "interfaces (GUI), capillary electrophoresis (.fsa/.hid) software, and analytical "
-             "laboratory validation (genotype accuracy, concordance, SWGDAM/ISFG/ISO 17025 "
-             "suitability) are out of scope.")
+SCOPE_NOT = ("This is not a comparative benchmark or an analytical validation. Interactive R or "
+             "Python library packages without a standalone CLI, desktop graphical interfaces (GUI), "
+             "capillary electrophoresis (.fsa/.hid) software, and analytical laboratory claims "
+             "(genotype accuracy, concordance, forensic casework suitability, or SWGDAM/ISFG/ISO "
+             "17025 accreditation) are out of scope.")
 DISCLAIMER = ("Each result is a dated snapshot, verified on the tool's public repository at a "
               "pinned commit. STRhub does not store tool source code.")
 OUT_OF_SCOPE = [
     "Interactive R or Python library packages without a standalone CLI executable",
     "Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software",
-    "Genotype correctness, allele calling accuracy, or forensic casework suitability",
-    "Concordance against known truth sets or competing tools",
+    "Comparative benchmarking or performance ranking across competing tools",
+    "Genotype correctness, allele calling accuracy, or concordance against truth sets",
     "Sensitivity, specificity, stutter modeling, or mixture deconvolution",
-    "Regulatory compliance or laboratory accreditation (SWGDAM, ISFG, ISO/IEC 17025)",
+    "Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)",
 ]
 BASE_LIMITATIONS = [
-    "Single reference dataset per input type",
+    "Single reference dataset slice per input type (not a multi-dataset benchmark)",
     "Single containerized environment (Docker / ubuntu-22.04)",
-    "No truth-set comparison or ground-truth genotypes",
-    "No accuracy or concordance assessment",
-    "No forensic or clinical validation of results",
+    "No comparative benchmarking or performance ranking across competing tools",
+    "No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment",
+    "No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)",
 ]
 LIMITATIONS = list(BASE_LIMITATIONS)
 
@@ -1114,8 +1115,8 @@ def plain_conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
         t3 = "No biological samples were processed during this automated check."
 
     t4 = (
-        "Checks only whether the software can be installed and run. Does not evaluate biological "
-        "genotype accuracy, concordance, or forensic/clinical validity."
+        "Checks only whether the software can be installed and run. Not a comparative benchmark, "
+        "and does not evaluate biological genotype accuracy, concordance, or forensic/clinical validity."
     )
 
     return [
