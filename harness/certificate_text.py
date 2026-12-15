@@ -59,20 +59,23 @@ COLOR_HEX = {"brightgreen": "#16a34a", "green": "#22a722", "yellow": "#d4a017",
 PURPOSE = "Evaluate whether the tool installs, runs end-to-end, and produces structurally valid output."
 EXEC_SCOPE = "Installation, execution, and output structure evaluation."
 NOT_EVALUATED = ["Genotype accuracy", "Concordance", "Forensic validity", "Regulatory compliance"]
-SCOPE_STATEMENT = ("Independent automated evaluation of reproducible execution. It checks "
-                   "whether the tool installs, runs end-to-end, and produces structurally valid "
-                   "output in a standardized environment.")
-SCOPE_NOT = ("This is not an analytical validation. Genotype accuracy, concordance, forensic "
-             "suitability, and regulatory compliance are out of scope.")
+SCOPE_STATEMENT = ("Independent evaluation of reproducible execution for Linux command-line (CLI) "
+                   "STR profiling and genotyping tools on MPS/NGS sequencing reads (FASTQ, BAM, CRAM). "
+                   "It checks whether the tool installs, runs end-to-end, and produces structurally "
+                   "valid output in a standardized CPU container.")
+SCOPE_NOT = ("Interactive R or Python library packages without a standalone CLI, desktop graphical "
+             "interfaces (GUI), capillary electrophoresis (.fsa/.hid) software, and analytical "
+             "laboratory validation (genotype accuracy, concordance, SWGDAM/ISFG/ISO 17025 "
+             "suitability) are out of scope.")
 DISCLAIMER = ("Each result is a dated snapshot, verified on the tool's public repository at a "
               "pinned commit. STRhub does not store tool source code.")
 OUT_OF_SCOPE = [
-    "Genotype correctness or accuracy",
-    "Concordance against known truth sets",
-    "Sensitivity, specificity, or stutter performance",
-    "Allele calling accuracy or forensic casework suitability",
-    "Regulatory compliance or ISO accreditation",
-    "Multi-laboratory or multi-dataset reproducibility",
+    "Interactive R or Python library packages without a standalone CLI executable",
+    "Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software",
+    "Genotype correctness, allele calling accuracy, or forensic casework suitability",
+    "Concordance against known truth sets or competing tools",
+    "Sensitivity, specificity, stutter modeling, or mixture deconvolution",
+    "Regulatory compliance or laboratory accreditation (SWGDAM, ISFG, ISO/IEC 17025)",
 ]
 BASE_LIMITATIONS = [
     "Single reference dataset per input type",
@@ -287,6 +290,7 @@ STEP1_BLOCKERS = {
     "input_swapped":                    ("input", "strhub"),
     "input_not_substituted":            ("input", "strhub"),
     "missing_input":                    ("input", "strhub"),
+    "non_shell_api":                    (None, "strhub"),
     "ssh_rewritten":                    ("install", "strhub"),
     "procedure_evidence_missing":       (None, "strhub"),
     "procedure_evidence_invalid":       (None, "strhub"),
@@ -760,6 +764,8 @@ def has_undetermined_input_gap(cfg: dict) -> bool:
     than an unsupported-dataset scope boundary of STRhub)."""
     proc_rev = cfg.get("procedure_review") or {}
     assisted = cfg.get("assisted_run") or {}
+    if proc_rev.get("blocker") == "non_shell_api" or assisted.get("skip_reason_code") == "non_cli_library":
+        return False
     if proc_rev.get("blocker") == "input_undetermined" or assisted.get("skip_reason_code") == "input_undetermined":
         return True
     if cfg.get("input_type") or (cfg.get("input_contract") or {}).get("type"):
@@ -789,11 +795,17 @@ def is_cli_mapping_pause(cfg: dict) -> bool:
     if code in ("fails", "out_of_scope") or step1.get("code") == "cannot_tell":
         return False
     skip_code = str(assisted.get("skip_reason_code") or "")
-    if skip_code in ("unsupported_input_type", "hardware_or_license", "runner_resource_boundary", "dockerignore_present"):
+    if skip_code in (
+        "unsupported_input_type",
+        "non_cli_library",
+        "hardware_or_license",
+        "runner_resource_boundary",
+        "dockerignore_present",
+    ):
         return False
     proc_rev = cfg.get("procedure_review") or {}
     blocker = str(proc_rev.get("blocker") or "")
-    if blocker in ("missing_input", "install_profile_unsupported"):
+    if blocker in ("missing_input", "non_shell_api", "install_profile_unsupported"):
         return False
     v_low = str(verdict.get("reason") or "").lower()
     s_low = str(assisted.get("skip_reason") or "").lower()
@@ -1201,7 +1213,12 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
         unsup_info = ((ev_prop.get("input_type") or {}).get("unsupported") or {}) if isinstance(ev_prop, dict) else {}
         unsup_kinds = list(unsup_info.get("kinds") or []) if isinstance(unsup_info, dict) else []
 
-        if "interactive library function call" in v_low or "interactive library function call" in skip_reason_ours.lower():
+        if (
+            blocker_ours == "non_shell_api"
+            or skip_code_ours == "non_cli_library"
+            or "interactive library" in v_low
+            or "interactive library" in skip_reason_ours.lower()
+        ):
             ours_body = (
                 "Automated execution was not initiated because this repository provides an interactive library "
                 "or function API rather than a standalone command-line executable."
@@ -1209,6 +1226,7 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
         elif unsup_kinds or blocker_ours == "missing_input" or skip_code_ours == "unsupported_input_type" or "no reference sample" in v_low:
             kind_map = {
                 "signal": "raw nanopore signal data (FAST5/POD5)",
+                "fsa": "capillary electrophoresis signal files (.fsa/.hid)",
                 "cohort": "multi-sample case-control cohort inputs",
                 "vcf": "pre-called variant files (VCF)",
                 "maf": "multiple-alignment files (MAF)",

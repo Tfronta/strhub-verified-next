@@ -381,7 +381,11 @@ def _decide(gates: dict, diagnostics: dict[str, list[dict]] | None = None,
                 "readme_gaps": gaps}
 
     auto = proposal.get("schema", "").startswith("strhub-verified/recipe-proposal")
-    if auto and not (proposal.get("readme") or {}).get("sufficient_to_attempt", True):
+    has_scope_exclusion = bool(
+        ((proposal.get("input_type") or {}).get("unsupported"))
+        or ((procedure or {}).get("blocker") in ("missing_input", "non_shell_api"))
+    )
+    if auto and not has_scope_exclusion and not (proposal.get("readme") or {}).get("sufficient_to_attempt", True):
         return {"code": "undetermined", "title": TITLES["undetermined"], "basis": "readme",
                 "reason": "STRhub could not work out how to install or run this tool from "
                           "its repository. The repository documentation (README, linked docs, and build files) "

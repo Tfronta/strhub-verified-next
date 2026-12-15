@@ -110,8 +110,19 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
         transformation["limitations"] += pre_review["limitations"]
         transformation["prerequisite"] = pre_review
     amendments = _command_amendments(cited, rewritten, expected)
-    if commands and commands[0].get("non_shell_api"):
-        amendments.append({"code": "command_profile_unsupported", "what": "The cited snippet is an interactive library function call rather than a shell CLI invocation; STRhub does not wrap or execute non-shell API expressions directly."})
+    tree_set_proc = set(proposal.get("tree_paths") or [])
+    has_r_pkg_files = "DESCRIPTION" in tree_set_proc and any(
+        re.match(r"^R/[A-Za-z][\w.]*\.[rR]$", p) for p in tree_set_proc
+    )
+    is_non_shell_cmd = bool(commands and commands[0].get("non_shell_api"))
+    is_non_cli_library = bool(
+        is_non_shell_cmd or (method == "r" and has_r_pkg_files and not commands)
+    )
+    if is_non_cli_library:
+        amendments.append({
+            "code": "non_shell_api",
+            "what": "STRhub Verified evaluates standalone Linux command-line tools on MPS/NGS sequencing reads; interactive library or R function APIs without a CLI entry point are outside the automated scope.",
+        })
     if commands and commands[0].get("prerequisite"):
         amendments.append({"code": "prerequisite_profile_unsupported", "what": "A preceding command inferred from a shared filename is not proof of the documented execution sequence; it is not automatically chained."})
     raw_cmd = (manifest.get("run") or {}).get("cmd") or ""
@@ -126,20 +137,19 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
                 == str(proposal.get("repo") or "").removesuffix(".git").rstrip("/"))
     if not identity or not citations or not all(c["verified"] for c in citations):
         amendments.append({"code": "command_evidence_missing", "what": "The complete command and prerequisite must be established at the cited lines of this same pinned upstream commit; wiki text or a recipe label is not proof."})
-    is_non_shell_cmd = bool(commands and commands[0].get("non_shell_api"))
     cmd_lims = [
         item for item in (transformation["limitations"] or [])
         if not (not (manifest.get("inputs") or {}).get("type") and item == "no registered dataset for None")
     ]
     is_placeholder_or_synopsis_lim = (
         bool(cmd_lims)
-        and not is_non_shell_cmd
+        and not is_non_cli_library
         and all(
             "unresolved placeholder" in item or "shell expansion or synopsis" in item
             for item in cmd_lims
         )
     )
-    if cmd_lims:
+    if cmd_lims and not is_non_cli_library:
         if is_placeholder_or_synopsis_lim:
             if not any(a["code"] == "synopsis_trimmed" for a in amendments):
                 amendments.append({"code": "synopsis_trimmed", "what": " ".join(_sentence(item) for item in cmd_lims)})
@@ -149,7 +159,7 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
         (manifest.get("inputs") or {}).get("type")
         and not transformation["read_bindings"]
         and not is_placeholder_or_synopsis_lim
-        and not is_non_shell_cmd
+        and not is_non_cli_library
     ):
         amendments.append({"code": "input_not_substituted", "what": "This evaluator cannot establish that the cited command reads the declared reference input; no config or input list was rewritten to make it do so."})
     inputs = manifest.get("inputs") or {}
@@ -220,7 +230,7 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
     # STRhub's sample, and if the repository does not ship those files either,
     # running that command would fail with "file not found" of our staging.
     if cited and inputs.get("type") and not has_shipped_example \
-            and not is_placeholder_or_synopsis_lim and not is_non_shell_cmd \
+            and not is_placeholder_or_synopsis_lim and not is_non_cli_library \
             and re.search(r"\.(?:bam|cram|sam|fastq|fq|fasta|fa|bed|vcf)(?:\.gz)?\b|\b(?:bam|fastq|read|sample)[_-]?list\b", tool_cmd, re.I) \
             and "/data/in" not in tool_cmd and "/data/ref" not in tool_cmd:
         amendments.append({"code": "input_not_substituted",
@@ -414,6 +424,8 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
         blocker, basis = "procedure_evidence_missing", "strhub_infra"
     elif "no_reference_dataset" in limitations:
         blocker, basis = "missing_input", "recipe"
+    elif is_non_cli_library:
+        blocker, basis = "non_shell_api", "scope"
     elif not installation["ready"] and method != "unknown" and install_gap == "commit":
         blocker, basis = "install_not_copyable", "recipe"
     elif not installation["ready"] and method != "unknown":
@@ -469,6 +481,13 @@ def classify(proposal: dict, manifest: dict, limitations: list[str],
         attribution = "strhub"
     elif basis == "strhub_infra":
         reason = "Source documents from the pinned upstream commit were missing or unreadable before review."
+        attribution = "strhub"
+    elif blocker == "non_shell_api":
+        reason = (
+            "STRhub Verified evaluates standalone Linux command-line tools on MPS/NGS sequencing reads; "
+            "interactive library or R function APIs without a CLI entry point are outside the automated scope. "
+            "Automatic verification stopped at this scope boundary without executing or faulting the software."
+        )
         attribution = "strhub"
     else:
         # What stopped it first, then everything else the review found, each

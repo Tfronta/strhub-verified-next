@@ -715,26 +715,64 @@ def test_non_shell_r_library_package_never_reports_platform_undeclared():
     prop = dr.detect("example-org/RepeatScoreR", "d" * 40, tree, readme, "README.md", extras=extras)
     assert prop["commands"] and prop["commands"][0].get("non_shell_api") is True
     built = pm.build(prop, "trial-repeatscorer")
-    code, _ = ar.explain_unassisted_reason(
+    assert built["procedure"]["blocker"] == "non_shell_api"
+    assert built["procedure"]["basis"] == "scope"
+    code, reason = ar.explain_unassisted_reason(
         prop,
         built["manifest"],
         built["procedure"],
         installs_passed=False,
         installs_attempted=False,
     )
-    assert code == "no_standard_installer"
+    assert code == "non_cli_library"
     assert code != "platform_undeclared"
+    assert "outside the automated MPS/NGS CLI scope" in reason
 
-    prop_with_env = {**prop, "tree_paths": [*prop["tree_paths"], "environment.yml"]}
-    code_env, reason_env = ar.explain_unassisted_reason(
-        prop_with_env,
-        built["manifest"],
-        built["procedure"],
-        installs_passed=False,
-        installs_attempted=False,
+    import certificate_text as ct
+    import generate_pdf as gp
+    import verdict as vd
+
+    gates = {"available": True, "installs": False, "runs": False, "io": False, "content": False}
+    v_r = vd.decide(gates, recipe_proposal=prop, procedure=built["procedure"], manifest=built["manifest"])
+    s1_r = ct.step1_says({"verdict": v_r, "procedure_review": built["procedure"], "gates": gates})
+    assert s1_r["code"] == "ours"
+    assert gp.compute_unified_badge(
+        {"gates": gates, "verdict": v_r, "step1": s1_r, "procedure_review": built["procedure"], "assisted_run": {"attempted": False, "skip_reason_code": code}}
+    ) == ("Outside automated scope", "grey")
+
+
+def test_capillary_electrophoresis_fsa_repo_is_outside_automated_scope():
+    import certificate_text as ct
+    import generate_pdf as gp
+    import verdict as vd
+
+    readme = (
+        "# CapillarySizer\n\n"
+        "Evaluates multiplex STR profiles from capillary electrophoresis `.fsa` and `.hid` files.\n"
     )
-    assert code_env == "no_run_command"
-    assert "interactive library function call" in reason_env
+    paths = ("README.md", "samples/control_ladder.fsa", "samples/donor1.hid", "src/sizer.cpp")
+    tree = {
+        "repo": "https://github.com/example-org/CapillarySizer",
+        "ref": "9" * 40,
+        "tree": [{"path": p, "type": "blob", "size": 120} for p in paths],
+        "truncated": False,
+    }
+    prop = dr.detect("example-org/CapillarySizer", "9" * 40, tree, readme, "README.md")
+    assert prop["input_type"]["unsupported"] == {"kinds": ["fsa"], "platform": "ce"}
+    built = pm.build(prop, "trial-capillarysizer")
+    rev = built["procedure"]
+    assert rev["blocker"] == "missing_input"
+    gates = {"available": True, "installs": False, "runs": False, "io": False, "content": False}
+    v = vd.decide(gates, recipe_proposal=prop, procedure=rev, manifest=built["manifest"])
+    s1 = ct.step1_says({"verdict": v, "procedure_review": rev, "gates": gates})
+    assert s1["code"] == "ours"
+    code, reason = ar.explain_unassisted_reason(
+        prop, built["manifest"], rev, installs_passed=False, installs_attempted=False
+    )
+    assert code == "unsupported_input_type"
+    assert "capillary electrophoresis" in reason
+    cfg = {"gates": gates, "verdict": v, "step1": s1, "procedure_review": rev, "assisted_run": {"attempted": False, "skip_reason_code": code, "skip_reason": reason}}
+    assert gp.compute_unified_badge(cfg) == ("Outside automated scope", "grey")
 
 
 def test_html_comments_in_readme_never_push_missing_install_into_outside_scope():

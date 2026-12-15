@@ -1499,7 +1499,7 @@ def detect_commands(readme: str, names: list[str], docs: list[dict] | None = Non
     # An R package with `DESCRIPTION` and `R/*.R` files that documents no shell
     # CLI entry point is recorded as a non-shell API call (`non_shell_api: True`)
     # so input/install gaps are reported honestly without executing R expressions in bash.
-    if not uniq and "DESCRIPTION" in tree_set and any(s["file"].lower().endswith(".rmd") for s in command_sources(readme, readme_name, docs)):
+    if not uniq and "DESCRIPTION" in tree_set:
         r_funcs = {
             pathlib.PurePosixPath(p).stem
             for p in tree_set
@@ -2280,7 +2280,7 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
     # vamos's README only says that its helper, tryvamos, reads VCFs, and
     # vamos's own command takes `-b reads.bam`.
     cmd_kind = kind_from_command(command or "")
-    only_aux = statements["determined"] and all(i["kind"] in ("vcf", "signal") for i in statements["inputs"])
+    only_aux = statements["determined"] and all(i["kind"] in ("vcf", "signal", "fsa") for i in statements["inputs"])
     not_reads = cmd_kind in ("maf", "vcf")
     # The documented command is a step downstream of the per-sample read step
     # (it aggregates samples through a manifest or the files earlier steps
@@ -2375,6 +2375,15 @@ def detect_input_type(readme: str, examples: list[dict], docs: list[dict] | None
         )
     ):
         unsupported = {"kinds": [i["kind"] for i in statements["inputs"]], "platform": platform}
+    elif (
+        not ranked
+        and cmd_kind is None
+        and not any(i["kind"] in ("bam", "fastq") for i in statements["inputs"])
+        and hits.get("bam", 0) == 0
+        and hits.get("fastq", 0) == 0
+        and ("fsa" in kinds or hits.get("ce", 0) > 0)
+    ):
+        unsupported = {"kinds": ["fsa"], "platform": "ce"}
     return {"best": ranked[0] if ranked else None, "candidates": ranked, "signals": hits,
             "warnings": warnings, "unsupported": unsupported, "statements_file": statements_file,
             # How the answer was reached, and the sentences it rests on, so a

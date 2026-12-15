@@ -2042,12 +2042,13 @@ def explain_unassisted_reason(
     raw_run_cmd, _ = unwrap_example(((manifest or {}).get("run") or {}).get("cmd") or "") if isinstance(manifest, dict) else ("", "")
     it_prop = ((proposal or {}).get("input_type") or {}) if isinstance(proposal, dict) else {}
 
-    # Priority 1: Unsupported input modality (for example raw FAST5 signal, cohort, VCF, MAF)
+    # Priority 1: Unsupported input modality (for example raw FAST5 signal, capillary .fsa, cohort, VCF, MAF)
     # takes precedence over secondary container-context checks such as `.dockerignore`.
     if it_prop.get("unsupported"):
         unsup_kinds = list((it_prop.get("unsupported") or {}).get("kinds") or [])
         kind_desc = {
             "signal": "raw nanopore signal data (FAST5/POD5)",
+            "fsa": "capillary electrophoresis signal files (.fsa/.hid)",
             "cohort": "multi-sample case-control cohort inputs",
             "vcf": "pre-called variant files (VCF)",
             "maf": "multiple-alignment files (MAF)",
@@ -2062,6 +2063,19 @@ def explain_unassisted_reason(
     is_non_shell_api = bool(
         prop_cmds_un and isinstance(prop_cmds_un[0], dict) and prop_cmds_un[0].get("non_shell_api")
     )
+    has_r_pkg_un = "DESCRIPTION" in tree_paths and any(
+        re.match(r"^R/[A-Za-z][\w.]*\.[rR]$", p) for p in tree_paths
+    )
+    is_non_cli_lib = bool(
+        is_non_shell_api
+        or (has_r_pkg_un and (not raw_run_cmd or raw_run_cmd.strip().startswith("true")))
+    )
+    if is_non_cli_lib:
+        return (
+            "non_cli_library",
+            "Automated Run 2 was evaluated and skipped because interactive library or R function APIs "
+            "without a standalone command-line executable are outside the automated MPS/NGS CLI scope.",
+        )
 
     if not raw_run_cmd or raw_run_cmd.strip().startswith("true"):
         return (

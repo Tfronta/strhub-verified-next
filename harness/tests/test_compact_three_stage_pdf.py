@@ -393,8 +393,9 @@ def test_undetermined_input_vs_declared_unsupported_modality_no_contradiction(tm
 
     rev_a = built_a["procedure"]
     assert rev_a["install_ready"] is False
+    assert rev_a["blocker"] == "non_shell_api"
     s1_a = ct.step1_says({"verdict": {"code": "undetermined", "reason": rev_a["reason"], "readme_gaps": built_a["readme_gaps"]}, "procedure_review": rev_a})
-    assert s1_a["code"] == "cannot_tell"
+    assert s1_a["code"] == "ours"
 
     v_a = vd.decide(
         {"available": True, "installs": False, "runs": False, "io": False, "content": False},
@@ -408,7 +409,7 @@ def test_undetermined_input_vs_declared_unsupported_modality_no_contradiction(tm
     code_a, _ = ar.explain_unassisted_reason(
         prop_a, built_a["manifest"], rev_a, installs_passed=False, installs_attempted=False
     )
-    assert code_a == "no_standard_installer"
+    assert code_a == "non_cli_library"
 
     # Case A2: Fictional CLI with a standard Makefile installer + copyable install,
     # where input file format is completely undeclared (`best: None`, `unsupported: None`)

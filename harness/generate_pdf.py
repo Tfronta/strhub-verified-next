@@ -638,11 +638,12 @@ def _is_scope_boundary(cfg: dict) -> bool:
     strict_runs = _strict_runs(verdict, gates)
     if step1.get("code") == "cannot_tell" and skip_code not in (
         "unsupported_input_type",
+        "non_cli_library",
         "hardware_or_license",
         "runner_resource_boundary",
     ):
         return False
-    if skip_code in ("unsupported_input_type", "runner_resource_boundary"):
+    if skip_code in ("unsupported_input_type", "non_cli_library", "runner_resource_boundary"):
         return True
     if step1.get("code") == "ours" or code == "out_of_scope":
         return True
