@@ -684,3 +684,142 @@ def test_pdf_cli_wrapping_neutral_blocked_pill_no_spanish_guide_leak_and_coord_l
     assert "chr4:154587736-154587823" in full_text
     assert "Author-noted limitation (README, line 287):" in full_text
     assert "Limitation L287" not in full_text
+
+
+def test_pdf_renders_outside_scope_for_cached_and_new_r_library_and_capillary_fsa(tmp_path: pathlib.Path) -> None:
+    """Both cached pre-fix and new R library / capillary (.fsa/.hid) trials must
+    render Outside automated scope (grey) in the PDF without stale missing-steps claims."""
+    import pypdf
+
+    # 1) Cached pre-fix R library JSON shape (DESCRIPTION: r + R assignment command)
+    m_r = _write_fictional_case(
+        tmp_path / "case_cached_r_lib",
+        slug="synthscorepkg",
+        tool_name="SynthScorePkg",
+        repo="https://github.com/synth-lab/synthscorepkg",
+        report_overrides={
+            "level": "available",
+            "gates": {"available": True, "installs": False, "runs": False, "io": False, "content": False},
+            "input_contract": {},
+            "verdict": {
+                "code": "undetermined",
+                "basis": "recipe",
+                "reason": "No repository document shows an installation this profile can transcribe literally.",
+                "readme_gaps": [{"item": "input", "text": "Input format not stated."}],
+            },
+            "step1": {
+                "code": "cannot_tell",
+                "headline": "As documented, a third party cannot tell how to run it.",
+                "body": "Nothing was executed.",
+                "missing": ["install"],
+                "missing_text": ["Installation, copyable"],
+            },
+            "procedure_review": {
+                "blocker": "install_not_copyable",
+                "install_ready": False,
+            },
+            "assisted_run": {
+                "evaluated": True,
+                "attempted": False,
+                "passed": False,
+                "skip_reason_code": "no_standard_installer",
+                "skip_reason": "Neither a copyable installation block nor a standard root build manifest was found.",
+            },
+            "evidence": [
+                {"claim": "install_method", "path": "DESCRIPTION", "text": "r"},
+                {"claim": "run_command", "path": "doc/vignette.Rmd", "text": "score_obj <- read_score ("},
+            ],
+        },
+    )
+    m_r_data = yaml.safe_load(m_r.read_text())
+    m_r_data["inputs"] = {}
+    m_r_data["run"] = {"cmd": "score_obj <- read_score ("}
+    m_r.write_text(yaml.safe_dump(m_r_data, sort_keys=False))
+
+    pdf_r = tmp_path / "cached_r_lib.pdf"
+    subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "harness" / "generate_pdf.py"),
+            "--manifest",
+            str(m_r),
+            "--datasets",
+            str(ROOT / "datasets" / "index.json"),
+            "--out",
+            str(pdf_r),
+            "--publishable",
+            "false",
+            "--dispatch-id",
+            "tr_synth_rlib01",
+        ],
+        check=True,
+    )
+    txt_r = "\n".join(p.extract_text() or "" for p in pypdf.PdfReader(str(pdf_r)).pages)
+    assert "Outside automated scope" in txt_r
+    assert "Could not start (missing steps)" not in txt_r
+    assert "Needed for unamended Stage 1 execution" not in txt_r
+    assert "$ score_obj <- read_score" not in txt_r
+    assert "interactive analysis environment" in txt_r
+
+    # 2) Cached pre-fix capillary (.fsa/.hid) JSON shape (example_data .fsa files)
+    m_fsa = _write_fictional_case(
+        tmp_path / "case_cached_fsa",
+        slug="synthcapillary",
+        tool_name="SynthCapillary",
+        repo="https://github.com/synth-lab/synthcapillary",
+        report_overrides={
+            "level": "available",
+            "gates": {"available": True, "installs": False, "runs": False, "io": False, "content": False},
+            "input_contract": {},
+            "verdict": {
+                "code": "undetermined",
+                "basis": "readme",
+                "reason": "No command line invoking the tool was found.",
+            },
+            "step1": {
+                "code": "cannot_tell",
+                "headline": "As documented, a third party cannot tell how to run it.",
+                "body": "Nothing was executed.",
+                "missing": ["command"],
+                "missing_text": ["One command"],
+            },
+            "assisted_run": {
+                "evaluated": True,
+                "attempted": False,
+                "passed": False,
+                "skip_reason_code": "no_run_command",
+                "skip_reason": "No concrete command-line invocation was found.",
+            },
+            "evidence": [
+                {"claim": "example_data", "path": "samples/positive_control.fsa", "text": "fsa"},
+            ],
+        },
+    )
+    m_fsa_data = yaml.safe_load(m_fsa.read_text())
+    m_fsa_data["inputs"] = {}
+    m_fsa.write_text(yaml.safe_dump(m_fsa_data, sort_keys=False))
+
+    pdf_fsa = tmp_path / "cached_fsa.pdf"
+    subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "harness" / "generate_pdf.py"),
+            "--manifest",
+            str(m_fsa),
+            "--datasets",
+            str(ROOT / "datasets" / "index.json"),
+            "--out",
+            str(pdf_fsa),
+            "--publishable",
+            "false",
+            "--dispatch-id",
+            "tr_synth_fsa01",
+        ],
+        check=True,
+    )
+    txt_fsa = "\n".join(p.extract_text() or "" for p in pypdf.PdfReader(str(pdf_fsa)).pages)
+    assert "Outside automated scope" in txt_fsa
+    assert "Could not start (missing steps)" not in txt_fsa
+    assert "Needed for unamended Stage 1 execution" not in txt_fsa
+    assert "capillary electrophoresis" in txt_fsa.lower()
+

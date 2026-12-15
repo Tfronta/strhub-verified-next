@@ -758,10 +758,88 @@ def conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
     return items
 
 
+def _is_non_shell_command_snippet(cmd: str | None) -> bool:
+    """True when a command string is an interactive R/Python expression rather than a shell CLI command."""
+    import re as _re
+    trimmed = str(cmd or "").strip()
+    if not trimmed:
+        return False
+    if _re.match(r"^[A-Za-z_.][A-Za-z0-9_.$]*\s*<-\s*", trimmed):
+        return True
+    if _re.match(r"^(?:library|require|source|install\.packages|BiocManager::\w+|devtools::\w+|remotes::\w+)\s*\(", trimmed):
+        return True
+    if _re.match(r"^[A-Za-z_.][A-Za-z0-9_.]*\s*\(", trimmed) and not _re.match(r"^(?:Rscript|R|python3?|perl|bash|sh)\b", trimmed):
+        return True
+    return False
+
+
+def is_non_shell_library_call(cfg: dict) -> bool:
+    """True when the evaluated repository documents an interactive library or R
+    function package rather than a standalone command-line executable."""
+    import re as _re
+    proc_rev = cfg.get("procedure_review") or {}
+    assisted = cfg.get("assisted_run") or {}
+    if proc_rev.get("blocker") == "non_shell_api" or assisted.get("skip_reason_code") == "non_cli_library":
+        return True
+    skip_reason = str(assisted.get("skip_reason") or "")
+    verdict_reason = str((cfg.get("verdict") or {}).get("reason") or "")
+    if _re.search(r"interactive library|R function API|non-shell API", f"{skip_reason} {verdict_reason}", _re.I):
+        return True
+    evidence = cfg.get("evidence") or []
+    cmd_ev = next((e for e in evidence if isinstance(e, dict) and e.get("claim") == "run_command"), None)
+    raw_cmd = str((cmd_ev or {}).get("text") or (cfg.get("run") or {}).get("cmd") or cfg.get("clean_raw_cmd") or "").strip()
+    if raw_cmd and _is_non_shell_command_snippet(raw_cmd):
+        return True
+    has_r_desc = any(
+        isinstance(e, dict)
+        and e.get("claim") == "install_method"
+        and str(e.get("path") or "").endswith("DESCRIPTION")
+        and str(e.get("text") or "").strip().lower() == "r"
+        for e in evidence
+    )
+    if has_r_desc and (not raw_cmd or _is_non_shell_command_snippet(raw_cmd)):
+        return True
+    return False
+
+
+def is_capillary_fsa_report(cfg: dict) -> bool:
+    """True when the evaluated repository targets capillary electrophoresis
+    (`.fsa`/`.hid`) signal files rather than MPS/NGS sequencing reads."""
+    import re as _re
+    proc_rev = cfg.get("procedure_review") or {}
+    ev_prop = ((proc_rev.get("evidence") or {}).get("proposal") or {}) if isinstance(proc_rev, dict) else {}
+    unsup = ((ev_prop.get("input_type") or {}).get("unsupported") or {}) if isinstance(ev_prop, dict) else {}
+    unsup_kinds = list(unsup.get("kinds") or []) if isinstance(unsup, dict) else []
+    if "fsa" in unsup_kinds:
+        return True
+    skip_reason = str((cfg.get("assisted_run") or {}).get("skip_reason") or "")
+    verdict_reason = str((cfg.get("verdict") or {}).get("reason") or "")
+    if _re.search(r"capillary electrophoresis|\.fsa/\.hid", f"{skip_reason} {verdict_reason}", _re.I):
+        return True
+    if cfg.get("input_type") or (cfg.get("input_contract") or {}).get("type"):
+        return False
+    evidence = cfg.get("evidence") or []
+    has_fsa = any(
+        isinstance(e, dict)
+        and e.get("claim") == "example_data"
+        and _re.search(r"\.(?:fsa|hid)$", str(e.get("path") or ""), _re.I)
+        for e in evidence
+    )
+    has_ngs = any(
+        isinstance(e, dict)
+        and e.get("claim") == "example_data"
+        and _re.search(r"\.(?:bam|cram|f(?:ast)?q)(?:\.gz)?$", str(e.get("path") or ""), _re.I)
+        for e in evidence
+    )
+    return bool(has_fsa and not has_ngs)
+
+
 def has_undetermined_input_gap(cfg: dict) -> bool:
     """True when no supported or unsupported input format was identified in
     documentation (so stopping pre-execution is a documentation/CLI gap rather
     than an unsupported-dataset scope boundary of STRhub)."""
+    if is_non_shell_library_call(cfg) or is_capillary_fsa_report(cfg):
+        return False
     proc_rev = cfg.get("procedure_review") or {}
     assisted = cfg.get("assisted_run") or {}
     if proc_rev.get("blocker") == "non_shell_api" or assisted.get("skip_reason_code") == "non_cli_library":
@@ -778,12 +856,50 @@ def has_undetermined_input_gap(cfg: dict) -> bool:
     return False
 
 
+def has_pre_fix_false_scope_gap(cfg: dict) -> bool:
+    """True when a historical pre-fix report record set `basis: 'scope'` or
+    `step1.code: 'ours'` solely due to a missing literal build block, HTML
+    comment in README, or unresolved usage synopsis."""
+    import re as _re
+    if is_non_shell_library_call(cfg) or is_capillary_fsa_report(cfg):
+        return False
+    skip_code = str((cfg.get("assisted_run") or {}).get("skip_reason_code") or "")
+    if skip_code in (
+        "unresolved_placeholders",
+        "no_run_command",
+        "no_standard_installer",
+        "platform_undeclared",
+        "input_undetermined",
+    ):
+        return True
+    v_reason = str((cfg.get("verdict") or {}).get("reason") or "").strip()
+    is_genuine_scope_skip = not has_undetermined_input_gap(cfg) and skip_code in (
+        "unsupported_input_type",
+        "non_cli_library",
+        "hardware_or_license",
+        "runner_resource_boundary",
+        "dockerignore_present",
+    )
+    if (
+        not is_genuine_scope_skip
+        and _re.match(r"^No repository document shows an installation this profile can transcribe literally", v_reason, _re.I)
+        and ".dockerignore" not in v_reason.lower()
+    ):
+        return True
+    return False
+
+
 def is_cli_mapping_pause(cfg: dict) -> bool:
     """True when pre-execution stopped on a concrete command-line tool solely
     because automated single-sample flag substitution could not map its
     arguments without guessing (as opposed to missing documentation steps,
     non-CLI libraries, unsupported input modalities, or hardware/GUI limits)."""
-    if has_undetermined_input_gap(cfg):
+    if (
+        has_undetermined_input_gap(cfg)
+        or has_pre_fix_false_scope_gap(cfg)
+        or is_non_shell_library_call(cfg)
+        or is_capillary_fsa_report(cfg)
+    ):
         return False
     gates = cfg.get("gates") or {}
     verdict = cfg.get("verdict") or {}
@@ -850,18 +966,25 @@ def plain_conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
     a_attempted = assisted.get("attempted") is True
     a_installs = bool((assisted.get("gates") or {}).get("installs"))
     cli_pause = is_cli_mapping_pause(cfg)
+    non_cli_lib = is_non_shell_library_call(cfg)
+    capillary_fsa = is_capillary_fsa_report(cfg)
     ours = (
-        not cli_pause
-        and not has_undetermined_input_gap(cfg)
-        and step1.get("code") != "cannot_tell"
-        and (
-            step1.get("code") == "ours"
-            or code == "out_of_scope"
-            or verdict.get("basis") in ("strhub_infra", "scope", "strhub")
-            or (
-                not step1.get("code")
-                and cfg.get("execution_finding_established") is False
-                and code not in ("undetermined", "fails")
+        non_cli_lib
+        or capillary_fsa
+        or (
+            not cli_pause
+            and not has_undetermined_input_gap(cfg)
+            and not has_pre_fix_false_scope_gap(cfg)
+            and step1.get("code") != "cannot_tell"
+            and (
+                step1.get("code") == "ours"
+                or code == "out_of_scope"
+                or verdict.get("basis") in ("strhub_infra", "scope", "strhub")
+                or (
+                    not step1.get("code")
+                    and cfg.get("execution_finding_established") is False
+                    and code not in ("undetermined", "fails")
+                )
             )
         )
     )
@@ -918,10 +1041,17 @@ def plain_conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
             "manual review by a person can verify execution directly."
         )
     elif ours:
-        t1 = (
-            "Not evaluated automatically due to a technical boundary of our test system (such as "
-            "special hardware, visual interface, or input format). This is not a fault in the software."
-        )
+        if non_cli_lib:
+            t1 = (
+                "Not executed automatically as a standalone program because this package provides "
+                "functions to load inside an interactive analysis environment (such as R or Python). "
+                "This is not a fault in the software."
+            )
+        else:
+            t1 = (
+                "Not evaluated automatically due to a technical boundary of our test system (such as "
+                "special hardware, visual interface, or input format). This is not a fault in the software."
+            )
         t2 = "Our automated system could not check them from start to finish; manual review by a person may be needed."
     elif code == "undetermined" and gates.get("installs") and not documented_run_executed(cfg):
         t1 = (
@@ -1193,13 +1323,20 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
             ),
         ]
 
+    non_cli_lib_interp = is_non_shell_library_call(cfg)
+    capillary_fsa_interp = is_capillary_fsa_report(cfg)
     ours = (
-        not has_undetermined_input_gap(cfg)
-        and step1.get("code") != "cannot_tell"
-        and (
-            step1.get("code") == "ours"
-            or code == "out_of_scope"
-            or verdict.get("basis") in ("strhub_infra", "scope", "strhub")
+        non_cli_lib_interp
+        or capillary_fsa_interp
+        or (
+            not has_undetermined_input_gap(cfg)
+            and not has_pre_fix_false_scope_gap(cfg)
+            and step1.get("code") != "cannot_tell"
+            and (
+                step1.get("code") == "ours"
+                or code == "out_of_scope"
+                or verdict.get("basis") in ("strhub_infra", "scope", "strhub")
+            )
         )
     )
     if ours:
@@ -1214,7 +1351,8 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
         unsup_kinds = list(unsup_info.get("kinds") or []) if isinstance(unsup_info, dict) else []
 
         if (
-            blocker_ours == "non_shell_api"
+            non_cli_lib_interp
+            or blocker_ours == "non_shell_api"
             or skip_code_ours == "non_cli_library"
             or "interactive library" in v_low
             or "interactive library" in skip_reason_ours.lower()
@@ -1222,6 +1360,12 @@ def interpret_result_items_for(cfg: dict, terminal_lines: list[str] | None = Non
             ours_body = (
                 "Automated execution was not initiated because this repository provides an interactive library "
                 "or function API rather than a standalone command-line executable."
+            )
+        elif capillary_fsa_interp:
+            ours_body = (
+                "Automated execution was not initiated because the documented procedure operates on "
+                "capillary electrophoresis signal files (.fsa/.hid), "
+                "for which no public single-sample reference dataset is registered in the standardized runner."
             )
         elif unsup_kinds or blocker_ours == "missing_input" or skip_code_ours == "unsupported_input_type" or "no reference sample" in v_low:
             kind_map = {

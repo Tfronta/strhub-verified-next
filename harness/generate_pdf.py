@@ -33,7 +33,9 @@ from command_record import presentation as command_presentation  # noqa: E402
 from certificate_text import (  # noqa: E402
     conclusion_items_for, plain_conclusion_items_for, install_meaning,
     headline, execution_finding_established, stage_states, limitations_for, step1_says,
-    AS_IS_HEADING, NOT_DOCUMENTED, display_name, has_undetermined_input_gap, is_cli_mapping_pause,
+    AS_IS_HEADING, NOT_DOCUMENTED, display_name, has_undetermined_input_gap,
+    has_pre_fix_false_scope_gap, is_capillary_fsa_report, is_cli_mapping_pause,
+    is_non_shell_library_call,
     PURPOSE, EXEC_SCOPE, NOT_EVALUATED, SCOPE_STATEMENT, SCOPE_NOT, DISCLAIMER, OUT_OF_SCOPE, LIMITATIONS,
 )
 
@@ -627,7 +629,9 @@ def _make_canvas_class(cfg):
 
 
 def _is_scope_boundary(cfg: dict) -> bool:
-    if has_undetermined_input_gap(cfg):
+    if is_non_shell_library_call(cfg) or is_capillary_fsa_report(cfg):
+        return True
+    if has_undetermined_input_gap(cfg) or has_pre_fix_false_scope_gap(cfg):
         return False
     gates = cfg.get("gates") or {}
     verdict = cfg.get("verdict") or {}
@@ -1103,12 +1107,19 @@ def build_constructive_feedback(cfg: dict) -> dict:
         }
 
     # 2. Automated scope boundary
-    if _is_scope_boundary(cfg) and skip_code != "no_run_command":
-        scope_detail = (
-            str(assisted.get("skip_reason") or "").strip()
-            or str(verdict.get("reason") or "").strip()
-            or "Automated testing stopped at an input modality or hardware boundary of the standardized runner."
-        )
+    non_cli_lib = is_non_shell_library_call(cfg)
+    capillary_fsa = is_capillary_fsa_report(cfg)
+    if _is_scope_boundary(cfg) and (non_cli_lib or capillary_fsa or skip_code != "no_run_command"):
+        if non_cli_lib:
+            scope_detail = "Interactive library or R function package without a standalone command-line executable (outside the MPS/NGS CLI scope)."
+        elif capillary_fsa:
+            scope_detail = "STRhub Verified evaluates Linux command-line tools for MPS/NGS sequencing reads (FASTQ, BAM, CRAM), whereas capillary electrophoresis signal files (.fsa/.hid) fall outside the automated scope."
+        else:
+            scope_detail = (
+                str(assisted.get("skip_reason") or "").strip()
+                or str(verdict.get("reason") or "").strip()
+                or "Automated testing stopped at an input modality or hardware boundary of the standardized runner."
+            )
         return {
             "tone": "scope",
             "eyebrow": "AUTOMATED SCOPE BOUNDARY · NO REPOSITORY CHANGES SUGGESTED",
@@ -1531,6 +1542,11 @@ def _build_tool_scope_line(cfg: dict) -> str:
         panel_part = "Downstream VCF variant workflow"
     elif "maf" in unsup_kinds:
         panel_part = "Multiple-alignment (MAF) workflow"
+
+    if is_non_shell_library_call(cfg) and not panel_part:
+        panel_part = "Interactive R / function library (no standalone CLI)"
+    elif is_capillary_fsa_report(cfg) and not read_part:
+        read_part = "Capillary electrophoresis (.fsa/.hid)"
 
     return "  ·  ".join(p for p in (read_part, panel_part) if p)
 
@@ -1961,20 +1977,37 @@ def build_body(cfg):
         )
     ]
     undetermined_input = has_undetermined_input_gap(cfg)
-    if undetermined_input and step1.get("code") == "ours":
+    non_cli_lib_body = is_non_shell_library_call(cfg)
+    capillary_fsa_body = is_capillary_fsa_report(cfg)
+    if (non_cli_lib_body or capillary_fsa_body) and step1.get("code") == "cannot_tell":
+        scope_body = (
+            "Interactive library or R function package without a standalone command-line executable. The limitation is ours. Nothing here is a finding about the tool."
+            if non_cli_lib_body
+            else "Capillary electrophoresis signal files (.fsa/.hid) fall outside the MPS/NGS command-line evaluation scope. The limitation is ours. Nothing here is a finding about the tool."
+        )
+        step1 = {
+            **step1,
+            "code": "ours",
+            "headline": "STRhub could not attempt the documented run.",
+            "body": scope_body,
+            "missing": [],
+            "missing_text": [],
+        }
+    elif (undetermined_input or has_pre_fix_false_scope_gap(cfg)) and step1.get("code") == "ours":
         s1_parts.append(Paragraph(
             '<font name="Helvetica-Bold" color="#1E293B">As documented, a third party cannot tell how to run it.</font>  '
             "STRhub could not identify a declared command-line input format or copyable CLI procedure at this commit, "
             "so execution stopped prior to container staging. Stopping here does not indicate a fault in the software.",
             ST["body_sm"],
         ))
-    elif step1.get("headline"):
+        step1 = {**step1, "headline": ""}
+    if step1.get("headline"):
         s1_parts.append(Paragraph(
             f'<font name="Helvetica-Bold" color="#1E293B">{esc(step1["headline"])}</font>  '
             f'{fmt_inline(step1.get("body", ""))}',
             ST["body_sm"],
         ))
-    elif verdict.get("reason"):
+    elif not ((undetermined_input or has_pre_fix_false_scope_gap(cfg)) and (cfg.get("step1") or {}).get("code") == "ours") and verdict.get("reason"):
         s1_parts.append(Paragraph(fmt_inline(verdict["reason"]), ST["body_sm"]))
 
     _pdf_block_labels = {
@@ -2001,7 +2034,7 @@ def build_body(cfg):
 
     # Stage 1 command when present and non-placeholder
     clean_s1_cmd = (cfg.get("clean_raw_cmd") or "").strip()
-    if clean_s1_cmd and not clean_s1_cmd.startswith("true"):
+    if clean_s1_cmd and not clean_s1_cmd.startswith("true") and not non_cli_lib_body:
         command_heading, command_lead = cfg.get("command_presentation") or command_presentation(None)
         s1_parts.append(vspace(1.8))
         s1_parts.append(Paragraph(
@@ -2144,7 +2177,17 @@ def build_body(cfg):
             else:
                 env_chk = "Inspected repository files and documented installation blocks at this commit."
 
-            if undetermined_input and assisted.get("skip_reason_code") == "unsupported_input_type":
+            if non_cli_lib_body:
+                skip_txt = (
+                    "Automated Run 2 was not attempted because an interactive library or R function package "
+                    "without a standalone command-line executable falls outside the MPS/NGS CLI automated scope."
+                )
+            elif capillary_fsa_body:
+                skip_txt = (
+                    "Automated Run 2 was not attempted because capillary electrophoresis signal files (.fsa/.hid) "
+                    "fall outside the MPS/NGS sequencing-read automated scope."
+                )
+            elif undetermined_input and assisted.get("skip_reason_code") == "unsupported_input_type":
                 skip_txt = (
                     "Automated Run 2 was evaluated, and STRhub could not identify a declared sequencing "
                     "input format (such as BAM or FASTQ) or a runnable CLI example in the evaluated "
