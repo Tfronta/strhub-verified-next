@@ -943,6 +943,20 @@ def _output_parent_dirs(unwrapped_cmd: str, option_roles: dict[str, str] | None 
     return _dedupe(dirs)
 
 
+def _cited_run_command(proposal: dict | None, manifest: dict | None) -> tuple[str, str]:
+    """Return `(raw_cmd, cwd)` using the un-rewritten upstream command from
+    `proposal['commands'][0]['cmd']` when `manifest` was proposed from `proposal`
+    and partially rewritten to `/data/...` mounts in Stage 1."""
+    unwrapped, raw_cwd = unwrap_example((((manifest or {}).get("run") or {}).get("cmd") or "") if isinstance(manifest, dict) else "")
+    if isinstance(proposal, dict):
+        cmds = proposal.get("commands") or []
+        if cmds and isinstance(cmds[0], dict) and cmds[0].get("cmd"):
+            cited = str(cmds[0]["cmd"])
+            if unwrapped and ("/data/ref/" in unwrapped or "/data/in/" in unwrapped):
+                return cited, raw_cwd
+    return unwrapped, raw_cwd
+
+
 def needs_reference_genome(
     proposal: dict | None,
     manifest: dict | None,
@@ -954,7 +968,7 @@ def needs_reference_genome(
     `procedure_ready` was False (allowing `verify.yml` to cache/stage `work/ref`)."""
     if not isinstance(manifest, dict):
         return None
-    raw_cmd, _ = unwrap_example((manifest.get("run") or {}).get("cmd") or "")
+    raw_cmd, _ = _cited_run_command(proposal, manifest)
     inputs = manifest.get("inputs") or {}
     input_type = inputs.get("type")
     norm_override = _normalize_platform_override(platform_override)
@@ -971,11 +985,14 @@ def needs_reference_genome(
     tree_paths = set((proposal or {}).get("tree_paths") or [])
     repo_url = (manifest.get("source") or {}).get("repo") or (proposal or {}).get("repo") or ""
     regions = inputs.get("regions") or (fidelity.documented_regions(proposal) if isinstance(proposal, dict) else None)
+    opt_roles = fidelity.documented_option_roles(proposal)
+    multi_req = _is_multi_sample_required(proposal, raw_cmd, opt_roles)
     candidate_cmd, _, _ = _assisted_rewrite_command(
         raw_cmd, input_type, regions, tree_paths=tree_paths, repo_url=repo_url,
-        option_roles=fidelity.documented_option_roles(proposal),
+        option_roles=opt_roles,
         paired_roles=fidelity.documented_parallel_roles(proposal),
         stated_assembly=_hg38_stated(proposal),
+        allow_multi_collapse=not multi_req,
     )
     return input_provenance.reference_for(ds, candidate_cmd)
 
@@ -1333,7 +1350,7 @@ def plan_assisted_run(
     if ".dockerignore" in tree_paths:
         return None
 
-    raw_run_cmd, raw_cwd = unwrap_example((manifest.get("run") or {}).get("cmd") or "")
+    raw_run_cmd, raw_cwd = _cited_run_command(proposal, manifest)
     cwd = raw_cwd or "."
     ex_spec = (manifest.get("example") or {}) if isinstance(manifest.get("example"), dict) else {}
     has_raw_run_cmd = bool(raw_run_cmd and not raw_run_cmd.strip().startswith("true"))
@@ -1355,8 +1372,12 @@ def plan_assisted_run(
     paired_roles = fidelity.documented_parallel_roles(proposal)
     multi_sample_req = _is_multi_sample_required(proposal, raw_run_cmd if has_raw_run_cmd else "", option_roles)
     single_sample_allowed = fidelity.documented_single_sample(proposal, raw_run_cmd)
-    reduction_unproven = detect_recipe.read_sample_count(raw_run_cmd, option_roles) > 1 and not single_sample_allowed
-    external_cardinality_blocked = multi_sample_req or reduction_unproven
+    bundled_multi_sample = (
+        detect_recipe.read_sample_count(raw_run_cmd, option_roles) > 1
+        and not single_sample_allowed
+        and (_verified_bundled_example(proposal, manifest) is not None or bool(review.get("example_ready")))
+    )
+    external_cardinality_blocked = multi_sample_req or bundled_multi_sample
     external_input_blocked = external_cardinality_blocked or (platform_undeclared and not norm_override)
 
     adjustments: list[dict] = []
@@ -1448,7 +1469,7 @@ def plan_assisted_run(
             raw_run_cmd, input_type, regions or doc_regions, tree_paths=tree_paths,
             repo_url=repo_url, option_roles=option_roles, paired_roles=paired_roles,
             stated_assembly=_hg38_stated(proposal),
-            allow_multi_collapse=single_sample_allowed and not multi_sample_req,
+            allow_multi_collapse=not multi_sample_req and not bundled_multi_sample,
         )
         if doc_regions and effective_regions == doc_regions and "/data/in/regions" not in assisted_cmd:
             effective_regions = regions
@@ -1869,6 +1890,8 @@ def plan_assisted_run(
 
         input_bound = f"/data/in/{canonical}" in assisted_cmd
         if not input_bound:
+            if detect_recipe.read_sample_count(raw_run_cmd, option_roles) > 1:
+                return None
             # Only run an unbound documented command when an environment adjustment was already
             # planned (e.g. building Conda from `setup/environment.yml`) so Step 2 surfaces the
             # real installation or missing-path runtime terminal without modifying repo files.
@@ -2039,7 +2062,7 @@ def explain_unassisted_reason(
             )
 
     tree_paths = set((proposal or {}).get("tree_paths") or []) if isinstance(proposal, dict) else set()
-    raw_run_cmd, _ = unwrap_example(((manifest or {}).get("run") or {}).get("cmd") or "") if isinstance(manifest, dict) else ("", "")
+    raw_run_cmd, _ = _cited_run_command(proposal, manifest)
     it_prop = ((proposal or {}).get("input_type") or {}) if isinstance(proposal, dict) else {}
 
     # Priority 1: Unsupported input modality (for example raw FAST5 signal, capillary .fsa, cohort, VCF, MAF)
@@ -2193,12 +2216,20 @@ def explain_unassisted_reason(
         )
 
     repo_url = (((manifest or {}).get("source") or {}).get("repo") or (proposal or {}).get("repo") or "")
+    bundled_multi_un = (
+        detect_recipe.read_sample_count(raw_run_cmd, opt_roles) > 1
+        and not fidelity.documented_single_sample(proposal, raw_run_cmd)
+        and (
+            _verified_bundled_example(proposal, manifest) is not None
+            or bool(isinstance(review, dict) and review.get("example_ready"))
+        )
+    )
     assisted_cmd, _, _ = _assisted_rewrite_command(
         raw_run_cmd, input_type, inputs.get("regions") or fidelity.documented_regions(proposal),
         tree_paths=tree_paths, repo_url=repo_url,
         option_roles=opt_roles, paired_roles=fidelity.documented_parallel_roles(proposal),
         stated_assembly=_hg38_stated(proposal),
-        allow_multi_collapse=False,
+        allow_multi_collapse=not _is_multi_sample_required(proposal, raw_run_cmd, opt_roles) and not bundled_multi_un,
     )
     # In the order the plan applies them, so the reason given is the one that stopped it.
     if re.search(r"(?:hg19|grch37|b37|hs37d5)(?![a-z0-9])", assisted_cmd, re.I) and ds.get("reference") == "hg38":
@@ -2231,9 +2262,8 @@ def explain_unassisted_reason(
             return (
                 "multi_sample_reduction_unproven",
                 "Automated Run 2 was evaluated, and the documented command passes multiple input "
-                "samples while the documentation does not state that a single sample is valid "
-                "(for example `one or more BAM files` or a single-sample invocation example), "
-                "so STRhub did not collapse the sample list automatically.",
+                "samples along with parallel options or distinct sample slots that could not be safely "
+                "reduced to a single reference sample without guessing.",
             )
         return (
             "custom_input_layout",

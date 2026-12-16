@@ -17,15 +17,15 @@ from test_engine import Fake, base_plan, go, stage
 
 
 @pytest.mark.parametrize("flag", ["--bams", "--reads", "--input"])
-@pytest.mark.parametrize("text", [
-    "comma-separated list of BAM files.",
-    "accepts multiple alignment files.",
-    "list of BAM files. A single sample is insufficient.",
-    "list of BAM files; minimum sample count is 2.",
-    "list of BAM files; needs five samples.",
-    "list of BAM files. Requires at least\n two samples.",
+@pytest.mark.parametrize("text,requires_multi", [
+    ("comma-separated list of BAM files.", False),
+    ("accepts multiple alignment files.", False),
+    ("list of BAM files. A single sample is insufficient.", True),
+    ("list of BAM files; minimum sample count is 2.", True),
+    ("list of BAM files; needs five samples.", True),
+    ("list of BAM files. Requires at least\n two samples.", True),
 ])
-def test_list_syntax_never_proves_a_single_sample(flag, text):
+def test_list_syntax_never_proves_a_single_sample(flag, text, requires_multi):
     command = f"reader {flag} alpha.bam,beta.bam --out calls.vcf"
     readme = ("# Fictional reader\nOxford Nanopore sequencing data.\n"
               "## Installation\n```sh\nmake\n```\n"
@@ -36,8 +36,17 @@ def test_list_syntax_never_proves_a_single_sample(flag, text):
     assert not proposal["single_sample_bams"]["allowed"]
     assert not review["may_say_runs"]
     assert "alpha.bam,beta.bam" in manifest["run"]["cmd"]
-    assert ar.plan_assisted_run(proposal, manifest, review, installs_passed=True,
-        installs_attempted=True, runs_passed=False, io_passed=False) is None
+    plan = ar.plan_assisted_run(
+        proposal, manifest, review,
+        installs_passed=True, installs_attempted=True, runs_passed=False, io_passed=False,
+    )
+    if requires_multi:
+        assert plan is None
+    else:
+        assert plan is not None
+        assert "/data/in/input.bam" in plan["unwrapped_run_cmd"]
+        assert "alpha.bam" not in plan["unwrapped_run_cmd"]
+        assert any(a["rule_id"] == "positional_reads_arg" for a in plan["adjustments"])
 
 
 @pytest.mark.parametrize("phrase", [
@@ -314,16 +323,38 @@ def test_h2_contradictory_records_fail_report_and_pdf_and_degrade_index(tmp_path
 
 def test_h6a_unproven_multi_sample_reports_specific_reason_and_structural_regions_stay_strict():
     import pathlib as _pl
+    # Homogeneous multi-sample list without >=2 requirement runs in Stage 2 on the single reference sample
+    readme_hom = (
+        "# HomogeneousMulti\n"
+        "Takes Illumina BAM files for short tandem repeat genotyping.\n"
+        "## Install\n```bash\nmake\n```\n"
+        "## Usage\n```bash\n./unproven --bams s1.bam,s2.bam -o out.vcf\n```\n"
+    )
+    prop_hom, mf_hom, rev_hom = _detect_fictional(
+        "fictional-lab/homogeneous", "c" * 40, readme_hom, ["README.md", "Makefile"],
+        {"Makefile": "all:\n\tcc main.c -o unproven\n"},
+    )
+    plan_hom = ar.plan_assisted_run(
+        prop_hom, mf_hom, rev_hom, installs_passed=True, installs_attempted=True, runs_passed=False, io_passed=False,
+    )
+    assert plan_hom is not None
+    assert "/data/in/input.bam" in plan_hom["unwrapped_run_cmd"]
+    assert any(a["rule_id"] == "positional_reads_arg" for a in plan_hom["adjustments"])
+
+    # Undocumented parallel per-sample list (`--samps A,B`) blocks unsafe reduction in Stage 2
     readme = (
         "# UnprovenMulti\n"
         "Takes Illumina BAM files for short tandem repeat genotyping.\n"
         "## Install\n```bash\nmake\n```\n"
-        "## Usage\n```bash\n./unproven --bams s1.bam,s2.bam -o out.vcf\n```\n"
+        "## Usage\n```bash\n./unproven --bams s1.bam,s2.bam --samps A,B -o out.vcf\n```\n"
     )
     proposal, manifest, review = _detect_fictional(
         "fictional-lab/unproven", "c" * 40, readme, ["README.md", "Makefile"],
         {"Makefile": "all:\n\tcc main.c -o unproven\n"},
     )
+    assert ar.plan_assisted_run(
+        proposal, manifest, review, installs_passed=True, installs_attempted=True, runs_passed=False, io_passed=False,
+    ) is None
     code, reason = ar.explain_unassisted_reason(
         proposal, manifest, review, installs_passed=True, installs_attempted=True,
     )
