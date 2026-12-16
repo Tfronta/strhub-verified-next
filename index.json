@@ -1,6 +1,6 @@
 {
   "schema": "strhub-verified/index/3",
-  "generated": "2026-12-16T18:20:04+00:00",
+  "generated": "2026-12-16T18:20:10+00:00",
   "count": 23,
   "tools": [
     {
@@ -1125,10 +1125,10 @@
       "assisted_level": null,
       "content_verified": false,
       "errors_reported": false,
-      "generated": "2026-11-22T19:14:10+00:00",
+      "generated": "2026-12-16T18:19:53+00:00",
       "source_repo": "https://github.com/mcfrith/tandem-genotypes",
       "source_ref": "706a6b6a134788afb689e35445c67b4c2ae40666",
-      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059506033",
+      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870134514",
       "distinct_str_loci": null,
       "distinct_snp_markers": null,
       "total_reads": null,
@@ -1143,7 +1143,7 @@
           "version": "1.9.2",
           "variant": null,
           "committed": "2024-06-25T08:52:29Z",
-          "generated": "2026-11-22T19:14:10+00:00",
+          "generated": "2026-12-16T18:19:53+00:00",
           "level": "available",
           "label": "Could not be determined",
           "verdict": "undetermined",
@@ -1152,7 +1152,7 @@
           "assisted_level": null,
           "content_verified": false,
           "errors_reported": false,
-          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059506033",
+          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870134514",
           "report": "tandem-genotypes/706a6b6a134788afb689e35445c67b4c2ae40666/tandem-genotypes.json",
           "page": "tandem-genotypes/706a6b6a134788afb689e35445c67b4c2ae40666/tandem-genotypes.html",
           "pdf": "tandem-genotypes/706a6b6a134788afb689e35445c67b4c2ae40666/tandem-genotypes.pdf"

@@ -12,8 +12,6 @@ What stopped it, and what its owner can be asked:
 
 - STRhub has no reference sample of the kind this tool reads, and the repository ships no example to run, so nothing was executed.
   - The tool's owner: open an issue, "Ship a small example dataset".
-- The environment did not build from the install steps found in the repository.
-  - The tool's owner: open an issue, "Build fails from a clean checkout".
 
 Reached **Available**: the pinned public source exists.
 
@@ -42,16 +40,21 @@ Quoted from the repository's README at the verified commit. STRhub did not estab
 The run step was skipped. This command was not executed by that step.
 
 ```
-cd '.' && touch /tmp/.strhub_mark && ( tandem-genotypes -g refGene.txt microsat.txt alignments.maf > tg.txt ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p "/data/out/$(dirname "$f")" && cp "$f" "/data/out/$f"; done; exit $rc
+cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; tandem-genotypes -g refGene.txt microsat.txt alignments.maf > tg.txt ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p "/data/out/$(dirname "$f")" && cp "$f" "/data/out/$f"; done; exit $rc
 ```
+
+## 2. Automated run with suggested documentation adjustments
+
+- Outcome: **Evaluated automatically (container run not launched)**
+- Diagnostic: Automated Run 2 was evaluated, and no public single-sample reference dataset is registered for multiple-alignment files (MAF).
 
 ## Run details
 
 - Source: `https://github.com/mcfrith/tandem-genotypes` @ `706a6b6a134788afb689e35445c67b4c2ae40666`
 - Environment: ubuntu-22.04 (`Dockerfile`)
-- Generated: 2026-11-22T19:14:10+00:00
+- Generated: 2026-12-16T18:19:53+00:00
 - Upstream: The verified commit is the head of `master`.
-- CI run: https://github.com/Tfronta/strhub-verified-next/actions/runs/45059506033
+- CI run: https://github.com/Tfronta/strhub-verified-next/actions/runs/49870134514
 
 ## Verification matrix
 
@@ -69,6 +72,7 @@ What this run's configuration rests on, each item at the verified commit. Open a
 - Example data: [`tests/small-rep.bed`](https://github.com/mcfrith/tandem-genotypes/blob/706a6b6a134788afb689e35445c67b4c2ae40666/tests/small-rep.bed)
 - Example data: [`tests/far.bed`](https://github.com/mcfrith/tandem-genotypes/blob/706a6b6a134788afb689e35445c67b4c2ae40666/tests/far.bed)
 - Example data: [`tests/slop3.bed`](https://github.com/mcfrith/tandem-genotypes/blob/706a6b6a134788afb689e35445c67b4c2ae40666/tests/slop3.bed)
+- Example data: [`tests/far.maf`](https://github.com/mcfrith/tandem-genotypes/blob/706a6b6a134788afb689e35445c67b4c2ae40666/tests/far.maf)
 - Known issue: [`README.md` line 317](https://github.com/mcfrith/tandem-genotypes/blob/706a6b6a134788afb689e35445c67b4c2ae40666/README.md#L317): `Limitations`
 - Documented input: [`README.md` line 103](https://github.com/mcfrith/tandem-genotypes/blob/706a6b6a134788afb689e35445c67b4c2ae40666/README.md#L103): `This uses 3 input files: the read sequences (in fastq or fasta`
 
@@ -86,26 +90,26 @@ What this run's configuration rests on, each item at the verified commit. Open a
 Recorded automatically from the tool's public files when this run was configured. **Not verified by execution**, and not part of the gates above. Useful for what to check by hand.
 
 - Environment: no proven installation profile; STRhub did not manufacture installation steps.
-- Run command: the README's own command, rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes.
+- Run command: the README's own command, unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes.
 
 ## Out of scope
 
 This report does not evaluate any of the following:
 
-- Genotype correctness or accuracy
-- Concordance against known truth sets
-- Sensitivity, specificity, or stutter performance
-- Allele calling accuracy or forensic casework suitability
-- Regulatory compliance or ISO accreditation
-- Multi-laboratory or multi-dataset reproducibility
+- Interactive R or Python library packages without a standalone CLI executable
+- Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software
+- Comparative benchmarking or performance ranking across competing tools
+- Genotype correctness, allele calling accuracy, or concordance against truth sets
+- Sensitivity, specificity, stutter modeling, or mixture deconvolution
+- Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)
 
 ## Limitations
 
-- Single reference dataset per input type
+- Single reference dataset slice per input type (not a multi-dataset benchmark)
 - Single containerized environment (Docker / ubuntu-22.04)
-- No truth-set comparison or ground-truth genotypes
-- No accuracy or concordance assessment
-- No forensic or clinical validation of results
+- No comparative benchmarking or performance ranking across competing tools
+- No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment
+- No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)
 - No sequencing data were processed because execution did not complete
 
 ## Scope (read this)
