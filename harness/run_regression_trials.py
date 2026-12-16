@@ -22,7 +22,7 @@ import tempfile
 import time
 
 ENGINE_REPO = "Tfronta/strhub-verified-next"
-DEFAULT_BRANCH = "audit/strict-reproducibility"
+DEFAULT_BRANCH = "main"
 
 # Archetype matrix: only public URL (+ optional explicit branch), zero stored recipes.
 CONTROL_SUITE = [

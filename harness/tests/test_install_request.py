@@ -28,7 +28,9 @@ def test_a_download_piped_to_a_shell_is_asked_of_the_author_with_its_line():
     assert lead["code"] == "install_not_copyable"
     assert "README.md, line 6: `curl https://example.org/install.sh | sh`" in lead["what"]
     assert lead["ask_owner"]["title"] == "Write the installation as commands that can be copied and run"
-    assert "What stopped it:" in lead["ask_owner"]["body"] and "GUIA-PASO-1.md" in lead["ask_owner"]["body"]
+    assert "What stopped it:" in lead["ask_owner"]["body"]
+    assert "https://strhub.app/verified/requirements" in lead["ask_owner"]["body"]
+    assert "GUIA-PASO-1.md" not in lead["ask_owner"]["body"]
     # Nothing was built, so nothing is said to have failed to build.
     assert "build_failed" not in [b["code"] for b in v["blockers"]]
     step1 = ct.step1_says({"verdict": v, "procedure_review": review})

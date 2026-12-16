@@ -257,11 +257,15 @@ def check(manifest_path: str, out_dir: str, regions_path=None, panel_path=None) 
             results.append(entry)
             continue
         if auto:
+            import zlib as _zlib
             reg_p = pathlib.Path(regions_path) if regions_path else None
             pan_p = pathlib.Path(panel_path) if panel_path else None
-            best_f, best_auto = None, None
+            best_f, best_auto, best_key = None, None, None
             for cand_f in matches:
-                cand_auto = _auto_entry(cand_f, spec.get("format", "tsv"), content_spec, reg_p, panel_names, pan_p)
+                try:
+                    cand_auto = _auto_entry(cand_f, spec.get("format", "tsv"), content_spec, reg_p, panel_names, pan_p)
+                except (OSError, EOFError, _zlib.error, UnicodeError, ValueError) as exc:
+                    cand_auto = {"mode": "auto", "checks": {"readable": False}, "stats": {"rows": 0}, "passed": False, "error": str(exc)}
                 st = cand_auto.get("stats") or {}
                 key = (cand_auto["passed"], st.get("distinct_loci", 0), st.get("total_reads", 0), st.get("rows", 0))
                 if best_auto is None or key > best_key:
@@ -269,9 +273,13 @@ def check(manifest_path: str, out_dir: str, regions_path=None, panel_path=None) 
             entry["resolved"] = str(best_f.relative_to(out))
             entry.update(best_auto)
         else:
+            import zlib as _zlib
             f = matches[0]
             entry["resolved"] = str(f.relative_to(out))
-            entry.update(_check_one(f, content_spec))
+            try:
+                entry.update(_check_one(f, content_spec))
+            except (OSError, EOFError, _zlib.error, UnicodeError, ValueError) as exc:
+                entry.update({"checks": {"readable": False}, "stats": {"rows": 0}, "passed": False, "error": str(exc)})
         ok = ok and entry["passed"]
         results.append(entry)
 

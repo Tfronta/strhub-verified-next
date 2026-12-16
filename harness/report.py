@@ -131,6 +131,7 @@ def build_output_preview(
     is_vcf_name = lower_name.endswith((".vcf", ".vcf.gz"))
     read_cap = OUTPUT_PREVIEW_VCF_READ_CAP if is_vcf_name else OUTPUT_PREVIEW_READ_CAP
     import gzip as _gzip
+    import zlib as _zlib
     try:
         if lower_name.endswith(".gz"):
             with _gzip.open(chosen, "rb") as gz:
@@ -138,7 +139,7 @@ def build_output_preview(
         else:
             with open(chosen, "rb") as fh:
                 raw = fh.read(read_cap + 1)
-    except OSError:
+    except (OSError, EOFError, _zlib.error):
         return None
     if not raw:
         return None
@@ -961,9 +962,12 @@ def _summary_html(report: dict, slug: str) -> str:
         missing_html = ""
         if s1.get("missing_text"):
             mitems = "".join(f"<li>{esc(b)}</li>" for b in s1["missing_text"])
-            missing_html = (f"<p>Missing from the commit, by the blocks "
-                            f"<code>{esc(s1.get('guide', 'docs/GUIA-PASO-1.md'))}</code> asks for:</p>"
-                            f"<ul class='stats'>{mitems}</ul>")
+            missing_html = (
+                "<p>Missing from the commit, by the blocks the "
+                "<a href='https://strhub.app/verified/requirements'>documentation requirements guide</a> "
+                "asks for:</p>"
+                f"<ul class='stats'>{mitems}</ul>"
+            )
         step1_block = (f"<p><b>Step 1, the documented run: {esc(s1['headline'])}</b> "
                        f"{esc(s1.get('body', ''))}</p>{missing_html}")
     v = report.get("verdict") or {}
@@ -1491,12 +1495,17 @@ def main() -> int:
         except Exception:  # noqa: BLE001
             datasets = []
 
+    avail_ok = _status(args.available)
+    inst_ok = bool(_status(args.installs) and avail_ok)
+    runs_ok = bool(_status(args.runs) and inst_ok)
+    io_ok = bool(io_pass and runs_ok)
+    content_ok = bool(content_pass and io_ok)
     gates = {
-        "available": _status(args.available),
-        "installs": _status(args.installs),
-        "runs": _status(args.runs),
-        "io": io_pass,
-        "content": bool(content_pass and io_pass and _status(args.runs)),
+        "available": avail_ok,
+        "installs": inst_ok,
+        "runs": runs_ok,
+        "io": io_ok,
+        "content": content_ok,
     }
     # The tool's own example, outside the ladder: present only when the manifest
     # declared one, so older readers that iterate the five ladder gates see
@@ -1520,7 +1529,7 @@ def main() -> int:
                 "The example's command did not exit successfully "
                 f"(step outcome: {args.example_runs}), so the files it left behind "
                 "are not counted as its output.")
-        gates["example"] = bool(example_detail.get("passed")) and ran_ok
+        gates["example"] = bool(example_detail.get("passed")) and ran_ok and inst_ok
 
     # Highest contiguous green gate from the bottom of the ladder.
     level = "none"

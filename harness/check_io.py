@@ -15,6 +15,7 @@ import gzip
 import json
 import pathlib
 import sys
+import zlib
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import _manifest  # noqa: E402
@@ -45,7 +46,7 @@ def _vcf_file(path: pathlib.Path, out: pathlib.Path, spec: dict) -> dict:
             result["checks"]["must_contain"] = not missing
             if missing:
                 result["missing"] = missing
-    except (vcf_structure.VCFError, OSError, EOFError, UnicodeError, ValueError) as exc:
+    except (vcf_structure.VCFError, OSError, EOFError, zlib.error, UnicodeError, ValueError) as exc:
         result["validation_status"] = "unsupported" if isinstance(exc, vcf_structure.UnsupportedVCF) else "invalid"
         result["checks"]["parses_as_vcf"] = False
         result["checks"]["min_records"] = False
@@ -164,18 +165,20 @@ def check(manifest_path: str, out_dir: str) -> dict:
             try:
                 n = _count_records(f, spec["format"])
                 parses = True
+                if spec.get("must_contain"):
+                    blob = _read_text(f)
+                    missing = [s for s in spec["must_contain"] if s not in blob]
+                    cand["checks"]["must_contain"] = not missing
+                    if missing:
+                        cand["missing"] = missing
             except Exception as exc:  # noqa: BLE001
                 n, parses = 0, False
                 cand["parse_error"] = str(exc)
+                if spec.get("must_contain"):
+                    cand["checks"]["must_contain"] = False
             cand["checks"]["parses_as_" + spec["format"]] = parses
             cand["records"] = n
             cand["checks"]["min_records"] = n >= spec.get("min_records", 1)
-            if spec.get("must_contain"):
-                blob = _read_text(f)
-                missing = [s for s in spec["must_contain"] if s not in blob]
-                cand["checks"]["must_contain"] = not missing
-                if missing:
-                    cand["missing"] = missing
             cand["passed"] = all(cand["checks"].values())
             if best_entry is None or (
                 (cand["passed"], cand["records"], cand["checks"]["non_empty"])

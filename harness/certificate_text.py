@@ -767,6 +767,8 @@ def _is_non_shell_command_snippet(cmd: str | None) -> bool:
         return False
     if _re.match(r"^[A-Za-z_.][A-Za-z0-9_.$]*\s*<-\s*", trimmed):
         return True
+    if _re.match(r"^[A-Za-z_.][A-Za-z0-9_.$]*\s+=\s+[A-Za-z_.][A-Za-z0-9_.:]*\s*\(", trimmed):
+        return True
     if _re.match(r"^(?:library|require|source|install\.packages|BiocManager::\w+|devtools::\w+|remotes::\w+)\s*\(", trimmed):
         return True
     if _re.match(r"^[A-Za-z_.][A-Za-z0-9_.]*\s*\(", trimmed) and not _re.match(r"^(?:Rscript|R|python3?|perl|bash|sh)\b", trimmed):
