@@ -3,7 +3,7 @@
   "mode": "publish",
   "tool": {
     "name": "toaSTR",
-    "version": "master",
+    "version": "669e2d6",
     "contact": "https://github.com/labconowl/toastr/issues"
   },
   "submission": {
@@ -22,8 +22,8 @@
     ],
     "source": "generated"
   },
-  "generated": "2026-11-22T19:14:24+00:00",
-  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059535251",
+  "generated": "2026-12-16T18:19:55+00:00",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870149640",
   "run": {
     "cmd": "true  # no command found in the README; nothing to run",
     "effective_cmd": "true  # no command found in the README; nothing to run",
@@ -69,7 +69,7 @@
   ],
   "scope": "Assessment of documented execution in the stated environment and output format. Concerns reproducible execution only; no claim of accuracy, casework fitness, or regulatory validation.",
   "upstream": {
-    "checked": "2026-11-22T19:14:24+00:00",
+    "checked": "2026-12-16T18:19:56+00:00",
     "repo_exists": true,
     "ref_exists": true,
     "default_branch": "master",
@@ -108,8 +108,8 @@
     "status_code": "UNVERIFIED_INSUFFICIENT_DOCS",
     "basis": "recipe",
     "attribution": "strhub",
-    "blocker": "missing_input",
-    "reason": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed.",
+    "blocker": "install_not_copyable",
+    "reason": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
     "amendments": [
       {
         "code": "command_evidence_missing",
@@ -126,6 +126,10 @@
       {
         "code": "install_not_copyable",
         "what": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub."
+      },
+      {
+        "code": "input_undetermined",
+        "what": "STRhub could not identify a declared input file format in the evaluated documentation, and no runnable CLI example was detected, so automatic staging stopped without guessing."
       },
       {
         "code": "output_unnamed",
@@ -178,11 +182,7 @@
       },
       "harness_choices": {
         "dataset": null,
-        "platform": {
-          "selected": "illumina",
-          "basis": "counted_unproven",
-          "supported_platforms": []
-        },
+        "platform": null,
         "assembly": null,
         "regions_layout": null,
         "base_environment": null
@@ -215,8 +215,8 @@
       "executed_sha256": "a0c978938beb28f0f3787e7ae0e1b614d2d0a637f0fb037c95be7477acd398b6",
       "citations": []
     },
-    "manifest_sha256": "756889c1ea4b98fddb04f741198c15440cc1281691c360d5c9c380f045bdfa9f",
-    "evidence_sha256": "f05d903a2f0a12978c2a186d4bc6884a51795f38b36428bcca79dae1330c707c",
+    "manifest_sha256": "996965e5f58b3384f9071182a6970c6798ab788d1fa19b66a7c72cc554acb594",
+    "evidence_sha256": "6c238a291ae31d2d475dbe4c7e12c362ad17bcce1b8d1842c968015de1116db0",
     "evidence": {
       "schema": "strhub-procedure-evidence/1",
       "manifest": {
@@ -261,7 +261,7 @@
         "tool": {
           "contact": "https://github.com/labconowl/toastr/issues",
           "name": "toaSTR",
-          "version": "master"
+          "version": "669e2d6"
         }
       },
       "proposal": {
@@ -332,7 +332,10 @@
           "candidates": [],
           "evidence_source": null,
           "how": "counted",
-          "platform": "illumina",
+          "modality": null,
+          "modality_evidence_source": null,
+          "platform": null,
+          "platform_basis": null,
           "platform_evidence_source": null,
           "platform_how": "counted",
           "signals": {
@@ -342,7 +345,10 @@
             "hg19": 0,
             "hg38": 0,
             "illumina": 0,
+            "long": 0,
             "ont": 0,
+            "pacbio": 0,
+            "short": 0,
             "snp": 0,
             "ystr": 0
           },
@@ -350,6 +356,7 @@
             "against": [],
             "determined": false,
             "inputs": [],
+            "modality": [],
             "platform": [],
             "recommendation": null
           },
@@ -358,12 +365,14 @@
           "unsupported": null,
           "warnings": []
         },
+        "install_scripts": {},
         "known_issues": [],
         "limitations": [
           "install_profile_unsupported",
           "no_command",
-          "no_reference_dataset"
+          "input_undetermined"
         ],
+        "option_roles": [],
         "output": {
           "evidence_source": null,
           "format": null,
@@ -417,6 +426,7 @@
           "bioconda": {},
           "documented": []
         },
+        "remote_requirements": {},
         "repo": "https://github.com/labconowl/toastr",
         "schema": "strhub-verified/recipe-proposal/1",
         "single_sample_bams": {
@@ -424,6 +434,7 @@
           "evidence_source": null,
           "file": null,
           "line": null,
+          "multi_sample_required": false,
           "paired_flags": [],
           "text": null
         },
@@ -450,7 +461,7 @@
       "limitations": [
         "install_profile_unsupported",
         "no_command",
-        "no_reference_dataset"
+        "input_undetermined"
       ],
       "caveat_items": [
         "Environment: no proven installation profile; STRhub did not manufacture installation steps."
@@ -480,11 +491,7 @@
     },
     "harness_choices": {
       "dataset": null,
-      "platform": {
-        "selected": "illumina",
-        "basis": "counted_unproven",
-        "supported_platforms": []
-      },
+      "platform": null,
       "assembly": null,
       "regions_layout": null,
       "base_environment": null
@@ -498,8 +505,8 @@
   "verdict": {
     "code": "undetermined",
     "title": "Could not be determined",
-    "basis": "recipe",
-    "reason": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed.",
+    "basis": "readme",
+    "reason": "STRhub could not work out how to install or run this tool from its repository. The repository documentation (README, linked docs, and build files) does not say enough for a stranger to run it.",
     "readme_gaps": [
       {
         "item": "command",
@@ -515,7 +522,18 @@
       }
     ],
     "status_code": "UNVERIFIED_INSUFFICIENT_DOCS",
+    "failure_phase": "pre_execution",
+    "content_verified": false,
+    "output_status": "no_output",
     "blockers": [
+      {
+        "code": "install_not_copyable",
+        "what": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
+        "ask_owner": {
+          "title": "Write the installation as commands that can be copied and run",
+          "body": "STRhub Verified reads the installation from the repository's documentation and runs it exactly as written, adding nothing. At this commit it could not follow it. Writing the installation as plain commands in one code block (apt, conda, pip, make or cmake, with the files they name in the repository) lets a new user, a reviewer and STRhub install the tool by copying it. The forms it can follow are listed in the guide: https://strhub.app/verified/requirements What stopped it: No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub."
+        }
+      },
       {
         "code": "no_command",
         "what": "No command line invoking the tool was found in the README.",
@@ -525,22 +543,38 @@
         }
       },
       {
-        "code": "no_reference_dataset",
-        "what": "STRhub has no reference sample of the kind this tool reads, and the repository ships no example to run, so nothing was executed.",
+        "code": "input_undetermined",
+        "what": "STRhub could not identify a declared input file format (such as BAM or FASTQ) or a runnable CLI example in the evaluated documentation, so nothing was executed.",
         "ask_owner": {
-          "title": "Ship a small example dataset",
-          "body": "STRhub Verified could not run the tool: it holds no public reference sample of the input type the README describes, and the repository ships no example data. A small example (a few reads and the expected output) would let a new user, and STRhub, run it end-to-end."
-        }
-      },
-      {
-        "code": "build_failed",
-        "what": "The environment did not build from the install steps found in the repository.",
-        "ask_owner": {
-          "title": "Build fails from a clean checkout",
-          "body": "STRhub Verified tried to build the tool from a clean checkout at the pinned commit, following the repository's own install steps, and the build failed. The build log is linked from the run."
+          "title": "Document the expected input format and a runnable CLI example",
+          "body": "STRhub Verified could not identify from the evaluated documentation what input file format a command-line run expects (for example BAM, FASTQ, or another file format). Stating the expected input format and a copyable CLI example in README.md would let users and automated checks run it without guessing."
         }
       }
     ]
+  },
+  "output_verification": {
+    "io_passed": false,
+    "content_verified": false,
+    "status": "no_output",
+    "note": "No verified output file produced in this run.",
+    "note_es": "No se gener\u00f3 archivo de salida verificado en esta corrida."
+  },
+  "assisted_run": {
+    "schema": "strhub-assisted-remediation/1",
+    "attempted": false,
+    "evaluated": true,
+    "passed": false,
+    "level": "available",
+    "skip_reason_code": "no_run_command",
+    "skip_reason": "Automated Run 2 was evaluated, and no concrete command-line invocation was found in the public documentation to execute without inventing commands.",
+    "gates": {
+      "available": true,
+      "installs": false,
+      "runs": false,
+      "io": false,
+      "content": false
+    },
+    "adjustments": []
   },
   "recommendations": [
     {
@@ -549,11 +583,15 @@
     }
   ],
   "step1": {
-    "code": "ours",
-    "headline": "STRhub could not attempt the documented run.",
-    "body": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed. The limitation is ours. Nothing here is a finding about the tool.",
-    "missing": [],
-    "missing_text": [],
+    "code": "cannot_tell",
+    "headline": "As documented, a third party cannot tell how to run it.",
+    "body": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the repository documentation (README, linked docs, and build files) at this commit. We suggest adding it so you can try the link again on the new commit.",
+    "missing": [
+      "install"
+    ],
+    "missing_text": [
+      "Installation, copyable"
+    ],
     "guide": "docs/GUIA-PASO-1.md"
   },
   "certificate": {
@@ -580,13 +618,18 @@
         "key": "output",
         "label": "Output generated",
         "status": "NOT ATTEMPTED"
+      },
+      {
+        "key": "content",
+        "label": "Plausible output",
+        "status": "NOT ATTEMPTED"
       }
     ],
     "summary": {
       "purpose": "Evaluate whether the tool installs, runs end-to-end, and produces structurally valid output.",
       "result": "Could not be determined",
       "reached": "Available, 1/5 gates passed",
-      "why": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed.",
+      "why": "STRhub could not work out how to install or run this tool from its repository. The repository documentation (README, linked docs, and build files) does not say enough for a stranger to run it.",
       "scope": "Installation, execution, and output structure evaluation.",
       "not_evaluated": [
         "Genotype accuracy",
@@ -606,7 +649,7 @@
       },
       {
         "title": "Verdict: Could not be determined",
-        "body": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed."
+        "body": "STRhub could not work out how to install or run this tool from its repository. The repository documentation (README, linked docs, and build files) does not say enough for a stranger to run it."
       },
       {
         "title": "Reproducibility not established",
@@ -614,24 +657,24 @@
       }
     ],
     "out_of_scope": [
-      "Genotype correctness or accuracy",
-      "Concordance against known truth sets",
-      "Sensitivity, specificity, or stutter performance",
-      "Allele calling accuracy or forensic casework suitability",
-      "Regulatory compliance or ISO accreditation",
-      "Multi-laboratory or multi-dataset reproducibility"
+      "Interactive R or Python library packages without a standalone CLI executable",
+      "Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software",
+      "Comparative benchmarking or performance ranking across competing tools",
+      "Genotype correctness, allele calling accuracy, or concordance against truth sets",
+      "Sensitivity, specificity, stutter modeling, or mixture deconvolution",
+      "Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)"
     ],
     "limitations": [
-      "Single reference dataset per input type",
+      "Single reference dataset slice per input type (not a multi-dataset benchmark)",
       "Single containerized environment (Docker / ubuntu-22.04)",
-      "No truth-set comparison or ground-truth genotypes",
-      "No accuracy or concordance assessment",
-      "No forensic or clinical validation of results",
+      "No comparative benchmarking or performance ranking across competing tools",
+      "No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment",
+      "No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)",
       "No sequencing data were processed because execution did not complete"
     ],
     "scope": {
-      "statement": "Independent automated evaluation of reproducible execution. It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized environment.",
-      "not": "This is not an analytical validation. Genotype accuracy, concordance, forensic suitability, and regulatory compliance are out of scope.",
+      "statement": "Independent evaluation of reproducible execution for Linux command-line (CLI) STR profiling and genotyping tools on MPS/NGS sequencing reads (FASTQ, BAM, CRAM). It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized CPU container.",
+      "not": "This is not a comparative benchmark or an analytical validation. Interactive R or Python library packages without a standalone CLI, desktop graphical interfaces (GUI), capillary electrophoresis (.fsa/.hid) software, and analytical laboratory claims (genotype accuracy, concordance, forensic casework suitability, or SWGDAM/ISFG/ISO 17025 accreditation) are out of scope.",
       "disclaimer": "Each result is a dated snapshot, verified on the tool's public repository at a pinned commit. STRhub does not store tool source code."
     }
   }
