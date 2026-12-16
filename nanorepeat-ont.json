@@ -22,12 +22,12 @@
     ],
     "source": "documented"
   },
-  "generated": "2026-11-22T19:15:26+00:00",
-  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059567503",
+  "generated": "2026-12-16T18:21:23+00:00",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870034308",
   "run": {
     "cmd": "nanoRepeat.py -i path/to/NanoRepeat_v1.3_example_data/HG002/hg002_Q20.20210805_3flowcells.hs37d5.example_regions.bam -t bam -d ont_q20 -r path/to/NanoRepeat_v1.3_example_data/HG002/GRCh37_chr1.fasta -b path/to/NanoRepeat_v1.3_example_data/HG002/HG002_GRCh37_example_regions.bed -c 4 --samtools path/to/samtools --minimap2 path/to/minimap2 -o ./nanorepeat_output/HG002",
     "cwd": ".",
-    "effective_cmd": "cd '.' && touch /tmp/.strhub_mark && ( nanoRepeat.py -i path/to/NanoRepeat_v1.3_example_data/HG002/hg002_Q20.20210805_3flowcells.hs37d5.example_regions.bam -t bam -d ont_q20 -r path/to/NanoRepeat_v1.3_example_data/HG002/GRCh37_chr1.fasta -b path/to/NanoRepeat_v1.3_example_data/HG002/HG002_GRCh37_example_regions.bed -c 4 --samtools path/to/samtools --minimap2 path/to/minimap2 -o ./nanorepeat_output/HG002 ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
+    "effective_cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; nanoRepeat.py -i path/to/NanoRepeat_v1.3_example_data/HG002/hg002_Q20.20210805_3flowcells.hs37d5.example_regions.bam -t bam -d ont_q20 -r path/to/NanoRepeat_v1.3_example_data/HG002/GRCh37_chr1.fasta -b path/to/NanoRepeat_v1.3_example_data/HG002/HG002_GRCh37_example_regions.bed -c 4 --samtools path/to/samtools --minimap2 path/to/minimap2 -o ./nanorepeat_output/HG002 ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
     "step_outcome": "skipped"
   },
   "instrument": "documented",
@@ -72,7 +72,7 @@
   ],
   "scope": "Assessment of documented execution in the stated environment and output format. Concerns reproducible execution only; no claim of accuracy, casework fitness, or regulatory validation.",
   "upstream": {
-    "checked": "2026-11-22T19:15:26+00:00",
+    "checked": "2026-12-16T18:21:23+00:00",
     "repo_exists": true,
     "ref_exists": true,
     "default_branch": "master",
@@ -80,7 +80,7 @@
     "behind_by": 1
   },
   "needed_beyond_repo": [
-    "A base environment for the documented installation: STRhub ran the repository's install commands unchanged on Ubuntu 22.04, package lists refreshed, apt answering yes, plus Miniforge (conda, python, pip). Base-image and package versions are not frozen by the commands."
+    "A base environment for the documented installation: STRhub ran the repository's install commands unchanged on constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv; Miniforge 26.9.4-2 (bbaf16b3897d). Base-image and package versions are not frozen by the commands."
   ],
   "author_known_issues": [
     {
@@ -142,10 +142,10 @@
   "caveats": {
     "source": "detect_recipe",
     "items": [
-      "Environment: STRhub transcribed the documented installation commands unchanged into its own carrier (Ubuntu 22.04, package lists refreshed, apt answering yes, plus Miniforge (conda, python, pip)).",
+      "Environment: documented install transcribed unchanged into STRhub's carrier (constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv; Miniforge 26.9.4-2 (bbaf16b3897d)).",
       "Input: the README documents BAM and FASTQ (line 81); this plan selects STRhub's ont-bam-hg38 reference data. Supported platforms documented: ont, pacbio; STRhub selected ont for this trial.",
       "Evaluator limitation: the command names a different assembly from the registered hg38 dataset.",
-      "Run command: the README's own command, rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes.",
+      "Run command: the README's own command, unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes.",
       "File: the documented command reads path/to/NanoRepeat_v1.3_example_data/HG002/HG002_GRCh37_example_regions.bed (after -b), which is neither in the repository nor among STRhub's data."
     ]
   },
@@ -236,10 +236,10 @@
         "verified": true,
         "kind": "doc",
         "path": "README.md",
-        "line": 89,
-        "end_line": 89,
+        "line": 115,
+        "end_line": 115,
         "document_sha256": "e09599d4590f38afd7933ad749a43344ef2a7f9ce99a1ac32f98960517e3c325",
-        "evidence_source": "README.md:L89"
+        "evidence_source": "README.md:L115"
       }
     },
     "unbacked_inferences": [],
@@ -277,7 +277,7 @@
         },
         "output_format": {
           "glob": "**/*.t[sx][vt]",
-          "evidence_source": "README.md:L89"
+          "evidence_source": "README.md:L115"
         }
       },
       "derived": {
@@ -305,9 +305,17 @@
         },
         "regions_layout": null,
         "base_environment": {
-          "image": "ubuntu:22.04",
-          "description": "Ubuntu 22.04, package lists refreshed, apt answering yes, plus Miniforge (conda, python, pip)",
-          "added_packages": [],
+          "image": "ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb",
+          "description": "constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv; Miniforge 26.9.4-2 (bbaf16b3897d)",
+          "added_packages": [
+            "ca-certificates",
+            "curl",
+            "git",
+            "build-essential",
+            "python3",
+            "python3-pip",
+            "python3-venv"
+          ],
           "miniforge": true,
           "submodules": false
         }
@@ -324,7 +332,7 @@
       "profile": "strhub-documented-install/1",
       "ready": true,
       "method": "pip",
-      "reason": "Transcribe the installation commands the repository documents, unchanged and in order, into a fixed evaluator carrier; no step, dependency, option or choice was added.",
+      "reason": "Transcribe the installation commands the repository documents, unchanged and in order, into a constant evaluator baseline carrier; no adaptive step, dependency, option or choice was added.",
       "repo": "https://github.com/WGLab/NanoRepeat",
       "ref": "aa5ceb4eb92bc92acc718434b2fcb9f387009084",
       "documents": [
@@ -376,10 +384,39 @@
       ],
       "conda_environment": "nanorepeat",
       "base_condition": {
-        "image": "ubuntu:22.04",
-        "description": "Ubuntu 22.04, package lists refreshed, apt answering yes, plus Miniforge (conda, python, pip)",
-        "role": "evaluator base environment",
-        "added_packages": [],
+        "image": "ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb",
+        "description": "constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv; Miniforge 26.9.4-2 (bbaf16b3897d)",
+        "role": "constant evaluator baseline",
+        "baseline": {
+          "env": {
+            "DEBIAN_FRONTEND": "noninteractive"
+          },
+          "apt_assume_yes": true,
+          "apt_update": true,
+          "packages": [
+            "ca-certificates",
+            "curl",
+            "git",
+            "build-essential",
+            "python3",
+            "python3-pip",
+            "python3-venv"
+          ],
+          "miniforge": {
+            "version": "26.9.4-2",
+            "url": "https://github.com/conda-forge/miniforge/releases/download/26.9.4-2/Miniforge3-Linux-x86_64.sh",
+            "sha256": "bbaf16b3897da24c4be50315934ba74848f617b4495982841d6a0a60e0edbbdf"
+          }
+        },
+        "added_packages": [
+          "ca-certificates",
+          "curl",
+          "git",
+          "build-essential",
+          "python3",
+          "python3-pip",
+          "python3-venv"
+        ],
         "miniforge": true,
         "submodules": false
       },
@@ -392,8 +429,8 @@
         "verified": true,
         "document_sha256": "e09599d4590f38afd7933ad749a43344ef2a7f9ce99a1ac32f98960517e3c325"
       },
-      "carrier_dockerfile": "# Evaluator carrier: strhub-documented-install/1; not an upstream Dockerfile.\nFROM ubuntu:22.04\nENV DEBIAN_FRONTEND=noninteractive\nRUN [\"bash\", \"-c\", \"echo 'APT::Get::Assume-Yes \\\"true\\\";' > /etc/apt/apt.conf.d/90strhub && apt-get update\"]\nRUN [\"bash\", \"-c\", \"apt-get install curl ca-certificates bzip2 && curl -fsSL https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh -o /tmp/miniforge.sh && bash /tmp/miniforge.sh -b -p /opt/conda && rm /tmp/miniforge.sh && echo 'export PATH=/opt/conda/bin:$PATH' > /etc/profile.d/00-strhub-conda.sh && ln -s /opt/conda/etc/profile.d/conda.sh /etc/profile.d/conda.sh\"]\nENV PATH=/opt/conda/bin:$PATH\nCOPY [\".\", \"/opt/tool\"]\nWORKDIR /opt/tool\nRUN [\"bash\", \"-lc\", \"set -eo pipefail\\nconda create -n nanorepeat python=3.8\\nconda activate nanorepeat\\npip install .\\n\"]\nRUN [\"bash\", \"-c\", \"echo 'conda activate nanorepeat' > /etc/profile.d/zz-strhub-env.sh\"]\nENTRYPOINT [\"/bin/bash\", \"-lc\"]\n",
-      "carrier_sha256": "17d0dccbe530ee81eb9f11df24fffb4b4777daf5a0314f7cdbacc869baeb8980"
+      "carrier_dockerfile": "# Evaluator carrier: strhub-documented-install/1; not an upstream Dockerfile.\nFROM ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb\nENV DEBIAN_FRONTEND=noninteractive\nRUN [\"bash\", \"-c\", \"echo 'APT::Get::Assume-Yes \\\"true\\\";' > /etc/apt/apt.conf.d/90strhub && apt-get update && apt-get install --no-install-recommends ca-certificates curl git build-essential python3 python3-pip python3-venv\"]\nRUN [\"bash\", \"-c\", \"curl -fsSL https://github.com/conda-forge/miniforge/releases/download/26.9.4-2/Miniforge3-Linux-x86_64.sh -o /tmp/miniforge.sh && echo 'bbaf16b3897da24c4be50315934ba74848f617b4495982841d6a0a60e0edbbdf  /tmp/miniforge.sh' | sha256sum -c - && bash /tmp/miniforge.sh -b -p /opt/conda && rm /tmp/miniforge.sh && echo 'export PATH=/opt/conda/bin:$PATH' > /etc/profile.d/00-strhub-conda.sh && ln -s /opt/conda/etc/profile.d/conda.sh /etc/profile.d/conda.sh\"]\nENV PATH=/opt/conda/bin:$PATH\nCOPY [\".\", \"/opt/tool\"]\nWORKDIR /opt/tool\nRUN [\"bash\", \"-lc\", \"set -eo pipefail\\nconda create -n nanorepeat python=3.8\\nconda activate nanorepeat\\npip install .\\n\"]\nRUN [\"bash\", \"-c\", \"echo 'conda activate nanorepeat' > /etc/profile.d/zz-strhub-env.sh\"]\nENTRYPOINT [\"/bin/bash\", \"-lc\"]\n",
+      "carrier_sha256": "7cf2e76b5587029d387739c9aecd4c28a66d160c59c9964f9010c91df18c630b"
     },
     "command_review": {
       "profile": "strhub-upstream-procedure/1",
@@ -420,17 +457,17 @@
         }
       ]
     },
-    "manifest_sha256": "09ed8b10ae6132451afe5cfe3ce7bde026ef155b052e24fa52089ceb7d83b37f",
-    "evidence_sha256": "ebb4b38604655e440d32de55cebfc4dc6ce2add04de5e1fac47f7e8bb506552d",
+    "manifest_sha256": "fc5ae3753454c9d134a8ff09cd188d7495bae10b88f6dc3a1d334f9460c9904b",
+    "evidence_sha256": "5e98ae08a2191398223e79185cb00e97c2a7133e565d5ec1705e6ef2a219e996",
     "evidence": {
       "schema": "strhub-procedure-evidence/1",
       "manifest": {
         "caveats": {
           "items": [
-            "Environment: STRhub transcribed the documented installation commands unchanged into its own carrier (Ubuntu 22.04, package lists refreshed, apt answering yes, plus Miniforge (conda, python, pip)).",
+            "Environment: documented install transcribed unchanged into STRhub's carrier (constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv; Miniforge 26.9.4-2 (bbaf16b3897d)).",
             "Input: the README documents BAM and FASTQ (line 81); this plan selects STRhub's ont-bam-hg38 reference data. Supported platforms documented: ont, pacbio; STRhub selected ont for this trial.",
             "Evaluator limitation: the command names a different assembly from the registered hg38 dataset.",
-            "Run command: the README's own command, rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes.",
+            "Run command: the README's own command, unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes.",
             "File: the documented command reads path/to/NanoRepeat_v1.3_example_data/HG002/HG002_GRCh37_example_regions.bed (after -b), which is neither in the repository nor among STRhub's data."
           ],
           "source": "detect_recipe"
@@ -459,7 +496,7 @@
           "slug": "nanorepeat-ont"
         },
         "run": {
-          "cmd": "cd '.' && touch /tmp/.strhub_mark && ( nanoRepeat.py -i path/to/NanoRepeat_v1.3_example_data/HG002/hg002_Q20.20210805_3flowcells.hs37d5.example_regions.bam -t bam -d ont_q20 -r path/to/NanoRepeat_v1.3_example_data/HG002/GRCh37_chr1.fasta -b path/to/NanoRepeat_v1.3_example_data/HG002/HG002_GRCh37_example_regions.bed -c 4 --samtools path/to/samtools --minimap2 path/to/minimap2 -o ./nanorepeat_output/HG002 ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
+          "cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; nanoRepeat.py -i path/to/NanoRepeat_v1.3_example_data/HG002/hg002_Q20.20210805_3flowcells.hs37d5.example_regions.bam -t bam -d ont_q20 -r path/to/NanoRepeat_v1.3_example_data/HG002/GRCh37_chr1.fasta -b path/to/NanoRepeat_v1.3_example_data/HG002/HG002_GRCh37_example_regions.bed -c 4 --samtools path/to/samtools --minimap2 path/to/minimap2 -o ./nanorepeat_output/HG002 ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
           "timeout_minutes": 20
         },
         "source": {
@@ -512,6 +549,7 @@
         "commands": [
           {
             "cmd": "nanoRepeat.py -i path/to/NanoRepeat_v1.3_example_data/HG002/hg002_Q20.20210805_3flowcells.hs37d5.example_regions.bam -t bam -d ont_q20 -r path/to/NanoRepeat_v1.3_example_data/HG002/GRCh37_chr1.fasta -b path/to/NanoRepeat_v1.3_example_data/HG002/HG002_GRCh37_example_regions.bed -c 4 --samtools path/to/samtools --minimap2 path/to/minimap2 -o ./nanorepeat_output/HG002",
+            "cohort_cmd": false,
             "entry_point": true,
             "evidence_source": "README.md:L69",
             "file": "README.md",
@@ -521,17 +559,21 @@
             "invokes": "nanoRepeat.py",
             "line": 69,
             "main_verb": false,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "readme",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": true,
             "source_rank": 0,
             "subcommand": null,
             "synopsis": false
           },
           {
             "cmd": "nanoRepeat-joint.py -i ./NanoRepeat_v1.3_example_data/HTT_amplicon/HTT_amplicon.fastq.gz -r ./NanoRepeat_v1.3_example_data/HTT_amplicon/GRCh38_chr4.0_4Mb.fasta -1 chr4:3074876:3074933:CAG:200 -2 chr4:3074946:3074966:CCG:20 -o ./joint_quantification_output/HTT -c 4",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "README.md:L193",
             "file": "README.md",
@@ -541,11 +583,14 @@
             "invokes": "nanoRepeat-joint.py",
             "line": 193,
             "main_verb": false,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "readme",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": true,
             "source_rank": 0,
             "subcommand": null,
             "synopsis": false
@@ -608,7 +653,7 @@
           "build": "repo_file:pyproject.toml",
           "example": null,
           "input_type": "README.md:L81",
-          "output": "README.md:L89",
+          "output": "README.md:L115",
           "platform": "README.md:L1",
           "regions": "README.md:L89",
           "run_command": "README.md:L69",
@@ -632,7 +677,10 @@
           ],
           "evidence_source": "README.md:L81",
           "how": "read",
+          "modality": "long",
+          "modality_evidence_source": "README.md:L1",
           "platform": "ont",
+          "platform_basis": "brand",
           "platform_evidence_source": "README.md:L1",
           "platform_how": "multi_stated",
           "signals": {
@@ -642,7 +690,10 @@
             "hg19": 9,
             "hg38": 1,
             "illumina": 0,
-            "ont": 26,
+            "long": 15,
+            "ont": 10,
+            "pacbio": 6,
+            "short": 0,
             "snp": 3,
             "ystr": 0
           },
@@ -659,6 +710,14 @@
                 "kind": "fastq",
                 "line": 81,
                 "text": "`-i` specifies the input file, which can be in `fasta`, `fastq` or `bam` format."
+              }
+            ],
+            "modality": [
+              {
+                "historical": false,
+                "line": 1,
+                "modality": "long",
+                "text": "# NanoRepeat: quantification of Short Tandem Repeats (STRs) from long-read sequencing data (including ONT and PacBio)"
               }
             ],
             "platform": [
@@ -680,6 +739,7 @@
           "statements_file": null,
           "supported_platforms": [
             {
+              "basis": "brand",
               "evidence_source": "README.md:L1",
               "historical": false,
               "line": 1,
@@ -687,6 +747,7 @@
               "text": "# NanoRepeat: quantification of Short Tandem Repeats (STRs) from long-read sequencing data (including ONT and PacBio)"
             },
             {
+              "basis": "brand",
               "evidence_source": "README.md:L1",
               "historical": false,
               "line": 1,
@@ -697,6 +758,7 @@
           "unsupported": null,
           "warnings": []
         },
+        "install_scripts": {},
         "known_issues": [
           {
             "heading": "Limitation",
@@ -709,8 +771,16 @@
         "limitations": [
           "documented_file_missing"
         ],
+        "option_roles": [
+          {
+            "evidence_source": "README.md:L87",
+            "flag": "-r",
+            "role": "reference",
+            "text": "`-r` specifies the reference genome file in `FASTA` format. In this case, `GRCh37_chr1.fasta` is chr1 of the GRCh37/hg19 reference genome. We used GRCh37 instead of GRCh38 because the HG002 SV benchmark set is based on GRCh37."
+          }
+        ],
         "output": {
-          "evidence_source": "README.md:L89",
+          "evidence_source": "README.md:L115",
           "format": "tsv",
           "signals": {
             "csv": 0,
@@ -761,6 +831,7 @@
           "bioconda": {},
           "documented": []
         },
+        "remote_requirements": {},
         "repo": "https://github.com/WGLab/NanoRepeat",
         "schema": "strhub-verified/recipe-proposal/1",
         "single_sample_bams": {
@@ -768,6 +839,7 @@
           "evidence_source": null,
           "file": null,
           "line": null,
+          "multi_sample_required": false,
           "paired_flags": [],
           "text": null
         },
@@ -827,10 +899,10 @@
         "documented_file_missing"
       ],
       "caveat_items": [
-        "Environment: STRhub transcribed the documented installation commands unchanged into its own carrier (Ubuntu 22.04, package lists refreshed, apt answering yes, plus Miniforge (conda, python, pip)).",
+        "Environment: documented install transcribed unchanged into STRhub's carrier (constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv; Miniforge 26.9.4-2 (bbaf16b3897d)).",
         "Input: the README documents BAM and FASTQ (line 81); this plan selects STRhub's ont-bam-hg38 reference data. Supported platforms documented: ont, pacbio; STRhub selected ont for this trial.",
         "Evaluator limitation: the command names a different assembly from the registered hg38 dataset.",
-        "Run command: the README's own command, rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes.",
+        "Run command: the README's own command, unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes.",
         "File: the documented command reads path/to/NanoRepeat_v1.3_example_data/HG002/HG002_GRCh37_example_regions.bed (after -b), which is neither in the repository nor among STRhub's data."
       ]
     }
@@ -869,7 +941,7 @@
       },
       "output_format": {
         "glob": "**/*.t[sx][vt]",
-        "evidence_source": "README.md:L89"
+        "evidence_source": "README.md:L115"
       }
     },
     "derived": {
@@ -897,9 +969,17 @@
       },
       "regions_layout": null,
       "base_environment": {
-        "image": "ubuntu:22.04",
-        "description": "Ubuntu 22.04, package lists refreshed, apt answering yes, plus Miniforge (conda, python, pip)",
-        "added_packages": [],
+        "image": "ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb",
+        "description": "constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv; Miniforge 26.9.4-2 (bbaf16b3897d)",
+        "added_packages": [
+          "ca-certificates",
+          "curl",
+          "git",
+          "build-essential",
+          "python3",
+          "python3-pip",
+          "python3-venv"
+        ],
         "miniforge": true,
         "submodules": false
       }
@@ -911,21 +991,16 @@
     "reason": "Procedure evidence matches the effective manifest and recomputed decision."
   },
   "verdict": {
-    "code": "undetermined",
-    "title": "Could not be determined",
-    "basis": "recipe",
-    "reason": "The documented command reads a file that neither the repository nor STRhub holds, so the command was not run.",
+    "code": "fails",
+    "title": "Fails",
+    "basis": "gates",
+    "reason": "The environment did not build from the declared install steps.",
     "readme_gaps": [],
-    "status_code": "UNVERIFIED_INSUFFICIENT_DOCS",
+    "status_code": "FAILED_EXECUTION",
+    "failure_phase": "build",
+    "content_verified": false,
+    "output_status": "no_output",
     "blockers": [
-      {
-        "code": "documented_file_missing",
-        "what": "The documented command reads a file that is not in the repository at this commit and that STRhub does not hold, so the command cannot run as written.",
-        "ask_owner": {
-          "title": "Ship, or link from the README, the file the documented command reads",
-          "body": "STRhub Verified tried to run the command the documentation shows, in a clean environment at the pinned commit. The command reads a file that is not in the repository at that commit. Shipping it, or a documented step that fetches it, would let a new user run the command as written."
-        }
-      },
       {
         "code": "build_failed",
         "what": "The environment did not build from the install steps found in the repository.",
@@ -933,24 +1008,53 @@
           "title": "Build fails from a clean checkout",
           "body": "STRhub Verified tried to build the tool from a clean checkout at the pinned commit, following the repository's own install steps, and the build failed. The build log is linked from the run."
         }
+      },
+      {
+        "code": "documented_external_download",
+        "what": "The documented example fetches external test files over the network before running; STRhub's offline verification container runs strictly from the pinned commit without downloading external archives.",
+        "ask_owner": {
+          "title": "Include a small self-contained test slice in the repository for offline verification",
+          "body": "STRhub Verified built and installed the tool from a clean checkout at the pinned commit. The documented example downloads external test data over the network before running, and STRhub's runtime container executes offline (`--network none`) so every verified input is pinned. Including a small self-contained test slice directly in the repository would let reviewers and STRhub run the documented command out of the box."
+        }
       }
     ]
   },
+  "output_verification": {
+    "io_passed": false,
+    "content_verified": false,
+    "status": "no_output",
+    "note": "No verified output file produced in this run.",
+    "note_es": "No se gener\u00f3 archivo de salida verificado en esta corrida."
+  },
+  "slice_scope_note": "Reference sample scope: STRhub's standard reference dataset is a bounded genomic slice on GRCh38/hg38 covering a defined subset of STR panel loci rather than a whole-genome alignment. Programs targeting loci outside that slice, or requiring genome-wide background depth distributions, may emit zero calls or unverified content on this sample without implying a software defect.",
+  "assisted_run": {
+    "schema": "strhub-assisted-remediation/1",
+    "attempted": false,
+    "evaluated": true,
+    "passed": false,
+    "level": "available",
+    "skip_reason_code": "documented_version_conflict",
+    "skip_reason": "The documented interpreter version conflicts with dependency requirements. Automated verification does not change version pins; manual review is required.",
+    "gates": {
+      "available": true,
+      "installs": false,
+      "runs": false,
+      "io": false,
+      "content": false
+    },
+    "adjustments": []
+  },
   "step1": {
-    "code": "cannot_tell",
-    "headline": "As documented, a third party cannot tell how to run it.",
-    "body": "The documented command reads a file that neither the repository nor STRhub holds, so the command was not run. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the README at this commit. Add it and try the link again on the new commit.",
-    "missing": [
-      "input"
-    ],
-    "missing_text": [
-      "The declared input"
-    ],
+    "code": "does_not_run",
+    "headline": "As documented, it does not run.",
+    "body": "The environment did not build from the declared install steps. That does not mean the tool does not work. It means a third party following the repository documentation at this commit cannot run it from start to finish. We suggest updating the documentation, or the step where it broke, so you can try the link again on the new commit.",
+    "missing": [],
+    "missing_text": [],
     "guide": "docs/GUIA-PASO-1.md"
   },
   "certificate": {
     "schema": "strhub-verified/certificate/1",
-    "label": "Could not be determined",
+    "label": "Does not run as documented: stops at install",
     "reached": "Available",
     "stages": [
       {
@@ -961,7 +1065,7 @@
       {
         "key": "installs",
         "label": "Installation",
-        "status": "NOT ATTEMPTED"
+        "status": "FAIL"
       },
       {
         "key": "runs",
@@ -972,13 +1076,18 @@
         "key": "output",
         "label": "Output generated",
         "status": "NOT ATTEMPTED"
+      },
+      {
+        "key": "content",
+        "label": "Plausible output",
+        "status": "NOT ATTEMPTED"
       }
     ],
     "summary": {
       "purpose": "Evaluate whether the tool installs, runs end-to-end, and produces structurally valid output.",
-      "result": "Could not be determined",
+      "result": "Does not run as documented: stops at install",
       "reached": "Available, 1/5 gates passed",
-      "why": "The documented command reads a file that neither the repository nor STRhub holds, so the command was not run.",
+      "why": "The environment did not build from the declared install steps.",
       "scope": "Installation, execution, and output structure evaluation.",
       "not_evaluated": [
         "Genotype accuracy",
@@ -989,41 +1098,45 @@
     },
     "conclusion": [
       {
-        "title": "Procedure not established",
-        "body": "The recorded gate observations do not establish whether the documented procedure succeeded or failed."
+        "title": "Does not install",
+        "body": "The environment for NanoRepeat v1.8.3 could not be built from the declared install steps, so nothing further was attempted."
       },
       {
-        "title": "Observations retained",
-        "body": "The supplied run and output observations remain in the report; they do not replace procedure evidence."
+        "title": "Verdict: Fails",
+        "body": "The environment did not build from the declared install steps."
       },
       {
-        "title": "Verdict: Could not be determined",
-        "body": "The documented command reads a file that neither the repository nor STRhub holds, so the command was not run."
+        "title": "No output produced",
+        "body": "No file in the declared format was written, so nothing could be checked for structure or content. This says the run did not get that far; it is not a finding about the quality of the software."
       },
       {
-        "title": "Reproducibility not established",
-        "body": "These observations are insufficient to establish a reproducible documented execution finding."
+        "title": "Repository test data not used",
+        "body": "The repository ships example data (1 file(s)), which was not used. STRhub Verified selected 1000 Genomes ONT, hg38 CODIS slice (R10 SUP) as the reference dataset, but it was not processed because the installation did not complete."
+      },
+      {
+        "title": "Repeatability of this build attempt",
+        "body": "The pinned commit, declared base environment, executed installation commands, carrier Dockerfile, and CI build log recorded in this report document the build attempt. Because base image and system package versions are not pinned by the commands, exact long-term reproduction is not guaranteed; the documented analysis command was not executed."
       }
     ],
     "out_of_scope": [
-      "Genotype correctness or accuracy",
-      "Concordance against known truth sets",
-      "Sensitivity, specificity, or stutter performance",
-      "Allele calling accuracy or forensic casework suitability",
-      "Regulatory compliance or ISO accreditation",
-      "Multi-laboratory or multi-dataset reproducibility"
+      "Interactive R or Python library packages without a standalone CLI executable",
+      "Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software",
+      "Comparative benchmarking or performance ranking across competing tools",
+      "Genotype correctness, allele calling accuracy, or concordance against truth sets",
+      "Sensitivity, specificity, stutter modeling, or mixture deconvolution",
+      "Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)"
     ],
     "limitations": [
-      "Single reference dataset per input type",
+      "Single reference dataset slice per input type (not a multi-dataset benchmark)",
       "Single containerized environment (Docker / ubuntu-22.04)",
-      "No truth-set comparison or ground-truth genotypes",
-      "No accuracy or concordance assessment",
-      "No forensic or clinical validation of results",
+      "No comparative benchmarking or performance ranking across competing tools",
+      "No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment",
+      "No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)",
       "No sequencing data were processed because execution did not complete"
     ],
     "scope": {
-      "statement": "Independent automated evaluation of reproducible execution. It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized environment.",
-      "not": "This is not an analytical validation. Genotype accuracy, concordance, forensic suitability, and regulatory compliance are out of scope.",
+      "statement": "Independent evaluation of reproducible execution for Linux command-line (CLI) STR profiling and genotyping tools on MPS/NGS sequencing reads (FASTQ, BAM, CRAM). It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized CPU container.",
+      "not": "This is not a comparative benchmark or an analytical validation. Interactive R or Python library packages without a standalone CLI, desktop graphical interfaces (GUI), capillary electrophoresis (.fsa/.hid) software, and analytical laboratory claims (genotype accuracy, concordance, forensic casework suitability, or SWGDAM/ISFG/ISO 17025 accreditation) are out of scope.",
       "disclaimer": "Each result is a dated snapshot, verified on the tool's public repository at a pinned commit. STRhub does not store tool source code."
     }
   }

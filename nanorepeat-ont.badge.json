@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "STRhub Verified",
-  "message": "Could not be determined",
-  "color": "lightgrey"
+  "message": "Does not run as documented: stops at install",
+  "color": "red"
 }

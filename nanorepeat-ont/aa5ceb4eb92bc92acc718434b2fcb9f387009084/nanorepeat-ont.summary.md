@@ -1,23 +1,19 @@
 # STRhub Verified: NanoRepeat (nanorepeat-ont)
 
-**Could not be determined.**
+**Does not run as documented: stops at install.**
 
 ## As it is in the repository
 
-**Step 1, the documented run: As documented, a third party cannot tell how to run it.** The documented command reads a file that neither the repository nor STRhub holds, so the command was not run. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the README at this commit. Add it and try the link again on the new commit.
+**Step 1, the documented run: As documented, it does not run.** The environment did not build from the declared install steps. That does not mean the tool does not work. It means a third party following the repository documentation at this commit cannot run it from start to finish. We suggest updating the documentation, or the step where it broke, so you can try the link again on the new commit.
 
-Missing from the commit, by the blocks docs/GUIA-PASO-1.md asks for:
-
-- The declared input
-
-**Verdict: Could not be determined.** The documented command reads a file that neither the repository nor STRhub holds, so the command was not run.
+**Verdict: Fails.** The environment did not build from the declared install steps.
 
 What stopped it, and what its owner can be asked:
 
-- The documented command reads a file that is not in the repository at this commit and that STRhub does not hold, so the command cannot run as written.
-  - The tool's owner: open an issue, "Ship, or link from the README, the file the documented command reads".
 - The environment did not build from the install steps found in the repository.
   - The tool's owner: open an issue, "Build fails from a clean checkout".
+- The documented example fetches external test files over the network before running; STRhub's offline verification container runs strictly from the pinned commit without downloading external archives.
+  - The tool's owner: open an issue, "Include a small self-contained test slice in the repository for offline verification".
 
 Reached **Available**: the pinned public source exists.
 
@@ -62,17 +58,26 @@ Quoted from the repository's README at the verified commit. STRhub did not estab
 The run step was skipped. This command was not executed by that step.
 
 ```
-cd '.' && touch /tmp/.strhub_mark && ( nanoRepeat.py -i path/to/NanoRepeat_v1.3_example_data/HG002/hg002_Q20.20210805_3flowcells.hs37d5.example_regions.bam -t bam -d ont_q20 -r path/to/NanoRepeat_v1.3_example_data/HG002/GRCh37_chr1.fasta -b path/to/NanoRepeat_v1.3_example_data/HG002/HG002_GRCh37_example_regions.bed -c 4 --samtools path/to/samtools --minimap2 path/to/minimap2 -o ./nanorepeat_output/HG002 ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p "/data/out/$(dirname "$f")" && cp "$f" "/data/out/$f"; done; exit $rc
+cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; nanoRepeat.py -i path/to/NanoRepeat_v1.3_example_data/HG002/hg002_Q20.20210805_3flowcells.hs37d5.example_regions.bam -t bam -d ont_q20 -r path/to/NanoRepeat_v1.3_example_data/HG002/GRCh37_chr1.fasta -b path/to/NanoRepeat_v1.3_example_data/HG002/HG002_GRCh37_example_regions.bed -c 4 --samtools path/to/samtools --minimap2 path/to/minimap2 -o ./nanorepeat_output/HG002 ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p "/data/out/$(dirname "$f")" && cp "$f" "/data/out/$f"; done; exit $rc
 ```
 - Log (build): [`nanorepeat-ont.log-build.txt`](nanorepeat-ont.log-build.txt)
+
+## 2. Automated run with suggested documentation adjustments
+
+- Outcome: **Evaluated automatically (container run not launched)**
+- Diagnostic: The documented interpreter version conflicts with dependency requirements. Automated verification does not change version pins; manual review is required.
 
 ## Run details
 
 - Source: `https://github.com/WGLab/NanoRepeat` @ `aa5ceb4eb92bc92acc718434b2fcb9f387009084`
 - Environment: ubuntu-22.04 (`Dockerfile`)
-- Generated: 2026-11-22T19:15:26+00:00
+- Generated: 2026-12-16T18:21:23+00:00
 - Upstream: The verified commit is 1 commit(s) behind `master`. That is context, not a fault: a pinned release is often meant to sit behind, and the attestation describes the commit it names.
-- CI run: https://github.com/Tfronta/strhub-verified-next/actions/runs/45059567503
+- CI run: https://github.com/Tfronta/strhub-verified-next/actions/runs/49870034308
+
+## Reference sample scope
+
+Reference sample scope: STRhub's standard reference dataset is a bounded genomic slice on GRCh38/hg38 covering a defined subset of STR panel loci rather than a whole-genome alignment. Programs targeting loci outside that slice, or requiring genome-wide background depth distributions, may emit zero calls or unverified content on this sample without implying a software defect.
 
 ## Verification matrix
 
@@ -105,42 +110,42 @@ What this run's configuration rests on, each item at the verified commit. Open a
 
 - Dataset selected by STRhub: `ont-bam-hg38` — STRhub selected 'ont-bam-hg38' as compatible with upstream input 'bam' and platform 'ont'
 - Platform chosen by STRhub: `ont` from documented platforms (ont, pacbio)
-- Base environment supplied by STRhub: `ubuntu:22.04`; added beyond plain Ubuntu: Miniforge (conda, python, pip)
+- Base environment supplied by STRhub: `ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb`; added beyond plain Ubuntu: Miniforge (conda, python, pip); minimal build toolchain: ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv (no tool-specific libraries)
 
 ## What this run needed beyond the repository
 
 The result above describes a run configured as follows. Anyone repeating it needs the same things.
 
-- A base environment for the documented installation: STRhub ran the repository's install commands unchanged on Ubuntu 22.04, package lists refreshed, apt answering yes, plus Miniforge (conda, python, pip). Base-image and package versions are not frozen by the commands.
+- A base environment for the documented installation: STRhub ran the repository's install commands unchanged on constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv; Miniforge 26.9.4-2 (bbaf16b3897d). Base-image and package versions are not frozen by the commands.
 
 ## Notes from reading the repository
 
 Recorded automatically from the tool's public files when this run was configured. **Not verified by execution**, and not part of the gates above. Useful for what to check by hand.
 
-- Environment: STRhub transcribed the documented installation commands unchanged into its own carrier (Ubuntu 22.04, package lists refreshed, apt answering yes, plus Miniforge (conda, python, pip)).
+- Environment: documented install transcribed unchanged into STRhub's carrier (constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv; Miniforge 26.9.4-2 (bbaf16b3897d)).
 - Input: the README documents BAM and FASTQ (line 81); this plan selects STRhub's ont-bam-hg38 reference data. Supported platforms documented: ont, pacbio; STRhub selected ont for this trial.
 - Evaluator limitation: the command names a different assembly from the registered hg38 dataset.
-- Run command: the README's own command, rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes.
+- Run command: the README's own command, unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes.
 - File: the documented command reads path/to/NanoRepeat_v1.3_example_data/HG002/HG002_GRCh37_example_regions.bed (after -b), which is neither in the repository nor among STRhub's data.
 
 ## Out of scope
 
 This report does not evaluate any of the following:
 
-- Genotype correctness or accuracy
-- Concordance against known truth sets
-- Sensitivity, specificity, or stutter performance
-- Allele calling accuracy or forensic casework suitability
-- Regulatory compliance or ISO accreditation
-- Multi-laboratory or multi-dataset reproducibility
+- Interactive R or Python library packages without a standalone CLI executable
+- Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software
+- Comparative benchmarking or performance ranking across competing tools
+- Genotype correctness, allele calling accuracy, or concordance against truth sets
+- Sensitivity, specificity, stutter modeling, or mixture deconvolution
+- Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)
 
 ## Limitations
 
-- Single reference dataset per input type
+- Single reference dataset slice per input type (not a multi-dataset benchmark)
 - Single containerized environment (Docker / ubuntu-22.04)
-- No truth-set comparison or ground-truth genotypes
-- No accuracy or concordance assessment
-- No forensic or clinical validation of results
+- No comparative benchmarking or performance ranking across competing tools
+- No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment
+- No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)
 - No sequencing data were processed because execution did not complete
 
 ## Scope (read this)
