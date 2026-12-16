@@ -1,6 +1,6 @@
 {
   "schema": "strhub-verified/index/3",
-  "generated": "2026-12-16T18:20:13+00:00",
+  "generated": "2026-12-16T18:20:18+00:00",
   "count": 23,
   "tools": [
     {
@@ -877,10 +877,10 @@
       "assisted_level": null,
       "content_verified": false,
       "errors_reported": false,
-      "generated": "2026-11-22T19:14:23+00:00",
+      "generated": "2026-12-16T18:20:01+00:00",
       "source_repo": "https://github.com/davidlougheed/strkit",
       "source_ref": "c6b6ef1a878cac2fed5f41637553d51caa3403d1",
-      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059529334",
+      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870098531",
       "distinct_str_loci": null,
       "distinct_snp_markers": null,
       "total_reads": null,
@@ -897,7 +897,7 @@
           "version": "v0.25.0",
           "variant": null,
           "committed": "2026-10-27T12:52:14Z",
-          "generated": "2026-11-22T19:14:23+00:00",
+          "generated": "2026-12-16T18:20:01+00:00",
           "level": "available",
           "label": "Could not be determined",
           "verdict": "undetermined",
@@ -906,7 +906,7 @@
           "assisted_level": null,
           "content_verified": false,
           "errors_reported": false,
-          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059529334",
+          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870098531",
           "report": "strkit-ont/c6b6ef1a878cac2fed5f41637553d51caa3403d1/strkit-ont.json",
           "page": "strkit-ont/c6b6ef1a878cac2fed5f41637553d51caa3403d1/strkit-ont.html",
           "pdf": "strkit-ont/c6b6ef1a878cac2fed5f41637553d51caa3403d1/strkit-ont.pdf"
