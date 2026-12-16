@@ -1,6 +1,6 @@
 {
   "schema": "strhub-verified/index/3",
-  "generated": "2026-12-16T18:19:39+00:00",
+  "generated": "2026-12-16T18:19:50+00:00",
   "count": 23,
   "tools": [
     {
@@ -775,10 +775,10 @@
       "assisted_level": null,
       "content_verified": false,
       "errors_reported": false,
-      "generated": "2026-11-22T19:14:32+00:00",
+      "generated": "2026-12-16T18:19:30+00:00",
       "source_repo": "https://github.com/Oshlack/STRetch",
       "source_ref": "ce74895ad7b469a43972c9571009fea8cb1fe39c",
-      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059547695",
+      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870073258",
       "distinct_str_loci": null,
       "distinct_snp_markers": null,
       "total_reads": null,
@@ -795,7 +795,7 @@
           "version": "v0.4.0",
           "variant": null,
           "committed": "2019-01-22T00:17:38Z",
-          "generated": "2026-11-22T19:14:32+00:00",
+          "generated": "2026-12-16T18:19:30+00:00",
           "level": "available",
           "label": "Could not be determined",
           "verdict": "undetermined",
@@ -804,7 +804,7 @@
           "assisted_level": null,
           "content_verified": false,
           "errors_reported": false,
-          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059547695",
+          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870073258",
           "report": "stretch/ce74895ad7b469a43972c9571009fea8cb1fe39c/stretch.json",
           "page": "stretch/ce74895ad7b469a43972c9571009fea8cb1fe39c/stretch.html",
           "pdf": "stretch/ce74895ad7b469a43972c9571009fea8cb1fe39c/stretch.pdf"

@@ -22,12 +22,12 @@
     ],
     "source": "generated"
   },
-  "generated": "2026-11-22T19:14:32+00:00",
-  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059547695",
+  "generated": "2026-12-16T18:19:30+00:00",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870073258",
   "run": {
     "cmd": "STRetch/tools/bin/bpipe run -p input_regions=all_STRs_in_genome.bed STRetch/pipelines/STRetch_wgs_bam_pipeline.groovy sample1.bam sample2.bam",
     "cwd": ".",
-    "effective_cmd": "cd '.' && touch /tmp/.strhub_mark && ( STRetch/tools/bin/bpipe run -p input_regions=all_STRs_in_genome.bed STRetch/pipelines/STRetch_wgs_bam_pipeline.groovy sample1.bam sample2.bam ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
+    "effective_cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; STRetch/tools/bin/bpipe run -p input_regions=all_STRs_in_genome.bed STRetch/pipelines/STRetch_wgs_bam_pipeline.groovy sample1.bam sample2.bam ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
     "step_outcome": "skipped"
   },
   "instrument": "documented",
@@ -72,7 +72,7 @@
   ],
   "scope": "Assessment of documented execution in the stated environment and output format. Concerns reproducible execution only; no claim of accuracy, casework fitness, or regulatory validation.",
   "upstream": {
-    "checked": "2026-11-22T19:14:33+00:00",
+    "checked": "2026-12-16T18:19:30+00:00",
     "repo_exists": true,
     "ref_exists": true,
     "default_branch": "master",
@@ -110,6 +110,13 @@
       "url": "https://github.com/Oshlack/STRetch/blob/ce74895ad7b469a43972c9571009fea8cb1fe39c/scripts/tests/test_data/11_L001_R1.STRdecoy.bam"
     },
     {
+      "claim": "example_data",
+      "kind": "tree",
+      "path": "scripts/tests/test_data/49_tests.STRdecoy.sam",
+      "text": "sam",
+      "url": "https://github.com/Oshlack/STRetch/blob/ce74895ad7b469a43972c9571009fea8cb1fe39c/scripts/tests/test_data/49_tests.STRdecoy.sam"
+    },
+    {
       "claim": "documented_input",
       "kind": "readme",
       "path": "README.md",
@@ -121,20 +128,22 @@
   "repo_test_data": {
     "known": true,
     "present": true,
-    "count": 2,
+    "count": 3,
     "examples": [
       "scripts/tests/test_data/49_L001_R1.STRdecoy.bam",
-      "scripts/tests/test_data/11_L001_R1.STRdecoy.bam"
+      "scripts/tests/test_data/11_L001_R1.STRdecoy.bam",
+      "scripts/tests/test_data/49_tests.STRdecoy.sam"
     ]
   },
   "caveats": {
     "source": "detect_recipe",
     "items": [
       "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
-      "Input: the README documents BAM (line 34); this plan selects STRhub's illumina-bam-hg38 reference data.",
-      "Evaluator limitation: a read-file argument is outside the closed input substitution table.",
-      "Evaluator limitation: a read-file argument is outside the closed input substitution table.",
-      "Run command: the one documented on the wiki (wiki/Running-STRetch, line 36), rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes. A wiki is not versioned with the code: it was read as it is today.",
+      "Input: the README documents BAM (line 34); this plan selects STRhub's illumina-bam-hg38 reference data. The documentation states short reads and names no sequencing platform; illumina-bam-hg38 is the dataset registry's short-read default.",
+      "read_path: sample1.bam -> /data/in/input.bam.",
+      "read_path: sample2.bam -> /data/in/input.bam.",
+      "Evaluator limitation: multiple read inputs cannot be mapped to a single shared sample.",
+      "Run command: the one documented on the wiki (wiki/Running-STRetch, line 36), unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes. A wiki is not versioned with the code: it was read as it is today.",
       "File: the documented command reads all_STRs_in_genome.bed (in input_regions=all_STRs_in_genome.bed), which is neither in the repository nor among STRhub's data."
     ]
   },
@@ -157,11 +166,7 @@
       },
       {
         "code": "command_profile_unsupported",
-        "what": "A read-file argument is outside the closed input substitution table. A read-file argument is outside the closed input substitution table."
-      },
-      {
-        "code": "input_not_substituted",
-        "what": "This evaluator cannot establish that the cited command reads the declared reference input; no config or input list was rewritten to make it do so."
+        "what": "Multiple read inputs cannot be mapped to a single shared sample."
       },
       {
         "code": "install_not_copyable",
@@ -196,14 +201,15 @@
         "document_sha256": "a5a246a22f748310cf7688280f646bfc491570a2bee8af96e4946b722a88b477",
         "evidence_source": "README.md:L15",
         "selected": "illumina",
-        "selection_basis": "upstream_single_platform",
+        "selection_basis": "registry_modality_default",
+        "modality": "short",
         "supported_platforms": [
           "illumina"
         ]
       },
       "output": {
         "verified": false,
-        "evidence_source": "wiki/Running-STRetch:L79"
+        "evidence_source": "wiki/Output-files:L3"
       }
     },
     "unbacked_inferences": [
@@ -239,11 +245,26 @@
         "regions_schema": null,
         "output_format": {
           "glob": "**/*.t[sx][vt]",
-          "evidence_source": "wiki/Running-STRetch:L79"
+          "evidence_source": "wiki/Output-files:L3"
         }
       },
       "derived": {
-        "command_rewrites": [],
+        "command_rewrites": [
+          {
+            "role": "read_path",
+            "original": "sample1.bam",
+            "replacement": "/data/in/input.bam",
+            "basis": "declared dataset mount",
+            "dataset": "illumina-bam-hg38"
+          },
+          {
+            "role": "read_path",
+            "original": "sample2.bam",
+            "replacement": "/data/in/input.bam",
+            "basis": "declared dataset mount",
+            "dataset": "illumina-bam-hg38"
+          }
+        ],
         "regions_layout_binding": null,
         "single_sample_adaptation": null
       },
@@ -254,10 +275,13 @@
         },
         "platform": {
           "selected": "illumina",
-          "basis": "upstream_single_platform",
+          "basis": "registry_modality_default",
           "supported_platforms": [
             "illumina"
-          ]
+          ],
+          "modality": "short",
+          "dataset": "illumina-bam-hg38",
+          "registered_alternates": []
         },
         "assembly": {
           "selected": "hg38",
@@ -286,11 +310,36 @@
       "profile": "strhub-upstream-procedure/1",
       "cited": "STRetch/tools/bin/bpipe run -p input_regions=all_STRs_in_genome.bed STRetch/pipelines/STRetch_wgs_bam_pipeline.groovy sample1.bam sample2.bam",
       "command": "STRetch/tools/bin/bpipe run -p input_regions=all_STRs_in_genome.bed STRetch/pipelines/STRetch_wgs_bam_pipeline.groovy sample1.bam sample2.bam",
-      "substitutions": [],
-      "read_bindings": [],
+      "substitutions": [
+        {
+          "token": 5,
+          "original": "sample1.bam",
+          "replacement": "/data/in/input.bam",
+          "role": "read_path",
+          "basis": "declared dataset mount"
+        },
+        {
+          "token": 6,
+          "original": "sample2.bam",
+          "replacement": "/data/in/input.bam",
+          "role": "read_path",
+          "basis": "declared dataset mount"
+        }
+      ],
+      "read_bindings": [
+        {
+          "token": 5,
+          "original": "sample1.bam",
+          "target": "/data/in/input.bam"
+        },
+        {
+          "token": 6,
+          "original": "sample2.bam",
+          "target": "/data/in/input.bam"
+        }
+      ],
       "limitations": [
-        "a read-file argument is outside the closed input substitution table",
-        "a read-file argument is outside the closed input substitution table"
+        "multiple read inputs cannot be mapped to a single shared sample"
       ],
       "expected": "STRetch/tools/bin/bpipe run -p input_regions=all_STRs_in_genome.bed STRetch/pipelines/STRetch_wgs_bam_pipeline.groovy sample1.bam sample2.bam",
       "executed": "STRetch/tools/bin/bpipe run -p input_regions=all_STRs_in_genome.bed STRetch/pipelines/STRetch_wgs_bam_pipeline.groovy sample1.bam sample2.bam",
@@ -307,18 +356,19 @@
         }
       ]
     },
-    "manifest_sha256": "81ecae42403f5d18d13111d5e80541afb39bfb08a14b725207d95b34d38c3cd3",
-    "evidence_sha256": "a7da786cafc78e79207a5a63b6f4f65c7aa0096ad988bbb1aa7816ff9f68cb14",
+    "manifest_sha256": "e5e0c999778f75fb78ace553f3d3fe0c2eb4081a63e73a41f63351a736f52657",
+    "evidence_sha256": "026d662920e1ec6d5beb6a42d7262761fc6add60d64306b0dadc61a9d6b83cca",
     "evidence": {
       "schema": "strhub-procedure-evidence/1",
       "manifest": {
         "caveats": {
           "items": [
             "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
-            "Input: the README documents BAM (line 34); this plan selects STRhub's illumina-bam-hg38 reference data.",
-            "Evaluator limitation: a read-file argument is outside the closed input substitution table.",
-            "Evaluator limitation: a read-file argument is outside the closed input substitution table.",
-            "Run command: the one documented on the wiki (wiki/Running-STRetch, line 36), rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes. A wiki is not versioned with the code: it was read as it is today.",
+            "Input: the README documents BAM (line 34); this plan selects STRhub's illumina-bam-hg38 reference data. The documentation states short reads and names no sequencing platform; illumina-bam-hg38 is the dataset registry's short-read default.",
+            "read_path: sample1.bam -> /data/in/input.bam.",
+            "read_path: sample2.bam -> /data/in/input.bam.",
+            "Evaluator limitation: multiple read inputs cannot be mapped to a single shared sample.",
+            "Run command: the one documented on the wiki (wiki/Running-STRetch, line 36), unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes. A wiki is not versioned with the code: it was read as it is today.",
             "File: the documented command reads all_STRs_in_genome.bed (in input_regions=all_STRs_in_genome.bed), which is neither in the repository nor among STRhub's data."
           ],
           "source": "detect_recipe"
@@ -347,7 +397,7 @@
           "slug": "stretch"
         },
         "run": {
-          "cmd": "cd '.' && touch /tmp/.strhub_mark && ( STRetch/tools/bin/bpipe run -p input_regions=all_STRs_in_genome.bed STRetch/pipelines/STRetch_wgs_bam_pipeline.groovy sample1.bam sample2.bam ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
+          "cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; STRetch/tools/bin/bpipe run -p input_regions=all_STRs_in_genome.bed STRetch/pipelines/STRetch_wgs_bam_pipeline.groovy sample1.bam sample2.bam ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
           "timeout_minutes": 20
         },
         "source": {
@@ -396,6 +446,7 @@
         "commands": [
           {
             "cmd": "STRetch/tools/bin/bpipe run -p input_regions=all_STRs_in_genome.bed STRetch/pipelines/STRetch_wgs_bam_pipeline.groovy sample1.bam sample2.bam",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "wiki/Running-STRetch:L36",
             "file": "wiki/Running-STRetch",
@@ -405,17 +456,21 @@
             "invokes": "bpipe",
             "line": 36,
             "main_verb": true,
+            "multi_sample_reads": true,
             "named_in_tree": true,
-            "needs_external_aux": false,
+            "needs_external_aux": true,
             "origin": "wiki",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
             "source_rank": 4,
             "subcommand": "run",
             "synopsis": false
           },
           {
             "cmd": "STRetch/tools/bin/bpipe run STRetch/pipelines/STRetch_wgs_pipeline.groovy sample_L001_R1.fastq.gz sample_L001_R2.fastq.gz",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "wiki/Running-STRetch:L26",
             "file": "wiki/Running-STRetch",
@@ -425,17 +480,21 @@
             "invokes": "bpipe",
             "line": 26,
             "main_verb": true,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "wiki",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": true,
             "source_rank": 4,
             "subcommand": "run",
             "synopsis": false
           },
           {
             "cmd": "STRetch/tools/bin/bpipe run STRetch/pipelines/STRetch_wgs_pipeline.groovy sample1_L001_R1.fastq.gz sample1_L001_R2.fastq.gz sample2_L001_R1.fastq.gz sample2_L001_R2.fastq.gz \u2026",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "wiki/Running-STRetch:L5",
             "file": "wiki/Running-STRetch",
@@ -445,17 +504,21 @@
             "invokes": "bpipe",
             "line": 5,
             "main_verb": true,
+            "multi_sample_reads": true,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "wiki",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
             "source_rank": 4,
             "subcommand": "run",
             "synopsis": false
           },
           {
             "cmd": "STRetch/tools/bin/bpipe run STRetch/pipelines/STRetch_exome_pipeline.groovy sample1_L001_R1.fastq.gz sample1_L001_R2.fastq.gz sample2_L001_R1.fastq.gz sample2_L001_R2.fastq.gz \u2026",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "wiki/Running-STRetch:L59",
             "file": "wiki/Running-STRetch",
@@ -465,17 +528,21 @@
             "invokes": "bpipe",
             "line": 59,
             "main_verb": true,
+            "multi_sample_reads": true,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "wiki",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
             "source_rank": 4,
             "subcommand": "run",
             "synopsis": false
           },
           {
             "cmd": "STRetch/tools/bin/bpipe run STRetch/pipelines/STRetch_exome_bam_pipeline.groovy sample1.bam sample2.bam \u2026",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "wiki/Running-STRetch:L65",
             "file": "wiki/Running-STRetch",
@@ -485,17 +552,21 @@
             "invokes": "bpipe",
             "line": 65,
             "main_verb": true,
+            "multi_sample_reads": true,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "wiki",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
             "source_rank": 4,
             "subcommand": "run",
             "synopsis": false
           },
           {
             "cmd": "STRetch/tools/bin/python STRetch/scripts/estimateSTR.py --model STRetch/scripts/STRcov.model.csv --locus_counts *.locus_counts --STR_counts *.STR_counts --median_cov *.median_cov --emit my_controls.tsv",
+            "cohort_cmd": true,
             "entry_point": false,
             "evidence_source": "wiki/Running-STRetch:L79",
             "file": "wiki/Running-STRetch",
@@ -505,17 +576,21 @@
             "invokes": "estimateSTR.py",
             "line": 79,
             "main_verb": false,
+            "multi_sample_reads": false,
             "named_in_tree": true,
-            "needs_external_aux": false,
+            "needs_external_aux": true,
             "origin": "wiki",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
             "source_rank": 4,
             "subcommand": null,
             "synopsis": false
           },
           {
             "cmd": "./install.sh",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "wiki/Installing-STRetch:L13",
             "file": "wiki/Installing-STRetch",
@@ -525,11 +600,14 @@
             "invokes": "install.sh",
             "line": 13,
             "main_verb": false,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "wiki",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
             "source_rank": 3,
             "subcommand": null,
             "synopsis": false
@@ -590,6 +668,13 @@
             "url": "https://github.com/Oshlack/STRetch/blob/ce74895ad7b469a43972c9571009fea8cb1fe39c/scripts/tests/test_data/11_L001_R1.STRdecoy.bam"
           },
           {
+            "claim": "example_data",
+            "kind": "tree",
+            "path": "scripts/tests/test_data/49_tests.STRdecoy.sam",
+            "text": "sam",
+            "url": "https://github.com/Oshlack/STRetch/blob/ce74895ad7b469a43972c9571009fea8cb1fe39c/scripts/tests/test_data/49_tests.STRdecoy.sam"
+          },
+          {
             "claim": "documented_input",
             "kind": "readme",
             "line": 34,
@@ -613,13 +698,20 @@
             "looks_like_output": false,
             "path": "scripts/tests/test_data/11_L001_R1.STRdecoy.bam",
             "size": 627078
+          },
+          {
+            "in_example_dir": true,
+            "kind": "sam",
+            "looks_like_output": false,
+            "path": "scripts/tests/test_data/49_tests.STRdecoy.sam",
+            "size": 3237792
           }
         ],
         "inferences": {
           "build": "repo_file:install.sh",
           "example": null,
           "input_type": "wiki/Running-STRetch:L34",
-          "output": "wiki/Running-STRetch:L79",
+          "output": "wiki/Output-files:L3",
           "platform": "README.md:L15",
           "regions": null,
           "run_command": "wiki/Running-STRetch:L36",
@@ -642,7 +734,10 @@
           ],
           "evidence_source": "wiki/Running-STRetch:L34",
           "how": "read",
+          "modality": "short",
+          "modality_evidence_source": "README.md:L15",
           "platform": "illumina",
+          "platform_basis": "modality",
           "platform_evidence_source": "README.md:L15",
           "platform_how": "stated",
           "signals": {
@@ -651,8 +746,11 @@
             "fastq": 0,
             "hg19": 0,
             "hg38": 0,
-            "illumina": 2,
+            "illumina": 0,
+            "long": 0,
             "ont": 0,
+            "pacbio": 0,
+            "short": 2,
             "snp": 0,
             "ystr": 0
           },
@@ -666,23 +764,26 @@
                 "text": "This pipeline takes a position sorted mapped bam file and extracts reads from it likely to contain STR sequence."
               }
             ],
-            "platform": [
+            "modality": [
               {
                 "historical": false,
                 "line": 15,
-                "platform": "illumina",
+                "modality": "short",
                 "text": "Method for detecting short tandem repeat expansions from short-read sequencing data."
               }
             ],
-            "platform_file": null,
+            "modality_file": "README.md",
+            "platform": [],
             "recommendation": null
           },
           "statements_file": "wiki/Running-STRetch",
           "supported_platforms": [
             {
+              "basis": "modality",
               "evidence_source": "README.md:L15",
               "historical": false,
               "line": 15,
+              "modality": "short",
               "platform": "illumina",
               "text": "Method for detecting short tandem repeat expansions from short-read sequencing data."
             }
@@ -690,13 +791,49 @@
           "unsupported": null,
           "warnings": []
         },
+        "install_scripts": {
+          "install.sh": {
+            "needs": [
+              "bzip2",
+              "jar"
+            ],
+            "programs": [
+              "One",
+              "bash",
+              "bazam_install",
+              "bpipe.config",
+              "bpipe_install",
+              "bwa_install",
+              "c",
+              "commands",
+              "conda",
+              "cp",
+              "download_hg19",
+              "j",
+              "ln",
+              "make",
+              "mkdir",
+              "picard_install",
+              "python",
+              "python_install",
+              "rm",
+              "samtools_install",
+              "tar",
+              "tools",
+              "unzip",
+              "wget",
+              "which"
+            ]
+          }
+        },
         "known_issues": [],
         "limitations": [
           "install_profile_unsupported",
           "documented_file_missing"
         ],
+        "option_roles": [],
         "output": {
-          "evidence_source": "wiki/Running-STRetch:L79",
+          "evidence_source": "wiki/Output-files:L3",
           "format": "tsv",
           "signals": {
             "csv": 2,
@@ -731,6 +868,7 @@
           "bioconda": {},
           "documented": []
         },
+        "remote_requirements": {},
         "repo": "https://github.com/Oshlack/STRetch",
         "schema": "strhub-verified/recipe-proposal/1",
         "single_sample_bams": {
@@ -738,6 +876,7 @@
           "evidence_source": null,
           "file": null,
           "line": null,
+          "multi_sample_required": false,
           "paired_flags": [],
           "text": null
         },
@@ -839,7 +978,9 @@
           "scripts/tests/test_identify_locus.py"
         ],
         "tree_truncated": false,
-        "upstream_files": {}
+        "upstream_files": {
+          "environment.yml": "name: STR\nchannels:\n- conda-forge\n- bioconda\ndependencies:\n# Python\n- python=3*\n- BioPython\n- PyVCF\n- pysam\n- pandas\n- statsmodels\n- scikit-learn\n- scipy\n- numpy\n- pybedtools\n# only required for development\n- pytest\n- coverage\n# command line tools\n- bedtools\n- htslib\n- goleft=0.1.8\n- mosdepth\n"
+        }
       },
       "limitations": [
         "install_profile_unsupported",
@@ -847,10 +988,11 @@
       ],
       "caveat_items": [
         "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
-        "Input: the README documents BAM (line 34); this plan selects STRhub's illumina-bam-hg38 reference data.",
-        "Evaluator limitation: a read-file argument is outside the closed input substitution table.",
-        "Evaluator limitation: a read-file argument is outside the closed input substitution table.",
-        "Run command: the one documented on the wiki (wiki/Running-STRetch, line 36), rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes. A wiki is not versioned with the code: it was read as it is today.",
+        "Input: the README documents BAM (line 34); this plan selects STRhub's illumina-bam-hg38 reference data. The documentation states short reads and names no sequencing platform; illumina-bam-hg38 is the dataset registry's short-read default.",
+        "read_path: sample1.bam -> /data/in/input.bam.",
+        "read_path: sample2.bam -> /data/in/input.bam.",
+        "Evaluator limitation: multiple read inputs cannot be mapped to a single shared sample.",
+        "Run command: the one documented on the wiki (wiki/Running-STRetch, line 36), unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes. A wiki is not versioned with the code: it was read as it is today.",
         "File: the documented command reads all_STRs_in_genome.bed (in input_regions=all_STRs_in_genome.bed), which is neither in the repository nor among STRhub's data."
       ]
     }
@@ -882,11 +1024,26 @@
       "regions_schema": null,
       "output_format": {
         "glob": "**/*.t[sx][vt]",
-        "evidence_source": "wiki/Running-STRetch:L79"
+        "evidence_source": "wiki/Output-files:L3"
       }
     },
     "derived": {
-      "command_rewrites": [],
+      "command_rewrites": [
+        {
+          "role": "read_path",
+          "original": "sample1.bam",
+          "replacement": "/data/in/input.bam",
+          "basis": "declared dataset mount",
+          "dataset": "illumina-bam-hg38"
+        },
+        {
+          "role": "read_path",
+          "original": "sample2.bam",
+          "replacement": "/data/in/input.bam",
+          "basis": "declared dataset mount",
+          "dataset": "illumina-bam-hg38"
+        }
+      ],
       "regions_layout_binding": null,
       "single_sample_adaptation": null
     },
@@ -897,10 +1054,13 @@
       },
       "platform": {
         "selected": "illumina",
-        "basis": "upstream_single_platform",
+        "basis": "registry_modality_default",
         "supported_platforms": [
           "illumina"
-        ]
+        ],
+        "modality": "short",
+        "dataset": "illumina-bam-hg38",
+        "registered_alternates": []
       },
       "assembly": {
         "selected": "hg38",
@@ -923,13 +1083,16 @@
     "reason": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
     "readme_gaps": [],
     "status_code": "UNVERIFIED_INSUFFICIENT_DOCS",
+    "failure_phase": "pre_execution",
+    "content_verified": false,
+    "output_status": "no_output",
     "blockers": [
       {
         "code": "install_not_copyable",
         "what": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
         "ask_owner": {
           "title": "Write the installation as commands that can be copied and run",
-          "body": "STRhub Verified reads the installation from the repository's documentation and runs it exactly as written, adding nothing. At this commit it could not follow it. Writing the installation as plain commands in one code block (apt, conda, pip, make or cmake, with the files they name in the repository) lets a new user, a reviewer and STRhub install the tool by copying it. The forms it can follow are listed in the guide: https://github.com/Tfronta/strhub-verified-next/blob/main/docs/GUIA-PASO-1.md What stopped it: No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub."
+          "body": "STRhub Verified reads the installation from the repository's documentation and runs it exactly as written, adding nothing. At this commit it could not follow it. Writing the installation as plain commands in one code block (apt, conda, pip, make or cmake, with the files they name in the repository) lets a new user, a reviewer and STRhub install the tool by copying it. The forms it can follow are listed in the guide: https://strhub.app/verified/requirements What stopped it: No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub."
         }
       },
       {
@@ -942,10 +1105,35 @@
       }
     ]
   },
+  "output_verification": {
+    "io_passed": false,
+    "content_verified": false,
+    "status": "no_output",
+    "note": "No verified output file produced in this run.",
+    "note_es": "No se gener\u00f3 archivo de salida verificado en esta corrida."
+  },
+  "slice_scope_note": "Reference sample scope: STRhub's standard reference dataset is a bounded genomic slice on GRCh38/hg38 covering a defined subset of STR panel loci rather than a whole-genome alignment. Programs targeting loci outside that slice, or requiring genome-wide background depth distributions, may emit zero calls or unverified content on this sample without implying a software defect.",
+  "assisted_run": {
+    "schema": "strhub-assisted-remediation/1",
+    "attempted": false,
+    "evaluated": true,
+    "passed": false,
+    "level": "available",
+    "skip_reason_code": "multi_sample_reduction_unproven",
+    "skip_reason": "Automated Run 2 was evaluated, and the documented command passes multiple input samples while the documentation does not state that a single sample is valid (for example `one or more BAM files` or a single-sample invocation example), so STRhub did not collapse the sample list automatically.",
+    "gates": {
+      "available": true,
+      "installs": false,
+      "runs": false,
+      "io": false,
+      "content": false
+    },
+    "adjustments": []
+  },
   "step1": {
     "code": "cannot_tell",
     "headline": "As documented, a third party cannot tell how to run it.",
-    "body": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the README at this commit. Add it and try the link again on the new commit.",
+    "body": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the repository documentation (README, linked docs, and build files) at this commit. We suggest adding it so you can try the link again on the new commit.",
     "missing": [
       "install"
     ],
@@ -977,6 +1165,11 @@
       {
         "key": "output",
         "label": "Output generated",
+        "status": "NOT ATTEMPTED"
+      },
+      {
+        "key": "content",
+        "label": "Plausible output",
         "status": "NOT ATTEMPTED"
       }
     ],
@@ -1012,24 +1205,24 @@
       }
     ],
     "out_of_scope": [
-      "Genotype correctness or accuracy",
-      "Concordance against known truth sets",
-      "Sensitivity, specificity, or stutter performance",
-      "Allele calling accuracy or forensic casework suitability",
-      "Regulatory compliance or ISO accreditation",
-      "Multi-laboratory or multi-dataset reproducibility"
+      "Interactive R or Python library packages without a standalone CLI executable",
+      "Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software",
+      "Comparative benchmarking or performance ranking across competing tools",
+      "Genotype correctness, allele calling accuracy, or concordance against truth sets",
+      "Sensitivity, specificity, stutter modeling, or mixture deconvolution",
+      "Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)"
     ],
     "limitations": [
-      "Single reference dataset per input type",
+      "Single reference dataset slice per input type (not a multi-dataset benchmark)",
       "Single containerized environment (Docker / ubuntu-22.04)",
-      "No truth-set comparison or ground-truth genotypes",
-      "No accuracy or concordance assessment",
-      "No forensic or clinical validation of results",
+      "No comparative benchmarking or performance ranking across competing tools",
+      "No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment",
+      "No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)",
       "No sequencing data were processed because execution did not complete"
     ],
     "scope": {
-      "statement": "Independent automated evaluation of reproducible execution. It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized environment.",
-      "not": "This is not an analytical validation. Genotype accuracy, concordance, forensic suitability, and regulatory compliance are out of scope.",
+      "statement": "Independent evaluation of reproducible execution for Linux command-line (CLI) STR profiling and genotyping tools on MPS/NGS sequencing reads (FASTQ, BAM, CRAM). It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized CPU container.",
+      "not": "This is not a comparative benchmark or an analytical validation. Interactive R or Python library packages without a standalone CLI, desktop graphical interfaces (GUI), capillary electrophoresis (.fsa/.hid) software, and analytical laboratory claims (genotype accuracy, concordance, forensic casework suitability, or SWGDAM/ISFG/ISO 17025 accreditation) are out of scope.",
       "disclaimer": "Each result is a dated snapshot, verified on the tool's public repository at a pinned commit. STRhub does not store tool source code."
     }
   }
