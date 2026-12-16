@@ -6,7 +6,7 @@
 
 **Step 1, the documented run: As documented, it runs.** A third party installed the tool with the steps this commit states and ran the command it writes, and the output file that command names appeared. This says nothing about genotypes or about concordance on any reference panel.
 
-**Verdict: Runs.** The tool installed and its run produced its documented output.
+**Verdict: Runs.** The tool installed and its run produced its documented output. STR locus content verified automatically.
 
 Reached **Runs + Plausible output**: its output looks like plausible genotype-bearing data (declared columns, DNA sequences, integer read counts, and enough recognisable forensic loci).
 
@@ -52,7 +52,7 @@ Quoted from the repository's README at the verified commit. STRhub did not estab
 The run step reported success. This is the configured command submitted to that step; the step exit status alone does not prove the program started.
 
 ```
-cd '.' && touch /tmp/.strhub_mark && ( mahi-mahi --bam /data/in/input.bam --ref /data/ref/hg38.fa --loci hg38 --sample SAMPLE --sex XX --out-dir out ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p "/data/out/$(dirname "$f")" && cp "$f" "/data/out/$f"; done; exit $rc
+cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; mahi-mahi --bam /data/in/input.bam --ref /data/ref/hg38.fa --loci hg38 --sample SAMPLE --sex XX --out-dir out ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p "/data/out/$(dirname "$f")" && cp "$f" "/data/out/$f"; done; exit $rc
 ```
 - Log (external): [`mahi-mahi-ont-med.log-external.txt`](mahi-mahi-ont-med.log-external.txt)
 - Log (build): [`mahi-mahi-ont-med.log-build.txt`](mahi-mahi-ont-med.log-build.txt)
@@ -61,9 +61,9 @@ cd '.' && touch /tmp/.strhub_mark && ( mahi-mahi --bam /data/in/input.bam --ref 
 
 - Source: `https://github.com/nanoporetech/mahi-mahi` @ `861ea09ab44e88424c45b04d8018f3948a8fefbb`
 - Environment: ubuntu-22.04 (`Dockerfile`)
-- Generated: 2026-11-22T19:14:07+00:00
+- Generated: 2026-12-16T18:17:38+00:00
 - Upstream: The verified commit is 2 commit(s) behind `main`. That is context, not a fault: a pinned release is often meant to sit behind, and the attestation describes the commit it names.
-- CI run: https://github.com/Tfronta/strhub-verified-next/actions/runs/45059262501
+- CI run: https://github.com/Tfronta/strhub-verified-next/actions/runs/49869010467
 
 ## Output content (plausibility evidence)
 
@@ -72,6 +72,35 @@ cd '.' && touch /tmp/.strhub_mark && ( mahi-mahi --bam /data/in/input.bam --ref 
 - Total reads across calls: **2533** (deepest single sequence: 52)
 - STR loci: ABCD3, AFF2, AFF3, AR, ARX, ATN1, ATXN1, ATXN10, ATXN2, ATXN3, ATXN7, ATXN8OS, BCLAF3, BEAN1, C9orf72, CACNA1A, CBL, CNBP …
 - Top markers by read depth: TNRC6A (144), HTT (123), SAMD12 (117), DAB1 (114), RAPGEF2 (114), MARCHF6 (107)
+
+## Output preview
+
+- File (`external`): `out/SAMPLE.vcf` (52922 bytes) (first lines; truncated)
+
+```text
+##fileformat=VCFv4.3
+##source=mahi_mahi-v1.0.0
+##reference=/data/ref/hg38.fa
+##mahi_mahiCommand=/opt/tool/mahi-mahi-env/bin/mahi-mahi --bam /data/in/input.bam --ref /data/ref/hg38.fa --loci hg38 --sample SAMPLE --sex XX --out-dir out
+# ... (520 VCF meta-header lines omitted) ...
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	SAMPLE
+chr1	1435798	.	TGGCGCGGAGCGGCGCGGAGC	.	.	LowDepth	END=1435818;REF=2;RL=20;RU=GGCGCGGAGC;REPID=VWA1	GT:PS:REPCN:REPCNQ:MRCN:MMETH:MMETHN:AD:AD_NSPAN:DP:CLSTATE:BPCN	./.:.:.:.:.:.:.:.:.:0:.:.
+chr1	57367043	.	caaaataaaataaaataaaataaaataaaataaaataaaataaaataaaataaaataaaataaaat	<STR59>,<STR15>	.	PASS	END=57367108;REF=13;RL=65;RU=AAAAT;REPID=DAB1_ATTTT1	GT:PS:REPCN:REPCNQ:MRCN:MMETH:MMETHN:AD:AD_NSPAN:DP:CLSTATE:BPCN	1/2:.:59,15:59-5…
+chr1	57367108	.	t	<STR0a>,<STR0b>	.	PASS	END=57367108;REF=0;RL=0;RU=GAAAT;REPID=DAB1	GT:PS:REPCN:REPCNQ:MRCN:MMETH:MMETHN:AD:AD_NSPAN:DP:CLSTATE:BPCN	1/2:.:0,0:0-0,0-0:.,.:.,.:.,.:0,22,14:0,0,0:38:SUCCESS:0,0
+chr1	57367108	.	taaaataaaat	<STR0a>,<STR0b>	.	PASS	END=57367118;REF=2;RL=10;RU=AAAAT;REPID=DAB1_ATTTT2	GT:PS:REPCN:REPCNQ:MRCN:MMETH:MMETHN:AD:AD_NSPAN:DP:CLSTATE:BPCN	1/2:.:0,0:0-0,0-0:.,.:.,.:.,.:0,22,14:0,0,0:38:SUCCESS:0,0
+chr1	94418422	.	gccgccgccgccgccgccgccg	.	.	LowDepth	END=94418443;REF=7;RL=21;RU=CCG;REPID=ABCD3	GT:PS:REPCN:REPCNQ:MRCN:MMETH:MMETHN:AD:AD_NSPAN:DP:CLSTATE:BPCN	./.:.:.:.:.:.:.:.:.:0:.:.
+chr1	156591768	.	gccgggccgggccggg	.	.	LowDepth	END=156591783;REF=3;RL=15;RU=CCGGG;REPID=NAXE	GT:PS:REPCN:REPCNQ:MRCN:MMETH:MMETHN:AD:AD_NSPAN:DP:CLSTATE:BPCN	./.:.:.:.:.:.:.:.:.:0:.:.
+chr2	96197066	.	caaaat	<STR11>,<STR19>	.	PASS	END=96197071;REF=1;RL=5;RU=AAAAT;REPID=STARD7_AAAAT2	GT:PS:REPCN:REPCNQ:MRCN:MMETH:MMETHN:AD:AD_NSPAN:DP:CLSTATE:BPCN	1|2:95141224:11,19:11-11,19-19:AAAAT(11),AAA(1);AAACT(17);CAACT(1):.,.:.,.:0…
+chr2	96197071	.	t	<STR0a>,<STR0b>	.	PASS	END=96197071;REF=0;RL=0;RU=GAAAT;REPID=STARD7	GT:PS:REPCN:REPCNQ:MRCN:MMETH:MMETHN:AD:AD_NSPAN:DP:CLSTATE:BPCN	1|2:95141224:0,0:0-0,0-0:.,.:.,.:.,.:0,9,16:0,0,0:25:SUCCESS:0,0
+chr2	96197071	.	taaaataaaataaaataaaataaaataaaataaaataaaataaaataaaat	<STR0a>,<STR0b>	.	PASS	END=96197121;REF=10;RL=50;RU=AAAAT;REPID=STARD7_AAAAT	GT:PS:REPCN:REPCNQ:MRCN:MMETH:MMETHN:AD:AD_NSPAN:DP:CLSTATE:BPCN	1|2:95141224:0,0:0-0,0-0:.,.:.…
+chr2	100104799	.	gccgccgccgccgccgccgccgccg	<STR8>	.	PASS	END=100104823;REF=8;RL=24;RU=CCG;REPID=AFF3	GT:PS:REPCN:REPCNQ:MRCN:MMETH:MMETHN:AD:AD_NSPAN:DP:CLSTATE:BPCN	1/1:.:8:8-8:CCG(8):0.0938:32:0,36:0,0:39:SUCCESS:24
+chr2	176093058	.	ggcggcggcggcggcagcggcggctgcggcggcggcggcggcAGCC	<STR15>	.	PASS	END=176093103;REF=15;RL=45;RU=GCN;REPID=HOXD13	GT:PS:REPCN:REPCNQ:MRCN:MMETH:MMETHN:AD:AD_NSPAN:DP:CLSTATE:BPCN	1/1:.:15:15-15:GCA(2);GCC(1);GCG(11);GCT(1):0.393…
+chr2	190880872	.	Cgcagcagcagcagcagcagcagcagcagcagcagcagcagcagcagca	<STR8>	.	PASS	END=190880920;REF=16;RL=48;RU=GCA;REPID=GLS	GT:PS:REPCN:REPCNQ:MRCN:MMETH:MMETHN:AD:AD_NSPAN:DP:CLSTATE:BPCN	1/1:.:8:8-8:GCA(8):0.0000:1:0,46:0,0:49:SUCCESS:24
+```
+
+## Reference sample scope
+
+Reference sample scope: STRhub's standard reference dataset is a bounded genomic slice on GRCh38/hg38 covering a defined subset of STR panel loci rather than a whole-genome alignment. Programs targeting loci outside that slice, or requiring genome-wide background depth distributions, may emit zero calls or unverified content on this sample without implying a software defect.
 
 ## Verification matrix
 
@@ -111,21 +140,21 @@ What this run's configuration rests on, each item at the verified commit. Open a
 
 - Dataset selected by STRhub: `ont-bam-hg38-med` — STRhub selected 'ont-bam-hg38-med' as compatible with upstream input 'bam' and platform 'ont'; shipped catalog 'src/mahi_mahi/data/str_loci.hg38.bed' overlaps 49 medical panel loci and 0 forensic loci
 - Platform used: `ont` (single documented platform)
-- Base environment supplied by STRhub: `ubuntu:22.04`; added beyond plain Ubuntu: minimal build toolchain: python3, python3-venv, python3-pip, python-is-python3, ca-certificates (no tool-specific libraries)
+- Base environment supplied by STRhub: `ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb`; added beyond plain Ubuntu: minimal build toolchain: ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv (no tool-specific libraries)
 
 ## What this run needed beyond the repository
 
 The result above describes a run configured as follows. Anyone repeating it needs the same things.
 
 - Test data: no sample from the repository was used, so a public reference sample stood in.
-- A base environment for the documented installation: STRhub ran the repository's install commands unchanged on Ubuntu 22.04, package lists refreshed, apt answering yes, plus minimal build toolchain (python3, python3-venv, python3-pip, python-is-python3, ca-certificates; no tool-specific libraries). Base-image and package versions are not frozen by the commands.
-- A reference genome (GRCh38 / hg38): the command names one, and STRhub mounted the public copy at /data/ref/hg38.fa.
+- A base environment for the documented installation: STRhub ran the repository's install commands unchanged on constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv. Base-image and package versions are not frozen by the commands.
+- A reference genome (GRCh38 / hg38): the command names one, and STRhub supplied the public reference copy.
 
 ## Notes from reading the repository
 
 Recorded automatically from the tool's public files when this run was configured. **Not verified by execution**, and not part of the gates above. Useful for what to check by hand.
 
-- Environment: STRhub transcribed the documented installation commands unchanged into its own carrier (Ubuntu 22.04, package lists refreshed, apt answering yes, plus minimal build toolchain (python3, python3-venv, python3-pip, python-is-python3, ca-certificates; no tool-specific libraries)).
+- Environment: documented install transcribed unchanged into STRhub's carrier (constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv).
 - Input: the README documents BAM (line 55); this plan selects STRhub's ont-bam-hg38-med reference data.
 - Panel: the shipped loci catalog (src/mahi_mahi/data/str_loci.hg38.bed) overlaps 49 loci in STRhub's medical STR slice and 0 in the forensic slice; this plan selects STRhub's ont-bam-hg38-med reference data.
 - read_path: sample.bam -> /data/in/input.bam.
@@ -136,20 +165,20 @@ Recorded automatically from the tool's public files when this run was configured
 
 This report does not evaluate any of the following:
 
-- Genotype correctness or accuracy
-- Concordance against known truth sets
-- Sensitivity, specificity, or stutter performance
-- Allele calling accuracy or forensic casework suitability
-- Regulatory compliance or ISO accreditation
-- Multi-laboratory or multi-dataset reproducibility
+- Interactive R or Python library packages without a standalone CLI executable
+- Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software
+- Comparative benchmarking or performance ranking across competing tools
+- Genotype correctness, allele calling accuracy, or concordance against truth sets
+- Sensitivity, specificity, stutter modeling, or mixture deconvolution
+- Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)
 
 ## Limitations
 
-- Single reference dataset per input type
+- Single reference dataset slice per input type (not a multi-dataset benchmark)
 - Single containerized environment (Docker / ubuntu-22.04)
-- No truth-set comparison or ground-truth genotypes
-- No accuracy or concordance assessment
-- No forensic or clinical validation of results
+- No comparative benchmarking or performance ranking across competing tools
+- No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment
+- No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)
 - Long-read sequencing characteristics apply (basecalling accuracy, homopolymers, unphased reads, or extreme repeat expansions can affect allele resolution)
 
 ## Scope (read this)

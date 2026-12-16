@@ -1,6 +1,6 @@
 {
   "schema": "strhub-verified/index/3",
-  "generated": "2026-12-16T18:16:29+00:00",
+  "generated": "2026-12-16T18:18:03+00:00",
   "count": 23,
   "tools": [
     {
@@ -461,10 +461,10 @@
       "assisted_level": null,
       "content_verified": true,
       "errors_reported": false,
-      "generated": "2026-11-22T19:14:07+00:00",
+      "generated": "2026-12-16T18:17:38+00:00",
       "source_repo": "https://github.com/nanoporetech/mahi-mahi",
       "source_ref": "861ea09ab44e88424c45b04d8018f3948a8fefbb",
-      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059262501",
+      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49869010467",
       "distinct_str_loci": 74,
       "distinct_snp_markers": 0,
       "total_reads": 2533,
@@ -481,7 +481,7 @@
           "version": "v1.0.0",
           "variant": null,
           "committed": "2026-10-13T13:00:00Z",
-          "generated": "2026-11-22T19:14:07+00:00",
+          "generated": "2026-12-16T18:17:38+00:00",
           "level": "content",
           "label": "Runs as documented",
           "verdict": "runs",
@@ -490,7 +490,7 @@
           "assisted_level": null,
           "content_verified": true,
           "errors_reported": false,
-          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059262501",
+          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49869010467",
           "report": "mahi-mahi-ont-med/861ea09ab44e88424c45b04d8018f3948a8fefbb/mahi-mahi-ont-med.json",
           "page": "mahi-mahi-ont-med/861ea09ab44e88424c45b04d8018f3948a8fefbb/mahi-mahi-ont-med.html",
           "pdf": "mahi-mahi-ont-med/861ea09ab44e88424c45b04d8018f3948a8fefbb/mahi-mahi-ont-med.pdf"
