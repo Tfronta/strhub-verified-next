@@ -3,7 +3,7 @@
   "mode": "publish",
   "tool": {
     "name": "STRsearch",
-    "version": "master",
+    "version": "c70179b",
     "contact": "https://github.com/AnJingwd/STRsearch/issues"
   },
   "submission": {
@@ -22,12 +22,12 @@
     ],
     "source": "generated"
   },
-  "generated": "2026-11-22T19:13:42+00:00",
-  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059480777",
+  "generated": "2026-12-16T18:20:06+00:00",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870121166",
   "run": {
-    "cmd": "python3 pipeline.py from_bam --working_path example/test_results --sample test --sex male --bam /data/in/input.bam --ref_bed /data/in/regions.bed --genotypes example/test_results/test_genotypes.txt --multiple_alleles example/test_results/test_multiple_alleles.txt --qc_matrix example/test_results/test_qc_matrix.txt",
+    "cmd": "python3 pipeline.py from_bam --working_path example/test_results --sample test --sex male --bam /data/in/input.bam --ref_bed example/ref_test.bed --genotypes example/test_results/test_genotypes.txt --multiple_alleles example/test_results/test_multiple_alleles.txt --qc_matrix example/test_results/test_qc_matrix.txt",
     "cwd": ".",
-    "effective_cmd": "cd '.' && touch /tmp/.strhub_mark && ( python3 pipeline.py from_bam --working_path example/test_results --sample test --sex male --bam /data/in/input.bam --ref_bed /data/in/regions.bed --genotypes example/test_results/test_genotypes.txt --multiple_alleles example/test_results/test_multiple_alleles.txt --qc_matrix example/test_results/test_qc_matrix.txt ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
+    "effective_cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; python3 pipeline.py from_bam --working_path example/test_results --sample test --sex male --bam /data/in/input.bam --ref_bed example/ref_test.bed --genotypes example/test_results/test_genotypes.txt --multiple_alleles example/test_results/test_multiple_alleles.txt --qc_matrix example/test_results/test_qc_matrix.txt ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
     "step_outcome": "skipped"
   },
   "instrument": "documented",
@@ -42,8 +42,7 @@
     "content": false
   },
   "input_contract": {
-    "type": "illumina-bam-hg38",
-    "regions": "strsearch"
+    "type": "illumina-bam-hg38"
   },
   "level": "available",
   "io_detail": {},
@@ -73,7 +72,7 @@
   ],
   "scope": "Assessment of documented execution in the stated environment and output format. Concerns reproducible execution only; no claim of accuracy, casework fitness, or regulatory validation.",
   "upstream": {
-    "checked": "2026-11-22T19:13:42+00:00",
+    "checked": "2026-12-16T18:20:07+00:00",
     "repo_exists": true,
     "ref_exists": true,
     "default_branch": "master",
@@ -157,9 +156,8 @@
     "source": "detect_recipe",
     "items": [
       "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
-      "Input: the README documents BAM and FASTQ (line 77); this plan selects STRhub's illumina-bam-hg38 reference data.",
+      "Input: the README documents BAM and FASTQ (line 77); this plan selects STRhub's illumina-bam-hg38 reference data. The documentation states short reads and names no sequencing platform; illumina-bam-hg38 is the dataset registry's short-read default.",
       "read_path: example/test_results/alignments/test.bam -> /data/in/input.bam.",
-      "regions_path: example/ref_test.bed -> /data/in/regions.bed.",
       "Run command: the README's own command, rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes.",
       "Documentation mentions hg19/GRCh37 only; STRhub reference BAMs are hg38"
     ]
@@ -175,19 +173,15 @@
     "basis": "recipe",
     "attribution": "strhub",
     "blocker": "install_not_copyable",
-    "reason": "An installation step is outside this profile (README.md, line 22: `wget https://github.com/AnJingwd/STRsearch/archive/master.zip`); STRhub does not interpret, complete or skip it.",
+    "reason": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
     "amendments": [
-      {
-        "code": "input_platform_unproven",
-        "what": "Counting platform mentions does not establish which shared dataset this procedure reads."
-      },
       {
         "code": "input_assembly_mismatch",
         "what": "The documentation names hg19/GRCh37 or declares hg38 incompatibility without establishing compatibility with the registered hg38 dataset."
       },
       {
         "code": "install_not_copyable",
-        "what": "An installation step is outside this profile (README.md, line 22: `wget https://github.com/AnJingwd/STRsearch/archive/master.zip`); STRhub does not interpret, complete or skip it."
+        "what": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub."
       },
       {
         "code": "published_image",
@@ -217,14 +211,20 @@
         "upstream_input_kind": "bam",
         "selected_dataset": "illumina-bam-hg38"
       },
-      "regions": {
+      "platform": {
         "verified": true,
         "kind": "doc",
         "path": "README.md",
-        "line": 49,
-        "end_line": 49,
+        "line": 93,
+        "end_line": 93,
         "document_sha256": "d9a38af4ed877c0f01925054c07dc6b813245d34ce0abee1d34473d56ff603f0",
-        "evidence_source": "README.md:L49"
+        "evidence_source": "README.md:L93",
+        "selected": "illumina",
+        "selection_basis": "registry_modality_default",
+        "modality": "short",
+        "supported_platforms": [
+          "illumina"
+        ]
       },
       "output": {
         "verified": true,
@@ -253,13 +253,18 @@
           "value": "bam",
           "evidence_source": "README.md:L77"
         },
-        "supported_platforms": [],
+        "supported_platforms": [
+          {
+            "platform": "illumina",
+            "evidence_source": "README.md:L93"
+          }
+        ],
         "assembly": {
           "declared": "hg19_only",
           "evidence_source": "README.md:L101"
         },
         "regions_schema": {
-          "format": "strsearch",
+          "format": "tsv11_flanking",
           "evidence_source": "README.md:L49"
         },
         "output_format": {
@@ -273,20 +278,11 @@
             "role": "read_path",
             "original": "example/test_results/alignments/test.bam",
             "replacement": "/data/in/input.bam",
-            "basis": "declared dataset mount"
-          },
-          {
-            "role": "regions_path",
-            "original": "example/ref_test.bed",
-            "replacement": "/data/in/regions.bed",
-            "basis": "registered regions file (strsearch)"
+            "basis": "declared dataset mount",
+            "dataset": "illumina-bam-hg38"
           }
         ],
-        "regions_layout_binding": {
-          "documented_schema": "strsearch",
-          "evidence_source": "README.md:L49",
-          "strhub_regions_layout": "strsearch"
-        },
+        "regions_layout_binding": null,
         "single_sample_adaptation": null
       },
       "harness_choices": {
@@ -296,15 +292,20 @@
         },
         "platform": {
           "selected": "illumina",
-          "basis": "counted_unproven",
-          "supported_platforms": []
+          "basis": "registry_modality_default",
+          "supported_platforms": [
+            "illumina"
+          ],
+          "modality": "short",
+          "dataset": "illumina-bam-hg38",
+          "registered_alternates": []
         },
         "assembly": {
           "selected": "hg38",
           "basis": "incompatible",
           "note": null
         },
-        "regions_layout": "strsearch",
+        "regions_layout": null,
         "base_environment": null
       }
     },
@@ -319,13 +320,13 @@
       "profile": "strhub-upstream-procedure/1",
       "ready": false,
       "method": "docker_image",
-      "reason": "An installation step is outside this profile (README.md, line 22: `wget https://github.com/AnJingwd/STRsearch/archive/master.zip`); STRhub does not interpret, complete or skip it.",
+      "reason": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
       "gap": "commit"
     },
     "command_review": {
       "profile": "strhub-upstream-procedure/1",
       "cited": "python3 pipeline.py from_bam --working_path example/test_results --sample test --sex male --bam example/test_results/alignments/test.bam --ref_bed example/ref_test.bed --genotypes example/test_results/test_genotypes.txt --multiple_alleles example/test_results/test_multiple_alleles.txt --qc_matrix example/test_results/test_qc_matrix.txt",
-      "command": "python3 pipeline.py from_bam --working_path example/test_results --sample test --sex male --bam /data/in/input.bam --ref_bed /data/in/regions.bed --genotypes example/test_results/test_genotypes.txt --multiple_alleles example/test_results/test_multiple_alleles.txt --qc_matrix example/test_results/test_qc_matrix.txt",
+      "command": "python3 pipeline.py from_bam --working_path example/test_results --sample test --sex male --bam /data/in/input.bam --ref_bed example/ref_test.bed --genotypes example/test_results/test_genotypes.txt --multiple_alleles example/test_results/test_multiple_alleles.txt --qc_matrix example/test_results/test_qc_matrix.txt",
       "substitutions": [
         {
           "token": 10,
@@ -333,13 +334,6 @@
           "replacement": "/data/in/input.bam",
           "role": "read_path",
           "basis": "declared dataset mount"
-        },
-        {
-          "token": 12,
-          "original": "example/ref_test.bed",
-          "replacement": "/data/in/regions.bed",
-          "role": "regions_path",
-          "basis": "registered regions file (strsearch)"
         }
       ],
       "read_bindings": [
@@ -350,10 +344,10 @@
         }
       ],
       "limitations": [],
-      "expected": "python3 pipeline.py from_bam --working_path example/test_results --sample test --sex male --bam /data/in/input.bam --ref_bed /data/in/regions.bed --genotypes example/test_results/test_genotypes.txt --multiple_alleles example/test_results/test_multiple_alleles.txt --qc_matrix example/test_results/test_qc_matrix.txt",
-      "executed": "python3 pipeline.py from_bam --working_path example/test_results --sample test --sex male --bam /data/in/input.bam --ref_bed /data/in/regions.bed --genotypes example/test_results/test_genotypes.txt --multiple_alleles example/test_results/test_multiple_alleles.txt --qc_matrix example/test_results/test_qc_matrix.txt",
+      "expected": "python3 pipeline.py from_bam --working_path example/test_results --sample test --sex male --bam /data/in/input.bam --ref_bed example/ref_test.bed --genotypes example/test_results/test_genotypes.txt --multiple_alleles example/test_results/test_multiple_alleles.txt --qc_matrix example/test_results/test_qc_matrix.txt",
+      "executed": "python3 pipeline.py from_bam --working_path example/test_results --sample test --sex male --bam /data/in/input.bam --ref_bed example/ref_test.bed --genotypes example/test_results/test_genotypes.txt --multiple_alleles example/test_results/test_multiple_alleles.txt --qc_matrix example/test_results/test_qc_matrix.txt",
       "cited_sha256": "5c146c169cf15e0316d4d81c2ae7d69fe40f039cc2e45d5c99995956d3a17539",
-      "executed_sha256": "dd32b70b664074b88ecdf8000166d56b1867572e97b059f3dbd8a853e5232c18",
+      "executed_sha256": "49c666da82cab62f05654896ed4526086f86fe826d8771783da3f421defbf523",
       "citations": [
         {
           "repo": "https://github.com/AnJingwd/STRsearch",
@@ -366,17 +360,16 @@
         }
       ]
     },
-    "manifest_sha256": "a90c29223e196c959d0d3a75f03d56db767ce28d54e0a0690594a46ace3cdaeb",
-    "evidence_sha256": "44e7c70bc930508ad28f21338d4d5daa0d6e8e71954264e8c68902a162028d6c",
+    "manifest_sha256": "d87e399c77e10979db1b5ba085e02fc4226ee8bd9e5f61beb2ff66779405a4d2",
+    "evidence_sha256": "e2703a2a8d6640a6900f9a431faa5b5716ffee0d9d05c1bfe159abf522f311dc",
     "evidence": {
       "schema": "strhub-procedure-evidence/1",
       "manifest": {
         "caveats": {
           "items": [
             "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
-            "Input: the README documents BAM and FASTQ (line 77); this plan selects STRhub's illumina-bam-hg38 reference data.",
+            "Input: the README documents BAM and FASTQ (line 77); this plan selects STRhub's illumina-bam-hg38 reference data. The documentation states short reads and names no sequencing platform; illumina-bam-hg38 is the dataset registry's short-read default.",
             "read_path: example/test_results/alignments/test.bam -> /data/in/input.bam.",
-            "regions_path: example/ref_test.bed -> /data/in/regions.bed.",
             "Run command: the README's own command, rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes.",
             "Documentation mentions hg19/GRCh37 only; STRhub reference BAMs are hg38"
           ],
@@ -395,7 +388,6 @@
           "source": "detected"
         },
         "inputs": {
-          "regions": "strsearch",
           "type": "illumina-bam-hg38"
         },
         "outputs": [
@@ -412,7 +404,7 @@
           "slug": "strsearch"
         },
         "run": {
-          "cmd": "cd '.' && touch /tmp/.strhub_mark && ( python3 pipeline.py from_bam --working_path example/test_results --sample test --sex male --bam /data/in/input.bam --ref_bed /data/in/regions.bed --genotypes example/test_results/test_genotypes.txt --multiple_alleles example/test_results/test_multiple_alleles.txt --qc_matrix example/test_results/test_qc_matrix.txt ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
+          "cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; python3 pipeline.py from_bam --working_path example/test_results --sample test --sex male --bam /data/in/input.bam --ref_bed example/ref_test.bed --genotypes example/test_results/test_genotypes.txt --multiple_alleles example/test_results/test_multiple_alleles.txt --qc_matrix example/test_results/test_qc_matrix.txt ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
           "timeout_minutes": 20
         },
         "source": {
@@ -425,7 +417,7 @@
         "tool": {
           "contact": "https://github.com/AnJingwd/STRsearch/issues",
           "name": "STRsearch",
-          "version": "master"
+          "version": "c70179b"
         }
       },
       "proposal": {
@@ -462,6 +454,7 @@
         "commands": [
           {
             "cmd": "python3 pipeline.py from_bam --working_path example/test_results --sample test --sex male --bam example/test_results/alignments/test.bam --ref_bed example/ref_test.bed --genotypes example/test_results/test_genotypes.txt --multiple_alleles example/test_results/test_multiple_alleles.txt --qc_matrix example/test_results/test_qc_matrix.txt",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "README.md:L107",
             "file": "README.md",
@@ -471,17 +464,21 @@
             "invokes": "pipeline.py",
             "line": 107,
             "main_verb": true,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "readme",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": true,
             "source_rank": 0,
             "subcommand": "from_bam",
             "synopsis": false
           },
           {
             "cmd": "python3 pipeline.py from_fastq --working_path example/test_results/ --sample test --fq1 example/test_data/test_R1.fastq --fq2 example/test_data/test_R2.fastq --ref ucsc.hg19.fasta",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "README.md:L96",
             "file": "README.md",
@@ -491,17 +488,21 @@
             "invokes": "pipeline.py",
             "line": 96,
             "main_verb": true,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "readme",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": true,
             "source_rank": 0,
             "subcommand": "from_fastq",
             "synopsis": false
           },
           {
             "cmd": "python3 pipeline.py --type single from_fastq --working_path example/test_results/ --sample test --fq1 example/test_data/test_R1.fastq --ref ucsc.hg19.fasta",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "README.md:L123",
             "file": "README.md",
@@ -511,17 +512,21 @@
             "invokes": "pipeline.py",
             "line": 123,
             "main_verb": false,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "readme",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": true,
             "source_rank": 0,
             "subcommand": null,
             "synopsis": false
           },
           {
             "cmd": "python3 pipeline.py --type single from_bam --working_path example/test_results --sample test --sex male --bam example/test_results/alignments/test.bam --ref_bed example/ref_test.bed --genotypes example/test_results/test_genotypes.txt --multiple_alleles example/test_results/test_multiple_alleles.txt --qc_matrix example/test_results/test_qc_matrix.txt",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "README.md:L135",
             "file": "README.md",
@@ -531,17 +536,21 @@
             "invokes": "pipeline.py",
             "line": 135,
             "main_verb": false,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "readme",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": true,
             "source_rank": 0,
             "subcommand": null,
             "synopsis": false
           },
           {
             "cmd": "python3 pipeline.py --assemble_pairs True --reads_threshold 50 --stutter_ratio 0.6 --num_threads 8 --num_processors 8 from_bam --working_path example/test_results --sample test --sex male --bam example/test_results/alignments/test.bam --ref_bed example/ref_test.bed --genotypes example/test_results/test_genotypes.txt --multiple_alleles example/test_results/test_multiple_alleles.txt --qc_matrix example/test_results/test_qc_matrix.txt",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "README.md:L153",
             "file": "README.md",
@@ -551,11 +560,14 @@
             "invokes": "pipeline.py",
             "line": 153,
             "main_verb": false,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "readme",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": true,
             "source_rank": 0,
             "subcommand": null,
             "synopsis": false
@@ -888,7 +900,7 @@
           "example": "README.md:L96",
           "input_type": "README.md:L77",
           "output": "README.md:L81",
-          "platform": null,
+          "platform": "README.md:L93",
           "regions": "README.md:L49",
           "run_command": "README.md:L107",
           "single_sample_bams": null
@@ -911,17 +923,23 @@
           ],
           "evidence_source": "README.md:L77",
           "how": "read",
+          "modality": "short",
+          "modality_evidence_source": "README.md:L93",
           "platform": "illumina",
-          "platform_evidence_source": null,
-          "platform_how": "counted",
+          "platform_basis": "modality",
+          "platform_evidence_source": "README.md:L93",
+          "platform_how": "stated",
           "signals": {
             "bam": 11,
             "ce": 0,
             "fastq": 10,
             "hg19": 9,
             "hg38": 0,
-            "illumina": 3,
+            "illumina": 0,
+            "long": 0,
             "ont": 0,
+            "pacbio": 0,
+            "short": 3,
             "snp": 0,
             "ystr": 2
           },
@@ -940,19 +958,46 @@
                 "text": "FASTQ file or BAM-file from singe-end or paird-end sequencing platforms"
               }
             ],
+            "modality": [
+              {
+                "historical": false,
+                "line": 93,
+                "modality": "short",
+                "text": "for paired-end sequencing"
+              }
+            ],
             "platform": [],
             "recommendation": null
           },
           "statements_file": null,
-          "supported_platforms": [],
+          "supported_platforms": [
+            {
+              "basis": "modality",
+              "evidence_source": "README.md:L93",
+              "historical": false,
+              "line": 93,
+              "modality": "short",
+              "platform": "illumina",
+              "text": "for paired-end sequencing"
+            }
+          ],
           "unsupported": null,
           "warnings": [
             "Documentation mentions hg19/GRCh37 only; STRhub reference BAMs are hg38"
           ]
         },
+        "install_scripts": {},
         "known_issues": [],
         "limitations": [
           "install_profile_unsupported"
+        ],
+        "option_roles": [
+          {
+            "evidence_source": "README.md:L214",
+            "flag": "--ref",
+            "role": "reference",
+            "text": "| --ref          | str        | null    | (must) The reference genome fasta and index file in the same path |"
+          }
         ],
         "output": {
           "evidence_source": "README.md:L81",
@@ -983,7 +1028,7 @@
               "end_line": 49,
               "evidence_source": "README.md:L49",
               "file": "README.md",
-              "format": "strsearch",
+              "format": "tsv11_flanking",
               "line": 49,
               "text": "| Chr   | Start     | End       | Period | Reference allele | Marker  | STR       | STR sequence structure                                       | Stand | 5' Flanking  sequence | 3' Flanking  sequence |"
             }
@@ -991,7 +1036,7 @@
           "end_line": 49,
           "evidence_source": "README.md:L49",
           "file": "README.md",
-          "format": "strsearch",
+          "format": "tsv11_flanking",
           "line": 49,
           "text": "| Chr   | Start     | End       | Period | Reference allele | Marker  | STR       | STR sequence structure                                       | Stand | 5' Flanking  sequence | 3' Flanking  sequence |"
         },
@@ -999,6 +1044,7 @@
           "bioconda": {},
           "documented": []
         },
+        "remote_requirements": {},
         "repo": "https://github.com/AnJingwd/STRsearch",
         "schema": "strhub-verified/recipe-proposal/1",
         "single_sample_bams": {
@@ -1006,6 +1052,7 @@
           "evidence_source": null,
           "file": null,
           "line": null,
+          "multi_sample_required": false,
           "paired_flags": [],
           "text": null
         },
@@ -1107,9 +1154,8 @@
       ],
       "caveat_items": [
         "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
-        "Input: the README documents BAM and FASTQ (line 77); this plan selects STRhub's illumina-bam-hg38 reference data.",
+        "Input: the README documents BAM and FASTQ (line 77); this plan selects STRhub's illumina-bam-hg38 reference data. The documentation states short reads and names no sequencing platform; illumina-bam-hg38 is the dataset registry's short-read default.",
         "read_path: example/test_results/alignments/test.bam -> /data/in/input.bam.",
-        "regions_path: example/ref_test.bed -> /data/in/regions.bed.",
         "Run command: the README's own command, rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes.",
         "Documentation mentions hg19/GRCh37 only; STRhub reference BAMs are hg38"
       ]
@@ -1129,13 +1175,18 @@
         "value": "bam",
         "evidence_source": "README.md:L77"
       },
-      "supported_platforms": [],
+      "supported_platforms": [
+        {
+          "platform": "illumina",
+          "evidence_source": "README.md:L93"
+        }
+      ],
       "assembly": {
         "declared": "hg19_only",
         "evidence_source": "README.md:L101"
       },
       "regions_schema": {
-        "format": "strsearch",
+        "format": "tsv11_flanking",
         "evidence_source": "README.md:L49"
       },
       "output_format": {
@@ -1149,20 +1200,11 @@
           "role": "read_path",
           "original": "example/test_results/alignments/test.bam",
           "replacement": "/data/in/input.bam",
-          "basis": "declared dataset mount"
-        },
-        {
-          "role": "regions_path",
-          "original": "example/ref_test.bed",
-          "replacement": "/data/in/regions.bed",
-          "basis": "registered regions file (strsearch)"
+          "basis": "declared dataset mount",
+          "dataset": "illumina-bam-hg38"
         }
       ],
-      "regions_layout_binding": {
-        "documented_schema": "strsearch",
-        "evidence_source": "README.md:L49",
-        "strhub_regions_layout": "strsearch"
-      },
+      "regions_layout_binding": null,
       "single_sample_adaptation": null
     },
     "harness_choices": {
@@ -1172,15 +1214,20 @@
       },
       "platform": {
         "selected": "illumina",
-        "basis": "counted_unproven",
-        "supported_platforms": []
+        "basis": "registry_modality_default",
+        "supported_platforms": [
+          "illumina"
+        ],
+        "modality": "short",
+        "dataset": "illumina-bam-hg38",
+        "registered_alternates": []
       },
       "assembly": {
         "selected": "hg38",
         "basis": "incompatible",
         "note": null
       },
-      "regions_layout": "strsearch",
+      "regions_layout": null,
       "base_environment": null
     }
   },
@@ -1193,24 +1240,52 @@
     "code": "undetermined",
     "title": "Could not be determined",
     "basis": "recipe",
-    "reason": "An installation step is outside this profile (README.md, line 22: `wget https://github.com/AnJingwd/STRsearch/archive/master.zip`); STRhub does not interpret, complete or skip it.",
+    "reason": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
     "readme_gaps": [],
     "status_code": "UNVERIFIED_INSUFFICIENT_DOCS",
+    "failure_phase": "pre_execution",
+    "content_verified": false,
+    "output_status": "no_output",
     "blockers": [
       {
         "code": "install_not_copyable",
-        "what": "An installation step is outside this profile (README.md, line 22: `wget https://github.com/AnJingwd/STRsearch/archive/master.zip`); STRhub does not interpret, complete or skip it.",
+        "what": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
         "ask_owner": {
           "title": "Write the installation as commands that can be copied and run",
-          "body": "STRhub Verified reads the installation from the repository's documentation and runs it exactly as written, adding nothing. At this commit it could not follow it. Writing the installation as plain commands in one code block (apt, conda, pip, make or cmake, with the files they name in the repository) lets a new user, a reviewer and STRhub install the tool by copying it. The forms it can follow are listed in the guide: https://github.com/Tfronta/strhub-verified-next/blob/main/docs/GUIA-PASO-1.md What stopped it: An installation step is outside this profile (README.md, line 22: `wget https://github.com/AnJingwd/STRsearch/archive/master.zip`); STRhub does not interpret, complete or skip it."
+          "body": "STRhub Verified reads the installation from the repository's documentation and runs it exactly as written, adding nothing. At this commit it could not follow it. Writing the installation as plain commands in one code block (apt, conda, pip, make or cmake, with the files they name in the repository) lets a new user, a reviewer and STRhub install the tool by copying it. The forms it can follow are listed in the guide: https://strhub.app/verified/requirements What stopped it: No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub."
         }
       }
     ]
   },
+  "output_verification": {
+    "io_passed": false,
+    "content_verified": false,
+    "status": "no_output",
+    "note": "No verified output file produced in this run.",
+    "note_es": "No se gener\u00f3 archivo de salida verificado en esta corrida."
+  },
+  "slice_scope_note": "Reference sample scope: STRhub's standard reference dataset is a bounded genomic slice on GRCh38/hg38 covering a defined subset of STR panel loci rather than a whole-genome alignment. Programs targeting loci outside that slice, or requiring genome-wide background depth distributions, may emit zero calls or unverified content on this sample without implying a software defect.",
+  "assisted_run": {
+    "schema": "strhub-assisted-remediation/1",
+    "attempted": false,
+    "evaluated": true,
+    "passed": false,
+    "level": "available",
+    "skip_reason_code": "no_standard_installer",
+    "skip_reason": "Automated Run 2 was evaluated, and neither a copyable installation block nor a standard root build manifest was found to build the environment automatically.",
+    "gates": {
+      "available": true,
+      "installs": false,
+      "runs": false,
+      "io": false,
+      "content": false
+    },
+    "adjustments": []
+  },
   "step1": {
     "code": "cannot_tell",
     "headline": "As documented, a third party cannot tell how to run it.",
-    "body": "An installation step is outside this profile (README.md, line 22: `wget https://github.com/AnJingwd/STRsearch/archive/master.zip`); STRhub does not interpret, complete or skip it. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the README at this commit. Add it and try the link again on the new commit.",
+    "body": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the repository documentation (README, linked docs, and build files) at this commit. We suggest adding it so you can try the link again on the new commit.",
     "missing": [
       "install"
     ],
@@ -1243,13 +1318,18 @@
         "key": "output",
         "label": "Output generated",
         "status": "NOT ATTEMPTED"
+      },
+      {
+        "key": "content",
+        "label": "Plausible output",
+        "status": "NOT ATTEMPTED"
       }
     ],
     "summary": {
       "purpose": "Evaluate whether the tool installs, runs end-to-end, and produces structurally valid output.",
       "result": "Could not be determined",
       "reached": "Available, 1/5 gates passed",
-      "why": "An installation step is outside this profile (README.md, line 22: `wget https://github.com/AnJingwd/STRsearch/archive/master.zip`); STRhub does not interpret, complete or skip it.",
+      "why": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
       "scope": "Installation, execution, and output structure evaluation.",
       "not_evaluated": [
         "Genotype accuracy",
@@ -1269,7 +1349,7 @@
       },
       {
         "title": "Verdict: Could not be determined",
-        "body": "An installation step is outside this profile (README.md, line 22: `wget https://github.com/AnJingwd/STRsearch/archive/master.zip`); STRhub does not interpret, complete or skip it."
+        "body": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub."
       },
       {
         "title": "Reproducibility not established",
@@ -1277,24 +1357,24 @@
       }
     ],
     "out_of_scope": [
-      "Genotype correctness or accuracy",
-      "Concordance against known truth sets",
-      "Sensitivity, specificity, or stutter performance",
-      "Allele calling accuracy or forensic casework suitability",
-      "Regulatory compliance or ISO accreditation",
-      "Multi-laboratory or multi-dataset reproducibility"
+      "Interactive R or Python library packages without a standalone CLI executable",
+      "Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software",
+      "Comparative benchmarking or performance ranking across competing tools",
+      "Genotype correctness, allele calling accuracy, or concordance against truth sets",
+      "Sensitivity, specificity, stutter modeling, or mixture deconvolution",
+      "Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)"
     ],
     "limitations": [
-      "Single reference dataset per input type",
+      "Single reference dataset slice per input type (not a multi-dataset benchmark)",
       "Single containerized environment (Docker / ubuntu-22.04)",
-      "No truth-set comparison or ground-truth genotypes",
-      "No accuracy or concordance assessment",
-      "No forensic or clinical validation of results",
+      "No comparative benchmarking or performance ranking across competing tools",
+      "No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment",
+      "No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)",
       "No sequencing data were processed because execution did not complete"
     ],
     "scope": {
-      "statement": "Independent automated evaluation of reproducible execution. It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized environment.",
-      "not": "This is not an analytical validation. Genotype accuracy, concordance, forensic suitability, and regulatory compliance are out of scope.",
+      "statement": "Independent evaluation of reproducible execution for Linux command-line (CLI) STR profiling and genotyping tools on MPS/NGS sequencing reads (FASTQ, BAM, CRAM). It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized CPU container.",
+      "not": "This is not a comparative benchmark or an analytical validation. Interactive R or Python library packages without a standalone CLI, desktop graphical interfaces (GUI), capillary electrophoresis (.fsa/.hid) software, and analytical laboratory claims (genotype accuracy, concordance, forensic casework suitability, or SWGDAM/ISFG/ISO 17025 accreditation) are out of scope.",
       "disclaimer": "Each result is a dated snapshot, verified on the tool's public repository at a pinned commit. STRhub does not store tool source code."
     }
   }

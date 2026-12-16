@@ -4,17 +4,17 @@
 
 ## As it is in the repository
 
-**Step 1, the documented run: As documented, a third party cannot tell how to run it.** An installation step is outside this profile (README.md, line 22: `wget https://github.com/AnJingwd/STRsearch/archive/master.zip`); STRhub does not interpret, complete or skip it. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the README at this commit. Add it and try the link again on the new commit.
+**Step 1, the documented run: As documented, a third party cannot tell how to run it.** No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the repository documentation (README, linked docs, and build files) at this commit. We suggest adding it so you can try the link again on the new commit.
 
 Missing from the commit, by the blocks docs/GUIA-PASO-1.md asks for:
 
 - Installation, copyable
 
-**Verdict: Could not be determined.** An installation step is outside this profile (README.md, line 22: `wget https://github.com/AnJingwd/STRsearch/archive/master.zip`); STRhub does not interpret, complete or skip it.
+**Verdict: Could not be determined.** No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.
 
 What stopped it, and what its owner can be asked:
 
-- An installation step is outside this profile (README.md, line 22: `wget https://github.com/AnJingwd/STRsearch/archive/master.zip`); STRhub does not interpret, complete or skip it.
+- No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.
   - The tool's owner: open an issue, "Write the installation as commands that can be copied and run".
 
 Reached **Available**: the pinned public source exists.
@@ -34,16 +34,25 @@ Reached **Available**: the pinned public source exists.
 The run step was skipped. This command was not executed by that step.
 
 ```
-cd '.' && touch /tmp/.strhub_mark && ( python3 pipeline.py from_bam --working_path example/test_results --sample test --sex male --bam /data/in/input.bam --ref_bed /data/in/regions.bed --genotypes example/test_results/test_genotypes.txt --multiple_alleles example/test_results/test_multiple_alleles.txt --qc_matrix example/test_results/test_qc_matrix.txt ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p "/data/out/$(dirname "$f")" && cp "$f" "/data/out/$f"; done; exit $rc
+cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; python3 pipeline.py from_bam --working_path example/test_results --sample test --sex male --bam /data/in/input.bam --ref_bed example/ref_test.bed --genotypes example/test_results/test_genotypes.txt --multiple_alleles example/test_results/test_multiple_alleles.txt --qc_matrix example/test_results/test_qc_matrix.txt ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p "/data/out/$(dirname "$f")" && cp "$f" "/data/out/$f"; done; exit $rc
 ```
+
+## 2. Automated run with suggested documentation adjustments
+
+- Outcome: **Evaluated automatically (container run not launched)**
+- Diagnostic: Automated Run 2 was evaluated, and neither a copyable installation block nor a standard root build manifest was found to build the environment automatically.
 
 ## Run details
 
 - Source: `https://github.com/AnJingwd/STRsearch` @ `c70179b3b175adc82a7314409af06900b3861d61`
 - Environment: ubuntu-22.04 (`Dockerfile`)
-- Generated: 2026-11-22T19:13:42+00:00
+- Generated: 2026-12-16T18:20:06+00:00
 - Upstream: The verified commit is the head of `master`.
-- CI run: https://github.com/Tfronta/strhub-verified-next/actions/runs/45059480777
+- CI run: https://github.com/Tfronta/strhub-verified-next/actions/runs/49870121166
+
+## Reference sample scope
+
+Reference sample scope: STRhub's standard reference dataset is a bounded genomic slice on GRCh38/hg38 covering a defined subset of STR panel loci rather than a whole-genome alignment. Programs targeting loci outside that slice, or requiring genome-wide background depth distributions, may emit zero calls or unverified content on this sample without implying a software defect.
 
 ## Verification matrix
 
@@ -71,28 +80,26 @@ What this run's configuration rests on, each item at the verified commit. Open a
 - Install (docker_image): `README.md:L223`
 - Command: `README.md:L107`
 - Input format: `bam` (`README.md:L77`)
+- Supported platforms: illumina (`README.md:L93`)
 - Reference assembly: `hg19_only` (`README.md:L101`)
-- Regions schema: `strsearch` (`README.md:L49`)
+- Regions schema: `tsv11_flanking` (`README.md:L49`)
 
 ### Mechanically derived bindings
 
 - `example/test_results/alignments/test.bam` -> `/data/in/input.bam` (declared dataset mount)
-- `example/ref_test.bed` -> `/data/in/regions.bed` (registered regions file (strsearch))
-- Regions layout `strsearch` matched `strsearch` (`README.md:L49`)
 
 ### Selected by STRhub for this trial
 
 - Dataset selected by STRhub: `illumina-bam-hg38` — STRhub selected 'illumina-bam-hg38' as compatible with upstream input 'bam' and platform 'illumina'
-- Regions file mounted: `strsearch`
+- Platform used: `illumina` (the documentation states short reads and names no platform; STRhub selected the dataset registry's short-read default `illumina-bam-hg38`)
 
 ## Notes from reading the repository
 
 Recorded automatically from the tool's public files when this run was configured. **Not verified by execution**, and not part of the gates above. Useful for what to check by hand.
 
 - Environment: no proven installation profile; STRhub did not manufacture installation steps.
-- Input: the README documents BAM and FASTQ (line 77); this plan selects STRhub's illumina-bam-hg38 reference data.
+- Input: the README documents BAM and FASTQ (line 77); this plan selects STRhub's illumina-bam-hg38 reference data. The documentation states short reads and names no sequencing platform; illumina-bam-hg38 is the dataset registry's short-read default.
 - read_path: example/test_results/alignments/test.bam -> /data/in/input.bam.
-- regions_path: example/ref_test.bed -> /data/in/regions.bed.
 - Run command: the README's own command, rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes.
 - Documentation mentions hg19/GRCh37 only; STRhub reference BAMs are hg38
 
@@ -100,20 +107,20 @@ Recorded automatically from the tool's public files when this run was configured
 
 This report does not evaluate any of the following:
 
-- Genotype correctness or accuracy
-- Concordance against known truth sets
-- Sensitivity, specificity, or stutter performance
-- Allele calling accuracy or forensic casework suitability
-- Regulatory compliance or ISO accreditation
-- Multi-laboratory or multi-dataset reproducibility
+- Interactive R or Python library packages without a standalone CLI executable
+- Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software
+- Comparative benchmarking or performance ranking across competing tools
+- Genotype correctness, allele calling accuracy, or concordance against truth sets
+- Sensitivity, specificity, stutter modeling, or mixture deconvolution
+- Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)
 
 ## Limitations
 
-- Single reference dataset per input type
+- Single reference dataset slice per input type (not a multi-dataset benchmark)
 - Single containerized environment (Docker / ubuntu-22.04)
-- No truth-set comparison or ground-truth genotypes
-- No accuracy or concordance assessment
-- No forensic or clinical validation of results
+- No comparative benchmarking or performance ranking across competing tools
+- No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment
+- No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)
 - No sequencing data were processed because execution did not complete
 
 ## Scope (read this)

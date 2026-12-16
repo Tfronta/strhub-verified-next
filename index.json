@@ -1,6 +1,6 @@
 {
   "schema": "strhub-verified/index/3",
-  "generated": "2026-12-16T18:20:29+00:00",
+  "generated": "2026-12-16T18:20:36+00:00",
   "count": 23,
   "tools": [
     {
@@ -988,7 +988,7 @@
     {
       "slug": "strsearch",
       "name": "STRsearch",
-      "version": "master",
+      "version": "c70179b",
       "variant": null,
       "sha": "c70179b3b175adc82a7314409af06900b3861d61",
       "committed": "2020-03-19T08:43:38Z",
@@ -1001,10 +1001,10 @@
       "assisted_level": null,
       "content_verified": false,
       "errors_reported": false,
-      "generated": "2026-11-22T19:13:42+00:00",
+      "generated": "2026-12-16T18:20:06+00:00",
       "source_repo": "https://github.com/AnJingwd/STRsearch",
       "source_ref": "c70179b3b175adc82a7314409af06900b3861d61",
-      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059480777",
+      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870121166",
       "distinct_str_loci": null,
       "distinct_snp_markers": null,
       "total_reads": null,
@@ -1018,10 +1018,10 @@
         {
           "sha": "c70179b3b175adc82a7314409af06900b3861d61",
           "instrument": "documented",
-          "version": "master",
+          "version": "c70179b",
           "variant": null,
           "committed": "2020-03-19T08:43:38Z",
-          "generated": "2026-11-22T19:13:42+00:00",
+          "generated": "2026-12-16T18:20:06+00:00",
           "level": "available",
           "label": "Could not be determined",
           "verdict": "undetermined",
@@ -1030,7 +1030,7 @@
           "assisted_level": null,
           "content_verified": false,
           "errors_reported": false,
-          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059480777",
+          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870121166",
           "report": "strsearch/c70179b3b175adc82a7314409af06900b3861d61/strsearch.json",
           "page": "strsearch/c70179b3b175adc82a7314409af06900b3861d61/strsearch.html",
           "pdf": "strsearch/c70179b3b175adc82a7314409af06900b3861d61/strsearch.pdf"
