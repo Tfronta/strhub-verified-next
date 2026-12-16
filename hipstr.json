@@ -22,8 +22,8 @@
     ],
     "source": "documented"
   },
-  "generated": "2026-12-16T18:24:43+00:00",
-  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49869983005",
+  "generated": "2026-12-16T20:01:51+00:00",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49890669859",
   "run": {
     "cmd": "./HipSTR --bams          run1.bam,run2.bam,run3.bam,run4.bam --fasta         /data/ref/hg38.fa --regions       /data/in/regions.bed --str-vcf       str_calls.vcf.gz",
     "cwd": ".",
@@ -73,7 +73,7 @@
   ],
   "scope": "Assessment of documented execution in the stated environment and output format. Concerns reproducible execution only; no claim of accuracy, casework fitness, or regulatory validation.",
   "upstream": {
-    "checked": "2026-12-16T18:24:43+00:00",
+    "checked": "2026-12-16T20:01:51+00:00",
     "repo_exists": true,
     "ref_exists": true,
     "default_branch": "master",
@@ -81,8 +81,10 @@
     "behind_by": 1
   },
   "needed_beyond_repo": [
-    "A base environment for the documented installation: STRhub ran the repository's install commands unchanged on constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv. Base-image and package versions are not frozen by the commands.",
-    "A target-regions catalog (bed6_period_copynum layout): the documented command reads a locus definition file, and STRhub mounted its shared reference panel catalog matching the documented schema."
+    "Test data: no sample from the repository was used, so a public reference sample stood in.",
+    "Base environment and assisted adjustments: STRhub ran the assisted verification on Ubuntu 22.04 with constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv. Unpinned system and package versions can vary over time.",
+    "A target-regions catalog (bed6_period_copynum layout): the documented command reads a locus definition file, and STRhub mounted its shared reference panel catalog matching the documented schema.",
+    "A reference genome (GRCh38 / hg38): the command names one, and STRhub supplied the public reference copy."
   ],
   "evidence": [
     {
@@ -161,10 +163,16 @@
     ]
   },
   "logs": {
-    "build": "hipstr.log-build.txt"
+    "build": "hipstr.log-build.txt",
+    "assisted-build": "hipstr.log-assisted-build.txt",
+    "assisted-external": "hipstr.log-assisted-external.txt",
+    "assisted-run-1": "hipstr.log-assisted-run-1-illumina-bam-hg38.txt"
   },
   "terminals": {
-    "build": "hipstr.terminal-build.txt"
+    "build": "hipstr.terminal-build.txt",
+    "assisted-build": "hipstr.terminal-assisted-build.txt",
+    "assisted-external": "hipstr.terminal-assisted-external.txt",
+    "assisted-run-1": "hipstr.terminal-assisted-run-1-illumina-bam-hg38.txt"
   },
   "procedure_review": {
     "may_say_runs": false,
@@ -1354,20 +1362,401 @@
   "slice_scope_note": "Reference sample scope: STRhub's standard reference dataset is a bounded genomic slice on GRCh38/hg38 covering a defined subset of STR panel loci rather than a whole-genome alignment. Programs targeting loci outside that slice, or requiring genome-wide background depth distributions, may emit zero calls or unverified content on this sample without implying a software defect.",
   "assisted_run": {
     "schema": "strhub-assisted-remediation/1",
-    "attempted": false,
+    "attempted": true,
     "evaluated": true,
-    "passed": false,
-    "level": "installs",
-    "skip_reason_code": "multi_sample_reduction_unproven",
-    "skip_reason": "Automated Run 2 was evaluated, and the documented command passes multiple input samples while the documentation does not state that a single sample is valid (for example `one or more BAM files` or a single-sample invocation example), so STRhub did not collapse the sample list automatically.",
+    "passed": true,
+    "selection_mode": "single_run",
+    "level": "content",
+    "content_verified": true,
     "gates": {
       "available": true,
       "installs": true,
-      "runs": false,
-      "io": false,
-      "content": false
+      "runs": true,
+      "io": true,
+      "content": true
     },
-    "adjustments": []
+    "adjustments": [
+      {
+        "rule_id": "positional_reads_arg",
+        "category": "cli_invocation",
+        "what_failed_strict": "The documented command passes a multi-sample comma-separated input list.",
+        "adjustment_applied": "Collapsed the multi-sample input list to the single reference sample `/data/in/input.bam`.",
+        "author_fix": "Include a single-sample invocation example in README.md alongside multi-sample syntax."
+      }
+    ],
+    "execution_trace": {
+      "build": {
+        "planned": [
+          "apt install make g++ zlib1g-dev libhts-dev libbz2-dev liblzma-dev",
+          "make"
+        ],
+        "executed": false,
+        "reused_stage1_image": true,
+        "exit_code": null,
+        "passed": true
+      },
+      "run": {
+        "planned": "./HipSTR --bams          /data/in/input.bam --fasta         /data/ref/hg38.fa --regions       /data/in/regions.bed --str-vcf       str_calls.vcf.gz",
+        "executed": true,
+        "exit_code": 0,
+        "passed": true,
+        "container_invocations": 1,
+        "attempts": [
+          {
+            "dataset": "illumina-bam-hg38",
+            "command": "./HipSTR --bams          /data/in/input.bam --fasta         /data/ref/hg38.fa --regions       /data/in/regions.bed --str-vcf       str_calls.vcf.gz",
+            "exit_code": 0,
+            "runs": true,
+            "io_passed": true,
+            "content_passed": true,
+            "adopted": true,
+            "log": "hipstr.log-assisted-run-1-illumina-bam-hg38.txt",
+            "terminal": "hipstr.terminal-assisted-run-1-illumina-bam-hg38.txt"
+          }
+        ]
+      },
+      "io_verified": true,
+      "content_verified": true
+    },
+    "source_integrity": {
+      "tree_sha256_before": "6fdf7fd3e2cd90cfe0426fecb29e7fa91f392f10a57efcc46fc986e8b194453c",
+      "tree_sha256_after": "6fdf7fd3e2cd90cfe0426fecb29e7fa91f392f10a57efcc46fc986e8b194453c",
+      "checkout_unmodified": true,
+      "carrier_origin": "strhub_deterministic_dockerfile",
+      "scope": "host_checkout_only",
+      "strhub_source_patches_applied": false
+    },
+    "verified_commands": {
+      "extra_apt": [],
+      "git_https_rewrite": false,
+      "init_submodules": false,
+      "install": [
+        "apt install make g++ zlib1g-dev libhts-dev libbz2-dev liblzma-dev",
+        "make"
+      ],
+      "mkdir_dirs": [],
+      "run": "./HipSTR --bams          /data/in/input.bam --fasta         /data/ref/hg38.fa --regions       /data/in/regions.bed --str-vcf       str_calls.vcf.gz",
+      "dockerfile": "# Assisted remediation carrier: strhub-assisted-remediation/1 (Track 2 rehearsal).\nFROM ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb\nENV DEBIAN_FRONTEND=noninteractive\nRUN [\"bash\", \"-c\", \"echo 'APT::Get::Assume-Yes \\\"true\\\";' > /etc/apt/apt.conf.d/90strhub && apt-get update && apt-get install --no-install-recommends ca-certificates curl git build-essential python3 python3-pip python3-venv\"]\nCOPY [\".\", \"/opt/tool\"]\nWORKDIR /opt/tool\nRUN [\"bash\", \"-lc\", \"set -eo pipefail\\napt install make g++ zlib1g-dev libhts-dev libbz2-dev liblzma-dev\\nmake\\n\"]\nRUN [\"bash\", \"-c\", \"echo 'export PATH=\\\"$PATH:/opt/tool:/opt/tool/bin:/opt/tool/build:/opt/tool/build/bin\\\"' >> /etc/profile.d/zz-strhub-path.sh\"]\nENTRYPOINT [\"/bin/bash\", \"-lc\"]\n"
+    },
+    "readme_suggestion": "## Installation\n\n```bash\ngit clone https://github.com/tfwillems/HipSTR\ncd HipSTR\napt install make g++ zlib1g-dev libhts-dev libbz2-dev liblzma-dev\nmake\n```\n\n## Usage\n\n```bash\n./HipSTR --bams sample.bam --fasta hg38.fa --regions regions.bed --str-vcf str_calls.vcf.gz\n```",
+    "dataset_used": "illumina-bam-hg38",
+    "io_detail": {
+      "gate": "io",
+      "passed": true,
+      "outputs": [
+        {
+          "path": "**/*.vcf*",
+          "format": "vcf",
+          "checks": {
+            "confined": true,
+            "exists": true,
+            "has_called_genotypes": true,
+            "min_records": true,
+            "non_empty": true,
+            "parses_as_vcf": true
+          },
+          "resolved": "str_calls.vcf.gz",
+          "files": [
+            {
+              "resolved": "str_calls.vcf.gz",
+              "checks": {
+                "non_empty": true,
+                "parses_as_vcf": true,
+                "min_records": true,
+                "has_called_genotypes": true
+              },
+              "records": 21,
+              "called_records": 21,
+              "uncalled_rows": 0,
+              "records_without_gt": 0,
+              "version": "4.1",
+              "validation_status": "valid",
+              "passed": true
+            }
+          ],
+          "validation_profile": "strhub-vcf-structure/1",
+          "passed": true,
+          "records": 21,
+          "called_records": 21,
+          "uncalled_rows": 0,
+          "records_without_gt": 0,
+          "validation_status": "valid"
+        }
+      ]
+    },
+    "content_detail": {
+      "gate": "content",
+      "applicable": true,
+      "passed": true,
+      "outputs": [
+        {
+          "path": "**/*.vcf*",
+          "resolved": "str_calls.vcf.gz",
+          "mode": "auto",
+          "checks": {
+            "records_present": true,
+            "genotypes_called": true,
+            "given_loci_recognised": true
+          },
+          "stats": {
+            "rows": 21,
+            "header_row_dropped": false,
+            "malformed_rows": 0,
+            "dna_invalid_rows": 0,
+            "count_invalid_rows": 0,
+            "distinct_loci": 21,
+            "distinct_str_loci": 21,
+            "distinct_snp_markers": 0,
+            "loci": [
+              "CSF1PO",
+              "D10S1248",
+              "D12S391",
+              "D13S317",
+              "D16S539",
+              "D18S51",
+              "D19S433",
+              "D1S1656",
+              "D22S1045",
+              "D2S441",
+              "D3S1358",
+              "D5S818",
+              "D6S1043",
+              "D7S820",
+              "D8S1179",
+              "FGA",
+              "PentaD",
+              "PentaE",
+              "TH01",
+              "TPOX",
+              "vWA"
+            ],
+            "str_loci": [
+              "CSF1PO",
+              "D10S1248",
+              "D12S391",
+              "D13S317",
+              "D16S539",
+              "D18S51",
+              "D19S433",
+              "D1S1656",
+              "D22S1045",
+              "D2S441",
+              "D3S1358",
+              "D5S818",
+              "D6S1043",
+              "D7S820",
+              "D8S1179",
+              "FGA",
+              "PentaD",
+              "PentaE",
+              "TH01",
+              "TPOX",
+              "vWA"
+            ],
+            "snp_markers": [],
+            "total_reads": 7851,
+            "max_sequence_depth": 517,
+            "top_loci_by_depth": [
+              [
+                "D18S51",
+                517
+              ],
+              [
+                "FGA",
+                477
+              ],
+              [
+                "vWA",
+                456
+              ],
+              [
+                "PentaD",
+                431
+              ],
+              [
+                "D2S441",
+                428
+              ],
+              [
+                "D3S1358",
+                419
+              ],
+              [
+                "D22S1045",
+                414
+              ],
+              [
+                "D7S820",
+                405
+              ],
+              [
+                "PentaE",
+                401
+              ],
+              [
+                "D5S818",
+                399
+              ],
+              [
+                "D16S539",
+                371
+              ],
+              [
+                "D6S1043",
+                360
+              ],
+              [
+                "D1S1656",
+                359
+              ],
+              [
+                "D12S391",
+                349
+              ],
+              [
+                "D8S1179",
+                346
+              ],
+              [
+                "D13S317",
+                316
+              ],
+              [
+                "D10S1248",
+                309
+              ],
+              [
+                "D19S433",
+                289
+              ],
+              [
+                "TH01",
+                275
+              ],
+              [
+                "CSF1PO",
+                275
+              ],
+              [
+                "TPOX",
+                255
+              ]
+            ],
+            "called_genotypes": 21,
+            "regions_given": 24,
+            "regions_hit": 21,
+            "depth_source": "FORMAT/DP"
+          },
+          "passed": true
+        }
+      ]
+    },
+    "output_preview": {
+      "leg": "assisted",
+      "file": "str_calls.vcf.gz",
+      "size_bytes": 7482,
+      "binary": false,
+      "truncated": true,
+      "lines": [
+        "##fileformat=VCFv4.1",
+        "##command=HipSTR-v0.7 --bams /data/in/input.bam --fasta /data/ref/hg38.fa --regions /data/in/regions.bed --str-vcf str_calls.vcf.gz",
+        "##reference=/data/ref/hg38.fa",
+        "##contig=<ID=chr1,length=248956422>",
+        "# ... (489 VCF meta-header lines omitted) ...",
+        "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tNA12878",
+        "chr1\t230769616\tD1S1656\tCCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTA\tCCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTA,CCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCATCTATCTATCTATCTA\t.\t.\tINFRAME_PGEOM=0.95;INFR\u2026",
+        "chr10\t129294244\tD10S1248\tGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAA\tGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAA,GGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAA\t.\t.\tINFRAME_PGEOM=0.97;INFRAME_UP=0.\u2026",
+        "chr11\t2171088\tTH01\tAATGAATGAATGAATGAATGAATGAATG\tAATGAATGAATGAATGAATGAATGATGAATGAATGAATG\t.\t.\tINFRAME_PGEOM=0.95;INFRAME_UP=0.01;INFRAME_DOWN=0.01;OUTFRAME_PGEOM=0.95;OUTFRAME_UP=0.01;OUTFRAME_DOWN=0.01;START=2171088;END=2171115;PERIOD=4;NSKI\u2026",
+        "chr12\t5983969\tvWA\tTAGATGGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGACAGACAGACAGACAGACAGATAGA\tTAGATGGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGACAGACAGACAGATAGA,TAGATGGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGACAGACAGACAGACAGATAGA\u2026",
+        "chr12\t12297020\tD12S391\tAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGACAGACAGACAGACAGACAGACAGACAGAT\tAGATAGATAGATAGATAGATAGATAGATAGATAGATAGACAGACAGACAGACAGACAGACAGAT,AGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGACAGACAGACAGACAGACAGACAGAT\t.\t.\tIN\u2026",
+        "chr13\t82148025\tD13S317\tTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCA\tTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCT\t.\t.\tINFRAME_PGEOM=0.98;INFRAME_UP=0.02;INFRAME_DOWN=0.02;OUTFRAME_PGEOM=0.95;OUTFRAME_UP=0.01;OUTFRAME_DOWN=0.01;START=82\u2026",
+        "chr15\t96831014\tPentaE\tTTCTTTTCTTTTCTTTTCTTTTCTTT\tTTCTTTTCTTTTCTTTTCTTTTCTTTTCTTTTCTTT,TTCTTTTCTTTTCTTTTCTTTTCTTTTCTTTTCTTTTCTTTTCTTTTCTTTTCTTTTCTTT\t.\t.\tINFRAME_PGEOM=0.95;INFRAME_UP=0.01;INFRAME_DOWN=0.01;OUTFRAME_PGEOM=0.95;OUTFRAME_UP=0.0\u2026",
+        "chr16\t86352702\tD16S539\tGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATA\tGATAGATAGATAGATAGATAGATAGATAGATAGATAGATA\t.\t.\tINFRAME_PGEOM=0.97;INFRAME_UP=0.01;INFRAME_DOWN=0.01;OUTFRAME_PGEOM=0.95;OUTFRAME_UP=0.01;OUTFRAME_DOWN=0.01;START=86352702;END\u2026",
+        "chr18\t63281667\tD18S51\tAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAA\tAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAA,AGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAA\t.\t.\tINFRAME\u2026",
+        "chr19\t29926235\tD19S433\tCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTACCTTCTTTCCTT\tCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTACCTTCTTTCCTT\t.\t.\tINFRAME_PGEOM=0.83;INFRAME_UP=0.01;INFRAME_DOWN=0.01;OUTFRAME_PGEOM=0.95;OUTFRAME_UP=0.01;O\u2026",
+        "chr2\t1489653\tTPOX\tAATGAATGAATGAATGAATGAATGAATGAATG\t.\t.\t.\tINFRAME_PGEOM=0.95;INFRAME_UP=0.01;INFRAME_DOWN=0.01;OUTFRAME_PGEOM=0.95;OUTFRAME_UP=0.01;OUTFRAME_DOWN=0.01;START=1489653;END=1489684;PERIOD=4;NSKIP=0;NFILT=0;DP=255;DSNP=0;DSTUTTER=\u2026",
+        "chr2\t68011947\tD2S441\tTCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTA\tTCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTA,TCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATTTATCTATCTA\t.\t.\tINFRAME_PGEOM=0.95;INFRAME_UP=0.01;INFRAME_DOWN=0.01;OUTFRAME_PG\u2026"
+      ]
+    },
+    "diagnostics": {
+      "external": [
+        {
+          "id": "low_bq_reads",
+          "severity": "info",
+          "title": "Reads filtered by base quality",
+          "count": 22,
+          "examples": [
+            "4",
+            "3",
+            "1",
+            "5",
+            "8",
+            "7",
+            "6",
+            "2"
+          ],
+          "suggestion": "Reads were removed by the program's base-quality filter, at the program's own threshold."
+        },
+        {
+          "id": "unpaired_reads",
+          "severity": "info",
+          "title": "Reads filtered (no mate pair)",
+          "count": 22,
+          "examples": [
+            "2",
+            "3",
+            "13",
+            "11",
+            "5",
+            "7",
+            "4",
+            "8",
+            "6",
+            "16",
+            "9"
+          ],
+          "suggestion": "Reads without a mate pair were filtered by the program. The mates of a slice's reads can fall outside the sliced region; the slice was mounted as it is."
+        },
+        {
+          "id": "str_too_long",
+          "severity": "warning",
+          "title": "Locus skipped: reference allele too long (127 vs max 100)",
+          "count": 2,
+          "examples": [
+            "127",
+            "102"
+          ],
+          "suggestion": "Loci were skipped because their reference allele exceeds the program's maximum length. The threshold is the program's own and was not changed."
+        },
+        {
+          "id": "too_few_reads",
+          "severity": "warning",
+          "title": "Loci skipped (too few reads)",
+          "count": 1,
+          "examples": [
+            "1"
+          ],
+          "suggestion": "Loci were skipped for having too few reads after the program's own filtering, at the program's own thresholds. On STRhub's reference slice this can reflect the sample's coverage at those loci."
+        },
+        {
+          "id": "genotyping_summary",
+          "severity": "info",
+          "title": "Genotyping: 21/21 loci succeeded",
+          "count": 1,
+          "examples": [
+            "21"
+          ]
+        }
+      ]
+    },
+    "logs": {
+      "assisted-build": "hipstr.log-assisted-build.txt",
+      "assisted-external": "hipstr.log-assisted-external.txt"
+    },
+    "terminals": {
+      "assisted-build": "hipstr.terminal-assisted-build.txt",
+      "assisted-external": "hipstr.terminal-assisted-external.txt"
+    }
   },
   "step1": {
     "code": "ours",
@@ -1379,7 +1768,7 @@
   },
   "certificate": {
     "schema": "strhub-verified/certificate/1",
-    "label": "Could not be determined",
+    "label": "Runs with adjustments",
     "reached": "Installs",
     "stages": [
       {
@@ -1410,7 +1799,7 @@
     ],
     "summary": {
       "purpose": "Evaluate whether the tool installs, runs end-to-end, and produces structurally valid output.",
-      "result": "Could not be determined",
+      "result": "Runs with adjustments",
       "reached": "Installs, 2/5 gates passed",
       "why": "This evaluator cannot establish that the cited command reads the declared reference input; no config or input list was rewritten to make it do so. Input list cardinality is not changed to fit one available sample. Automatic verification stopped at this scope boundary without executing or faulting the software.",
       "scope": "Installation, execution, and output structure evaluation.",
@@ -1435,8 +1824,8 @@
         "body": "This evaluator cannot establish that the cited command reads the declared reference input; no config or input list was rewritten to make it do so. Input list cardinality is not changed to fit one available sample. Automatic verification stopped at this scope boundary without executing or faulting the software."
       },
       {
-        "title": "Reproducibility not established",
-        "body": "These observations are insufficient to establish a reproducible documented execution finding."
+        "title": "Automated verification with adjustments",
+        "body": "Although the literal documented procedure did not complete unchanged, the automated assisted track executed the pinned commit end-to-end (with no source patches applied by STRhub) using 1 standard environment/CLI adjustment(s) and produced structurally valid output."
       }
     ],
     "out_of_scope": [
@@ -1453,7 +1842,7 @@
       "No comparative benchmarking or performance ranking across competing tools",
       "No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment",
       "No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)",
-      "No sequencing data were processed because execution did not complete"
+      "Short-read limitations apply (very long STR alleles may not span single short reads)"
     ],
     "scope": {
       "statement": "Independent evaluation of reproducible execution for Linux command-line (CLI) STR profiling and genotyping tools on MPS/NGS sequencing reads (FASTQ, BAM, CRAM). It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized CPU container.",

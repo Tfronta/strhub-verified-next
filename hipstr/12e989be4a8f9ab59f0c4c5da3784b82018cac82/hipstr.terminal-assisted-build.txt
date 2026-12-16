@@ -1,0 +1,994 @@
+$ docker build --shm-size=1g --ulimit fsize=2147483648:2147483648 --ulimit nofile=4096:4096 -f /home/runner/work/strhub-verified-next/strhub-verified-next/work/source-install.Dockerfile -t toolimg:ci work/ctx/HipSTR
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from source-install.Dockerfile
+#1 transferring dockerfile: 672B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+#2 ...
+
+#3 [auth] library/ubuntu:pull token for registry-1.docker.io
+#3 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+#2 DONE 0.9s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [1/5] FROM docker.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+#5 resolve docker.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb done
+#5 sha256:4c738ec33362ed21d54f5e6ca4eadc9f2707fd6516cd7eb5be2a772dfdfaa938 2.05kB / 2.05kB done
+#5 sha256:ba082564e6605eeb2e1abc91a762985d2e8afea393433de08e798c1eee36d028 0B / 30.07MB 0.1s
+#5 sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb 6.69kB / 6.69kB done
+#5 sha256:b682e31336cc8e0a73ed91ab32b7a95e32591c5ff09994490a20accf9b3600f9 424B / 424B done
+#5 sha256:ba082564e6605eeb2e1abc91a762985d2e8afea393433de08e798c1eee36d028 9.44MB / 30.07MB 0.2s
+#5 ...
+
+#6 [internal] load build context
+#6 transferring context: 51.53MB 0.2s done
+#6 DONE 0.3s
+
+#5 [1/5] FROM docker.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+#5 sha256:ba082564e6605eeb2e1abc91a762985d2e8afea393433de08e798c1eee36d028 29.41MB / 30.07MB 0.3s
+#5 sha256:ba082564e6605eeb2e1abc91a762985d2e8afea393433de08e798c1eee36d028 30.07MB / 30.07MB 0.5s done
+#5 extracting sha256:ba082564e6605eeb2e1abc91a762985d2e8afea393433de08e798c1eee36d028 0.1s
+#5 extracting sha256:ba082564e6605eeb2e1abc91a762985d2e8afea393433de08e798c1eee36d028 0.7s done
+#5 DONE 1.3s
+
+#7 [2/5] RUN ["bash", "-c", "echo 'APT::Get::Assume-Yes "true";' > /etc/apt/apt.conf.d/90strhub && apt-get update && apt-get install --no-install-recommends ca-certificates curl git build-essential python3 python3-pip python3-venv"]
+#7 0.495 Get:1 http://archive.ubuntu.com/ubuntu jammy InRelease [270 kB]
+#7 0.609 Get:2 http://security.ubuntu.com/ubuntu jammy-security InRelease [129 kB]
+#7 1.354 Get:3 http://security.ubuntu.com/ubuntu jammy-security/main amd64 Packages [4663 kB]
+#7 1.899 Get:4 http://archive.ubuntu.com/ubuntu jammy-updates InRelease [128 kB]
+#7 2.409 Get:5 http://archive.ubuntu.com/ubuntu jammy-backports InRelease [127 kB]
+#7 2.918 Get:6 http://archive.ubuntu.com/ubuntu jammy/universe amd64 Packages [17.5 MB]
+#7 5.570 Get:7 http://security.ubuntu.com/ubuntu jammy-security/universe amd64 Packages [1382 kB]
+#7 7.029 Get:8 http://security.ubuntu.com/ubuntu jammy-security/multiverse amd64 Packages [110 kB]
+#7 7.149 Get:9 http://security.ubuntu.com/ubuntu jammy-security/restricted amd64 Packages [8311 kB]
+#7 23.79 Get:10 http://archive.ubuntu.com/ubuntu jammy/main amd64 Packages [1792 kB]
+#7 27.57 Get:11 http://archive.ubuntu.com/ubuntu jammy/restricted amd64 Packages [164 kB]
+#7 32.71 Get:12 http://archive.ubuntu.com/ubuntu jammy/multiverse amd64 Packages [266 kB]
+#7 32.90 Get:13 http://archive.ubuntu.com/ubuntu jammy-updates/restricted amd64 Packages [8613 kB]
+#7 34.03 Get:14 http://archive.ubuntu.com/ubuntu jammy-updates/universe amd64 Packages [1677 kB]
+#7 34.07 Get:15 http://archive.ubuntu.com/ubuntu jammy-updates/multiverse amd64 Packages [104 kB]
+#7 34.07 Get:16 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 Packages [4976 kB]
+#7 34.24 Get:17 http://archive.ubuntu.com/ubuntu jammy-backports/main amd64 Packages [82.9 kB]
+#7 34.24 Get:18 http://archive.ubuntu.com/ubuntu jammy-backports/universe amd64 Packages [35.6 kB]
+#7 34.40 Fetched 50.3 MB in 34s (1469 kB/s)
+#7 34.40 Reading package lists...
+#7 35.34 Reading package lists...
+#7 36.28 Building dependency tree...
+#7 36.50 Reading state information...
+#7 36.69 The following additional packages will be installed:
+#7 36.69   binutils binutils-common binutils-x86-64-linux-gnu bzip2 cpp cpp-11 dpkg-dev
+#7 36.69   g++ g++-11 gcc gcc-11 gcc-11-base gcc-12-base git-man libasan6 libatomic1
+#7 36.69   libbinutils libbrotli1 libc-dev-bin libc6 libc6-dev libcc1-0 libcrypt-dev
+#7 36.69   libctf-nobfd0 libctf0 libcurl3-gnutls libcurl4 libdpkg-perl liberror-perl
+#7 36.69   libexpat1 libgcc-11-dev libgcc-s1 libgdbm-compat4 libgdbm6 libgomp1 libisl23
+#7 36.69   libitm1 libldap-2.5-0 liblsan0 libmpc3 libmpdec3 libmpfr6 libnghttp2-14
+#7 36.69   libnsl-dev libperl5.34 libpsl5 libpython3-stdlib libpython3.10-minimal
+#7 36.69   libpython3.10-stdlib libquadmath0 libreadline8 librtmp1 libsasl2-2
+#7 36.69   libsasl2-modules-db libsqlite3-0 libssh-4 libstdc++-11-dev libstdc++6
+#7 36.69   libtirpc-dev libtsan0 libubsan1 linux-libc-dev lto-disabled-list make
+#7 36.69   media-types openssl patch perl perl-base perl-modules-5.34 python3-distutils
+#7 36.69   python3-lib2to3 python3-minimal python3-pip-whl python3-pkg-resources
+#7 36.69   python3-setuptools python3-setuptools-whl python3-wheel python3.10
+#7 36.69   python3.10-minimal python3.10-venv readline-common rpcsvc-proto xz-utils
+#7 36.70 Suggested packages:
+#7 36.70   binutils-doc bzip2-doc cpp-doc gcc-11-locales debian-keyring g++-multilib
+#7 36.70   g++-11-multilib gcc-11-doc gcc-multilib manpages-dev autoconf automake
+#7 36.70   libtool flex bison gdb gcc-doc gcc-11-multilib gettext-base git-daemon-run
+#7 36.70   | git-daemon-sysvinit git-doc git-email git-gui gitk gitweb git-cvs
+#7 36.70   git-mediawiki git-svn glibc-doc locales gnupg bzr gdbm-l10n libstdc++-11-doc
+#7 36.70   make-doc ed diffutils-doc perl-doc libterm-readline-gnu-perl
+#7 36.70   | libterm-readline-perl-perl libtap-harness-archive-perl python3-doc
+#7 36.70   python3-tk python-setuptools-doc python3.10-doc binfmt-support readline-doc
+#7 36.70 Recommended packages:
+#7 36.70   fakeroot gnupg libalgorithm-merge-perl less ssh-client manpages manpages-dev
+#7 36.70   libc-devtools libnss-nis libnss-nisplus libfile-fcntllock-perl
+#7 36.70   liblocale-gettext-perl libldap-common publicsuffix libsasl2-modules netbase
+#7 36.70   python3-dev
+#7 36.92 The following NEW packages will be installed:
+#7 36.92   binutils binutils-common binutils-x86-64-linux-gnu build-essential bzip2
+#7 36.92   ca-certificates cpp cpp-11 curl dpkg-dev g++ g++-11 gcc gcc-11 gcc-11-base
+#7 36.92   git git-man libasan6 libatomic1 libbinutils libbrotli1 libc-dev-bin
+#7 36.92   libc6-dev libcc1-0 libcrypt-dev libctf-nobfd0 libctf0 libcurl3-gnutls
+#7 36.92   libcurl4 libdpkg-perl liberror-perl libexpat1 libgcc-11-dev libgdbm-compat4
+#7 36.92   libgdbm6 libgomp1 libisl23 libitm1 libldap-2.5-0 liblsan0 libmpc3 libmpdec3
+#7 36.92   libmpfr6 libnghttp2-14 libnsl-dev libperl5.34 libpsl5 libpython3-stdlib
+#7 36.92   libpython3.10-minimal libpython3.10-stdlib libquadmath0 libreadline8
+#7 36.92   librtmp1 libsasl2-2 libsasl2-modules-db libsqlite3-0 libssh-4
+#7 36.92   libstdc++-11-dev libtirpc-dev libtsan0 libubsan1 linux-libc-dev
+#7 36.92   lto-disabled-list make media-types openssl patch perl perl-modules-5.34
+#7 36.92   python3 python3-distutils python3-lib2to3 python3-minimal python3-pip
+#7 36.92   python3-pip-whl python3-pkg-resources python3-setuptools
+#7 36.92   python3-setuptools-whl python3-venv python3-wheel python3.10
+#7 36.92   python3.10-minimal python3.10-venv readline-common rpcsvc-proto xz-utils
+#7 36.92 The following packages will be upgraded:
+#7 36.92   gcc-12-base libc6 libgcc-s1 libstdc++6 perl-base
+#7 37.22 5 upgraded, 86 newly installed, 0 to remove and 15 not upgraded.
+#7 37.22 Need to get 96.5 MB of archives.
+#7 37.22 After this operation, 329 MB of additional disk space will be used.
+#7 37.22 Get:1 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libc6 amd64 2.35-0ubuntu3.19 [3235 kB]
+#7 37.47 Get:2 http://security.ubuntu.com/ubuntu jammy-security/main amd64 perl-base amd64 5.34.0-3ubuntu1.12 [1764 kB]
+#7 38.05 Get:3 http://security.ubuntu.com/ubuntu jammy-security/main amd64 gcc-12-base amd64 12.3.0-1ubuntu1~22.04.5 [20.8 kB]
+#7 38.16 Get:4 http://security.ubuntu.com/ubuntu jammy-security/main amd64 libgcc-s1 amd64 12.3.0-1ubuntu1~22.04.5 [53.9 kB]
+#7 38.49 Get:5 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libpython3.10-minimal amd64 3.10.12-1~22.04.19 [817 kB]
+#7 38.50 Get:6 http://security.ubuntu.com/ubuntu jammy-security/main amd64 libstdc++6 amd64 12.3.0-1ubuntu1~22.04.5 [700 kB]
+#7 38.51 Get:7 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libexpat1 amd64 2.4.7-1ubuntu0.13 [104 kB]
+#7 38.51 Get:8 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 python3.10-minimal amd64 3.10.12-1~22.04.19 [2270 kB]
+#7 38.58 Get:9 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 python3-minimal amd64 3.10.6-1~22.04.1 [24.3 kB]
+#7 38.58 Get:10 http://archive.ubuntu.com/ubuntu jammy/main amd64 media-types all 7.0.0 [25.5 kB]
+#7 38.58 Get:11 http://archive.ubuntu.com/ubuntu jammy/main amd64 libmpdec3 amd64 2.5.1-2build2 [86.8 kB]
+#7 38.63 Get:12 http://archive.ubuntu.com/ubuntu jammy/main amd64 readline-common all 8.1.2-1 [53.5 kB]
+#7 38.63 Get:13 http://archive.ubuntu.com/ubuntu jammy/main amd64 libreadline8 amd64 8.1.2-1 [153 kB]
+#7 38.63 Get:14 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libsqlite3-0 amd64 3.37.2-2ubuntu0.10 [645 kB]
+#7 38.65 Get:15 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libpython3.10-stdlib amd64 3.10.12-1~22.04.19 [1851 kB]
+#7 38.76 Get:16 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 python3.10 amd64 3.10.12-1~22.04.19 [508 kB]
+#7 38.77 Get:17 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libpython3-stdlib amd64 3.10.6-1~22.04.1 [6812 B]
+#7 38.77 Get:18 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 python3 amd64 3.10.6-1~22.04.1 [22.8 kB]
+#7 38.77 Get:19 http://archive.ubuntu.com/ubuntu jammy/main amd64 libgdbm6 amd64 1.23-1 [33.9 kB]
+#7 38.77 Get:20 http://archive.ubuntu.com/ubuntu jammy/main amd64 libgdbm-compat4 amd64 1.23-1 [6606 B]
+#7 38.90 Get:21 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 openssl amd64 3.0.2-0ubuntu1.31 [1185 kB]
+#7 38.92 Get:22 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 ca-certificates all 20261130ubuntu0.22.04.1 [131 kB]
+#7 38.92 Get:23 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libnghttp2-14 amd64 1.43.0-1ubuntu0.5 [77.0 kB]
+#7 38.92 Get:24 http://archive.ubuntu.com/ubuntu jammy/main amd64 libpsl5 amd64 0.21.0-1.2build2 [58.4 kB]
+#7 38.92 Get:25 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 xz-utils amd64 5.2.5-2ubuntu1.2 [84.8 kB]
+#7 39.04 Get:26 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 binutils-common amd64 2.38-4ubuntu2.14 [223 kB]
+#7 39.04 Get:27 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libbinutils amd64 2.38-4ubuntu2.14 [663 kB]
+#7 39.05 Get:28 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libctf-nobfd0 amd64 2.38-4ubuntu2.14 [109 kB]
+#7 39.05 Get:29 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libctf0 amd64 2.38-4ubuntu2.14 [103 kB]
+#7 39.06 Get:30 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 binutils-x86-64-linux-gnu amd64 2.38-4ubuntu2.14 [2328 kB]
+#7 39.18 Get:31 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 binutils amd64 2.38-4ubuntu2.14 [3192 B]
+#7 39.18 Get:32 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libc-dev-bin amd64 2.35-0ubuntu3.19 [20.3 kB]
+#7 39.18 Get:33 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 linux-libc-dev amd64 5.15.0-208.218 [1415 kB]
+#7 39.20 Get:34 http://archive.ubuntu.com/ubuntu jammy/main amd64 libcrypt-dev amd64 1:4.4.27-1 [112 kB]
+#7 39.20 Get:35 http://archive.ubuntu.com/ubuntu jammy/main amd64 rpcsvc-proto amd64 1.4.2-0ubuntu6 [68.5 kB]
+#7 39.32 Get:36 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libtirpc-dev amd64 1.3.2-2ubuntu0.1 [192 kB]
+#7 39.32 Get:37 http://archive.ubuntu.com/ubuntu jammy/main amd64 libnsl-dev amd64 1.3.0-2build2 [71.3 kB]
+#7 39.32 Get:38 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libc6-dev amd64 2.35-0ubuntu3.19 [2100 kB]
+#7 39.35 Get:39 http://archive.ubuntu.com/ubuntu jammy/main amd64 libisl23 amd64 0.24-2build1 [727 kB]
+#7 39.36 Get:40 http://archive.ubuntu.com/ubuntu jammy/main amd64 libmpfr6 amd64 4.1.0-3build3 [1425 kB]
+#7 39.46 Get:41 http://archive.ubuntu.com/ubuntu jammy/main amd64 libmpc3 amd64 1.2.1-2build1 [46.9 kB]
+#7 39.46 Get:42 http://archive.ubuntu.com/ubuntu jammy/main amd64 cpp amd64 4:11.2.0-1ubuntu1 [27.7 kB]
+#7 39.46 Get:43 http://archive.ubuntu.com/ubuntu jammy/main amd64 gcc amd64 4:11.2.0-1ubuntu1 [5112 B]
+#7 39.46 Get:44 http://archive.ubuntu.com/ubuntu jammy/main amd64 g++ amd64 4:11.2.0-1ubuntu1 [1412 B]
+#7 39.46 Get:45 http://archive.ubuntu.com/ubuntu jammy/main amd64 make amd64 4.3-4.1build1 [180 kB]
+#7 39.59 Get:46 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 bzip2 amd64 1.0.8-5ubuntu0.1 [34.8 kB]
+#7 39.59 Get:47 http://archive.ubuntu.com/ubuntu jammy/main amd64 lto-disabled-list all 24 [12.5 kB]
+#7 39.59 Get:48 http://archive.ubuntu.com/ubuntu jammy/main amd64 build-essential amd64 12.9ubuntu3 [4744 B]
+#7 39.59 Get:49 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libbrotli1 amd64 1.0.9-2ubuntu0.1 [315 kB]
+#7 39.73 Get:50 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libsasl2-modules-db amd64 2.1.27+dfsg2-3ubuntu1.4 [20.6 kB]
+#7 39.73 Get:51 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libsasl2-2 amd64 2.1.27+dfsg2-3ubuntu1.4 [53.8 kB]
+#7 39.73 Get:52 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libldap-2.5-0 amd64 2.5.20+dfsg-0ubuntu0.22.04.1 [184 kB]
+#7 39.73 Get:53 http://archive.ubuntu.com/ubuntu jammy/main amd64 librtmp1 amd64 2.4+20151223.gitfa8646d.1-2build4 [58.2 kB]
+#7 39.73 Get:54 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libssh-4 amd64 0.9.6-2ubuntu0.22.04.9 [188 kB]
+#7 39.73 Get:55 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libcurl4 amd64 7.81.0-1ubuntu1.30 [293 kB]
+#7 39.87 Get:56 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 curl amd64 7.81.0-1ubuntu1.30 [194 kB]
+#7 39.87 Get:57 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libcurl3-gnutls amd64 7.81.0-1ubuntu1.30 [287 kB]
+#7 39.87 Get:58 http://archive.ubuntu.com/ubuntu jammy/main amd64 liberror-perl all 0.17029-1 [26.5 kB]
+#7 39.87 Get:59 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 git-man all 1:2.34.1-1ubuntu1.20 [954 kB]
+#7 40.00 Get:60 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 git amd64 1:2.34.1-1ubuntu1.20 [3177 kB]
+#7 40.04 Get:61 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 python3-lib2to3 all 3.10.8-1~22.04 [77.6 kB]
+#7 40.04 Get:62 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 python3-distutils all 3.10.8-1~22.04 [139 kB]
+#7 40.04 Get:63 http://archive.ubuntu.com/ubuntu jammy-updates/universe amd64 python3-wheel all 0.37.1-2ubuntu0.22.04.1 [32.0 kB]
+#7 40.04 Get:64 http://archive.ubuntu.com/ubuntu jammy-updates/universe amd64 python3-pip all 22.0.2+dfsg-1ubuntu0.7 [1306 kB]
+#7 40.13 Get:65 http://security.ubuntu.com/ubuntu jammy-security/main amd64 perl-modules-5.34 all 5.34.0-3ubuntu1.12 [2977 kB]
+#7 40.15 Get:66 http://archive.ubuntu.com/ubuntu jammy-updates/universe amd64 python3-pip-whl all 22.0.2+dfsg-1ubuntu0.7 [1683 kB]
+#7 40.17 Get:67 http://archive.ubuntu.com/ubuntu jammy-updates/universe amd64 python3.10-venv amd64 3.10.12-1~22.04.19 [5726 B]
+#7 40.17 Get:68 http://archive.ubuntu.com/ubuntu jammy-updates/universe amd64 python3-venv amd64 3.10.6-1~22.04.1 [1042 B]
+#7 40.36 Get:69 http://security.ubuntu.com/ubuntu jammy-security/main amd64 libperl5.34 amd64 5.34.0-3ubuntu1.12 [4830 kB]
+#7 40.63 Get:70 http://security.ubuntu.com/ubuntu jammy-security/main amd64 perl amd64 5.34.0-3ubuntu1.12 [232 kB]
+#7 40.64 Get:71 http://security.ubuntu.com/ubuntu jammy-security/main amd64 python3-pkg-resources all 59.6.0-1.2ubuntu0.22.04.4 [133 kB]
+#7 40.65 Get:72 http://security.ubuntu.com/ubuntu jammy-security/main amd64 gcc-11-base amd64 11.4.0-1ubuntu1~22.04.5 [20.6 kB]
+#7 40.65 Get:73 http://security.ubuntu.com/ubuntu jammy-security/main amd64 cpp-11 amd64 11.4.0-1ubuntu1~22.04.5 [10000 kB]
+#7 48.36 Get:74 http://security.ubuntu.com/ubuntu jammy-security/main amd64 libcc1-0 amd64 12.3.0-1ubuntu1~22.04.5 [48.3 kB]
+#7 48.36 Get:75 http://security.ubuntu.com/ubuntu jammy-security/main amd64 libgomp1 amd64 12.3.0-1ubuntu1~22.04.5 [127 kB]
+#7 48.37 Get:76 http://security.ubuntu.com/ubuntu jammy-security/main amd64 libitm1 amd64 12.3.0-1ubuntu1~22.04.5 [30.1 kB]
+#7 48.37 Get:77 http://security.ubuntu.com/ubuntu jammy-security/main amd64 libatomic1 amd64 12.3.0-1ubuntu1~22.04.5 [10.4 kB]
+#7 48.37 Get:78 http://security.ubuntu.com/ubuntu jammy-security/main amd64 libasan6 amd64 11.4.0-1ubuntu1~22.04.5 [2283 kB]
+#7 48.54 Get:79 http://security.ubuntu.com/ubuntu jammy-security/main amd64 liblsan0 amd64 12.3.0-1ubuntu1~22.04.5 [1069 kB]
+#7 48.60 Get:80 http://security.ubuntu.com/ubuntu jammy-security/main amd64 libtsan0 amd64 11.4.0-1ubuntu1~22.04.5 [2259 kB]
+#7 48.71 Get:81 http://security.ubuntu.com/ubuntu jammy-security/main amd64 libubsan1 amd64 12.3.0-1ubuntu1~22.04.5 [976 kB]
+#7 48.75 Get:82 http://security.ubuntu.com/ubuntu jammy-security/main amd64 libquadmath0 amd64 12.3.0-1ubuntu1~22.04.5 [154 kB]
+#7 48.75 Get:83 http://security.ubuntu.com/ubuntu jammy-security/main amd64 libgcc-11-dev amd64 11.4.0-1ubuntu1~22.04.5 [2517 kB]
+#7 52.30 Get:84 http://security.ubuntu.com/ubuntu jammy-security/main amd64 gcc-11 amd64 11.4.0-1ubuntu1~22.04.5 [20.1 MB]
+#7 63.53 Get:85 http://security.ubuntu.com/ubuntu jammy-security/main amd64 libstdc++-11-dev amd64 11.4.0-1ubuntu1~22.04.5 [2101 kB]
+#7 63.63 Get:86 http://security.ubuntu.com/ubuntu jammy-security/main amd64 g++-11 amd64 11.4.0-1ubuntu1~22.04.5 [11.4 MB]
+#7 66.43 Get:87 http://security.ubuntu.com/ubuntu jammy-security/main amd64 libdpkg-perl all 1.21.1ubuntu2.7 [237 kB]
+#7 66.44 Get:88 http://security.ubuntu.com/ubuntu jammy-security/main amd64 patch amd64 2.7.6-7ubuntu0.22.04.2 [109 kB]
+#7 66.44 Get:89 http://security.ubuntu.com/ubuntu jammy-security/main amd64 dpkg-dev all 1.21.1ubuntu2.7 [922 kB]
+#7 66.47 Get:90 http://security.ubuntu.com/ubuntu jammy-security/main amd64 python3-setuptools all 59.6.0-1.2ubuntu0.22.04.4 [341 kB]
+#7 66.49 Get:91 http://security.ubuntu.com/ubuntu jammy-security/universe amd64 python3-setuptools-whl all 59.6.0-1.2ubuntu0.22.04.4 [790 kB]
+#7 66.62 debconf: delaying package configuration, since apt-utils is not installed
+#7 66.65 Fetched 96.5 MB in 30s (3262 kB/s)
+#7 66.66 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4393 files and directories currently installed.)
+#7 66.66 Preparing to unpack .../perl-base_5.34.0-3ubuntu1.12_amd64.deb ...
+#7 66.67 Unpacking perl-base (5.34.0-3ubuntu1.12) over (5.34.0-3ubuntu1.10) ...
+#7 67.46 Setting up perl-base (5.34.0-3ubuntu1.12) ...
+#7 67.48 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4393 files and directories currently installed.)
+#7 67.48 Preparing to unpack .../gcc-12-base_12.3.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 67.48 Unpacking gcc-12-base:amd64 (12.3.0-1ubuntu1~22.04.5) over (12.3.0-1ubuntu1~22.04.3) ...
+#7 67.50 Setting up gcc-12-base:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 67.52 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4393 files and directories currently installed.)
+#7 67.52 Preparing to unpack .../libgcc-s1_12.3.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 67.52 Unpacking libgcc-s1:amd64 (12.3.0-1ubuntu1~22.04.5) over (12.3.0-1ubuntu1~22.04.3) ...
+#7 67.56 Setting up libgcc-s1:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 67.57 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4393 files and directories currently installed.)
+#7 67.58 Preparing to unpack .../libstdc++6_12.3.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 67.59 Unpacking libstdc++6:amd64 (12.3.0-1ubuntu1~22.04.5) over (12.3.0-1ubuntu1~22.04.3) ...
+#7 67.63 Setting up libstdc++6:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 67.64 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4393 files and directories currently installed.)
+#7 67.65 Preparing to unpack .../libc6_2.35-0ubuntu3.19_amd64.deb ...
+#7 67.71 Unpacking libc6:amd64 (2.35-0ubuntu3.19) over (2.35-0ubuntu3.18) ...
+#7 68.29 Setting up libc6:amd64 (2.35-0ubuntu3.19) ...
+#7 69.38 Selecting previously unselected package libpython3.10-minimal:amd64.
+#7 69.38 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4393 files and directories currently installed.)
+#7 69.39 Preparing to unpack .../libpython3.10-minimal_3.10.12-1~22.04.19_amd64.deb ...
+#7 69.39 Unpacking libpython3.10-minimal:amd64 (3.10.12-1~22.04.19) ...
+#7 69.46 Selecting previously unselected package libexpat1:amd64.
+#7 69.46 Preparing to unpack .../libexpat1_2.4.7-1ubuntu0.13_amd64.deb ...
+#7 69.46 Unpacking libexpat1:amd64 (2.4.7-1ubuntu0.13) ...
+#7 69.47 Selecting previously unselected package python3.10-minimal.
+#7 69.47 Preparing to unpack .../python3.10-minimal_3.10.12-1~22.04.19_amd64.deb ...
+#7 69.48 Unpacking python3.10-minimal (3.10.12-1~22.04.19) ...
+#7 69.51 Setting up libpython3.10-minimal:amd64 (3.10.12-1~22.04.19) ...
+#7 69.52 Setting up libexpat1:amd64 (2.4.7-1ubuntu0.13) ...
+#7 69.52 Setting up python3.10-minimal (3.10.12-1~22.04.19) ...
+#7 69.99 Selecting previously unselected package python3-minimal.
+#7 69.99 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4697 files and directories currently installed.)
+#7 69.99 Preparing to unpack .../0-python3-minimal_3.10.6-1~22.04.1_amd64.deb ...
+#7 70.00 Unpacking python3-minimal (3.10.6-1~22.04.1) ...
+#7 70.01 Selecting previously unselected package media-types.
+#7 70.01 Preparing to unpack .../1-media-types_7.0.0_all.deb ...
+#7 70.01 Unpacking media-types (7.0.0) ...
+#7 70.02 Selecting previously unselected package libmpdec3:amd64.
+#7 70.02 Preparing to unpack .../2-libmpdec3_2.5.1-2build2_amd64.deb ...
+#7 70.02 Unpacking libmpdec3:amd64 (2.5.1-2build2) ...
+#7 70.03 Selecting previously unselected package readline-common.
+#7 70.04 Preparing to unpack .../3-readline-common_8.1.2-1_all.deb ...
+#7 70.04 Unpacking readline-common (8.1.2-1) ...
+#7 70.05 Selecting previously unselected package libreadline8:amd64.
+#7 70.05 Preparing to unpack .../4-libreadline8_8.1.2-1_amd64.deb ...
+#7 70.05 Unpacking libreadline8:amd64 (8.1.2-1) ...
+#7 70.07 Selecting previously unselected package libsqlite3-0:amd64.
+#7 70.07 Preparing to unpack .../5-libsqlite3-0_3.37.2-2ubuntu0.10_amd64.deb ...
+#7 70.07 Unpacking libsqlite3-0:amd64 (3.37.2-2ubuntu0.10) ...
+#7 70.08 Selecting previously unselected package libpython3.10-stdlib:amd64.
+#7 70.08 Preparing to unpack .../6-libpython3.10-stdlib_3.10.12-1~22.04.19_amd64.deb ...
+#7 70.08 Unpacking libpython3.10-stdlib:amd64 (3.10.12-1~22.04.19) ...
+#7 70.16 Selecting previously unselected package python3.10.
+#7 70.16 Preparing to unpack .../7-python3.10_3.10.12-1~22.04.19_amd64.deb ...
+#7 70.16 Unpacking python3.10 (3.10.12-1~22.04.19) ...
+#7 70.17 Selecting previously unselected package libpython3-stdlib:amd64.
+#7 70.17 Preparing to unpack .../8-libpython3-stdlib_3.10.6-1~22.04.1_amd64.deb ...
+#7 70.18 Unpacking libpython3-stdlib:amd64 (3.10.6-1~22.04.1) ...
+#7 70.19 Setting up python3-minimal (3.10.6-1~22.04.1) ...
+#7 70.31 Selecting previously unselected package python3.
+#7 70.31 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 5127 files and directories currently installed.)
+#7 70.32 Preparing to unpack .../00-python3_3.10.6-1~22.04.1_amd64.deb ...
+#7 70.32 Unpacking python3 (3.10.6-1~22.04.1) ...
+#7 70.35 Selecting previously unselected package perl-modules-5.34.
+#7 70.35 Preparing to unpack .../01-perl-modules-5.34_5.34.0-3ubuntu1.12_all.deb ...
+#7 70.35 Unpacking perl-modules-5.34 (5.34.0-3ubuntu1.12) ...
+#7 70.59 Selecting previously unselected package libgdbm6:amd64.
+#7 70.59 Preparing to unpack .../02-libgdbm6_1.23-1_amd64.deb ...
+#7 70.59 Unpacking libgdbm6:amd64 (1.23-1) ...
+#7 70.61 Selecting previously unselected package libgdbm-compat4:amd64.
+#7 70.61 Preparing to unpack .../03-libgdbm-compat4_1.23-1_amd64.deb ...
+#7 70.61 Unpacking libgdbm-compat4:amd64 (1.23-1) ...
+#7 70.65 Selecting previously unselected package libperl5.34:amd64.
+#7 70.65 Preparing to unpack .../04-libperl5.34_5.34.0-3ubuntu1.12_amd64.deb ...
+#7 70.65 Unpacking libperl5.34:amd64 (5.34.0-3ubuntu1.12) ...
+#7 70.80 Selecting previously unselected package perl.
+#7 70.80 Preparing to unpack .../05-perl_5.34.0-3ubuntu1.12_amd64.deb ...
+#7 70.80 Unpacking perl (5.34.0-3ubuntu1.12) ...
+#7 70.82 Selecting previously unselected package openssl.
+#7 70.82 Preparing to unpack .../06-openssl_3.0.2-0ubuntu1.31_amd64.deb ...
+#7 70.82 Unpacking openssl (3.0.2-0ubuntu1.31) ...
+#7 70.88 Selecting previously unselected package ca-certificates.
+#7 70.88 Preparing to unpack .../07-ca-certificates_20261130ubuntu0.22.04.1_all.deb ...
+#7 70.88 Unpacking ca-certificates (20261130ubuntu0.22.04.1) ...
+#7 70.96 Selecting previously unselected package python3-pkg-resources.
+#7 70.96 Preparing to unpack .../08-python3-pkg-resources_59.6.0-1.2ubuntu0.22.04.4_all.deb ...
+#7 70.96 Unpacking python3-pkg-resources (59.6.0-1.2ubuntu0.22.04.4) ...
+#7 70.98 Selecting previously unselected package libnghttp2-14:amd64.
+#7 70.98 Preparing to unpack .../09-libnghttp2-14_1.43.0-1ubuntu0.5_amd64.deb ...
+#7 70.99 Unpacking libnghttp2-14:amd64 (1.43.0-1ubuntu0.5) ...
+#7 71.00 Selecting previously unselected package libpsl5:amd64.
+#7 71.00 Preparing to unpack .../10-libpsl5_0.21.0-1.2build2_amd64.deb ...
+#7 71.00 Unpacking libpsl5:amd64 (0.21.0-1.2build2) ...
+#7 71.02 Selecting previously unselected package xz-utils.
+#7 71.02 Preparing to unpack .../11-xz-utils_5.2.5-2ubuntu1.2_amd64.deb ...
+#7 71.02 Unpacking xz-utils (5.2.5-2ubuntu1.2) ...
+#7 71.03 Selecting previously unselected package binutils-common:amd64.
+#7 71.04 Preparing to unpack .../12-binutils-common_2.38-4ubuntu2.14_amd64.deb ...
+#7 71.04 Unpacking binutils-common:amd64 (2.38-4ubuntu2.14) ...
+#7 71.06 Selecting previously unselected package libbinutils:amd64.
+#7 71.06 Preparing to unpack .../13-libbinutils_2.38-4ubuntu2.14_amd64.deb ...
+#7 71.06 Unpacking libbinutils:amd64 (2.38-4ubuntu2.14) ...
+#7 71.08 Selecting previously unselected package libctf-nobfd0:amd64.
+#7 71.08 Preparing to unpack .../14-libctf-nobfd0_2.38-4ubuntu2.14_amd64.deb ...
+#7 71.08 Unpacking libctf-nobfd0:amd64 (2.38-4ubuntu2.14) ...
+#7 71.10 Selecting previously unselected package libctf0:amd64.
+#7 71.10 Preparing to unpack .../15-libctf0_2.38-4ubuntu2.14_amd64.deb ...
+#7 71.10 Unpacking libctf0:amd64 (2.38-4ubuntu2.14) ...
+#7 71.14 Selecting previously unselected package binutils-x86-64-linux-gnu.
+#7 71.14 Preparing to unpack .../16-binutils-x86-64-linux-gnu_2.38-4ubuntu2.14_amd64.deb ...
+#7 71.14 Unpacking binutils-x86-64-linux-gnu (2.38-4ubuntu2.14) ...
+#7 71.20 Selecting previously unselected package binutils.
+#7 71.21 Preparing to unpack .../17-binutils_2.38-4ubuntu2.14_amd64.deb ...
+#7 71.21 Unpacking binutils (2.38-4ubuntu2.14) ...
+#7 71.27 Selecting previously unselected package libc-dev-bin.
+#7 71.27 Preparing to unpack .../18-libc-dev-bin_2.35-0ubuntu3.19_amd64.deb ...
+#7 71.27 Unpacking libc-dev-bin (2.35-0ubuntu3.19) ...
+#7 71.29 Selecting previously unselected package linux-libc-dev:amd64.
+#7 71.30 Preparing to unpack .../19-linux-libc-dev_5.15.0-208.218_amd64.deb ...
+#7 71.30 Unpacking linux-libc-dev:amd64 (5.15.0-208.218) ...
+#7 71.45 Selecting previously unselected package libcrypt-dev:amd64.
+#7 71.45 Preparing to unpack .../20-libcrypt-dev_1%3a4.4.27-1_amd64.deb ...
+#7 71.45 Unpacking libcrypt-dev:amd64 (1:4.4.27-1) ...
+#7 71.46 Selecting previously unselected package rpcsvc-proto.
+#7 71.46 Preparing to unpack .../21-rpcsvc-proto_1.4.2-0ubuntu6_amd64.deb ...
+#7 71.46 Unpacking rpcsvc-proto (1.4.2-0ubuntu6) ...
+#7 71.48 Selecting previously unselected package libtirpc-dev:amd64.
+#7 71.48 Preparing to unpack .../22-libtirpc-dev_1.3.2-2ubuntu0.1_amd64.deb ...
+#7 71.49 Unpacking libtirpc-dev:amd64 (1.3.2-2ubuntu0.1) ...
+#7 71.51 Selecting previously unselected package libnsl-dev:amd64.
+#7 71.51 Preparing to unpack .../23-libnsl-dev_1.3.0-2build2_amd64.deb ...
+#7 71.51 Unpacking libnsl-dev:amd64 (1.3.0-2build2) ...
+#7 71.53 Selecting previously unselected package libc6-dev:amd64.
+#7 71.53 Preparing to unpack .../24-libc6-dev_2.35-0ubuntu3.19_amd64.deb ...
+#7 71.53 Unpacking libc6-dev:amd64 (2.35-0ubuntu3.19) ...
+#7 71.67 Selecting previously unselected package gcc-11-base:amd64.
+#7 71.67 Preparing to unpack .../25-gcc-11-base_11.4.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 71.67 Unpacking gcc-11-base:amd64 (11.4.0-1ubuntu1~22.04.5) ...
+#7 71.73 Selecting previously unselected package libisl23:amd64.
+#7 71.74 Preparing to unpack .../26-libisl23_0.24-2build1_amd64.deb ...
+#7 71.74 Unpacking libisl23:amd64 (0.24-2build1) ...
+#7 71.80 Selecting previously unselected package libmpfr6:amd64.
+#7 71.80 Preparing to unpack .../27-libmpfr6_4.1.0-3build3_amd64.deb ...
+#7 71.80 Unpacking libmpfr6:amd64 (4.1.0-3build3) ...
+#7 71.83 Selecting previously unselected package libmpc3:amd64.
+#7 71.83 Preparing to unpack .../28-libmpc3_1.2.1-2build1_amd64.deb ...
+#7 71.84 Unpacking libmpc3:amd64 (1.2.1-2build1) ...
+#7 71.86 Selecting previously unselected package cpp-11.
+#7 71.86 Preparing to unpack .../29-cpp-11_11.4.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 71.86 Unpacking cpp-11 (11.4.0-1ubuntu1~22.04.5) ...
+#7 71.97 Selecting previously unselected package cpp.
+#7 71.97 Preparing to unpack .../30-cpp_4%3a11.2.0-1ubuntu1_amd64.deb ...
+#7 71.97 Unpacking cpp (4:11.2.0-1ubuntu1) ...
+#7 71.99 Selecting previously unselected package libcc1-0:amd64.
+#7 71.99 Preparing to unpack .../31-libcc1-0_12.3.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 71.99 Unpacking libcc1-0:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 72.04 Selecting previously unselected package libgomp1:amd64.
+#7 72.04 Preparing to unpack .../32-libgomp1_12.3.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 72.04 Unpacking libgomp1:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 72.08 Selecting previously unselected package libitm1:amd64.
+#7 72.08 Preparing to unpack .../33-libitm1_12.3.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 72.10 Unpacking libitm1:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 72.14 Selecting previously unselected package libatomic1:amd64.
+#7 72.15 Preparing to unpack .../34-libatomic1_12.3.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 72.15 Unpacking libatomic1:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 72.16 Selecting previously unselected package libasan6:amd64.
+#7 72.16 Preparing to unpack .../35-libasan6_11.4.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 72.16 Unpacking libasan6:amd64 (11.4.0-1ubuntu1~22.04.5) ...
+#7 72.28 Selecting previously unselected package liblsan0:amd64.
+#7 72.28 Preparing to unpack .../36-liblsan0_12.3.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 72.28 Unpacking liblsan0:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 72.49 Selecting previously unselected package libtsan0:amd64.
+#7 72.50 Preparing to unpack .../37-libtsan0_11.4.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 72.50 Unpacking libtsan0:amd64 (11.4.0-1ubuntu1~22.04.5) ...
+#7 72.53 Selecting previously unselected package libubsan1:amd64.
+#7 72.53 Preparing to unpack .../38-libubsan1_12.3.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 72.53 Unpacking libubsan1:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 72.61 Selecting previously unselected package libquadmath0:amd64.
+#7 72.61 Preparing to unpack .../39-libquadmath0_12.3.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 72.61 Unpacking libquadmath0:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 72.62 Selecting previously unselected package libgcc-11-dev:amd64.
+#7 72.63 Preparing to unpack .../40-libgcc-11-dev_11.4.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 72.65 Unpacking libgcc-11-dev:amd64 (11.4.0-1ubuntu1~22.04.5) ...
+#7 72.73 Selecting previously unselected package gcc-11.
+#7 72.73 Preparing to unpack .../41-gcc-11_11.4.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 72.73 Unpacking gcc-11 (11.4.0-1ubuntu1~22.04.5) ...
+#7 72.93 Selecting previously unselected package gcc.
+#7 72.93 Preparing to unpack .../42-gcc_4%3a11.2.0-1ubuntu1_amd64.deb ...
+#7 72.93 Unpacking gcc (4:11.2.0-1ubuntu1) ...
+#7 72.95 Selecting previously unselected package libstdc++-11-dev:amd64.
+#7 72.95 Preparing to unpack .../43-libstdc++-11-dev_11.4.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 72.95 Unpacking libstdc++-11-dev:amd64 (11.4.0-1ubuntu1~22.04.5) ...
+#7 73.11 Selecting previously unselected package g++-11.
+#7 73.11 Preparing to unpack .../44-g++-11_11.4.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 73.11 Unpacking g++-11 (11.4.0-1ubuntu1~22.04.5) ...
+#7 73.24 Selecting previously unselected package g++.
+#7 73.24 Preparing to unpack .../45-g++_4%3a11.2.0-1ubuntu1_amd64.deb ...
+#7 73.24 Unpacking g++ (4:11.2.0-1ubuntu1) ...
+#7 73.25 Selecting previously unselected package make.
+#7 73.25 Preparing to unpack .../46-make_4.3-4.1build1_amd64.deb ...
+#7 73.26 Unpacking make (4.3-4.1build1) ...
+#7 73.33 Selecting previously unselected package libdpkg-perl.
+#7 73.33 Preparing to unpack .../47-libdpkg-perl_1.21.1ubuntu2.7_all.deb ...
+#7 73.33 Unpacking libdpkg-perl (1.21.1ubuntu2.7) ...
+#7 73.37 Selecting previously unselected package bzip2.
+#7 73.37 Preparing to unpack .../48-bzip2_1.0.8-5ubuntu0.1_amd64.deb ...
+#7 73.37 Unpacking bzip2 (1.0.8-5ubuntu0.1) ...
+#7 73.39 Selecting previously unselected package patch.
+#7 73.39 Preparing to unpack .../49-patch_2.7.6-7ubuntu0.22.04.2_amd64.deb ...
+#7 73.39 Unpacking patch (2.7.6-7ubuntu0.22.04.2) ...
+#7 73.40 Selecting previously unselected package lto-disabled-list.
+#7 73.40 Preparing to unpack .../50-lto-disabled-list_24_all.deb ...
+#7 73.40 Unpacking lto-disabled-list (24) ...
+#7 73.45 Selecting previously unselected package dpkg-dev.
+#7 73.45 Preparing to unpack .../51-dpkg-dev_1.21.1ubuntu2.7_all.deb ...
+#7 73.45 Unpacking dpkg-dev (1.21.1ubuntu2.7) ...
+#7 73.52 Selecting previously unselected package build-essential.
+#7 73.52 Preparing to unpack .../52-build-essential_12.9ubuntu3_amd64.deb ...
+#7 73.52 Unpacking build-essential (12.9ubuntu3) ...
+#7 73.54 Selecting previously unselected package libbrotli1:amd64.
+#7 73.54 Preparing to unpack .../53-libbrotli1_1.0.9-2ubuntu0.1_amd64.deb ...
+#7 73.54 Unpacking libbrotli1:amd64 (1.0.9-2ubuntu0.1) ...
+#7 73.55 Selecting previously unselected package libsasl2-modules-db:amd64.
+#7 73.55 Preparing to unpack .../54-libsasl2-modules-db_2.1.27+dfsg2-3ubuntu1.4_amd64.deb ...
+#7 73.56 Unpacking libsasl2-modules-db:amd64 (2.1.27+dfsg2-3ubuntu1.4) ...
+#7 73.58 Selecting previously unselected package libsasl2-2:amd64.
+#7 73.58 Preparing to unpack .../55-libsasl2-2_2.1.27+dfsg2-3ubuntu1.4_amd64.deb ...
+#7 73.58 Unpacking libsasl2-2:amd64 (2.1.27+dfsg2-3ubuntu1.4) ...
+#7 73.59 Selecting previously unselected package libldap-2.5-0:amd64.
+#7 73.59 Preparing to unpack .../56-libldap-2.5-0_2.5.20+dfsg-0ubuntu0.22.04.1_amd64.deb ...
+#7 73.59 Unpacking libldap-2.5-0:amd64 (2.5.20+dfsg-0ubuntu0.22.04.1) ...
+#7 73.61 Selecting previously unselected package librtmp1:amd64.
+#7 73.61 Preparing to unpack .../57-librtmp1_2.4+20151223.gitfa8646d.1-2build4_amd64.deb ...
+#7 73.61 Unpacking librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2build4) ...
+#7 73.62 Selecting previously unselected package libssh-4:amd64.
+#7 73.62 Preparing to unpack .../58-libssh-4_0.9.6-2ubuntu0.22.04.9_amd64.deb ...
+#7 73.62 Unpacking libssh-4:amd64 (0.9.6-2ubuntu0.22.04.9) ...
+#7 73.64 Selecting previously unselected package libcurl4:amd64.
+#7 73.64 Preparing to unpack .../59-libcurl4_7.81.0-1ubuntu1.30_amd64.deb ...
+#7 73.64 Unpacking libcurl4:amd64 (7.81.0-1ubuntu1.30) ...
+#7 73.65 Selecting previously unselected package curl.
+#7 73.65 Preparing to unpack .../60-curl_7.81.0-1ubuntu1.30_amd64.deb ...
+#7 73.65 Unpacking curl (7.81.0-1ubuntu1.30) ...
+#7 73.67 Selecting previously unselected package libcurl3-gnutls:amd64.
+#7 73.67 Preparing to unpack .../61-libcurl3-gnutls_7.81.0-1ubuntu1.30_amd64.deb ...
+#7 73.67 Unpacking libcurl3-gnutls:amd64 (7.81.0-1ubuntu1.30) ...
+#7 73.68 Selecting previously unselected package liberror-perl.
+#7 73.68 Preparing to unpack .../62-liberror-perl_0.17029-1_all.deb ...
+#7 73.69 Unpacking liberror-perl (0.17029-1) ...
+#7 73.70 Selecting previously unselected package git-man.
+#7 73.70 Preparing to unpack .../63-git-man_1%3a2.34.1-1ubuntu1.20_all.deb ...
+#7 73.70 Unpacking git-man (1:2.34.1-1ubuntu1.20) ...
+#7 73.72 Selecting previously unselected package git.
+#7 73.72 Preparing to unpack .../64-git_1%3a2.34.1-1ubuntu1.20_amd64.deb ...
+#7 73.73 Unpacking git (1:2.34.1-1ubuntu1.20) ...
+#7 73.86 Selecting previously unselected package python3-lib2to3.
+#7 73.86 Preparing to unpack .../65-python3-lib2to3_3.10.8-1~22.04_all.deb ...
+#7 73.86 Unpacking python3-lib2to3 (3.10.8-1~22.04) ...
+#7 73.89 Selecting previously unselected package python3-distutils.
+#7 73.89 Preparing to unpack .../66-python3-distutils_3.10.8-1~22.04_all.deb ...
+#7 73.89 Unpacking python3-distutils (3.10.8-1~22.04) ...
+#7 73.98 Selecting previously unselected package python3-setuptools.
+#7 73.98 Preparing to unpack .../67-python3-setuptools_59.6.0-1.2ubuntu0.22.04.4_all.deb ...
+#7 73.98 Unpacking python3-setuptools (59.6.0-1.2ubuntu0.22.04.4) ...
+#7 74.27 Selecting previously unselected package python3-wheel.
+#7 74.27 Preparing to unpack .../68-python3-wheel_0.37.1-2ubuntu0.22.04.1_all.deb ...
+#7 74.27 Unpacking python3-wheel (0.37.1-2ubuntu0.22.04.1) ...
+#7 74.29 Selecting previously unselected package python3-pip.
+#7 74.29 Preparing to unpack .../69-python3-pip_22.0.2+dfsg-1ubuntu0.7_all.deb ...
+#7 74.30 Unpacking python3-pip (22.0.2+dfsg-1ubuntu0.7) ...
+#7 74.43 Selecting previously unselected package python3-pip-whl.
+#7 74.43 Preparing to unpack .../70-python3-pip-whl_22.0.2+dfsg-1ubuntu0.7_all.deb ...
+#7 74.43 Unpacking python3-pip-whl (22.0.2+dfsg-1ubuntu0.7) ...
+#7 74.45 Selecting previously unselected package python3-setuptools-whl.
+#7 74.45 Preparing to unpack .../71-python3-setuptools-whl_59.6.0-1.2ubuntu0.22.04.4_all.deb ...
+#7 74.45 Unpacking python3-setuptools-whl (59.6.0-1.2ubuntu0.22.04.4) ...
+#7 74.47 Selecting previously unselected package python3.10-venv.
+#7 74.47 Preparing to unpack .../72-python3.10-venv_3.10.12-1~22.04.19_amd64.deb ...
+#7 74.47 Unpacking python3.10-venv (3.10.12-1~22.04.19) ...
+#7 74.48 Selecting previously unselected package python3-venv.
+#7 74.48 Preparing to unpack .../73-python3-venv_3.10.6-1~22.04.1_amd64.deb ...
+#7 74.48 Unpacking python3-venv (3.10.6-1~22.04.1) ...
+#7 74.53 Setting up media-types (7.0.0) ...
+#7 74.59 Setting up gcc-11-base:amd64 (11.4.0-1ubuntu1~22.04.5) ...
+#7 74.60 Setting up python3-setuptools-whl (59.6.0-1.2ubuntu0.22.04.4) ...
+#7 74.60 Setting up lto-disabled-list (24) ...
+#7 74.60 Setting up libpsl5:amd64 (0.21.0-1.2build2) ...
+#7 74.60 Setting up libbrotli1:amd64 (1.0.9-2ubuntu0.1) ...
+#7 74.61 Setting up libsqlite3-0:amd64 (3.37.2-2ubuntu0.10) ...
+#7 74.61 Setting up binutils-common:amd64 (2.38-4ubuntu2.14) ...
+#7 74.61 Setting up libnghttp2-14:amd64 (1.43.0-1ubuntu0.5) ...
+#7 74.61 Setting up linux-libc-dev:amd64 (5.15.0-208.218) ...
+#7 74.61 Setting up libctf-nobfd0:amd64 (2.38-4ubuntu2.14) ...
+#7 74.62 Setting up libgomp1:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 74.62 Setting up perl-modules-5.34 (5.34.0-3ubuntu1.12) ...
+#7 74.62 Setting up bzip2 (1.0.8-5ubuntu0.1) ...
+#7 74.62 Setting up libasan6:amd64 (11.4.0-1ubuntu1~22.04.5) ...
+#7 74.62 Setting up libsasl2-modules-db:amd64 (2.1.27+dfsg2-3ubuntu1.4) ...
+#7 74.62 Setting up libtirpc-dev:amd64 (1.3.2-2ubuntu0.1) ...
+#7 74.63 Setting up rpcsvc-proto (1.4.2-0ubuntu6) ...
+#7 74.63 Setting up make (4.3-4.1build1) ...
+#7 74.63 Setting up libmpfr6:amd64 (4.1.0-3build3) ...
+#7 74.63 Setting up librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2build4) ...
+#7 74.63 Setting up xz-utils (5.2.5-2ubuntu1.2) ...
+#7 74.64 update-alternatives: using /usr/bin/xz to provide /usr/bin/lzma (lzma) in auto mode
+#7 74.64 update-alternatives: warning: skip creation of /usr/share/man/man1/lzma.1.gz because associated file /usr/share/man/man1/xz.1.gz (of link group lzma) doesn't exist
+#7 74.64 update-alternatives: warning: skip creation of /usr/share/man/man1/unlzma.1.gz because associated file /usr/share/man/man1/unxz.1.gz (of link group lzma) doesn't exist
+#7 74.64 update-alternatives: warning: skip creation of /usr/share/man/man1/lzcat.1.gz because associated file /usr/share/man/man1/xzcat.1.gz (of link group lzma) doesn't exist
+#7 74.64 update-alternatives: warning: skip creation of /usr/share/man/man1/lzmore.1.gz because associated file /usr/share/man/man1/xzmore.1.gz (of link group lzma) doesn't exist
+#7 74.64 update-alternatives: warning: skip creation of /usr/share/man/man1/lzless.1.gz because associated file /usr/share/man/man1/xzless.1.gz (of link group lzma) doesn't exist
+#7 74.64 update-alternatives: warning: skip creation of /usr/share/man/man1/lzdiff.1.gz because associated file /usr/share/man/man1/xzdiff.1.gz (of link group lzma) doesn't exist
+#7 74.64 update-alternatives: warning: skip creation of /usr/share/man/man1/lzcmp.1.gz because associated file /usr/share/man/man1/xzcmp.1.gz (of link group lzma) doesn't exist
+#7 74.64 update-alternatives: warning: skip creation of /usr/share/man/man1/lzgrep.1.gz because associated file /usr/share/man/man1/xzgrep.1.gz (of link group lzma) doesn't exist
+#7 74.64 update-alternatives: warning: skip creation of /usr/share/man/man1/lzegrep.1.gz because associated file /usr/share/man/man1/xzegrep.1.gz (of link group lzma) doesn't exist
+#7 74.64 update-alternatives: warning: skip creation of /usr/share/man/man1/lzfgrep.1.gz because associated file /usr/share/man/man1/xzfgrep.1.gz (of link group lzma) doesn't exist
+#7 74.64 Setting up libquadmath0:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 74.64 Setting up libmpc3:amd64 (1.2.1-2build1) ...
+#7 74.64 Setting up libatomic1:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 74.65 Setting up patch (2.7.6-7ubuntu0.22.04.2) ...
+#7 74.65 Setting up libsasl2-2:amd64 (2.1.27+dfsg2-3ubuntu1.4) ...
+#7 74.65 Setting up libssh-4:amd64 (0.9.6-2ubuntu0.22.04.9) ...
+#7 74.65 Setting up libubsan1:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 74.65 Setting up libnsl-dev:amd64 (1.3.0-2build2) ...
+#7 74.66 Setting up libcrypt-dev:amd64 (1:4.4.27-1) ...
+#7 74.66 Setting up libmpdec3:amd64 (2.5.1-2build2) ...
+#7 74.66 Setting up git-man (1:2.34.1-1ubuntu1.20) ...
+#7 74.66 Setting up libbinutils:amd64 (2.38-4ubuntu2.14) ...
+#7 74.66 Setting up libisl23:amd64 (0.24-2build1) ...
+#7 74.66 Setting up libc-dev-bin (2.35-0ubuntu3.19) ...
+#7 74.67 Setting up openssl (3.0.2-0ubuntu1.31) ...
+#7 74.67 Setting up readline-common (8.1.2-1) ...
+#7 74.67 Setting up libcc1-0:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 74.67 Setting up liblsan0:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 74.68 Setting up libitm1:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 74.68 Setting up libgdbm6:amd64 (1.23-1) ...
+#7 74.68 Setting up libtsan0:amd64 (11.4.0-1ubuntu1~22.04.5) ...
+#7 74.68 Setting up libctf0:amd64 (2.38-4ubuntu2.14) ...
+#7 74.68 Setting up cpp-11 (11.4.0-1ubuntu1~22.04.5) ...
+#7 74.72 Setting up libreadline8:amd64 (8.1.2-1) ...
+#7 74.73 Setting up libldap-2.5-0:amd64 (2.5.20+dfsg-0ubuntu0.22.04.1) ...
+#7 74.83 Setting up libpython3.10-stdlib:amd64 (3.10.12-1~22.04.19) ...
+#7 74.83 Setting up ca-certificates (20261130ubuntu0.22.04.1) ...
+#7 75.15 Clearing symlinks in /etc/ssl/certs...
+#7 75.15 done.
+#7 75.15 Updating certificates in /etc/ssl/certs...
+#7 75.55 112 added, 0 removed; done.
+#7 75.80 Setting up libgdbm-compat4:amd64 (1.23-1) ...
+#7 75.80 Setting up libgcc-11-dev:amd64 (11.4.0-1ubuntu1~22.04.5) ...
+#7 75.80 Setting up cpp (4:11.2.0-1ubuntu1) ...
+#7 75.80 Setting up libcurl4:amd64 (7.81.0-1ubuntu1.30) ...
+#7 75.81 Setting up libc6-dev:amd64 (2.35-0ubuntu3.19) ...
+#7 75.81 Setting up curl (7.81.0-1ubuntu1.30) ...
+#7 75.81 Setting up libpython3-stdlib:amd64 (3.10.6-1~22.04.1) ...
+#7 75.81 Setting up binutils-x86-64-linux-gnu (2.38-4ubuntu2.14) ...
+#7 75.83 Setting up libperl5.34:amd64 (5.34.0-3ubuntu1.12) ...
+#7 75.84 Setting up python3.10 (3.10.12-1~22.04.19) ...
+#7 76.28 Setting up python3-pip-whl (22.0.2+dfsg-1ubuntu0.7) ...
+#7 76.28 Setting up libcurl3-gnutls:amd64 (7.81.0-1ubuntu1.30) ...
+#7 76.28 Setting up python3 (3.10.6-1~22.04.1) ...
+#7 76.35 Setting up binutils (2.38-4ubuntu2.14) ...
+#7 76.35 Setting up perl (5.34.0-3ubuntu1.12) ...
+#7 76.36 Setting up libdpkg-perl (1.21.1ubuntu2.7) ...
+#7 76.36 Setting up libstdc++-11-dev:amd64 (11.4.0-1ubuntu1~22.04.5) ...
+#7 76.36 Setting up gcc-11 (11.4.0-1ubuntu1~22.04.5) ...
+#7 76.37 Setting up python3-lib2to3 (3.10.8-1~22.04) ...
+#7 76.45 Setting up python3-pkg-resources (59.6.0-1.2ubuntu0.22.04.4) ...
+#7 76.59 Setting up python3-distutils (3.10.8-1~22.04) ...
+#7 76.68 Setting up python3.10-venv (3.10.12-1~22.04.19) ...
+#7 76.75 Setting up python3-setuptools (59.6.0-1.2ubuntu0.22.04.4) ...
+#7 76.98 Setting up g++-11 (11.4.0-1ubuntu1~22.04.5) ...
+#7 76.99 Setting up python3-wheel (0.37.1-2ubuntu0.22.04.1) ...
+#7 77.09 Setting up gcc (4:11.2.0-1ubuntu1) ...
+#7 77.14 Setting up dpkg-dev (1.21.1ubuntu2.7) ...
+#7 77.16 Setting up liberror-perl (0.17029-1) ...
+#7 77.17 Setting up python3-venv (3.10.6-1~22.04.1) ...
+#7 77.17 Setting up git (1:2.34.1-1ubuntu1.20) ...
+#7 77.17 Setting up python3-pip (22.0.2+dfsg-1ubuntu0.7) ...
+#7 77.93 Setting up g++ (4:11.2.0-1ubuntu1) ...
+#7 77.95 update-alternatives: using /usr/bin/g++ to provide /usr/bin/c++ (c++) in auto mode
+#7 77.95 update-alternatives: warning: skip creation of /usr/share/man/man1/c++.1.gz because associated file /usr/share/man/man1/g++.1.gz (of link group c++) doesn't exist
+#7 77.95 Setting up build-essential (12.9ubuntu3) ...
+#7 77.99 Processing triggers for libc-bin (2.35-0ubuntu3.18) ...
+#7 78.00 Processing triggers for ca-certificates (20261130ubuntu0.22.04.1) ...
+#7 78.00 Updating certificates in /etc/ssl/certs...
+#7 78.31 0 added, 0 removed; done.
+#7 78.31 Running hooks in /etc/ca-certificates/update.d...
+#7 78.31 done.
+#7 DONE 80.2s
+
+#8 [3/5] COPY [., /opt/tool]
+#8 DONE 0.4s
+
+#9 [4/5] WORKDIR /opt/tool
+#9 DONE 0.0s
+
+#10 [5/5] RUN ["bash", "-lc", "set -eo pipefail\napt install make g++ zlib1g-dev libhts-dev libbz2-dev liblzma-dev\nmake\n"]
+#10 0.121 
+#10 0.121 WARNING: apt does not have a stable CLI interface. Use with caution in scripts.
+#10 0.121 
+#10 0.145 Reading package lists...
+#10 1.041 Building dependency tree...
+#10 1.254 Reading state information...
+#10 1.408 g++ is already the newest version (4:11.2.0-1ubuntu1).
+#10 1.408 g++ set to manually installed.
+#10 1.408 make is already the newest version (4.3-4.1build1).
+#10 1.408 make set to manually installed.
+#10 1.408 The following additional packages will be installed:
+#10 1.408   bzip2-doc libcurl4-gnutls-dev libdeflate-dev libdeflate0 libhts3
+#10 1.409   libhtscodecs2
+#10 1.409 Suggested packages:
+#10 1.409   libcurl4-doc libgnutls28-dev libidn11-dev libkrb5-dev libldap2-dev
+#10 1.409   librtmp-dev libssh2-1-dev pkg-config liblzma-doc
+#10 1.467 The following NEW packages will be installed:
+#10 1.467   bzip2-doc libbz2-dev libcurl4-gnutls-dev libdeflate-dev libdeflate0
+#10 1.468   libhts-dev libhts3 libhtscodecs2 liblzma-dev zlib1g-dev
+#10 1.759 0 upgraded, 10 newly installed, 0 to remove and 15 not upgraded.
+#10 1.759 Need to get 7411 kB of archives.
+#10 1.759 After this operation, 16.8 MB of additional disk space will be used.
+#10 1.759 Get:1 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 bzip2-doc all 1.0.8-5ubuntu0.1 [500 kB]
+#10 2.637 Get:2 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libbz2-dev amd64 1.0.8-5ubuntu0.1 [32.5 kB]
+#10 2.642 Get:3 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libcurl4-gnutls-dev amd64 7.81.0-1ubuntu1.30 [381 kB]
+#10 2.716 Get:4 http://archive.ubuntu.com/ubuntu jammy/main amd64 libdeflate0 amd64 1.10-2 [70.9 kB]
+#10 2.731 Get:5 http://archive.ubuntu.com/ubuntu jammy/main amd64 libdeflate-dev amd64 1.10-2 [59.2 kB]
+#10 2.775 Get:6 http://archive.ubuntu.com/ubuntu jammy/universe amd64 libhtscodecs2 amd64 1.1.1-3 [53.2 kB]
+#10 2.785 Get:7 http://archive.ubuntu.com/ubuntu jammy/universe amd64 libhts3 amd64 1.13+ds-2build1 [390 kB]
+#10 2.862 Get:8 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 liblzma-dev amd64 5.2.5-2ubuntu1.2 [159 kB]
+#10 2.887 Get:9 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 zlib1g-dev amd64 1:1.2.11.dfsg-2ubuntu9.2 [164 kB]
+#10 2.910 Get:10 http://archive.ubuntu.com/ubuntu jammy/universe amd64 libhts-dev amd64 1.13+ds-2build1 [5602 kB]
+#10 3.304 debconf: delaying package configuration, since apt-utils is not installed
+#10 3.330 Fetched 7411 kB in 2s (4259 kB/s)
+#10 3.341 Selecting previously unselected package bzip2-doc.
+#10 3.341 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 13481 files and directories currently installed.)
+#10 3.350 Preparing to unpack .../0-bzip2-doc_1.0.8-5ubuntu0.1_all.deb ...
+#10 3.351 Unpacking bzip2-doc (1.0.8-5ubuntu0.1) ...
+#10 3.363 Selecting previously unselected package libbz2-dev:amd64.
+#10 3.364 Preparing to unpack .../1-libbz2-dev_1.0.8-5ubuntu0.1_amd64.deb ...
+#10 3.365 Unpacking libbz2-dev:amd64 (1.0.8-5ubuntu0.1) ...
+#10 3.376 Selecting previously unselected package libcurl4-gnutls-dev:amd64.
+#10 3.377 Preparing to unpack .../2-libcurl4-gnutls-dev_7.81.0-1ubuntu1.30_amd64.deb ...
+#10 3.378 Unpacking libcurl4-gnutls-dev:amd64 (7.81.0-1ubuntu1.30) ...
+#10 3.396 Selecting previously unselected package libdeflate0:amd64.
+#10 3.397 Preparing to unpack .../3-libdeflate0_1.10-2_amd64.deb ...
+#10 3.398 Unpacking libdeflate0:amd64 (1.10-2) ...
+#10 3.427 Selecting previously unselected package libdeflate-dev:amd64.
+#10 3.429 Preparing to unpack .../4-libdeflate-dev_1.10-2_amd64.deb ...
+#10 3.430 Unpacking libdeflate-dev:amd64 (1.10-2) ...
+#10 3.442 Selecting previously unselected package libhtscodecs2:amd64.
+#10 3.444 Preparing to unpack .../5-libhtscodecs2_1.1.1-3_amd64.deb ...
+#10 3.444 Unpacking libhtscodecs2:amd64 (1.1.1-3) ...
+#10 3.456 Selecting previously unselected package libhts3:amd64.
+#10 3.457 Preparing to unpack .../6-libhts3_1.13+ds-2build1_amd64.deb ...
+#10 3.458 Unpacking libhts3:amd64 (1.13+ds-2build1) ...
+#10 3.472 Selecting previously unselected package liblzma-dev:amd64.
+#10 3.474 Preparing to unpack .../7-liblzma-dev_5.2.5-2ubuntu1.2_amd64.deb ...
+#10 3.474 Unpacking liblzma-dev:amd64 (5.2.5-2ubuntu1.2) ...
+#10 3.489 Selecting previously unselected package zlib1g-dev:amd64.
+#10 3.490 Preparing to unpack .../8-zlib1g-dev_1%3a1.2.11.dfsg-2ubuntu9.2_amd64.deb ...
+#10 3.491 Unpacking zlib1g-dev:amd64 (1:1.2.11.dfsg-2ubuntu9.2) ...
+#10 3.509 Selecting previously unselected package libhts-dev:amd64.
+#10 3.510 Preparing to unpack .../9-libhts-dev_1.13+ds-2build1_amd64.deb ...
+#10 3.511 Unpacking libhts-dev:amd64 (1.13+ds-2build1) ...
+#10 3.676 Setting up libhtscodecs2:amd64 (1.1.1-3) ...
+#10 3.677 Setting up bzip2-doc (1.0.8-5ubuntu0.1) ...
+#10 3.679 Setting up libdeflate0:amd64 (1.10-2) ...
+#10 3.681 Setting up libcurl4-gnutls-dev:amd64 (7.81.0-1ubuntu1.30) ...
+#10 3.682 Setting up liblzma-dev:amd64 (5.2.5-2ubuntu1.2) ...
+#10 3.684 Setting up zlib1g-dev:amd64 (1:1.2.11.dfsg-2ubuntu9.2) ...
+#10 3.686 Setting up libdeflate-dev:amd64 (1.10-2) ...
+#10 3.687 Setting up libbz2-dev:amd64 (1.0.8-5ubuntu0.1) ...
+#10 3.689 Setting up libhts3:amd64 (1.13+ds-2build1) ...
+#10 3.690 Setting up libhts-dev:amd64 (1.13+ds-2build1) ...
+#10 3.693 Processing triggers for libc-bin (2.35-0ubuntu3.18) ...
+#10 3.742 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/base_quality.o -c src/base_quality.cpp
+#10 4.138 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/error.o -c src/error.cpp
+#10 4.318 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/region.o -c src/region.cpp
+#10 5.281 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/stringops.o -c src/stringops.cpp
+#10 5.615 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/zalgorithm.o -c src/zalgorithm.cpp
+#10 5.893 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/alignment_filters.o -c src/alignment_filters.cpp
+#10 6.435 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/extract_indels.o -c src/extract_indels.cpp
+#10 6.891 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/mathops.o -c src/mathops.cpp
+#10 7.064 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/pcr_duplicates.o -c src/pcr_duplicates.cpp
+#10 9.550 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/bam_io.o -c src/bam_io.cpp
+#10 11.02 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/adapter_trimmer.o -c src/adapter_trimmer.cpp
+#10 11.66 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/hipstr_main.o -c src/hipstr_main.cpp
+#10 15.44 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/bam_processor.o -c src/bam_processor.cpp
+#10 18.62 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/stutter_model.o -c src/stutter_model.cpp
+#10 19.12 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/snp_phasing_quality.o -c src/snp_phasing_quality.cpp
+#10 19.89 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/snp_tree.o -c src/snp_tree.cpp
+#10 21.04 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/em_stutter_genotyper.o -c src/em_stutter_genotyper.cpp
+#10 21.65 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/seq_stutter_genotyper.o -c src/seq_stutter_genotyper.cpp
+#10 27.21 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/snp_bam_processor.o -c src/snp_bam_processor.cpp
+#10 28.94 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/genotyper_bam_processor.o -c src/genotyper_bam_processor.cpp
+#10 32.77 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/vcf_input.o -c src/vcf_input.cpp
+#10 33.70 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/read_pooler.o -c src/read_pooler.cpp
+#10 34.31 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/version.o -c src/version.cpp
+#10 34.43 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/haplotype_tracker.o -c src/haplotype_tracker.cpp
+#10 35.48 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/pedigree.o -c src/pedigree.cpp
+#10 37.39 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/vcf_reader.o -c src/vcf_reader.cpp
+#10 38.12 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/genotyper.o -c src/genotyper.cpp
+#10 39.14 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/directed_graph.o -c src/directed_graph.cpp
+#10 39.78 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/debruijn_graph.o -c src/debruijn_graph.cpp
+#10 41.28 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/fasta_reader.o -c src/fasta_reader.cpp
+#10 41.78 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/vcf_writer.o -c src/vcf_writer.cpp
+#10 42.09 cd lib/cephes && make
+#10 42.09 make[1]: Entering directory '/opt/tool/lib/cephes'
+#10 42.09 gcc -O2 -Wall   -c -o bdtr.o bdtr.c
+#10 42.11 gcc -O2 -Wall   -c -o btdtr.o btdtr.c
+#10 42.13 gcc -O2 -Wall   -c -o chdtr.o chdtr.c
+#10 42.14 gcc -O2 -Wall   -c -o drand.o drand.c
+#10 42.16 gcc -O2 -Wall   -c -o expx2.o expx2.c
+#10 42.17 gcc -O2 -Wall   -c -o fdtr.o fdtr.c
+#10 42.19 gcc -O2 -Wall   -c -o gamma.o gamma.c
+#10 42.23 gcc -O2 -Wall   -c -o gdtr.o gdtr.c
+#10 42.24 gcc -O2 -Wall   -c -o igam.o igam.c
+#10 42.27 gcc -O2 -Wall   -c -o igami.o igami.c
+#10 42.29 gcc -O2 -Wall   -c -o incbet.o incbet.c
+#10 42.33 gcc -O2 -Wall   -c -o incbi.o incbi.c
+#10 42.37 gcc -O2 -Wall   -c -o mtherr.o mtherr.c
+#10 42.39 gcc -O2 -Wall   -c -o nbdtr.o nbdtr.c
+#10 42.41 gcc -O2 -Wall   -c -o ndtr.o ndtr.c
+#10 42.43 gcc -O2 -Wall   -c -o ndtri.o ndtri.c
+#10 42.45 gcc -O2 -Wall   -c -o pdtr.o pdtr.c
+#10 42.46 gcc -O2 -Wall   -c -o stdtr.o stdtr.c
+#10 42.47 stdtr.c: In function 'stdtr':
+#10 42.47 stdtr.c:180:1: warning: this 'if' clause does not guard... [-Wmisleading-indentation]
+#10 42.47   180 | if( t < 0 )
+#10 42.47       | ^~
+#10 42.47 stdtr.c:183:9: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'if'
+#10 42.47   183 |         p = 0.5 + 0.5 * p;
+#10 42.47       |         ^
+#10 42.51 gcc -O2 -Wall   -c -o unity.o unity.c
+#10 42.52 gcc -O2 -Wall   -c -o polevl.o polevl.c
+#10 42.54 gcc -O2 -Wall   -c -o const.o const.c
+#10 42.55 gcc -O2 -Wall   -c -o isnan.o isnan.c
+#10 42.56 ar rv libprob.a bdtr.o btdtr.o chdtr.o drand.o expx2.o fdtr.o gamma.o gdtr.o igam.o igami.o incbet.o incbi.o mtherr.o nbdtr.o ndtr.o ndtri.o pdtr.o stdtr.o unity.o polevl.o const.o isnan.o
+#10 42.56 ar: creating libprob.a
+#10 42.56 a - bdtr.o
+#10 42.56 a - btdtr.o
+#10 42.56 a - chdtr.o
+#10 42.56 a - drand.o
+#10 42.56 a - expx2.o
+#10 42.56 a - fdtr.o
+#10 42.56 a - gamma.o
+#10 42.56 a - gdtr.o
+#10 42.56 a - igam.o
+#10 42.56 a - igami.o
+#10 42.56 a - incbet.o
+#10 42.56 a - incbi.o
+#10 42.56 a - mtherr.o
+#10 42.56 a - nbdtr.o
+#10 42.56 a - ndtr.o
+#10 42.56 a - ndtri.o
+#10 42.56 a - pdtr.o
+#10 42.56 a - stdtr.o
+#10 42.56 a - unity.o
+#10 42.56 a - polevl.o
+#10 42.56 a - const.o
+#10 42.56 a - isnan.o
+#10 42.57 ranlib libprob.a
+#10 42.57 make[1]: Leaving directory '/opt/tool/lib/cephes'
+#10 42.57 cd lib/htslib && make
+#10 42.58 make[1]: Entering directory '/opt/tool/lib/htslib'
+#10 42.58 echo '/* Default config.h generated by Makefile */' > config.h
+#10 42.58 echo '#define HAVE_LIBBZ2 1' >> config.h
+#10 42.58 echo '#define HAVE_LIBLZMA 1' >> config.h
+#10 42.58 echo '#define HAVE_LZMA_H 1' >> config.h
+#10 42.58 echo '#define HAVE_FSEEKO 1' >> config.h
+#10 42.59 echo '#define HAVE_DRAND48 1' >> config.h
+#10 42.59 gcc -g -Wall -O2 -I.  -c -o kfunc.o kfunc.c
+#10 42.66 gcc -g -Wall -O2 -I.  -c -o knetfile.o knetfile.c
+#10 42.79 gcc -g -Wall -O2 -I.  -c -o kstring.o kstring.c
+#10 42.92 gcc -g -Wall -O2 -I.  -c -o bcf_sr_sort.o bcf_sr_sort.c
+#10 43.26 gcc -g -Wall -O2 -I.  -c -o bgzf.o bgzf.c
+#10 43.72 gcc -g -Wall -O2 -I.  -c -o errmod.o errmod.c
+#10 43.86 gcc -g -Wall -O2 -I.  -c -o faidx.o faidx.c
+#10 44.16 gcc -g -Wall -O2 -I.  -c -o hfile.o hfile.c
+#10 44.45 gcc -g -Wall -O2 -I.  -c -o hfile_net.o hfile_net.c
+#10 44.48 echo '#define HTS_VERSION "1.9"' > version.h
+#10 44.49 gcc -g -Wall -O2 -I.  -c -o hts.o hts.c
+#10 44.53 hts.c: In function 'hts_idx_init':
+#10 44.53 hts.c:1386:59: warning: overflow in conversion from 'uint32_t' {aka 'unsigned int'} to 'int' changes value from 'idx->z.last_bin = 4294967295' to '-1' [-Woverflow]
+#10 44.53  1386 |     idx->z.save_bin = idx->z.save_tid = idx->z.last_tid = idx->z.last_bin = 0xffffffffu;
+#10 44.53       |                                                           ^~~
+#10 45.51 gcc -g -Wall -O2 -I.  -c -o hts_os.o hts_os.c
+#10 45.53 gcc -g -Wall -O2 -I.  -c -o md5.o md5.c
+#10 45.62 gcc -g -Wall -O2 -I.  -c -o multipart.o multipart.c
+#10 45.70 gcc -g -Wall -O2 -I.  -c -o probaln.o probaln.c
+#10 45.83 gcc -g -Wall -O2 -I.  -c -o realn.o realn.c
+#10 45.96 gcc -g -Wall -O2 -I.  -c -o regidx.o regidx.c
+#10 46.13 gcc -g -Wall -O2 -I.  -c -o sam.o sam.c
+#10 47.33 gcc -g -Wall -O2 -I.  -c -o synced_bcf_reader.o synced_bcf_reader.c
+#10 47.72 gcc -g -Wall -O2 -I.  -c -o vcf_sweep.o vcf_sweep.c
+#10 47.78 gcc -g -Wall -O2 -I.  -c -o tbx.o tbx.c
+#10 47.90 gcc -g -Wall -O2 -I.  -c -o textutils.o textutils.c
+#10 48.03 gcc -g -Wall -O2 -I.  -c -o thread_pool.o thread_pool.c
+#10 48.16 gcc -g -Wall -O2 -I.  -c -o vcf.o vcf.c
+#10 49.94 gcc -g -Wall -O2 -I.  -c -o vcfutils.o vcfutils.c
+#10 50.35 gcc -g -Wall -O2 -I.  -c -o cram/cram_codecs.o cram/cram_codecs.c
+#10 50.88 gcc -g -Wall -O2 -I.  -c -o cram/cram_decode.o cram/cram_decode.c
+#10 51.99 gcc -g -Wall -O2 -I.  -c -o cram/cram_encode.o cram/cram_encode.c
+#10 52.95 gcc -g -Wall -O2 -I.  -c -o cram/cram_external.o cram/cram_external.c
+#10 53.05 gcc -g -Wall -O2 -I.  -c -o cram/cram_index.o cram/cram_index.c
+#10 53.28 gcc -g -Wall -O2 -I.  -c -o cram/cram_io.o cram/cram_io.c
+#10 53.86 In file included from /usr/include/string.h:535,
+#10 53.86                  from cram/cram_io.c:53:
+#10 53.86 In function 'strncpy',
+#10 53.86     inlined from 'cram_populate_ref' at cram/cram_io.c:2095:9:
+#10 53.86 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:95:10: warning: '__builtin_strncpy' specified bound 4096 equals destination size [-Wstringop-truncation]
+#10 53.86    95 |   return __builtin___strncpy_chk (__dest, __src, __len,
+#10 53.86       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#10 53.86    96 |                                   __glibc_objsize (__dest));
+#10 53.86       |                                   ~~~~~~~~~~~~~~~~~~~~~~~~~
+#10 54.12 In function 'strncpy',
+#10 54.12     inlined from 'full_path' at cram/cram_io.c:3748:13,
+#10 54.12     inlined from 'cram_write_SAM_hdr' at cram/cram_io.c:3823:17:
+#10 54.12 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:95:10: warning: '__builtin_strncpy' specified bound 4096 equals destination size [-Wstringop-truncation]
+#10 54.12    95 |   return __builtin___strncpy_chk (__dest, __src, __len,
+#10 54.12       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#10 54.12    96 |                                   __glibc_objsize (__dest));
+#10 54.12       |                                   ~~~~~~~~~~~~~~~~~~~~~~~~~
+#10 54.17 In function 'strncpy',
+#10 54.17     inlined from 'cram_dopen' at cram/cram_io.c:4126:9:
+#10 54.17 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:95:10: warning: '__builtin_strncpy' specified bound 20 equals destination size [-Wstringop-truncation]
+#10 54.17    95 |   return __builtin___strncpy_chk (__dest, __src, __len,
+#10 54.17       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#10 54.17    96 |                                   __glibc_objsize (__dest));
+#10 54.17       |                                   ~~~~~~~~~~~~~~~~~~~~~~~~~
+#10 54.33 gcc -g -Wall -O2 -I.  -c -o cram/cram_samtools.o cram/cram_samtools.c
+#10 54.39 gcc -g -Wall -O2 -I.  -c -o cram/cram_stats.o cram/cram_stats.c
+#10 54.50 gcc -g -Wall -O2 -I.  -c -o cram/files.o cram/files.c
+#10 54.52 gcc -g -Wall -O2 -I.  -c -o cram/mFILE.o cram/mFILE.c
+#10 54.63 gcc -g -Wall -O2 -I.  -c -o cram/open_trace_file.o cram/open_trace_file.c
+#10 54.72 gcc -g -Wall -O2 -I.  -c -o cram/pooled_alloc.o cram/pooled_alloc.c
+#10 54.75 gcc -g -Wall -O2 -I.  -c -o cram/rANS_static.o cram/rANS_static.c
+#10 55.00 gcc -g -Wall -O2 -I.  -c -o cram/sam_header.o cram/sam_header.c
+#10 55.41 gcc -g -Wall -O2 -I.  -c -o cram/string_alloc.o cram/string_alloc.c
+#10 55.44 In file included from /usr/include/string.h:535,
+#10 55.44                  from cram/string_alloc.c:41:
+#10 55.44 In function 'strncpy',
+#10 55.44     inlined from 'string_ndup' at cram/string_alloc.c:151:5,
+#10 55.44     inlined from 'string_dup' at cram/string_alloc.c:143:12:
+#10 55.44 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:95:10: warning: '__builtin_strncpy' output truncated before terminating nul copying as many bytes from a string as its length [-Wstringop-truncation]
+#10 55.44    95 |   return __builtin___strncpy_chk (__dest, __src, __len,
+#10 55.44       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#10 55.44    96 |                                   __glibc_objsize (__dest));
+#10 55.44       |                                   ~~~~~~~~~~~~~~~~~~~~~~~~~
+#10 55.44 cram/string_alloc.c: In function 'string_dup':
+#10 55.44 cram/string_alloc.c:143:12: note: length computed here
+#10 55.44   143 |     return string_ndup(a_str, instr, strlen(instr));
+#10 55.44       |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#10 55.45 ar -rc libhts.a kfunc.o knetfile.o kstring.o bcf_sr_sort.o bgzf.o errmod.o faidx.o hfile.o hfile_net.o hts.o hts_os.o md5.o multipart.o probaln.o realn.o regidx.o sam.o synced_bcf_reader.o vcf_sweep.o tbx.o textutils.o thread_pool.o vcf.o vcfutils.o cram/cram_codecs.o cram/cram_decode.o cram/cram_encode.o cram/cram_external.o cram/cram_index.o cram/cram_io.o cram/cram_samtools.o cram/cram_stats.o cram/files.o cram/mFILE.o cram/open_trace_file.o cram/pooled_alloc.o cram/rANS_static.o cram/sam_header.o cram/string_alloc.o
+#10 55.47 ranlib libhts.a
+#10 55.52 gcc -g -Wall -O2 -I.  -fpic -c -o kfunc.pico kfunc.c
+#10 55.59 gcc -g -Wall -O2 -I.  -fpic -c -o knetfile.pico knetfile.c
+#10 55.72 gcc -g -Wall -O2 -I.  -fpic -c -o kstring.pico kstring.c
+#10 55.85 gcc -g -Wall -O2 -I.  -fpic -c -o bcf_sr_sort.pico bcf_sr_sort.c
+#10 56.19 gcc -g -Wall -O2 -I.  -fpic -c -o bgzf.pico bgzf.c
+#10 56.63 gcc -g -Wall -O2 -I.  -fpic -c -o errmod.pico errmod.c
+#10 56.76 gcc -g -Wall -O2 -I.  -fpic -c -o faidx.pico faidx.c
+#10 57.07 gcc -g -Wall -O2 -I.  -fpic -c -o hfile.pico hfile.c
+#10 57.58 gcc -g -Wall -O2 -I.  -fpic -c -o hfile_net.pico hfile_net.c
+#10 57.68 gcc -g -Wall -O2 -I.  -fpic -c -o hts.pico hts.c
+#10 57.73 hts.c: In function 'hts_idx_init':
+#10 57.73 hts.c:1386:59: warning: overflow in conversion from 'uint32_t' {aka 'unsigned int'} to 'int' changes value from 'idx->z.last_bin = 4294967295' to '-1' [-Woverflow]
+#10 57.73  1386 |     idx->z.save_bin = idx->z.save_tid = idx->z.last_tid = idx->z.last_bin = 0xffffffffu;
+#10 57.73       |                                                           ^~~
+#10 58.68 gcc -g -Wall -O2 -I.  -fpic -c -o hts_os.pico hts_os.c
+#10 58.70 gcc -g -Wall -O2 -I.  -fpic -c -o md5.pico md5.c
+#10 58.79 gcc -g -Wall -O2 -I.  -fpic -c -o multipart.pico multipart.c
+#10 58.88 gcc -g -Wall -O2 -I.  -fpic -c -o probaln.pico probaln.c
+#10 59.00 gcc -g -Wall -O2 -I.  -fpic -c -o realn.pico realn.c
+#10 59.13 gcc -g -Wall -O2 -I.  -fpic -c -o regidx.pico regidx.c
+#10 59.30 gcc -g -Wall -O2 -I.  -fpic -c -o sam.pico sam.c
+#10 60.49 gcc -g -Wall -O2 -I.  -fpic -c -o synced_bcf_reader.pico synced_bcf_reader.c
+#10 60.88 gcc -g -Wall -O2 -I.  -fpic -c -o vcf_sweep.pico vcf_sweep.c
+#10 60.94 gcc -g -Wall -O2 -I.  -fpic -c -o tbx.pico tbx.c
+#10 61.06 gcc -g -Wall -O2 -I.  -fpic -c -o textutils.pico textutils.c
+#10 61.20 gcc -g -Wall -O2 -I.  -fpic -c -o thread_pool.pico thread_pool.c
+#10 61.33 gcc -g -Wall -O2 -I.  -fpic -c -o vcf.pico vcf.c
+#10 63.04 gcc -g -Wall -O2 -I.  -fpic -c -o vcfutils.pico vcfutils.c
+#10 63.46 gcc -g -Wall -O2 -I.  -fpic -c -o cram/cram_codecs.pico cram/cram_codecs.c
+#10 63.98 gcc -g -Wall -O2 -I.  -fpic -c -o cram/cram_decode.pico cram/cram_decode.c
+#10 64.99 gcc -g -Wall -O2 -I.  -fpic -c -o cram/cram_encode.pico cram/cram_encode.c
+#10 65.97 gcc -g -Wall -O2 -I.  -fpic -c -o cram/cram_external.pico cram/cram_external.c
+#10 66.07 gcc -g -Wall -O2 -I.  -fpic -c -o cram/cram_index.pico cram/cram_index.c
+#10 66.25 gcc -g -Wall -O2 -I.  -fpic -c -o cram/cram_io.pico cram/cram_io.c
+#10 66.78 In file included from /usr/include/string.h:535,
+#10 66.78                  from cram/cram_io.c:53:
+#10 66.78 In function 'strncpy',
+#10 66.78     inlined from 'cram_populate_ref' at cram/cram_io.c:2095:9:
+#10 66.78 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:95:10: warning: '__builtin_strncpy' specified bound 4096 equals destination size [-Wstringop-truncation]
+#10 66.78    95 |   return __builtin___strncpy_chk (__dest, __src, __len,
+#10 66.78       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#10 66.78    96 |                                   __glibc_objsize (__dest));
+#10 66.78       |                                   ~~~~~~~~~~~~~~~~~~~~~~~~~
+#10 67.02 In function 'strncpy',
+#10 67.02     inlined from 'full_path' at cram/cram_io.c:3748:13,
+#10 67.02     inlined from 'cram_write_SAM_hdr' at cram/cram_io.c:3823:17:
+#10 67.02 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:95:10: warning: '__builtin_strncpy' specified bound 4096 equals destination size [-Wstringop-truncation]
+#10 67.02    95 |   return __builtin___strncpy_chk (__dest, __src, __len,
+#10 67.02       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#10 67.02    96 |                                   __glibc_objsize (__dest));
+#10 67.02       |                                   ~~~~~~~~~~~~~~~~~~~~~~~~~
+#10 67.07 In function 'strncpy',
+#10 67.07     inlined from 'cram_dopen' at cram/cram_io.c:4126:9:
+#10 67.07 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:95:10: warning: '__builtin_strncpy' specified bound 20 equals destination size [-Wstringop-truncation]
+#10 67.07    95 |   return __builtin___strncpy_chk (__dest, __src, __len,
+#10 67.07       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#10 67.07    96 |                                   __glibc_objsize (__dest));
+#10 67.07       |                                   ~~~~~~~~~~~~~~~~~~~~~~~~~
+#10 67.22 gcc -g -Wall -O2 -I.  -fpic -c -o cram/cram_samtools.pico cram/cram_samtools.c
+#10 67.28 gcc -g -Wall -O2 -I.  -fpic -c -o cram/cram_stats.pico cram/cram_stats.c
+#10 67.39 gcc -g -Wall -O2 -I.  -fpic -c -o cram/files.pico cram/files.c
+#10 67.41 gcc -g -Wall -O2 -I.  -fpic -c -o cram/mFILE.pico cram/mFILE.c
+#10 67.51 gcc -g -Wall -O2 -I.  -fpic -c -o cram/open_trace_file.pico cram/open_trace_file.c
+#10 67.60 gcc -g -Wall -O2 -I.  -fpic -c -o cram/pooled_alloc.pico cram/pooled_alloc.c
+#10 67.64 gcc -g -Wall -O2 -I.  -fpic -c -o cram/rANS_static.pico cram/rANS_static.c
+#10 67.90 gcc -g -Wall -O2 -I.  -fpic -c -o cram/sam_header.pico cram/sam_header.c
+#10 68.32 gcc -g -Wall -O2 -I.  -fpic -c -o cram/string_alloc.pico cram/string_alloc.c
+#10 68.36 gcc -shared -Wl,-soname,libhts.so.2  -o libhts.so kfunc.pico knetfile.pico kstring.pico bcf_sr_sort.pico bgzf.pico errmod.pico faidx.pico hfile.pico hfile_net.pico hts.pico hts_os.pico md5.pico multipart.pico probaln.pico realn.pico regidx.pico sam.pico synced_bcf_reader.pico vcf_sweep.pico tbx.pico textutils.pico thread_pool.pico vcf.pico vcfutils.pico cram/cram_codecs.pico cram/cram_decode.pico cram/cram_encode.pico cram/cram_external.pico cram/cram_index.pico cram/cram_io.pico cram/cram_samtools.pico cram/cram_stats.pico cram/files.pico cram/mFILE.pico cram/open_trace_file.pico cram/pooled_alloc.pico cram/rANS_static.pico cram/sam_header.pico cram/string_alloc.pico -lz -lm -lbz2 -llzma -lpthread
+#10 68.41 ln -sf libhts.so libhts.so.2
+#10 68.41 gcc -g -Wall -O2 -I.  -c -o bgzip.o bgzip.c
+#10 68.51 gcc  -o bgzip bgzip.o libhts.a -lz -lm -lbz2 -llzma -lpthread
+#10 68.55 gcc -g -Wall -O2 -I.  -c -o htsfile.o htsfile.c
+#10 68.63 gcc  -o htsfile htsfile.o libhts.a -lz -lm -lbz2 -llzma -lpthread
+#10 68.67 gcc -g -Wall -O2 -I.  -c -o tabix.o tabix.c
+#10 68.82 gcc  -o tabix tabix.o libhts.a -lz -lm -lbz2 -llzma -lpthread
+#10 68.86 gcc -g -Wall -O2 -I.  -c -o test/hts_endian.o test/hts_endian.c
+#10 69.03 gcc  -o test/hts_endian test/hts_endian.o -lz -lm -lbz2 -llzma
+#10 69.04 gcc -g -Wall -O2 -I.  -c -o test/fieldarith.o test/fieldarith.c
+#10 69.07 gcc  -o test/fieldarith test/fieldarith.o libhts.a -lz -lm -lbz2 -llzma -lpthread
+#10 69.11 gcc -g -Wall -O2 -I.  -c -o test/hfile.o test/hfile.c
+#10 69.24 gcc  -o test/hfile test/hfile.o libhts.a -lz -lm -lbz2 -llzma -lpthread
+#10 69.28 gcc -g -Wall -O2 -I.  -c -o test/sam.o test/sam.c
+#10 69.42 gcc  -o test/sam test/sam.o libhts.a -lz -lm -lbz2 -llzma -lpthread
+#10 69.46 gcc -g -Wall -O2 -I.  -c -o test/test_bgzf.o test/test_bgzf.c
+#10 69.63 gcc  -o test/test_bgzf test/test_bgzf.o libhts.a -lz -lz -lm -lbz2 -llzma -lpthread
+#10 69.67 gcc -g -Wall -O2 -I.  -c -o test/test_realn.o test/test_realn.c
+#10 69.72 gcc  -o test/test_realn test/test_realn.o libhts.a -lz -lm -lbz2 -llzma -lpthread
+#10 69.76 gcc -g -Wall -O2 -I.  -c -o test/test-regidx.o test/test-regidx.c
+#10 69.81 gcc  -o test/test-regidx test/test-regidx.o libhts.a -lz -lm -lbz2 -llzma -lpthread
+#10 69.85 gcc -g -Wall -O2 -I.  -c -o test/test_view.o test/test_view.c
+#10 69.95 gcc  -o test/test_view test/test_view.o libhts.a -lz -lm -lbz2 -llzma -lpthread
+#10 69.99 gcc -g -Wall -O2 -I.  -c -o test/test-vcf-api.o test/test-vcf-api.c
+#10 70.08 gcc  -o test/test-vcf-api test/test-vcf-api.o libhts.a -lz -lm -lbz2 -llzma -lpthread
+#10 70.12 gcc -g -Wall -O2 -I.  -c -o test/test-vcf-sweep.o test/test-vcf-sweep.c
+#10 70.16 gcc  -o test/test-vcf-sweep test/test-vcf-sweep.o libhts.a -lz -lm -lbz2 -llzma -lpthread
+#10 70.21 gcc -g -Wall -O2 -I.  -c -o test/test-bcf-sr.o test/test-bcf-sr.c
+#10 70.28 gcc  -o test/test-bcf-sr test/test-bcf-sr.o libhts.a -lz -lz -lm -lbz2 -llzma -lpthread
+#10 70.32 gcc -g -Wall -O2 -I.  -c -o test/test-bcf-translate.o test/test-bcf-translate.c
+#10 70.36 gcc  -o test/test-bcf-translate test/test-bcf-translate.o libhts.a -lz -lz -lm -lbz2 -llzma -lpthread
+#10 70.40 make[1]: Leaving directory '/opt/tool/lib/htslib'
+#10 70.40 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/SeqAlignment/HapAligner.o -c src/SeqAlignment/HapAligner.cpp
+#10 71.69 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/SeqAlignment/AlignmentModel.o -c src/SeqAlignment/AlignmentModel.cpp
+#10 71.93 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/SeqAlignment/AlignmentOps.o -c src/SeqAlignment/AlignmentOps.cpp
+#10 72.87 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/SeqAlignment/HapBlock.o -c src/SeqAlignment/HapBlock.cpp
+#10 73.26 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/SeqAlignment/NeedlemanWunsch.o -c src/SeqAlignment/NeedlemanWunsch.cpp
+#10 74.25 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/SeqAlignment/Haplotype.o -c src/SeqAlignment/Haplotype.cpp
+#10 75.45 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/SeqAlignment/HaplotypeGenerator.o -c src/SeqAlignment/HaplotypeGenerator.cpp
+#10 77.71 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/SeqAlignment/HTMLCreator.o -c src/SeqAlignment/HTMLCreator.cpp
+#10 78.07 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/SeqAlignment/AlignmentViz.o -c src/SeqAlignment/AlignmentViz.cpp
+#10 79.28 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/SeqAlignment/AlignmentTraceback.o -c src/SeqAlignment/AlignmentTraceback.cpp
+#10 79.98 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/SeqAlignment/StutterAlignerClass.o -c src/SeqAlignment/StutterAlignerClass.cpp
+#10 80.49 g++  -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o HipSTR src/base_quality.o src/error.o src/region.o src/stringops.o src/zalgorithm.o src/alignment_filters.o src/extract_indels.o src/mathops.o src/pcr_duplicates.o src/bam_io.o src/adapter_trimmer.o src/hipstr_main.o src/bam_processor.o src/stutter_model.o src/snp_phasing_quality.o src/snp_tree.o src/em_stutter_genotyper.o src/seq_stutter_genotyper.o src/snp_bam_processor.o src/genotyper_bam_processor.o src/vcf_input.o src/read_pooler.o src/version.o src/haplotype_tracker.o src/pedigree.o src/vcf_reader.o src/genotyper.o src/directed_graph.o src/debruijn_graph.o src/fasta_reader.o src/vcf_writer.o lib/cephes/libprob.a lib/htslib/libhts.a src/SeqAlignment/HapAligner.o src/SeqAlignment/AlignmentModel.o src/SeqAlignment/AlignmentOps.o src/SeqAlignment/HapBlock.o src/SeqAlignment/NeedlemanWunsch.o src/SeqAlignment/Haplotype.o src/SeqAlignment/HaplotypeGenerator.o src/SeqAlignment/HTMLCreator.o src/SeqAlignment/AlignmentViz.o src/SeqAlignment/AlignmentTraceback.o src/SeqAlignment/StutterAlignerClass.o -L./ -lm -Llib/htslib/ -lz -Llib/cephes/ -llzma -lbz2
+#10 80.78 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/denovos/denovo_main.o -c src/denovos/denovo_main.cpp
+#10 81.92 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/denovos/denovo_scanner.o -c src/denovos/denovo_scanner.cpp
+#10 83.51 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/denovos/denovo_allele_priors.o -c src/denovos/denovo_allele_priors.cpp
+#10 83.95 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o src/denovos/trio_denovo_scanner.o -c src/denovos/trio_denovo_scanner.cpp
+#10 84.73 g++  -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o DenovoFinder src/denovos/denovo_main.o src/error.o src/stringops.o src/version.o src/pedigree.o src/haplotype_tracker.o src/vcf_input.o src/denovos/denovo_scanner.o src/mathops.o src/vcf_reader.o src/denovos/denovo_allele_priors.o src/denovos/trio_denovo_scanner.o lib/htslib/libhts.a -L./ -lm -Llib/htslib/ -lz -Llib/cephes/ -llzma -lbz2
+#10 84.85 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o test/fast_ops_test test/fast_ops_test.cpp src/mathops.cpp
+#10 85.30 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o test/haplotype_test test/haplotype_test.cpp src/SeqAlignment/Haplotype.cpp src/SeqAlignment/HapBlock.cpp src/SeqAlignment/NeedlemanWunsch.cpp src/error.cpp src/stringops.cpp -L./ -lm -Llib/htslib/ -lz -Llib/cephes/ -llzma -lbz2
+#10 89.83 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o test/read_vcf_alleles_test test/read_vcf_alleles_test.cpp src/error.cpp src/region.cpp src/vcf_input.cpp src/vcf_reader.cpp lib/htslib/libhts.a -L./ -lm -Llib/htslib/ -lz -Llib/cephes/ -llzma -lbz2
+#10 93.06 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o test/snp_tree_test src/snp_tree.cpp src/error.cpp test/snp_tree_test.cpp src/haplotype_tracker.cpp src/vcf_reader.cpp lib/htslib/libhts.a -L./ -lm -Llib/htslib/ -lz -Llib/cephes/ -llzma -lbz2
+#10 97.04 g++ -O3 -g -D__STDC_LIMIT_MACROS -D_FILE_OFFSET_BITS=64 -std=c++0x -DMACOSX -pthread  -Ilib -Ilib/htslib -o test/vcf_snp_tree_test test/vcf_snp_tree_test.cpp src/error.cpp src/snp_tree.cpp src/haplotype_tracker.cpp src/vcf_reader.cpp lib/htslib/libhts.a -L./ -lm -Llib/htslib/ -lz -Llib/cephes/ -llzma -lbz2
+#10 DONE 101.2s
+
+#11 exporting to image
+#11 exporting layers
+#11 exporting layers 1.7s done
+#11 writing image sha256:0157a36e78e2eb13d7362132fb823f6f801144feafcea220b5199c46c1762948 done
+#11 naming to docker.io/library/toolimg:ci done
+#11 DONE 1.7s
+
+[exit 0]

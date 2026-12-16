@@ -1,6 +1,6 @@
 # STRhub Verified: HipSTR (hipstr)
 
-**Could not be determined.**
+**Runs with adjustments.**
 
 ## As it is in the repository
 
@@ -28,19 +28,76 @@ The run step was skipped. This command was not executed by that step.
 cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; ./HipSTR --bams          run1.bam,run2.bam,run3.bam,run4.bam --fasta         /data/ref/hg38.fa --regions       /data/in/regions.bed --str-vcf       str_calls.vcf.gz ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p "/data/out/$(dirname "$f")" && cp "$f" "/data/out/$f"; done; exit $rc
 ```
 - Log (build): [`hipstr.log-build.txt`](hipstr.log-build.txt)
+- Log (assisted-build): [`hipstr.log-assisted-build.txt`](hipstr.log-assisted-build.txt)
+- Log (assisted-external): [`hipstr.log-assisted-external.txt`](hipstr.log-assisted-external.txt)
+- Log (assisted-run-1): [`hipstr.log-assisted-run-1-illumina-bam-hg38.txt`](hipstr.log-assisted-run-1-illumina-bam-hg38.txt)
 
 ## 2. Automated run with suggested documentation adjustments
 
-- Outcome: **Evaluated automatically (container run not launched)**
-- Diagnostic: Automated Run 2 was evaluated, and the documented command passes multiple input samples while the documentation does not state that a single sample is valid (for example `one or more BAM files` or a single-sample invocation example), so STRhub did not collapse the sample list automatically.
+- Outcome: **PASS: Runs with adjustments** (`content`)
+- Source code modified: **No** (the verified commit was executed read-only without modifying any source files).
+
+### Adjustments applied
+
+| What stopped literal run | Adjustment applied | Suggested repository change |
+|---|---|---|
+| The documented command passes a multi-sample comma-separated input list. | Collapsed the multi-sample input list to the single reference sample `/data/in/input.bam`. | Include a single-sample invocation example in README.md alongside multi-sample syntax. |
+
+### Verified commands (reproducible today)
+
+```bash
+apt install make g++ zlib1g-dev libhts-dev libbz2-dev liblzma-dev
+make
+./HipSTR --bams          /data/in/input.bam --fasta         /data/ref/hg38.fa --regions       /data/in/regions.bed --str-vcf       str_calls.vcf.gz
+```
+
+### Suggested README.md block
+
+## Installation
+
+```bash
+git clone https://github.com/tfwillems/HipSTR
+cd HipSTR
+apt install make g++ zlib1g-dev libhts-dev libbz2-dev liblzma-dev
+make
+```
+
+## Usage
+
+```bash
+./HipSTR --bams sample.bam --fasta hg38.fa --regions regions.bed --str-vcf str_calls.vcf.gz
+```
+
+### Assisted output preview (`str_calls.vcf.gz`, 7482 bytes)
+
+```text
+##fileformat=VCFv4.1
+##command=HipSTR-v0.7 --bams /data/in/input.bam --fasta /data/ref/hg38.fa --regions /data/in/regions.bed --str-vcf str_calls.vcf.gz
+##reference=/data/ref/hg38.fa
+##contig=<ID=chr1,length=248956422>
+# ... (489 VCF meta-header lines omitted) ...
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	NA12878
+chr1	230769616	D1S1656	CCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTA	CCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTA,CCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCATCTATCTATCTATCTA	.	.	INFRAME_PGEOM=0.95;INFR…
+chr10	129294244	D10S1248	GGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAA	GGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAA,GGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAA	.	.	INFRAME_PGEOM=0.97;INFRAME_UP=0.…
+chr11	2171088	TH01	AATGAATGAATGAATGAATGAATGAATG	AATGAATGAATGAATGAATGAATGATGAATGAATGAATG	.	.	INFRAME_PGEOM=0.95;INFRAME_UP=0.01;INFRAME_DOWN=0.01;OUTFRAME_PGEOM=0.95;OUTFRAME_UP=0.01;OUTFRAME_DOWN=0.01;START=2171088;END=2171115;PERIOD=4;NSKI…
+chr12	5983969	vWA	TAGATGGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGACAGACAGACAGACAGACAGATAGA	TAGATGGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGACAGACAGACAGATAGA,TAGATGGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGACAGACAGACAGACAGATAGA…
+chr12	12297020	D12S391	AGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGACAGACAGACAGACAGACAGACAGACAGAT	AGATAGATAGATAGATAGATAGATAGATAGATAGATAGACAGACAGACAGACAGACAGACAGAT,AGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGACAGACAGACAGACAGACAGACAGAT	.	.	IN…
+chr13	82148025	D13S317	TATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCA	TATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCT	.	.	INFRAME_PGEOM=0.98;INFRAME_UP=0.02;INFRAME_DOWN=0.02;OUTFRAME_PGEOM=0.95;OUTFRAME_UP=0.01;OUTFRAME_DOWN=0.01;START=82…
+chr15	96831014	PentaE	TTCTTTTCTTTTCTTTTCTTTTCTTT	TTCTTTTCTTTTCTTTTCTTTTCTTTTCTTTTCTTT,TTCTTTTCTTTTCTTTTCTTTTCTTTTCTTTTCTTTTCTTTTCTTTTCTTTTCTTTTCTTT	.	.	INFRAME_PGEOM=0.95;INFRAME_UP=0.01;INFRAME_DOWN=0.01;OUTFRAME_PGEOM=0.95;OUTFRAME_UP=0.0…
+chr16	86352702	D16S539	GATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATA	GATAGATAGATAGATAGATAGATAGATAGATAGATAGATA	.	.	INFRAME_PGEOM=0.97;INFRAME_UP=0.01;INFRAME_DOWN=0.01;OUTFRAME_PGEOM=0.95;OUTFRAME_UP=0.01;OUTFRAME_DOWN=0.01;START=86352702;END…
+chr18	63281667	D18S51	AGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAA	AGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAA,AGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAA	.	.	INFRAME…
+chr19	29926235	D19S433	CCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTACCTTCTTTCCTT	CCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTACCTTCTTTCCTT	.	.	INFRAME_PGEOM=0.83;INFRAME_UP=0.01;INFRAME_DOWN=0.01;OUTFRAME_PGEOM=0.95;OUTFRAME_UP=0.01;O…
+chr2	1489653	TPOX	AATGAATGAATGAATGAATGAATGAATGAATG	.	.	.	INFRAME_PGEOM=0.95;INFRAME_UP=0.01;INFRAME_DOWN=0.01;OUTFRAME_PGEOM=0.95;OUTFRAME_UP=0.01;OUTFRAME_DOWN=0.01;START=1489653;END=1489684;PERIOD=4;NSKIP=0;NFILT=0;DP=255;DSNP=0;DSTUTTER=…
+chr2	68011947	D2S441	TCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTA	TCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTA,TCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATTTATCTATCTA	.	.	INFRAME_PGEOM=0.95;INFRAME_UP=0.01;INFRAME_DOWN=0.01;OUTFRAME_PG…
+```
 
 ## Run details
 
 - Source: `https://github.com/tfwillems/HipSTR` @ `12e989be4a8f9ab59f0c4c5da3784b82018cac82`
 - Environment: ubuntu-22.04 (`Dockerfile`)
-- Generated: 2026-12-16T18:24:43+00:00
+- Generated: 2026-12-16T20:01:51+00:00
 - Upstream: The verified commit is 1 commit(s) behind `master`. That is context, not a fault: a pinned release is often meant to sit behind, and the attestation describes the commit it names.
-- CI run: https://github.com/Tfronta/strhub-verified-next/actions/runs/49869983005
+- CI run: https://github.com/Tfronta/strhub-verified-next/actions/runs/49890669859
 
 ## Reference sample scope
 
@@ -93,8 +150,10 @@ What this run's configuration rests on, each item at the verified commit. Open a
 
 The result above describes a run configured as follows. Anyone repeating it needs the same things.
 
-- A base environment for the documented installation: STRhub ran the repository's install commands unchanged on constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv. Base-image and package versions are not frozen by the commands.
+- Test data: no sample from the repository was used, so a public reference sample stood in.
+- Base environment and assisted adjustments: STRhub ran the assisted verification on Ubuntu 22.04 with constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv. Unpinned system and package versions can vary over time.
 - A target-regions catalog (bed6_period_copynum layout): the documented command reads a locus definition file, and STRhub mounted its shared reference panel catalog matching the documented schema.
+- A reference genome (GRCh38 / hg38): the command names one, and STRhub supplied the public reference copy.
 
 ## Notes from reading the repository
 
@@ -126,7 +185,7 @@ This report does not evaluate any of the following:
 - No comparative benchmarking or performance ranking across competing tools
 - No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment
 - No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)
-- No sequencing data were processed because execution did not complete
+- Short-read limitations apply (very long STR alleles may not span single short reads)
 
 ## Scope (read this)
 
