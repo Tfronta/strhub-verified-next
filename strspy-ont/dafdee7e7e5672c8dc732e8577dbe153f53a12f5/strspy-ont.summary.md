@@ -4,7 +4,7 @@
 
 ## As it is in the repository
 
-**Step 1, the documented run: As documented, a third party cannot tell how to run it.** An installation step is outside this profile (README.md, line 61: `wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh`); STRhub does not interpret, complete or skip it. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the README at this commit. Add it and try the link again on the new commit.
+**Step 1, the documented run: As documented, a third party cannot tell how to run it.** An installation step is outside this profile (README.md, line 61: `wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh`); STRhub does not interpret, complete or skip it. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the repository documentation (README, linked docs, and build files) at this commit. We suggest adding it so you can try the link again on the new commit.
 
 Missing from the commit, by the blocks docs/GUIA-PASO-1.md asks for:
 
@@ -43,16 +43,35 @@ Quoted from the repository's README at the verified commit. STRhub did not estab
 The run step was skipped. This command was not executed by that step.
 
 ```
-cd '.' && touch /tmp/.strhub_mark && ( bash ./STRspy_run_v2.0_Args.sh config/InputConfig.txt config/ToolsConfig.txt ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p "/data/out/$(dirname "$f")" && cp "$f" "/data/out/$f"; done; exit $rc
+cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; bash ./STRspy_run_v2.0_Args.sh config/InputConfig.txt config/ToolsConfig.txt ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p "/data/out/$(dirname "$f")" && cp "$f" "/data/out/$f"; done; exit $rc
 ```
+- Log (assisted-build): [`strspy-ont.log-assisted-build.txt`](strspy-ont.log-assisted-build.txt)
+- Log (assisted-external): [`strspy-ont.log-assisted-external.txt`](strspy-ont.log-assisted-external.txt)
+- Log (assisted-run-1): [`strspy-ont.log-assisted-run-1-ont-bam-hg38.txt`](strspy-ont.log-assisted-run-1-ont-bam-hg38.txt)
+
+## 2. Automated run with suggested documentation adjustments
+
+- Outcome: **Stopped at Installs** (`installs`)
+- Source code modified: **No** (the verified commit was executed read-only without modifying any source files).
+
+### Adjustments attempted
+
+| What stopped literal run | Adjustment applied | Suggested repository change |
+|---|---|---|
+| No literally copyable installation code block was admitted from README.md. | Built Conda environment directly from `setup/STRspy_2.0_env.yml` shipped in the commit. | Add a copyable installation block to README.md: `conda env create -n tool -f setup/STRspy_2.0_env.yml && conda activate tool`. |
+| The documented command reads paths from internal configuration files or custom arguments rather than a standard single-sample CLI flag. | Executed the documented command as written in a read-only checkout to surface the exact installation or runtime error without modifying repository files. | Accept direct CLI file flags (e.g. `--bam sample.bam --out results/`) or ship working relative example paths in the repository configuration. |
 
 ## Run details
 
 - Source: `https://github.com/unique379r/strspy` @ `dafdee7e7e5672c8dc732e8577dbe153f53a12f5`
 - Environment: ubuntu-22.04 (`Dockerfile`)
-- Generated: 2026-11-23T14:07:58+00:00
+- Generated: 2026-12-16T18:18:12+00:00
 - Upstream: The verified commit is 14 commit(s) behind `main`. That is context, not a fault: a pinned release is often meant to sit behind, and the attestation describes the commit it names.
-- CI run: https://github.com/Tfronta/strhub-verified-next/actions/runs/45190720306
+- CI run: https://github.com/Tfronta/strhub-verified-next/actions/runs/49869026985
+
+## Reference sample scope
+
+Reference sample scope: STRhub's standard reference dataset is a bounded genomic slice on GRCh38/hg38 covering a defined subset of STR panel loci rather than a whole-genome alignment. Programs targeting loci outside that slice, or requiring genome-wide background depth distributions, may emit zero calls or unverified content on this sample without implying a software defect.
 
 ## Verification matrix
 
@@ -94,26 +113,26 @@ Recorded automatically from the tool's public files when this run was configured
 
 - Environment: no proven installation profile; STRhub did not manufacture installation steps.
 - Input: the README documents BAM and FASTQ (line 44); this plan selects STRhub's ont-bam-hg38 reference data. The author recommends BAM (line 295: "Tip: Its good practice to use pre-aligned bams for quicker outcomes.").
-- Run command: the README's own command, rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes.
+- Run command: the README's own command, unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes.
 
 ## Out of scope
 
 This report does not evaluate any of the following:
 
-- Genotype correctness or accuracy
-- Concordance against known truth sets
-- Sensitivity, specificity, or stutter performance
-- Allele calling accuracy or forensic casework suitability
-- Regulatory compliance or ISO accreditation
-- Multi-laboratory or multi-dataset reproducibility
+- Interactive R or Python library packages without a standalone CLI executable
+- Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software
+- Comparative benchmarking or performance ranking across competing tools
+- Genotype correctness, allele calling accuracy, or concordance against truth sets
+- Sensitivity, specificity, stutter modeling, or mixture deconvolution
+- Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)
 
 ## Limitations
 
-- Single reference dataset per input type
+- Single reference dataset slice per input type (not a multi-dataset benchmark)
 - Single containerized environment (Docker / ubuntu-22.04)
-- No truth-set comparison or ground-truth genotypes
-- No accuracy or concordance assessment
-- No forensic or clinical validation of results
+- No comparative benchmarking or performance ranking across competing tools
+- No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment
+- No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)
 - No sequencing data were processed because execution did not complete
 
 ## Scope (read this)
