@@ -1,6 +1,6 @@
 {
   "schema": "strhub-verified/index/3",
-  "generated": "2026-12-16T18:20:20+00:00",
+  "generated": "2026-12-16T18:20:24+00:00",
   "count": 23,
   "tools": [
     {
@@ -1297,10 +1297,10 @@
       "assisted_level": null,
       "content_verified": false,
       "errors_reported": false,
-      "generated": "2026-11-22T19:14:06+00:00",
+      "generated": "2026-12-16T18:19:59+00:00",
       "source_repo": "https://github.com/gymreklab/TRTools",
       "source_ref": "ce22d847ea954e4f015818dc288dfa87a47761a8",
-      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059511855",
+      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870172012",
       "distinct_str_loci": null,
       "distinct_snp_markers": null,
       "total_reads": null,
@@ -1315,7 +1315,7 @@
           "version": "v6.1.0",
           "variant": null,
           "committed": "2024-11-06T22:16:17Z",
-          "generated": "2026-11-22T19:14:06+00:00",
+          "generated": "2026-12-16T18:19:59+00:00",
           "level": "available",
           "label": "Could not be determined",
           "verdict": "undetermined",
@@ -1324,7 +1324,7 @@
           "assisted_level": null,
           "content_verified": false,
           "errors_reported": false,
-          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059511855",
+          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870172012",
           "report": "trtools/ce22d847ea954e4f015818dc288dfa87a47761a8/trtools.json",
           "page": "trtools/ce22d847ea954e4f015818dc288dfa87a47761a8/trtools.html",
           "pdf": "trtools/ce22d847ea954e4f015818dc288dfa87a47761a8/trtools.pdf"

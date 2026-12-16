@@ -4,22 +4,25 @@
 
 ## As it is in the repository
 
-**Step 1, the documented run: STRhub could not attempt the documented run.** STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed. The limitation is ours. Nothing here is a finding about the tool.
+**Step 1, the documented run: As documented, a third party cannot tell how to run it.** An installation step is outside this profile (doc/index.rst, line 77: `conda run -n trtools poetry install`); STRhub does not interpret, complete or skip it. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the repository documentation (README, linked docs, and build files) at this commit. We suggest adding it so you can try the link again on the new commit.
 
-**Verdict: Could not be determined.** STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed.
+Missing from the commit, by the blocks docs/GUIA-PASO-1.md asks for:
+
+- Installation, copyable
+
+**Verdict: Could not be determined.** An installation step is outside this profile (doc/index.rst, line 77: `conda run -n trtools poetry install`); STRhub does not interpret, complete or skip it.
 
 What stopped it, and what its owner can be asked:
 
-- No command line invoking the tool was found in the README.
-  - The tool's owner: open an issue, "Document the command that runs the tool".
-- STRhub has no reference sample of the kind this tool reads, and the repository ships no example to run, so nothing was executed.
-  - The tool's owner: open an issue, "Ship a small example dataset".
-- The environment did not build from the install steps found in the repository.
-  - The tool's owner: open an issue, "Build fails from a clean checkout".
+- An installation step is outside this profile (doc/index.rst, line 77: `conda run -n trtools poetry install`); STRhub does not interpret, complete or skip it.
+  - The tool's owner: open an issue, "Write the installation as commands that can be copied and run".
+- STRhub could not identify a declared input file format (such as BAM or FASTQ) or a runnable CLI example in the evaluated documentation, so nothing was executed.
+  - The tool's owner: open an issue, "Document the expected input format and a runnable CLI example".
 
 What the README does not say:
 
-- No command line invoking the tool was found in the README's code blocks.
+- The README's example commands do not show where the input file goes.
+- The README does not say what kind of data the tool takes (FASTQ or BAM; Illumina or nanopore; reference build).
 
 Reached **Available**: the pinned public source exists.
 
@@ -38,16 +41,21 @@ Reached **Available**: the pinned public source exists.
 The run step was skipped. This command was not executed by that step.
 
 ```
-true  # no command found in the README; nothing to run
+cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; test_trtools.sh ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p "/data/out/$(dirname "$f")" && cp "$f" "/data/out/$f"; done; exit $rc
 ```
+
+## 2. Automated run with suggested documentation adjustments
+
+- Outcome: **Evaluated automatically (container run not launched)**
+- Diagnostic: Automated Run 2 was evaluated, and STRhub could not identify a declared sequencing input format (such as BAM or FASTQ) or a runnable CLI example in the evaluated documentation, so automatic staging stopped without guessing.
 
 ## Run details
 
 - Source: `https://github.com/gymreklab/TRTools` @ `ce22d847ea954e4f015818dc288dfa87a47761a8`
 - Environment: ubuntu-22.04 (`Dockerfile`)
-- Generated: 2026-11-22T19:14:06+00:00
+- Generated: 2026-12-16T18:19:59+00:00
 - Upstream: The verified commit is 6 commit(s) behind `master`. That is context, not a fault: a pinned release is often meant to sit behind, and the attestation describes the commit it names.
-- CI run: https://github.com/Tfronta/strhub-verified-next/actions/runs/45059511855
+- CI run: https://github.com/Tfronta/strhub-verified-next/actions/runs/49870172012
 
 ## Verification matrix
 
@@ -60,50 +68,47 @@ true  # no command found in the README; nothing to run
 
 What this run's configuration rests on, each item at the verified commit. Open any of them to check the claim it supports.
 - Install method: [`pyproject.toml`](https://github.com/gymreklab/TRTools/blob/ce22d847ea954e4f015818dc288dfa87a47761a8/pyproject.toml)
+- Run command: [`doc/index.rst` line 151](https://github.com/gymreklab/TRTools/blob/ce22d847ea954e4f015818dc288dfa87a47761a8/doc/index.rst#L151): `test_trtools.sh`
 - Example data: [`example-files/dummy_A_pos.bed`](https://github.com/gymreklab/TRTools/blob/ce22d847ea954e4f015818dc288dfa87a47761a8/example-files/dummy_A_pos.bed)
 - Example data: [`trtools/testsupport/sample_simtrdata/CBL.fa`](https://github.com/gymreklab/TRTools/blob/ce22d847ea954e4f015818dc288dfa87a47761a8/trtools/testsupport/sample_simtrdata/CBL.fa)
 - Example data: [`example-files/sample1_advntr.vcf.gz`](https://github.com/gymreklab/TRTools/blob/ce22d847ea954e4f015818dc288dfa87a47761a8/example-files/sample1_advntr.vcf.gz)
 - Example data: [`example-files/sample2_advntr.vcf.gz`](https://github.com/gymreklab/TRTools/blob/ce22d847ea954e4f015818dc288dfa87a47761a8/example-files/sample2_advntr.vcf.gz)
 - Example data: [`trtools/testsupport/sample_vcfs/mergeSTR_vcfs/test_file_advntr2.vcf.gz`](https://github.com/gymreklab/TRTools/blob/ce22d847ea954e4f015818dc288dfa87a47761a8/trtools/testsupport/sample_vcfs/mergeSTR_vcfs/test_file_advntr2.vcf.gz)
-- Documented input: [`README.rst` line 10](https://github.com/gymreklab/TRTools/blob/ce22d847ea954e4f015818dc288dfa87a47761a8/README.rst#L10): `mergeSTR --vcfs ceu_ex.vcf.gz,yri_ex.vcf.gz --out merged`
 
 ## Provenance of this trial (upstream vs. STRhub choices)
 
 ### From upstream documentation
 
 - Install (pip): `repo_file:pyproject.toml`
-- Input format: `vcf` (not explicitly stated)
+- Command: `doc/index.rst:L151`
 - Supported platforms: ont (`doc/CALLERS.rst:L43`)
 - Reference assembly: `both` (`doc/CALLERS.rst:L62`)
-
-### Selected by STRhub for this trial
-
-- Platform used: `ont` (single documented platform)
 
 ## Notes from reading the repository
 
 Recorded automatically from the tool's public files when this run was configured. **Not verified by execution**, and not part of the gates above. Useful for what to check by hand.
 
 - Environment: no proven installation profile; STRhub did not manufacture installation steps.
+- Run command: the one documented in doc/index.rst (line 151), unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes.
 
 ## Out of scope
 
 This report does not evaluate any of the following:
 
-- Genotype correctness or accuracy
-- Concordance against known truth sets
-- Sensitivity, specificity, or stutter performance
-- Allele calling accuracy or forensic casework suitability
-- Regulatory compliance or ISO accreditation
-- Multi-laboratory or multi-dataset reproducibility
+- Interactive R or Python library packages without a standalone CLI executable
+- Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software
+- Comparative benchmarking or performance ranking across competing tools
+- Genotype correctness, allele calling accuracy, or concordance against truth sets
+- Sensitivity, specificity, stutter modeling, or mixture deconvolution
+- Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)
 
 ## Limitations
 
-- Single reference dataset per input type
+- Single reference dataset slice per input type (not a multi-dataset benchmark)
 - Single containerized environment (Docker / ubuntu-22.04)
-- No truth-set comparison or ground-truth genotypes
-- No accuracy or concordance assessment
-- No forensic or clinical validation of results
+- No comparative benchmarking or performance ranking across competing tools
+- No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment
+- No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)
 - No sequencing data were processed because execution did not complete
 
 ## Scope (read this)

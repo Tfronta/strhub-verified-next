@@ -22,11 +22,12 @@
     ],
     "source": "generated"
   },
-  "generated": "2026-11-22T19:14:06+00:00",
-  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059511855",
+  "generated": "2026-12-16T18:19:59+00:00",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870172012",
   "run": {
-    "cmd": "true  # no command found in the README; nothing to run",
-    "effective_cmd": "true  # no command found in the README; nothing to run",
+    "cmd": "test_trtools.sh",
+    "cwd": ".",
+    "effective_cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; test_trtools.sh ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
     "step_outcome": "skipped"
   },
   "instrument": "documented",
@@ -69,7 +70,7 @@
   ],
   "scope": "Assessment of documented execution in the stated environment and output format. Concerns reproducible execution only; no claim of accuracy, casework fitness, or regulatory validation.",
   "upstream": {
-    "checked": "2026-11-22T19:14:06+00:00",
+    "checked": "2026-12-16T18:20:00+00:00",
     "repo_exists": true,
     "ref_exists": true,
     "default_branch": "master",
@@ -83,6 +84,14 @@
       "path": "pyproject.toml",
       "text": "pip",
       "url": "https://github.com/gymreklab/TRTools/blob/ce22d847ea954e4f015818dc288dfa87a47761a8/pyproject.toml"
+    },
+    {
+      "claim": "run_command",
+      "kind": "doc",
+      "path": "doc/index.rst",
+      "line": 151,
+      "text": "test_trtools.sh",
+      "url": "https://github.com/gymreklab/TRTools/blob/ce22d847ea954e4f015818dc288dfa87a47761a8/doc/index.rst#L151"
     },
     {
       "claim": "example_data",
@@ -118,14 +127,6 @@
       "path": "trtools/testsupport/sample_vcfs/mergeSTR_vcfs/test_file_advntr2.vcf.gz",
       "text": "vcf",
       "url": "https://github.com/gymreklab/TRTools/blob/ce22d847ea954e4f015818dc288dfa87a47761a8/trtools/testsupport/sample_vcfs/mergeSTR_vcfs/test_file_advntr2.vcf.gz"
-    },
-    {
-      "claim": "documented_input",
-      "kind": "readme",
-      "path": "README.rst",
-      "line": 10,
-      "text": "mergeSTR --vcfs ceu_ex.vcf.gz,yri_ex.vcf.gz --out merged",
-      "url": "https://github.com/gymreklab/TRTools/blob/ce22d847ea954e4f015818dc288dfa87a47761a8/README.rst#L10"
     }
   ],
   "repo_test_data": {
@@ -143,7 +144,8 @@
   "caveats": {
     "source": "detect_recipe",
     "items": [
-      "Environment: no proven installation profile; STRhub did not manufacture installation steps."
+      "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
+      "Run command: the one documented in doc/index.rst (line 151), unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes."
     ]
   },
   "install_detail": {
@@ -156,24 +158,16 @@
     "status_code": "UNVERIFIED_INSUFFICIENT_DOCS",
     "basis": "recipe",
     "attribution": "strhub",
-    "blocker": "missing_input",
-    "reason": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed.",
+    "blocker": "install_not_copyable",
+    "reason": "An installation step is outside this profile (doc/index.rst, line 77: `conda run -n trtools poetry install`); STRhub does not interpret, complete or skip it.",
     "amendments": [
       {
-        "code": "command_evidence_missing",
-        "what": "No complete upstream command was established."
-      },
-      {
-        "code": "capture_wrapper_missing",
-        "what": "This profile requires the exact evaluator capture wrapper so output routing is established before execution."
-      },
-      {
-        "code": "command_evidence_missing",
-        "what": "The complete command and prerequisite must be established at the cited lines of this same pinned upstream commit; wiki text or a recipe label is not proof."
-      },
-      {
         "code": "install_not_copyable",
-        "what": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub."
+        "what": "An installation step is outside this profile (doc/index.rst, line 77: `conda run -n trtools poetry install`); STRhub does not interpret, complete or skip it."
+      },
+      {
+        "code": "input_undetermined",
+        "what": "STRhub could not identify a declared input file format in the evaluated documentation, and no runnable CLI example was detected, so automatic staging stopped without guessing."
       }
     ],
     "inferences": {
@@ -182,8 +176,11 @@
         "verified": false
       },
       "run_command": {
-        "evidence_source": null,
-        "verified": false
+        "evidence_source": "doc/index.rst:L151",
+        "verified": true,
+        "kind": "doc",
+        "path": "doc/index.rst",
+        "document_sha256": "44e6f65b56e98762f852ac91588f64d6744706ebeb897472c0985a68534ee3e9"
       },
       "output": {
         "verified": true,
@@ -196,8 +193,7 @@
       }
     },
     "unbacked_inferences": [
-      "install",
-      "run_command"
+      "install"
     ],
     "provenance": {
       "from_upstream": {
@@ -205,11 +201,11 @@
           "method": "pip",
           "evidence_source": "repo_file:pyproject.toml"
         },
-        "command": null,
-        "input_kind": {
-          "value": "vcf",
-          "evidence_source": null
+        "command": {
+          "value": "test_trtools.sh",
+          "evidence_source": "doc/index.rst:L151"
         },
+        "input_kind": null,
         "supported_platforms": [
           {
             "platform": "ont",
@@ -233,13 +229,7 @@
       },
       "harness_choices": {
         "dataset": null,
-        "platform": {
-          "selected": "ont",
-          "basis": "upstream_single_platform",
-          "supported_platforms": [
-            "ont"
-          ]
-        },
+        "platform": null,
         "assembly": {
           "selected": null,
           "basis": "upstream_stated",
@@ -260,30 +250,41 @@
       "profile": "strhub-upstream-procedure/1",
       "ready": false,
       "method": "pip",
-      "reason": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
+      "reason": "An installation step is outside this profile (doc/index.rst, line 77: `conda run -n trtools poetry install`); STRhub does not interpret, complete or skip it.",
       "gap": "commit"
     },
     "command_review": {
       "profile": "strhub-upstream-procedure/1",
-      "cited": "",
-      "command": "",
+      "cited": "test_trtools.sh",
+      "command": "test_trtools.sh",
       "substitutions": [],
       "read_bindings": [],
       "limitations": [],
-      "expected": "",
-      "executed": "true  # no command found in the README; nothing to run",
-      "cited_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "executed_sha256": "a0c978938beb28f0f3787e7ae0e1b614d2d0a637f0fb037c95be7477acd398b6",
-      "citations": []
+      "expected": "test_trtools.sh",
+      "executed": "test_trtools.sh",
+      "cited_sha256": "e693f9526809459379333efd952040984222a761eb255d092ce7279544de2309",
+      "executed_sha256": "e693f9526809459379333efd952040984222a761eb255d092ce7279544de2309",
+      "citations": [
+        {
+          "repo": "https://github.com/gymreklab/TRTools",
+          "ref": "ce22d847ea954e4f015818dc288dfa87a47761a8",
+          "path": "doc/index.rst",
+          "line": 151,
+          "verified": true,
+          "document_sha256": "44e6f65b56e98762f852ac91588f64d6744706ebeb897472c0985a68534ee3e9",
+          "command_sha256": "e693f9526809459379333efd952040984222a761eb255d092ce7279544de2309"
+        }
+      ]
     },
-    "manifest_sha256": "987dde660b07dfb38ee38584fd00594d10619bfcb68c27684e87a1986f2fb1bc",
-    "evidence_sha256": "8cf2e0bcb12d7de071e75babdc950ab06d2030ceb206dccc5dfa8f9bd3dc44c6",
+    "manifest_sha256": "4e2dd5214eef81c22e7a8cfbee781f3b89d0041f9b1bff230999193270751173",
+    "evidence_sha256": "d8b0bb21d045c61b6edba27be8904c1bc4f988b67c0b3b02fe3892d8ef9ddaa2",
     "evidence": {
       "schema": "strhub-procedure-evidence/1",
       "manifest": {
         "caveats": {
           "items": [
-            "Environment: no proven installation profile; STRhub did not manufacture installation steps."
+            "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
+            "Run command: the one documented in doc/index.rst (line 151), unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes."
           ],
           "source": "detect_recipe"
         },
@@ -309,7 +310,7 @@
           "slug": "trtools"
         },
         "run": {
-          "cmd": "true  # no command found in the README; nothing to run",
+          "cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; test_trtools.sh ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
           "timeout_minutes": 20
         },
         "source": {
@@ -350,7 +351,32 @@
           "then": [],
           "url": null
         },
-        "commands": [],
+        "commands": [
+          {
+            "cmd": "test_trtools.sh",
+            "cohort_cmd": false,
+            "entry_point": true,
+            "evidence_source": "doc/index.rst:L151",
+            "file": "doc/index.rst",
+            "has_input_flag": false,
+            "has_output_flag": false,
+            "help_only": false,
+            "invokes": "test_trtools.sh",
+            "line": 151,
+            "main_verb": false,
+            "multi_sample_reads": false,
+            "named_in_tree": true,
+            "needs_external_aux": false,
+            "origin": "repo",
+            "piped": false,
+            "rst": true,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
+            "source_rank": 4,
+            "subcommand": null,
+            "synopsis": false
+          }
+        ],
         "dockerfile": null,
         "docs_read": [
           {
@@ -367,6 +393,10 @@
           },
           {
             "origin": "repo",
+            "path": "doc/index.rst"
+          },
+          {
+            "origin": "repo",
             "path": "doc/LIBRARY.rst"
           },
           {
@@ -379,30 +409,26 @@
           },
           {
             "origin": "repo",
-            "path": "doc/UTILITIES.rst"
+            "path": "doc/site_indices.rst"
           },
           {
             "origin": "repo",
-            "path": "doc/VIGNETTE-AFREQ.rst"
+            "path": "doc/trtools.annotaTR.rst"
           },
           {
             "origin": "repo",
-            "path": "doc/VIGNETTE-COMPARE-CALLERS.rst"
+            "path": "doc/trtools.associaTR.rst"
           },
           {
             "origin": "repo",
-            "path": "doc/VIGNETTE-COMPARE.rst"
+            "path": "doc/trtools.compareSTR.rst"
           },
           {
             "origin": "repo",
-            "path": "doc/VIGNETTE-FILTER-QC.rst"
-          },
-          {
-            "origin": "repo",
-            "path": "doc/VIGNETTE-STATSTR.rst"
+            "path": "doc/trtools.dumpSTR.filters.rst"
           }
         ],
-        "docs_text": "Code Examples\n=============\n\nIn addition to command-line utilities, TRTools has a Python library which can be imported in custom scripts.\n\nTR Utilities\n------------\n\nThe module :py:mod:`trtools.utils.utils` contains various helpful functions, e.g. for inferring a repeat sequence motif from a string, converting repeat motifs to canonical representations, or computing functions like heterozygosity from allele frequency distributions::\n\n  import trtools.utils.utils as trutils  \n  trutils.InferRepeatSequence('ATATATATATATA', 2) # returns 'AT'\n  trutils.GetCanonicalMotif('CAG') # returns 'ACG'\n  afreqs = {10:0.25, 11:0.5, 12: 0.25} # frequency of each length\n  trutils.GetHeterozygosity(afreqs) # returns 0.625\n\nSee :doc:`here <trtools.utils.utils>` for a complete list of utility functions.\n\nTR Harmonization\n----------------\n\nNote: the interfaces provided by this library are still under active development. While their rough shape will likely stay the same, particular details are likely to change in future releases.\n\nThe module :doc:`trtools.utils.tr_harmonizer` is responsible for providing a genotyper agnostic view of a VCF containing TR records. The class that provides this functionality is :py:class:`trtools.utils.tr_harmonizer.TRRecord`. There are two coding paradigms for accessing this API. If you just want to iterate through the TRRecords in a vcf, use the TRRecordHarmonizer::\n\n  import cyvcf2\n  import trtools.utils.tr_harmonizer as trh\n  \n  invcf = cyvcf2.VCF(\"path/to/my.vcf\")\n  harmonizer = trh.TRRecordHarmonizer(invcf)\n  for trrecord in harmonizer:\n        # do something with the trrecord \n        # here, we print out an array of length genotypes\n        # containing entries for each haplotype of each sample\n        print(trrecord.GetLengthGenotypes())\n\nIf you want to work with the cyvcf2 VCF object yourself and then later convert it to a TRRecord, use the module method HarmonizeRecord::\n\n  import cyvcf2\n  import trtools.utils.tr_harmonizer as trh\n\n  invcf = cyvcf2.VCF(\"path/to/my.vcf\")\n  #make sure to grab the vcf's filetype\n  vcftype = trh.InferVCFType(invcf)\n  for record in invcf:\n    # do some filtering on the record\n    passesFilters = filter(record)\n\n    # later on, convert the record to a trrecord\n    if not passesFilters:\n       continue\n\n    trrecord = trh.HarmonizeRecord(vcftype, record)\n    # do something with the tr record\n    # here, we print out an array of string genotypes\n    # containing entries for each haplotype of each sample\n    print(trrecord.GetStringGenotypes())\n\nSee :py:mod:`trtools.utils.tr_harmonizer` for a complete list of all functions used for inspecting VCFs and TRRecords.\n\n\nPython API\n==========\n\n.. toctree::\n   :glob:\n   :maxdepth: 3\n\n   trtools.*\n\n\n.. _CALLERS:\n\nSupported TR Genotypers\n=======================\n\nTRTools currently supports 6 tandem repeat genotypers. It also supports the Beagle imputation software (see :ref:`below <Beagle_section>`).\nWe summarize them in the first table and provide some basic parameters of their functionality in the second.\nFor more information on a genotyper, please see its website linked below.\n\n+----------------------------+--------------------------------------+\n| Genotyper (version tested) |     Use case notes                   |\n+============================+======================================+\n|      AdVNTR_ (v1.3.3)      | Infers allele lengths. May           |\n|                            | alternatively identify putative      |\n|                            | frameshift mutations within          |\n|                            | VNTRs (6+bp repeat units).           |\n|                            | Designed for targeted genotyping of  |\n|                            | VNTRs.                               |\n|                            | May be run on large panels of        |\n|                            | TRs but is compute-intenstive.       |\n+----------------------------+--------------------------------------+\n| ExpansionHunter_ (v3.2.2)  | Handles repeats with                 |\n|                            | structures such as interruptions or  |\n|                            | nearby repeats.                      |\n|                            | Designed for targeted genotyping of  |\n|                            | expansions at                        |\n|                            | known pathogenic TRs but may be run  |\n|                            | genome-wide on short and             |\n|                            | expanded TRs using a custom TR panel.|\n+----------------------------+--------------------------------------+\n|    GangSTR_ (2.4.4)        | Designed for genome-wide genotyping  |\n|                            | of short or expanded TRs.            |\n+----------------------------+--------------------------------------+\n|    HipSTR_ (v0.6.2)        | Designed for genome-wide genotyping  |\n|                            | of STR (1-6bp repeat units) alleles  |\n|                            | shorter than the read length.        |\n|                            | Can phase repeats with SNPs.         |\n+----------------------------+--------------------------------------+\n|    PopSTR_ (v2.0)          | Designed for genome-wide genotyping  |\n|                            | of short or expanded TRs.            |\n+----------------------------+--------------------------------------+\n|    LongTR_ (v1.0)          | Designed for genome-wide genotyping  |\n|                            | of STRs and VNTRs from long reads.   |\n+----------------------------+--------------------------------------+\n\n|\n\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n| Genotyper (version tested) |  Repeat unit lengths     | Alleles longer than reads? | Allele type inferred   |  # TRs in reference      | Sequencing technology   | # Samples at a time    |\n+============================+==========================+============================+========================+==========================+=========================+========================+\n|      AdVNTR_ (v1.3.3)      |  6-100bp                 | No                         | Length, frameshifts    |   158,522 (genic hg19)   | Illumina, PacBio        | Single                 |\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n| ExpansionHunter_ (v3.2.2)  | 1-6bp. Can handle        | Yes                        | Length                 |   25 (hg19)              | PCR-free Illumina       | Single                 |\n|                            | complex repeat structures|                            |                        |                          |                         |                        |\n|                            | specified by regular     |                            |                        |                          |                         |                        |\n|                            | expressions              |                            |                        |                          |                         |                        |\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n|    GangSTR_ (2.4.4)        | 1-20bp                   | Yes                        | Length                 |  829,233 (hg19)          | Paired-end Illumina     | Many                   |\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n|    HipSTR_ (v0.6.2)        | 1-9bp                    | No                         | Length, sequence       | 1,620,030 (hg19)         | Illumina                | Many                   |\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n|    PopSTR_ (v2.0)          | 1-6bp                    | Yes                        | Length                 | 540,1401 (hg38)          | Illumina                | Many                   |\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n|    LongTR_ (v1.0)          | 1+bp                     | No                         | Length, sequence       | No ref provided          | PacBio HiFi, ONT        | Many                   |\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n\nSince each of these tools take as input a list of TRs to genotype, they could also be used on custom panels of TR loci.\nTool information and reference panel numbers shown above are based on downloads from the github repository of each tool as of July 2, 2020.\n\nTRTools can be extended to support other genotypers that generate VCF files.\nWe welcome community contributions to help support them. If that interests you, please\nsee :ref:`Contributing` for more information.\n\n..\n    please ensure this list of links remains the same as the one in the main README\n\n.. _AdVNTR: https://advntr.readthedocs.io\n.. _ExpansionHunter: https://github.com/Illumina/ExpansionHunter\n.. _GangSTR: https://github.com/gymreklab/gangstr\n.. _HipSTR: https://hipstr-tool.github.io/HipSTR/\n.. _PopSTR: https://github.com/DecodeGenetics/popSTR\n.. _LongTR: https://github.com/gymrek-lab/longtr\n\n.. _Beagle_section:\n\nBeagle\n------\n\nThe Beagle_ software can take genotypes called by a TR genotyper in a set of reference samples and impute them into other samples that do not have directly genotyped TRs.\nTRTools supports TR genotypes produced by any of the above genotypers and then imputed into other samples with Beagle except for PopSTR genotypes. For each tool\nin this tool suite, unless it's docs specifically say otherwise, that tool can be used on Beagle VCFs as if those VCFs were produced directly by the underlying TR genotyper,\nwith no additional flags or arguments needed, as long as the steps below were followed to make sure the Beagle VCF is properly formatted.\n\nNotes and caveats:\n\n* Beagle provides phased best-guess genotypes for each imputed sample at each TR locus. When run with the :code:`ap` or :code:`gp` flags Beagle will also output\n  probabilities for each possible allele/genotype, respectively. The allele probabilities can be used to compute genotype dosages that take into account imputation uncertainty. The annotaTR utility described below can be used to compute dosages based on the AP fields. These can also be accessed from the TR Harmonizer :code:`TRRecord.GetDosages` function.\n* At each locus Beagle returns the most probable phased genotype. This will often but not always correspond to the most probable unphased genotype. For instance,\n  it is possible that :code:`P(A|A) > P(A|B)` and :code:`P(A|A) > P(B|A)`, but :code:`P(A/A) = P(A|A) < P(A|B) + P(B|A) = P(A/B)`. Similarly, it is possible that\n  :code:`P(A|B) > P(C|D)` and :code:`P(A|B) > P(D|C)`, but :code:`P(A/B) = P(A|B) + P(B|A) < P(C|D) + P(D|C) = P(C/D)`.\n  TRTools currently does not take this into\n  account and just uses the phased genotypes returned by Beagle. If you would like to add functionality to support this, feel free to submit PRs to help TRTools take this into account\n  (see the :ref:`Contributing` docs).\n* For callers which return sequences, not just lengths (e.g. HipSTR), if there are loci with multiple plausible sequences of the same length, then it's possible\n  that the most probable genotype returned by Beagle does not have the most probable length. For example, the following could be true of a single haplotype:\n  :code:`Len(S_1) = L_1, Len(S_2) = L_1, Len(S_3) = L_2` and :code:`P(S_1) < P(S_3), P(S_2) < P(S_3)` but :code:`P(S_3) < P(S_1) + P(S_2)`.\n\nSee `here <https://github.com/gymrek-lab/ensembleTR?tab=readme-ov-file#usage-1>`_ for example commands for running Beagle to impute TRs. Some additional notes:\n\n* VCF files for the samples being imputed into must include genotyped loci (typically SNPs) that are also genotyped in the reference samples. This allows those samples to be 'matched' with samples in the reference.\n* The reference samples must be phased and also not contain any missing genotypes. Possible methods for dealing with that include removing loci with missing genotypes or using imputation to impute the missing genotypes prior to imputing the TRs. The reference panel at the link above has already been phased/imputed and should work directly as input to Beagle.\n\nThe VCFs that Beagle outputs need to be preprocessed before use by TRTools to contain required INFO fields. The :code:`annotaTR` utility provided by TRTools can be used to add this information as well as compute dosages, with the option to output either VCF or PGEN format.\n(As of Aug 2024, we had only provided the script :code:`trtools_prep_beagle_vcf.sh` which is still available and can also be used to add the INFO annotations but cannot write to PGEN files or compute dosages). After running either of those tools to annotate Beagle VCFs, the files should be usable by any of the tools in TRTools.\n\nIn case of error, it may be useful to know what steps those tools attempt to perform:\n\n* Copy over source and command meta header lines from the reference panel to the imputed VCF so that it is clear which genotyper's syntax is being used to represent the STRs in the VCF.\n* Copy over contig and ALT lines which is required for downstream tools including mergeSTR and is good practice to include in the VCF header.\n* Annotate each STR with the necessary INFO fields from the reference panel that Beagle dropped from the imputed VCF.\n* Removes the non-TR loci (identified as those loci not having TR-specific INFO fields) so that the final output file contains only TRs.\n\n.. _Beagle: http://faculty.washington.edu/browning/beagle/beagle.html\n.. _bcftools: https://samtools.github.io/bcftools/bcftools.html\n\nPython Library\n==============\n\nThe TRHarmonizer python library underlies all of the TRTools command line tools \nand can be used independently of them. See :doc:`here <LIBRARY_OVERVIEW>` for a description\nof what that library does. See :doc:`here <CODE_EXAMPLES>` for examples on how to use\nit in your own code. See :doc:`here <LIBRARY_SPEC>` for specifics on how TRHarmonizer parses\nthe outputs of different genotypers. And see :doc:`here <API>` for the API of \nthe python code of both the TRHarmonizer library and the command-line tools.\n\n.. toctree::\n\n   LIBRARY_OVERVIEW\n   CODE_EXAMPLES\n   LIBRARY_SPEC\n   API\n\n\nThe TRHarmonizer Library\n========================\n\nThe TRHarmonizer Python library provides a uniform interface for accessing VCFs created by \ndifferent tandem repeat (TR) genotypers. This library is the shared basis for all the \ncommand-line tools in the TRTools package. It is designed to cleanly handle differences in \nhow different genotypers represent alleles, quality-scores and other metadata describing TR \ngenotypes. This allows coding against a uniform interface while analyzing genetic variation \nat TRs regardless of which genotyper was used. The TRHarmonizer library also allows third \nparties to leverage the harmonization functionality outside of the command-line tools provided \nin TRTools.\n\nA major challenge in analyzing TR genotypes is that alleles are represented differently in VCF \noutputs of different genotypers. The example below for chr21:47251618 (hg19) genotyped in \nPlatinum Genomes sample NA12878 shows the different ways reference and alternate alleles are \nspecified in VCFs by the genotypers which TRTools currently supports.\n\n* adVNTR*, GangSTR, HipSTR:\n\n  * REF: AGTTAGTTAGTTAGTT\n  * ALT: AGTTAGTTAGTTAGTTAGTT\n\n* ExpansionHunter:\n\n  * REF: A\n  * ALT: <STR5>\n  * INFO: REF=4;RU=AGTT\n\n* PopSTR:\n\n  * REF: AGTTAGTTAGTTAGTT\n  * ALT: <5>\n  * INFO: Motif=AGTT\n\n\\* Note that while this TR was not called by AdVNTR because its motif is too short, \nAdVNTR output represents alleles in the same format as HipSTR and GangSTR.\n\nFurthermore, consider the example at chr21:16402147\n\n* adVNTR, GangSTR, HipSTR:\n\n  * REF: AAATAAATAAATAAATAAAT\n  * ALT: AAATAAATAAATAAAT\n\n* ExpansionHunter:\n\n  * REF: A\n  * ALT: <STR4>\n  * INFO: REF=5;RU=AAAT\n\n* PopSTR:\n\n  * REF: AAATAAATAAATAAATAAATAATAAA\n  * ALT: <5.5>\n  * INFO: Motif=AAAT\n\nHere we see that popSTR\u2019s representation of alleles changes to specify impurities and partial \nrepeats.\n\nThe key function of the TRHarmonizer module, HarmonizeRecord, takes as input a cyvcf2 [1]_ \nrecord (a cyvcf2.Variant object) and a VCF type (one of:  \u201cadvntr\u201d, \u201ceh\u201d, \u201cgangstr\u201d, \n\u201chipstr\u201d or \u201cpopstr\u201d, corresponding to the supported genotypers) and outputs a TRRecord \nobject storing alleles and other metadata in a \nstandardized format. This allows downstream analyses to proceed agnostic of the genotyper \nwhich created the record. The TRRecord stores allele length genotypes as the number of \ncopies of the motif corresponding to that length. This number is a float to allow for \nimpurities and partial repeats. For genotypers which infer sequence alleles, the record \nadditionally stores the sequence of the allele in all uppercase. In addition to alleles,\na TRRecord also provides a uniform method for accessing the TR motif, per-sample quality \nscores and other metadata supplied by the underlying genotyper.\n\nTRHarmonizer is designed to be lightweight, and as such there are similar yet more complex \nuse-cases that TRHarmonizer intentionally does not support. It does not have any insight \ninto sequencing technologies which produce data that is later processed by TR genotypers \ninto VCFs. As such it relies on the alleles, calls and associated quality scores output \nby the genotypers, each of which use their own models to compute quality scores. TRTools \nmakes no attempt to modify those scores based on sequencing errors or other sources of error. \n\nTRHarmonizer also does not handle differences in variant coordinates, whether due to differences \nin choice of variant reference set or differences between calling algorithms. Note that this is \nonly relevant to compareSTR, as that is the only one of our tools designed to process TRs from \nmultiple VCFs produced by different genotypers simultaneously. The types of differences related \nto variant coordinates that TRHarmonizer does not handle includes:\n\n* Repeat regions which some callers choose to represent as a single variant and other callers \n  represent as multiple variants\n* Overlapping variants of different lengths due to decisions about whether to phase the \n  repeat variant with other nearby variants\n* Overlapping variants of different lengths due to different choices as to which parts of a \n  locus constitute impure repeats and which constitute flanking regions\n\nRather, TRHarmonizer restricts itself to comparing variants called by different callers \nwhose reference alleles start and end at the same base pairs. Handling different variant \nrepresentations is a complex problem that has been the subject of significant work [2]_ [3]_ and \nis best handled by haplotype comparison tools which have been tailored to the specific \nuse-case at hand. If there are compelling use-cases specific to TRs that are not handled by \nprior work then TRHarmonizer could be extended to tackle them, but that is currently out of scope.\n\nFinally, TRHarmonizer can be readily extended to support any TR genotyping tool built on top of \nany sequencing or genotyping technology as long as the tool produces a valid VCF file representing \neach TR as a distinct record in the VCF. Supporting additional tools simply requires adding a\nshort function to the TRHarmonizer module converting records to the standardized format described \nabove.\n\n.. [1] Brent S Pedersen, Aaron R Quinlan, cyvcf2: fast, flexible variant analysis with Python, Bioinformatics, Volume 33, Issue 12, 15 June 2017, Pages 1867-1869, https://doi.org/10.1093/bioinformatics/btx057 \n.. [2] Cleary, John G., et al. \"Comparing variant call files for performance benchmarking of next-generation sequencing variant calling pipelines.\" BioRxiv (2015): 023754.\n.. [3] https://github.com/Illumina/hap.py\n\n\n.. _LIBRARY_SPEC:\n\nTRHarmonizer Library Details\n============================\n\nHere are details about how the harmonizer library (and the TRTools which are built on top of it)\nhandle VCFs produced by the different supported genotypers.\n\nAlleles\n-------\n\nDifferent callers will call alleles differently (sequences or just lengths, if sequences\nwith or without impurities such as partial repeats or internal SNPs, if sequences with or without\nflanking SNPs)\n\n* AdVNTR - Calls sequence genotypes with impurities.\n* ExpansionHunter - Calls lengths genotypes.\n* GangSTR - Calls sequence genotypes without impurities.\n* HipSTR - Calls sequence genotypes with impurities. Can call flanking base pairs and SNPs,\n  if so TRRecord will have :py:meth:`trtools.utils.tr_harmonizer.TRRecord.GetFullStringGenotypes`.\n  HipSTR does not report the underlying motif, so it is inferred from the sequence, which\n  is usually but not always correct.\n* PopSTR - Calls the reference as a sequence genotype with impurities. Calls alt alleles \n  as length genotypes.\n\n.. _Quality Scores:\n\nQuality Scores\n--------------\n\nQuality scores are numbers associated with each call in a VCF where a higher number means a\nbetter call. The reliability of these numbers is dependent on the genotyper that emitted them.\nHere is how TRHarmonizer infers quality scores for each supported genotyper:\n\n* AdVNTR quality scores are taken directly from the :code:`ML` (maximum likelihood)\n  format field.\n* ExpansionHunter does not output a quality score. It does output a confidence interval, \n  but this field is not currently used by TRTools.\n* GangSTR quality scores are taken directly from the :code:`Q` format field.\n* HipSTR quality scores are taken directly from the :code:`Q` format field. TRHarmonizer ignores the\n  :code:`PQ` field, which represents the quality of a call and its phasing.\n* PopSTR does not output a genotype quality score. It does output a :code:`PL` field \n  with Phred-scaled genotype likelihoods, but this field is\n  not currently used by TRTools.\n\nMore details about these fields can be found in the documentation for each genotyper.\n\n.. _UTILITIES:\n\nCommand-Line Tools\n===========================\n\nTRTools offers a variety of command-line tools for performing manipulations to TR genotype VCFs.\n(These tools have 'STR' in their name, but are applicable to all TR VCFs).\n\n.. toctree::\n   :maxdepth: 1\n   :name: source\n   :hidden:\n\n   source/dumpSTR.rst\n   source/statSTR.rst\n   source/qcSTR.rst\n   source/compareSTR.rst\n   source/mergeSTR.rst\n   source/associaTR.rst\n   source/prancSTR.rst\n   source/simTR.rst\n   source/annotaTR.rst\n\n.. Include directives from tool READMEs\n\n.. include:: ../trtools/dumpSTR/README.rst\n   :start-after: overview_directive\n   :end-before: overview_directive_done   \n\n.. include:: ../trtools/mergeSTR/README.rst\n   :start-after: overview_directive\n   :end-before: overview_directive_done   \n\n.. include:: ../trtools/qcSTR/README.rst\n   :start-after: overview_directive\n   :end-before: overview_directive_done   \n\n.. include:: ../trtools/statSTR/README.rst\n   :start-after: overview_directive\n   :end-before: overview_directive_done   \n\n.. include:: ../trtools/compareSTR/README.rst\n   :start-after: overview_directive\n   :end-before: overview_directive_done   \n\n.. include:: ../trtools/associaTR/README.rst\n   :start-after: overview_directive\n   :end-before: overview_directive_done   \n\n.. include:: ../trtools/prancSTR/README.rst\n   :start-after: overview_directive\n   :end-before: overview_directive_done   \n\n.. include:: ../trtools/simTR/README.rst\n   :start-after: overview_directive\n   :end-before: overview_directive_done   \n\n.. include:: ../trtools/annotaTR/README.rst\n   :start-after: overview_directive\n   :end-before: overview_directive_done   \n\n:doc:`source/dumpSTR`\n\n* |dumpSTR overview|\n\n:doc:`source/statSTR`\n\n* |statSTR overview|\n\n:doc:`source/qcSTR`\n\n* |qcSTR overview|\n\n:doc:`source/compareSTR`\n\n* |compareSTR overview|\n\n:doc:`source/mergeSTR`\n\n* |mergeSTR overview|\n\n:doc:`source/associaTR`\n\n* |associaTR overview|\n\n:doc:`source/prancSTR`\n\n* |prancSTR overview|\n\n:doc:`source/simTR`\n\n* |simTR overview|\n\n:doc:`source/annotaTR`\n\n* |annotaTR overview|\n\n\nPlotting allele length distributions by population group\n========================================================\n\nTools used: mergeSTR, statSTR\n\nThis vignette shows how to use :code:`mergeSTR` to merge two VCF files and :code:`statSTR` to plot allele frequencies across different sample groups for an example TR locus. It uses the example VCF files :code:`ceu_ex.vcf.gz` and :code:`yri_ex.vcf.gz` available at https://github.com/gymrek-lab/TRTools/tree/master/example-files. These VCFs were generated by GangSTR on samples sequenced by the 1000 Genomes Project. They have already been sorted and indexed.\n\nAfter downloading the VCF files, we can use :code:`mergeSTR` to merge them into a single VCF::\n\n\tmergeSTR --vcfs ceu_ex.vcf.gz,yri_ex.vcf.gz --out merged\n\nThis will create the output :code:`merged.vcf`. We should zip and index the file::\n\n\tbgzip merged.vcf\n\ttabix -p vcf merged.vcf.gz\n\nNow, we can use :code:`statSTR` to compute or plot statistics for one or more TR loci across all samples or one or more subsets of samples in the file. Below, we show an example plotting the distribution of allele lengths in CEU and YRI populations separately for a single TR::\n\n\t# Get the CEU and YRI sample lists\n\tbcftools query -l yri_ex.vcf.gz > yri_samples.txt\n\tbcftools query -l ceu_ex.vcf.gz > ceu_samples.txt\n\n\t# Run statSTR on region chr21:35348646-35348646 (hg38)\n\tstatSTR \\\n    \t--vcf merged.vcf.gz \\\n    \t--samples yri_samples.txt,ceu_samples.txt \\\n    \t--sample-prefixes YRI,CEU \\\n    \t--region chr21:35348646-35348646 \\\n    \t--out yri_ceu_runx1 \\\n    \t--plot-afreq\n\n\nLet's go through what each option did:\n\n* :code:`--vcf` gives the required input VCF file. Since we'll be using the :code:`--region` option, the file needs to be sorted, bgzipped, and indexed.\n* :code:`--out` is the required output prefix. \n* :code:`--samples` gives a comma-separated list of files containing sample groups to plot separately. Here we want to plot YRI and CEU samples separately and have provided two files with the teo sample lists.\n* :code:`--sample-prefixes` tells the script what to name the outputs for the different sample groups. These labels get used in the legend on the plot.\n* :code:`--region`: tells the script which region to process. Here we're just processing a single TR locus. \n* :code:`--plot-afreq`: tells the script to output a plot with the allele frequencies at this locus. Note the script will only output up to 10 plots in a single run. Plotting is meant to be run on a small set of loci.\n\nThis should produce the output file :code:`yri_ceu_runx1-chr21-35348646.pdf`, which is shown below.\n\n.. image:: yri_ceu_runx1-chr21-35348646.jpg\n   :width: 600\n\nYou could have also run the command without specifying sample lists, which will plot all samples together::\n\n\tstatSTR \\\n    \t--vcf merged.vcf.gz \\\n    \t--region chr21:35348646-35348646 \\\n    \t--out all_runx1 \\\n    \t--plot-afreq\n\nwhich outputs the plot below:\n\n.. image:: all_runx1-chr21-35348646.jpg\n   :width: 600\n\nComparing TR calls across different genotypers\n==============================================\n\nTools used: mergeSTR, compareSTR\n\nThis vignette shows how to use :code:`mergeSTR` to merge VCFs from multiple samples into a single VCF, and :code:`compareSTR` to compare VCF files generated by different genotypers (HipSTR and ExpansionHunter) using the same set of reference TRs. In this example, we use VCF files available at https://github.com/gymrek-lab/TRTools/tree/master/example-files:\n\n* :code:`NA12878_chr21_eh.sorted.vcf.gz`, :code:`NA12891_chr21_eh.sorted.vcf.gz`, and :code:`NA12892_chr21_eh.sorted.vcf.gz` generated using ExpansionHunter on three separate samples\n* :code:`trio_chr21_hipstr.sorted.vcf.gz` generated using HipSTR run jointly on all three samples.\n\nBoth VCFs were generated using the same reference set of TRs to make them comparable. We'll also need the file :code:`hg19.fa.fai` for adding the appropriate header lines to the ExpansionHunter VCF files. (You can generate this file from a reference genome fasta file using :code:`samtools faidx`).\n\nFirst, we'll want to merge the three samples called separately by ExpansionHunter into a single VCF file using :code:`mergeSTR`. We'll need to do one VCF cleanup using `bcftools reheader` to make sure the appropriate contig lines are present in the VCF file::\n\n  # Add contig lines to the headers\n  bcftools reheader -f hg19.fa.fai -o NA12878_chr21_eh.reheader.vcf.gz  NA12878_chr21_eh.sorted.vcf.gz\n  bcftools reheader -f hg19.fa.fai -o NA12891_chr21_eh.reheader.vcf.gz  NA12891_chr21_eh.sorted.vcf.gz\n  bcftools reheader -f hg19.fa.fai -o NA12892_chr21_eh.reheader.vcf.gz  NA12892_chr21_eh.sorted.vcf.gz\n  tabix -p vcf NA12878_chr21_eh.reheader.vcf.gz\n  tabix -p vcf NA12891_chr21_eh.reheader.vcf.gz\n  tabix -p vcf NA12892_chr21_eh.reheader.vcf.gz\n\n  # Merge all the EH samples to one VCF\n  mergeSTR --vcfs NA12878_chr21_eh.reheader.vcf.gz,NA12891_chr21_eh.reheader.vcf.gz,NA12892_chr21_eh.reheader.vcf.gz \\\n      --out trio_chr21_eh\n\n  # Bgzip and index the output VCF to get ready for compareSTR\n  bgzip trio_chr21_eh.vcf\n  tabix -p vcf trio_chr21_eh.vcf.gz\n\nNow, we have a file from each tool (:code:`trio_chr21_hipstr.sorted.vcf.gz` and :code:`trio_chr21_eh.vc",
+        "docs_text": "Code Examples\n=============\n\nIn addition to command-line utilities, TRTools has a Python library which can be imported in custom scripts.\n\nTR Utilities\n------------\n\nThe module :py:mod:`trtools.utils.utils` contains various helpful functions, e.g. for inferring a repeat sequence motif from a string, converting repeat motifs to canonical representations, or computing functions like heterozygosity from allele frequency distributions::\n\n  import trtools.utils.utils as trutils  \n  trutils.InferRepeatSequence('ATATATATATATA', 2) # returns 'AT'\n  trutils.GetCanonicalMotif('CAG') # returns 'ACG'\n  afreqs = {10:0.25, 11:0.5, 12: 0.25} # frequency of each length\n  trutils.GetHeterozygosity(afreqs) # returns 0.625\n\nSee :doc:`here <trtools.utils.utils>` for a complete list of utility functions.\n\nTR Harmonization\n----------------\n\nNote: the interfaces provided by this library are still under active development. While their rough shape will likely stay the same, particular details are likely to change in future releases.\n\nThe module :doc:`trtools.utils.tr_harmonizer` is responsible for providing a genotyper agnostic view of a VCF containing TR records. The class that provides this functionality is :py:class:`trtools.utils.tr_harmonizer.TRRecord`. There are two coding paradigms for accessing this API. If you just want to iterate through the TRRecords in a vcf, use the TRRecordHarmonizer::\n\n  import cyvcf2\n  import trtools.utils.tr_harmonizer as trh\n  \n  invcf = cyvcf2.VCF(\"path/to/my.vcf\")\n  harmonizer = trh.TRRecordHarmonizer(invcf)\n  for trrecord in harmonizer:\n        # do something with the trrecord \n        # here, we print out an array of length genotypes\n        # containing entries for each haplotype of each sample\n        print(trrecord.GetLengthGenotypes())\n\nIf you want to work with the cyvcf2 VCF object yourself and then later convert it to a TRRecord, use the module method HarmonizeRecord::\n\n  import cyvcf2\n  import trtools.utils.tr_harmonizer as trh\n\n  invcf = cyvcf2.VCF(\"path/to/my.vcf\")\n  #make sure to grab the vcf's filetype\n  vcftype = trh.InferVCFType(invcf)\n  for record in invcf:\n    # do some filtering on the record\n    passesFilters = filter(record)\n\n    # later on, convert the record to a trrecord\n    if not passesFilters:\n       continue\n\n    trrecord = trh.HarmonizeRecord(vcftype, record)\n    # do something with the tr record\n    # here, we print out an array of string genotypes\n    # containing entries for each haplotype of each sample\n    print(trrecord.GetStringGenotypes())\n\nSee :py:mod:`trtools.utils.tr_harmonizer` for a complete list of all functions used for inspecting VCFs and TRRecords.\n\n\nPython API\n==========\n\n.. toctree::\n   :glob:\n   :maxdepth: 3\n\n   trtools.*\n\n\n.. _CALLERS:\n\nSupported TR Genotypers\n=======================\n\nTRTools currently supports 6 tandem repeat genotypers. It also supports the Beagle imputation software (see :ref:`below <Beagle_section>`).\nWe summarize them in the first table and provide some basic parameters of their functionality in the second.\nFor more information on a genotyper, please see its website linked below.\n\n+----------------------------+--------------------------------------+\n| Genotyper (version tested) |     Use case notes                   |\n+============================+======================================+\n|      AdVNTR_ (v1.3.3)      | Infers allele lengths. May           |\n|                            | alternatively identify putative      |\n|                            | frameshift mutations within          |\n|                            | VNTRs (6+bp repeat units).           |\n|                            | Designed for targeted genotyping of  |\n|                            | VNTRs.                               |\n|                            | May be run on large panels of        |\n|                            | TRs but is compute-intenstive.       |\n+----------------------------+--------------------------------------+\n| ExpansionHunter_ (v3.2.2)  | Handles repeats with                 |\n|                            | structures such as interruptions or  |\n|                            | nearby repeats.                      |\n|                            | Designed for targeted genotyping of  |\n|                            | expansions at                        |\n|                            | known pathogenic TRs but may be run  |\n|                            | genome-wide on short and             |\n|                            | expanded TRs using a custom TR panel.|\n+----------------------------+--------------------------------------+\n|    GangSTR_ (2.4.4)        | Designed for genome-wide genotyping  |\n|                            | of short or expanded TRs.            |\n+----------------------------+--------------------------------------+\n|    HipSTR_ (v0.6.2)        | Designed for genome-wide genotyping  |\n|                            | of STR (1-6bp repeat units) alleles  |\n|                            | shorter than the read length.        |\n|                            | Can phase repeats with SNPs.         |\n+----------------------------+--------------------------------------+\n|    PopSTR_ (v2.0)          | Designed for genome-wide genotyping  |\n|                            | of short or expanded TRs.            |\n+----------------------------+--------------------------------------+\n|    LongTR_ (v1.0)          | Designed for genome-wide genotyping  |\n|                            | of STRs and VNTRs from long reads.   |\n+----------------------------+--------------------------------------+\n\n|\n\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n| Genotyper (version tested) |  Repeat unit lengths     | Alleles longer than reads? | Allele type inferred   |  # TRs in reference      | Sequencing technology   | # Samples at a time    |\n+============================+==========================+============================+========================+==========================+=========================+========================+\n|      AdVNTR_ (v1.3.3)      |  6-100bp                 | No                         | Length, frameshifts    |   158,522 (genic hg19)   | Illumina, PacBio        | Single                 |\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n| ExpansionHunter_ (v3.2.2)  | 1-6bp. Can handle        | Yes                        | Length                 |   25 (hg19)              | PCR-free Illumina       | Single                 |\n|                            | complex repeat structures|                            |                        |                          |                         |                        |\n|                            | specified by regular     |                            |                        |                          |                         |                        |\n|                            | expressions              |                            |                        |                          |                         |                        |\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n|    GangSTR_ (2.4.4)        | 1-20bp                   | Yes                        | Length                 |  829,233 (hg19)          | Paired-end Illumina     | Many                   |\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n|    HipSTR_ (v0.6.2)        | 1-9bp                    | No                         | Length, sequence       | 1,620,030 (hg19)         | Illumina                | Many                   |\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n|    PopSTR_ (v2.0)          | 1-6bp                    | Yes                        | Length                 | 540,1401 (hg38)          | Illumina                | Many                   |\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n|    LongTR_ (v1.0)          | 1+bp                     | No                         | Length, sequence       | No ref provided          | PacBio HiFi, ONT        | Many                   |\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n\nSince each of these tools take as input a list of TRs to genotype, they could also be used on custom panels of TR loci.\nTool information and reference panel numbers shown above are based on downloads from the github repository of each tool as of July 2, 2020.\n\nTRTools can be extended to support other genotypers that generate VCF files.\nWe welcome community contributions to help support them. If that interests you, please\nsee :ref:`Contributing` for more information.\n\n..\n    please ensure this list of links remains the same as the one in the main README\n\n.. _AdVNTR: https://advntr.readthedocs.io\n.. _ExpansionHunter: https://github.com/Illumina/ExpansionHunter\n.. _GangSTR: https://github.com/gymreklab/gangstr\n.. _HipSTR: https://hipstr-tool.github.io/HipSTR/\n.. _PopSTR: https://github.com/DecodeGenetics/popSTR\n.. _LongTR: https://github.com/gymrek-lab/longtr\n\n.. _Beagle_section:\n\nBeagle\n------\n\nThe Beagle_ software can take genotypes called by a TR genotyper in a set of reference samples and impute them into other samples that do not have directly genotyped TRs.\nTRTools supports TR genotypes produced by any of the above genotypers and then imputed into other samples with Beagle except for PopSTR genotypes. For each tool\nin this tool suite, unless it's docs specifically say otherwise, that tool can be used on Beagle VCFs as if those VCFs were produced directly by the underlying TR genotyper,\nwith no additional flags or arguments needed, as long as the steps below were followed to make sure the Beagle VCF is properly formatted.\n\nNotes and caveats:\n\n* Beagle provides phased best-guess genotypes for each imputed sample at each TR locus. When run with the :code:`ap` or :code:`gp` flags Beagle will also output\n  probabilities for each possible allele/genotype, respectively. The allele probabilities can be used to compute genotype dosages that take into account imputation uncertainty. The annotaTR utility described below can be used to compute dosages based on the AP fields. These can also be accessed from the TR Harmonizer :code:`TRRecord.GetDosages` function.\n* At each locus Beagle returns the most probable phased genotype. This will often but not always correspond to the most probable unphased genotype. For instance,\n  it is possible that :code:`P(A|A) > P(A|B)` and :code:`P(A|A) > P(B|A)`, but :code:`P(A/A) = P(A|A) < P(A|B) + P(B|A) = P(A/B)`. Similarly, it is possible that\n  :code:`P(A|B) > P(C|D)` and :code:`P(A|B) > P(D|C)`, but :code:`P(A/B) = P(A|B) + P(B|A) < P(C|D) + P(D|C) = P(C/D)`.\n  TRTools currently does not take this into\n  account and just uses the phased genotypes returned by Beagle. If you would like to add functionality to support this, feel free to submit PRs to help TRTools take this into account\n  (see the :ref:`Contributing` docs).\n* For callers which return sequences, not just lengths (e.g. HipSTR), if there are loci with multiple plausible sequences of the same length, then it's possible\n  that the most probable genotype returned by Beagle does not have the most probable length. For example, the following could be true of a single haplotype:\n  :code:`Len(S_1) = L_1, Len(S_2) = L_1, Len(S_3) = L_2` and :code:`P(S_1) < P(S_3), P(S_2) < P(S_3)` but :code:`P(S_3) < P(S_1) + P(S_2)`.\n\nSee `here <https://github.com/gymrek-lab/ensembleTR?tab=readme-ov-file#usage-1>`_ for example commands for running Beagle to impute TRs. Some additional notes:\n\n* VCF files for the samples being imputed into must include genotyped loci (typically SNPs) that are also genotyped in the reference samples. This allows those samples to be 'matched' with samples in the reference.\n* The reference samples must be phased and also not contain any missing genotypes. Possible methods for dealing with that include removing loci with missing genotypes or using imputation to impute the missing genotypes prior to imputing the TRs. The reference panel at the link above has already been phased/imputed and should work directly as input to Beagle.\n\nThe VCFs that Beagle outputs need to be preprocessed before use by TRTools to contain required INFO fields. The :code:`annotaTR` utility provided by TRTools can be used to add this information as well as compute dosages, with the option to output either VCF or PGEN format.\n(As of Aug 2024, we had only provided the script :code:`trtools_prep_beagle_vcf.sh` which is still available and can also be used to add the INFO annotations but cannot write to PGEN files or compute dosages). After running either of those tools to annotate Beagle VCFs, the files should be usable by any of the tools in TRTools.\n\nIn case of error, it may be useful to know what steps those tools attempt to perform:\n\n* Copy over source and command meta header lines from the reference panel to the imputed VCF so that it is clear which genotyper's syntax is being used to represent the STRs in the VCF.\n* Copy over contig and ALT lines which is required for downstream tools including mergeSTR and is good practice to include in the VCF header.\n* Annotate each STR with the necessary INFO fields from the reference panel that Beagle dropped from the imputed VCF.\n* Removes the non-TR loci (identified as those loci not having TR-specific INFO fields) so that the final output file contains only TRs.\n\n.. _Beagle: http://faculty.washington.edu/browning/beagle/beagle.html\n.. _bcftools: https://samtools.github.io/bcftools/bcftools.html\n\n.. TRTools documentation master file, created by\n   sphinx-quickstart on Mon Feb 17 11:00:31 2020.\n   You can adapt this file completely to your liking, but it should at least\n   contain the root `toctree` directive.\n\nTRTools: a toolkit for genome-wide tandem repeat analysis\n=========================================================\n\n.. image:: https://github.com/codespaces/badge.svg\n  :width: 160\n  :target: https://codespaces.new/gymrek-lab/TRTools\n\n.. image:: https://github.com/gymrek-lab/trtools/workflows/Tests/badge.svg\n    :target: https://github.com/gymrek-lab/trtools/workflows/Tests/badge.svg\n\n.. image:: https://codecov.io/gh/gymrek-lab/TRTools/branch/master/graph/badge.svg\n  :target: https://codecov.io/gh/gymrek-lab/TRTools\n\n\nTRTools\n=======\n\nTRTools includes a variety of utilities for filtering, quality control and analysis of tandem repeats downstream of genotyping them from next-generation sequencing. It supports multiple recent genotyping tools (see below).\n\nIf you use TRTools in your work, please cite: Nima Mousavi, Jonathan Margoliash, Neha Pusarla, Shubham Saini, Richard Yanicky, Melissa Gymrek. (2020) TRTools: a toolkit for genome-wide analysis of tandem repeats. Bioinformatics. (https://doi.org/10.1093/bioinformatics/btaa736)\n\nInstall\n-------\n\nNote: TRTools supports Python versions 3.8 and up. We do not officially support python version 3.7 as it is `end of life <https://devguide.python.org/versions/#status-of-python-versions>`_, but we believe TRTools likely works with it from previous testing results.\n\nWith conda\n^^^^^^^^^^\n\n::\n\n        conda install -c conda-forge -c bioconda trtools\n\nOptionally install :code:`bcftools` which is used to prepare input files for TRTools (and :code:`ART` which is used by simTR) by running:\n\n::\n\n        conda install -c conda-forge -c bioconda bcftools art\n\nWith pip\n^^^^^^^^\n\nFirst install :code:`htslib` (which contains :code:`tabix` and :code:`bgzip`). Optionally install :code:`bcftools`.\nThese are used to prepare input files for TRTools and aren't installed by pip.\n\nThen run:\n\n::\n\n        pip install --upgrade pip\n        pip install trtools\n\nNote: TRTools installation may fail for pip version 10.0.1, hence the need to upgrade pip first\n\nNote: if you will run or test :code:`simTR`, you will also need to install `ART <https://www.niehs.nih.gov/research/resources/software/biostatistics/art/index.cfm>`_. The simTR tests will only run if the executable :code:`art_illumina` is found on your :code:`PATH`. If it has been installed, :code:`which art_illumina` should return a path.\n\nFrom source\n^^^^^^^^^^^\n\nIf you would like to develop or edit the TRTools source code, you will need to perform a \"dev install\" directly from the source.\n\n**Note:** Instead of performing the following steps, you can also just open `a GitHub codespace <https://docs.github.com/en/codespaces/overview>`_. Simply type a comma \",\" when viewing a branch on `our GitHub <https://github.com/gymrek-lab/TRTools>`_ to open an editor with our development setup pre-installed. You can then run :code:`conda activate trtools` and :code:`poetry shell` in the terminal there.\n\nYou can clone the TRTools repository from `github <https://github.com/gymrek-lab/TRTools/>`_ and checkout the branch you're interested in::\n\n        git clone -b master https://github.com/gymrek-lab/TRTools\n        cd TRTools/\n\nNow, create 1) a conda environment with our development tools and 2) a virtual environment with our dependencies and an editable install of TRTools::\n\n        conda env create -n trtools -f dev-env.yml\n        conda run -n trtools poetry install\n\nNow, whenever you'd like to run/import pytest or TRTools, you will first need to activate both environments::\n\n        conda activate trtools\n        poetry shell\n\n.. note::\n    There's no need to install TRTools this way if you aren't planning to develop or edit the source code! If you want the latest version from our master branch and just can't wait for us to release it, you only need to run::\n\n        pip install --upgrade --force-reinstall git+https://github.com/gymrek-lab/trtools.git@master\n\nWith Docker\n^^^^^^^^^^^\n\nPlease refer to `the biocontainers registry for TRTools <https://biocontainers.pro/tools/trtools>`_ for all of our images. To use the most recent release, run the following command::\n\n        docker pull quay.io/biocontainers/trtools:latest\n\nTools\n-----\nTRTools includes the following tools.\n\n* :doc:`mergeSTR </source/mergeSTR>`: a tool to merge VCF files across multiple samples genotyped using the same tool\n* :doc:`dumpSTR </source/dumpSTR>`: a tool for filtering VCF files with TR genotypes\n* :doc:`qcSTR </source/qcSTR>`: a tool for generating various quality control plots for a TR callset\n* :doc:`statSTR </source/statSTR>`: a tool for computing various statistics on VCF files\n* :doc:`compareSTR </source/compareSTR>`: a tool for comparing TR callsets\n* :doc:`associaTR </source/associaTR>`: a tool for testing TR length-phenotype associations (e.g., running a TR GWAS)\n* :doc:`prancSTR </source/prancSTR>`: a tool for identifying somatic mosacisim at TRs. Currently only compatible with HipSTR VCF files. (*beta mode*)\n* :doc:`simTR </source/simTR>`: a tool for simulating next-generation sequencing reads from TR regions. (*beta mode*)\n* :doc:`annotaTR </source/annotaTR>`: a tool for annotating TR VCF files with dosage or other metadata and optionally converting to PGEN output.\n\nType :code:`<command> --help` to see a full set of options.\n\nIt additionally includes a python library, :code:`trtools`, which can be accessed from within Python scripts. e.g.::\n\n        import trtools.utils.utils as stls\n        allele_freqs = {5: 0.5, 6: 0.5} # 50% of alleles have 5 repeat copies, 50% have 6\n        stls.GetHeterozygosity(allele_freqs) # should return 0.5\n\nUsage\n-----\n\nWe recommend new users start with the example commands described in the :doc:`command-line interface for each tool </UTILITIES>`.\nWe also suggest going through our :doc:`vignettes </VIGNETTES>` that walk through some example workflows using TRTools.\n\nSupported TR Callers\n--------------------\nTRTools supports VCFs from the following TR genotyping tools:\n\n* AdVNTR_\n* ExpansionHunter_\n* GangSTR_ version 2.4 or higher\n* HipSTR [`main repo <https://github.com/tfwillems/HipSTR>`_] [`Gymrek Lab repo <https://github.com/gymrek-lab/hipstr>`_]\n* PopSTR_ version 2 or higher\n* LongTR_\n\nSee our description of the :doc:`features and example use-cases </CALLERS>` of each of these tools.\n\n..\n    please ensure this list of links remains the same as the one in CALLERS.rst\n\n.. _AdVNTR: https://advntr.readthedocs.io\n.. _ExpansionHunter: https://github.com/Illumina/ExpansionHunter\n.. _GangSTR: https://github.com/gymreklab/gangstr\n.. _HipSTR: https://hipstr-tool.github.io/HipSTR/\n.. _PopSTR: https://github.com/DecodeGenetics/popSTR\n.. _LongTR: https://github.com/gymrek-lab/longtr\n\nTesting\n-------\nAfter you've installed TRTools, we recommend running our tests to confirm that TRTools works properly on your system. Just execute the following::\n\n        test_trtools.sh\n\nDevelopment Notes\n-----------------\n\n* TRTools only currently supports diploid genotypes. Haploid calls, such as those on male chrX or chrY, are not yet supported but should be coming soon.\n\nContact Us\n----------\nPlease submit an issue on the `trtools github <https://github.com/gymrek-lab/TRTools>`_\n\n.. _Contributing:\n\nContributing\n------------\nWe appreciate contributions to TRTools. If you would like to contribute a fix or new feature, follow these guidelines:\n\n1. Consider `discussing <https://github.com/gymrek-lab/TRTools/issues>`_ your solution with us first so we can provide help or feedback if necessary.\n#. Install TRTools from source `as above <From source_>`_.\n#. Fork the TRTools repository.\n#. Create a branch off of :code:`master` titled with the name of your feature.\n#. Make your changes. \n#. If you need to add a dependency or update the version of a dependency, you can use the :code:`poetry add` command.\n\n    * You should specify a `version constraint <https://python-poetry.org/docs/master/dependency-specification#version-constraints>`_ when adding a dependency. Use the oldest version compatible with your code. For example, to specify a version of :code:`numpy>=1.23.0`, you can run :code:`poetry add 'numpy>=1.23.0'`. Note: For most cases, a version constraint operator of :code:`>=` `is better than <https://iscinumpy.dev/post/bound-version-constraints>`_ poetry's default of :code:`^`.\n    * Afterward, double-check that the :code:`poetry.lock` file contains 1.23.0 in it. **All of our dependencies should be locked to their minimum versions at all times.** To downgrade to a specific version of :code:`numpy` in our lock file, you can explicitly add the version via :code:`poetry add 'numpy==1.23.0'`, manually edit the pyproject.toml file to use a :code:`>=` sign in front of the version number, and then run :code:`poetry lock --no-update`. The :code:`--no-update` is important because otherwise, poetry will try to update other dependencies in the lock file.\n    * Only PyPI packages can be added to our pyproject.toml file. So if a dependency is only available on conda, then you can add it to our :code:`dev-env.yml` file instead. Please note that anyone who installs TRTools from PyPI will not be guaranteed to have your dependency installed, so you should design your code accordingly. \n    * Any changes to our dependencies must also added to our bioconda recipe at the time of publication. See `PUBLISHING.rst <https://github.com/gymrek-lab/TRTools/blob/master/PUBLISHING.rst>`_ for more details.\n\n#. Document your changes.\n\n   * Ensure all functions, modules, classes etc. conform to `numpy docstring standards <https://numpydoc.readthedocs.io/en/latest/format.html>`_.\n\n    If applicable, update the REAMDEs in the directories of the files you changed with new usage information.\n\n   * New doc pages for `the website <https://trtools.readthedocs.io>`_ can be created under :code:`<project-root>/doc` and linked to as appropriate.\n   * If you have added significant amounts of documentation in any of these ways, build the documentation locally to ensure it looks good.\n\n    :code:`cd` to the :code:`doc` directory and run :code:`make clean && make html`, then view :code:`doc/_build/html/index.html` and navigate from there\n\n#. Add tests to test any new functionality. Add them to the :code:`tests/` folder in the directory of the code you modified.\n\n   * :code:`cd` to the root of the project and run :code:`poetry run pytest --cov=. --cov-report term-missing` to make sure that (1) all tests pass and (2) any code you have added is covered by tests. (Code coverage may **not** go down).\n   * :code:`cd` to the root of the project and run :code:`nox` to make sure that the tests pass on all versions of python that we support.\n\n#. Submit a pull request (PR) **to the master branch** of the central repository with a description of what changes you have made. Prefix the title of the PR according to the `conventional commits spec <https://www.conventionalcommits.org>`_.\n   A member of the TRTools team will reply and continue the contribution process from there, possibly asking for additional information/effort on your part.\n\n   * If you are reviewing a pull request, please double-check that the PR addresses each item in `our PR checklist <https://github.com/gymrek-lab/TRTools/blob/master/.github/pull_request_template.md>`_\n\nPublishing\n----------\nIf you are a TRTools maintainer and wish to publish changes and distribute them to PyPI and bioconda, please see PUBLISHING.rst in the root of the git repo.\nIf you are a community member and would like that to happen, contact us (see above).\n\n\nTable of Contents\n=================\n\n.. toctree::\n   :maxdepth: 2\n\n   VIGNETTES\n   UTILITIES\n   CALLERS\n   LIBRARY\n   Release Notes <https://github.com/gymrek-lab/TRTools/blob/master/CHANGELOG.md>\n   site_indices\n\n\nPython Library\n==============\n\nThe TRHarmonizer python library underlies all of the TRTools command line tools \nand can be used independently of them. See :doc:`here <LIBRARY_OVERVIEW>` for a description\nof what that library does. See :doc:`here <CODE_EXAMPLES>` for examples on how to use\nit in your own code. See :doc:`here <LIBRARY_SPEC>` for specifics on how TRHarmonizer parses\nthe outputs of different genotypers. And see :doc:`here <API>` for the API of \nthe python code of both the TRHarmonizer library and the command-line tools.\n\n.. toctree::\n\n   LIBRARY_OVERVIEW\n   CODE_EXAMPLES\n   LIBRARY_SPEC\n   API\n\n\nThe TRHarmonizer Library\n========================\n\nThe TRHarmonizer Python library provides a uniform interface for accessing VCFs created by \ndifferent tandem repeat (TR) genotypers. This library is the shared basis for all the \ncommand-line tools in the TRTools package. It is designed to cleanly handle differences in \nhow different genotypers represent alleles, quality-scores and other metadata describing TR \ngenotypes. This allows coding against a uniform interface while analyzing genetic variation \nat TRs regardless of which genotyper was used. The TRHarmonizer library also allows third \nparties to leverage the harmonization functionality outside of the command-line tools provided \nin TRTools.\n\nA major challenge in analyzing TR genotypes is that alleles are represented differently in VCF \noutputs of different genotypers. The example below for chr21:47251618 (hg19) genotyped in \nPlatinum Genomes sample NA12878 shows the different ways reference and alternate alleles are \nspecified in VCFs by the genotypers which TRTools currently supports.\n\n* adVNTR*, GangSTR, HipSTR:\n\n  * REF: AGTTAGTTAGTTAGTT\n  * ALT: AGTTAGTTAGTTAGTTAGTT\n\n* ExpansionHunter:\n\n  * REF: A\n  * ALT: <STR5>\n  * INFO: REF=4;RU=AGTT\n\n* PopSTR:\n\n  * REF: AGTTAGTTAGTTAGTT\n  * ALT: <5>\n  * INFO: Motif=AGTT\n\n\\* Note that while this TR was not called by AdVNTR because its motif is too short, \nAdVNTR output represents alleles in the same format as HipSTR and GangSTR.\n\nFurthermore, consider the example at chr21:16402147\n\n* adVNTR, GangSTR, HipSTR:\n\n  * REF: AAATAAATAAATAAATAAAT\n  * ALT: AAATAAATAAATAAAT\n\n* ExpansionHunter:\n\n  * REF: A\n  * ALT: <STR4>\n  * INFO: REF=5;RU=AAAT\n\n* PopSTR:\n\n  * REF: AAATAAATAAATAAATAAATAATAAA\n  * ALT: <5.5>\n  * INFO: Motif=AAAT\n\nHere we see that popSTR\u2019s representation of alleles changes to specify impurities and partial \nrepeats.\n\nThe key function of the TRHarmonizer module, HarmonizeRecord, takes as input a cyvcf2 [1]_ \nrecord (a cyvcf2.Variant object) and a VCF type (one of:  \u201cadvntr\u201d, \u201ceh\u201d, \u201cgangstr\u201d, \n\u201chipstr\u201d or \u201cpopstr\u201d, corresponding to the supported genotypers) and outputs a TRRecord \nobject storing alleles and other metadata in a \nstandardized format. This allows downstream analyses to proceed agnostic of the genotyper \nwhich created the record. The TRRecord stores allele length genotypes as the number of \ncopies of the motif corresponding to that length. This number is a float to allow for \nimpurities and partial repeats. For genotypers which infer sequence alleles, the record \nadditionally stores the sequence of the allele in all uppercase. In addition to alleles,\na TRRecord also provides a uniform method for accessing the TR motif, per-sample quality \nscores and other metadata supplied by the underlying genotyper.\n\nTRHarmonizer is designed to be lightweight, and as such there are similar yet more complex \nuse-cases that TRHarmonizer intentionally does not support. It does not have any insight \ninto sequencing technologies which produce data that is later processed by TR genotypers \ninto ",
         "evidence": [
           {
             "claim": "install_method",
@@ -410,6 +436,14 @@
             "path": "pyproject.toml",
             "text": "pip",
             "url": "https://github.com/gymreklab/TRTools/blob/ce22d847ea954e4f015818dc288dfa87a47761a8/pyproject.toml"
+          },
+          {
+            "claim": "run_command",
+            "kind": "doc",
+            "line": 151,
+            "path": "doc/index.rst",
+            "text": "test_trtools.sh",
+            "url": "https://github.com/gymreklab/TRTools/blob/ce22d847ea954e4f015818dc288dfa87a47761a8/doc/index.rst#L151"
           },
           {
             "claim": "example_data",
@@ -445,14 +479,6 @@
             "path": "trtools/testsupport/sample_vcfs/mergeSTR_vcfs/test_file_advntr2.vcf.gz",
             "text": "vcf",
             "url": "https://github.com/gymreklab/TRTools/blob/ce22d847ea954e4f015818dc288dfa87a47761a8/trtools/testsupport/sample_vcfs/mergeSTR_vcfs/test_file_advntr2.vcf.gz"
-          },
-          {
-            "claim": "documented_input",
-            "kind": "readme",
-            "line": 10,
-            "path": "README.rst",
-            "text": "mergeSTR --vcfs ceu_ex.vcf.gz,yri_ex.vcf.gz --out merged",
-            "url": "https://github.com/gymreklab/TRTools/blob/ce22d847ea954e4f015818dc288dfa87a47761a8/README.rst#L10"
           }
         ],
         "example": null,
@@ -741,11 +767,11 @@
         "inferences": {
           "build": "repo_file:pyproject.toml",
           "example": null,
-          "input_type": "doc/VIGNETTE-AFREQ.rst:L10",
+          "input_type": null,
           "output": "doc/CODE_EXAMPLES.rst:L24",
-          "platform": "doc/CALLERS.rst:L43",
+          "platform": null,
           "regions": null,
-          "run_command": null,
+          "run_command": "doc/index.rst:L151",
           "single_sample_bams": null
         },
         "input_type": {
@@ -754,82 +780,81 @@
             "declared": "both",
             "evidence_source": "doc/CALLERS.rst:L62",
             "hg19_evidence_source": "doc/CALLERS.rst:L51",
-            "hg19_hits": 9,
+            "hg19_hits": 5,
             "hg38_evidence_source": "doc/CALLERS.rst:L62",
-            "hg38_hits": 3,
+            "hg38_hits": 1,
             "incompatible_with_hg38": false
           },
           "best": null,
           "candidates": [],
-          "evidence_source": "doc/VIGNETTE-AFREQ.rst:L10",
-          "how": "read",
-          "platform": "ont",
-          "platform_evidence_source": "doc/CALLERS.rst:L43",
-          "platform_how": "stated",
+          "evidence_source": null,
+          "how": "counted",
+          "modality": "long",
+          "modality_evidence_source": "doc/CALLERS.rst:L43",
+          "platform": null,
+          "platform_basis": null,
+          "platform_evidence_source": null,
+          "platform_how": "counted",
           "signals": {
             "bam": 0,
             "ce": 0,
             "fastq": 0,
-            "hg19": 9,
-            "hg38": 3,
+            "hg19": 5,
+            "hg38": 1,
             "illumina": 0,
+            "long": 0,
             "ont": 0,
+            "pacbio": 0,
+            "short": 0,
             "snp": 0,
             "ystr": 0
           },
           "statements": {
             "against": [],
-            "determined": true,
-            "inputs": [
-              {
-                "kind": "vcf",
-                "line": 10,
-                "text": "mergeSTR --vcfs ceu_ex.vcf.gz,yri_ex.vcf.gz --out merged"
-              }
-            ],
-            "platform": [
+            "determined": false,
+            "inputs": [],
+            "modality": [
               {
                 "historical": false,
                 "line": 43,
-                "platform": "ont",
+                "modality": "long",
                 "text": "|                            | of STRs and VNTRs from long reads.   |"
               }
             ],
-            "platform_file": "doc/CALLERS.rst",
+            "modality_file": "doc/CALLERS.rst",
+            "platform": [],
             "recommendation": null
           },
-          "statements_file": "doc/VIGNETTE-AFREQ.rst",
+          "statements_file": null,
           "supported_platforms": [
             {
+              "basis": "modality",
               "evidence_source": "doc/CALLERS.rst:L43",
               "historical": false,
               "line": 43,
+              "modality": "long",
               "platform": "ont",
               "text": "|                            | of STRs and VNTRs from long reads.   |"
             }
           ],
-          "unsupported": {
-            "kinds": [
-              "vcf"
-            ],
-            "platform": "ont"
-          },
+          "unsupported": null,
           "warnings": []
         },
+        "install_scripts": {},
         "known_issues": [],
         "limitations": [
           "install_profile_unsupported",
-          "no_command",
-          "no_reference_dataset"
+          "input_undetermined"
         ],
+        "option_roles": [],
         "output": {
           "evidence_source": "doc/CODE_EXAMPLES.rst:L24",
           "format": "vcf",
           "signals": {
-            "csv": 2,
+            "csv": 0,
             "json": 0,
-            "tsv": 8,
-            "vcf": 114
+            "tsv": 0,
+            "vcf": 26
           }
         },
         "packaging": {
@@ -853,12 +878,16 @@
         "readme": {
           "gaps": [
             {
-              "item": "command",
-              "text": "No command line invoking the tool was found in the README's code blocks."
+              "item": "command_input",
+              "text": "The README's example commands do not show where the input file goes."
+            },
+            {
+              "item": "input",
+              "text": "The README does not say what kind of data the tool takes (FASTQ or BAM; Illumina or nanopore; reference build)."
             }
           ],
           "name": "README.rst",
-          "sufficient_to_attempt": false
+          "sufficient_to_attempt": true
         },
         "readme_name": "README.rst",
         "readme_text": ".. image:: https://github.com/codespaces/badge.svg\n  :width: 160\n  :target: https://codespaces.new/gymrek-lab/TRTools\n\n.. image:: https://github.com/gymrek-lab/trtools/workflows/Tests/badge.svg\n    :target: https://github.com/gymrek-lab/trtools/workflows/Tests/badge.svg\n\n.. image:: https://codecov.io/gh/gymrek-lab/TRTools/branch/master/graph/badge.svg\n  :target: https://codecov.io/gh/gymrek-lab/TRTools\n\n\nTRTools\n=======\n\nTRTools includes a variety of utilities for filtering, quality control and analysis of tandem repeats downstream of genotyping them from next-generation sequencing. It supports multiple recent genotyping tools (see below).\n\nSee full documentation and examples at https://trtools.readthedocs.io\n\nIf you use TRTools in your work, please cite: Nima Mousavi, Jonathan Margoliash, Neha Pusarla, Shubham Saini, Richard Yanicky, Melissa Gymrek. (2020) TRTools: a toolkit for genome-wide analysis of tandem repeats. Bioinformatics. (https://doi.org/10.1093/bioinformatics/btaa736)\n",
@@ -883,6 +912,7 @@
           },
           "documented": []
         },
+        "remote_requirements": {},
         "repo": "https://github.com/gymreklab/TRTools",
         "schema": "strhub-verified/recipe-proposal/1",
         "single_sample_bams": {
@@ -890,6 +920,7 @@
           "evidence_source": null,
           "file": null,
           "line": null,
+          "multi_sample_required": false,
           "paired_flags": [],
           "text": null
         },
@@ -915,6 +946,11 @@
             "text": ".. _CALLERS:\n\nSupported TR Genotypers\n=======================\n\nTRTools currently supports 6 tandem repeat genotypers. It also supports the Beagle imputation software (see :ref:`below <Beagle_section>`).\nWe summarize them in the first table and provide some basic parameters of their functionality in the second.\nFor more information on a genotyper, please see its website linked below.\n\n+----------------------------+--------------------------------------+\n| Genotyper (version tested) |     Use case notes                   |\n+============================+======================================+\n|      AdVNTR_ (v1.3.3)      | Infers allele lengths. May           |\n|                            | alternatively identify putative      |\n|                            | frameshift mutations within          |\n|                            | VNTRs (6+bp repeat units).           |\n|                            | Designed for targeted genotyping of  |\n|                            | VNTRs.                               |\n|                            | May be run on large panels of        |\n|                            | TRs but is compute-intenstive.       |\n+----------------------------+--------------------------------------+\n| ExpansionHunter_ (v3.2.2)  | Handles repeats with                 |\n|                            | structures such as interruptions or  |\n|                            | nearby repeats.                      |\n|                            | Designed for targeted genotyping of  |\n|                            | expansions at                        |\n|                            | known pathogenic TRs but may be run  |\n|                            | genome-wide on short and             |\n|                            | expanded TRs using a custom TR panel.|\n+----------------------------+--------------------------------------+\n|    GangSTR_ (2.4.4)        | Designed for genome-wide genotyping  |\n|                            | of short or expanded TRs.            |\n+----------------------------+--------------------------------------+\n|    HipSTR_ (v0.6.2)        | Designed for genome-wide genotyping  |\n|                            | of STR (1-6bp repeat units) alleles  |\n|                            | shorter than the read length.        |\n|                            | Can phase repeats with SNPs.         |\n+----------------------------+--------------------------------------+\n|    PopSTR_ (v2.0)          | Designed for genome-wide genotyping  |\n|                            | of short or expanded TRs.            |\n+----------------------------+--------------------------------------+\n|    LongTR_ (v1.0)          | Designed for genome-wide genotyping  |\n|                            | of STRs and VNTRs from long reads.   |\n+----------------------------+--------------------------------------+\n\n|\n\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n| Genotyper (version tested) |  Repeat unit lengths     | Alleles longer than reads? | Allele type inferred   |  # TRs in reference      | Sequencing technology   | # Samples at a time    |\n+============================+==========================+============================+========================+==========================+=========================+========================+\n|      AdVNTR_ (v1.3.3)      |  6-100bp                 | No                         | Length, frameshifts    |   158,522 (genic hg19)   | Illumina, PacBio        | Single                 |\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n| ExpansionHunter_ (v3.2.2)  | 1-6bp. Can handle        | Yes                        | Length                 |   25 (hg19)              | PCR-free Illumina       | Single                 |\n|                            | complex repeat structures|                            |                        |                          |                         |                        |\n|                            | specified by regular     |                            |                        |                          |                         |                        |\n|                            | expressions              |                            |                        |                          |                         |                        |\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n|    GangSTR_ (2.4.4)        | 1-20bp                   | Yes                        | Length                 |  829,233 (hg19)          | Paired-end Illumina     | Many                   |\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n|    HipSTR_ (v0.6.2)        | 1-9bp                    | No                         | Length, sequence       | 1,620,030 (hg19)         | Illumina                | Many                   |\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n|    PopSTR_ (v2.0)          | 1-6bp                    | Yes                        | Length                 | 540,1401 (hg38)          | Illumina                | Many                   |\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n|    LongTR_ (v1.0)          | 1+bp                     | No                         | Length, sequence       | No ref provided          | PacBio HiFi, ONT        | Many                   |\n+----------------------------+--------------------------+----------------------------+------------------------+--------------------------+-------------------------+------------------------+\n\nSince each of these tools take as input a list of TRs to genotype, they could also be used on custom panels of TR loci.\nTool information and reference panel numbers shown above are based on downloads from the github repository of each tool as of July 2, 2020.\n\nTRTools can be extended to support other genotypers that generate VCF files.\nWe welcome community contributions to help support them. If that interests you, please\nsee :ref:`Contributing` for more information.\n\n..\n    please ensure this list of links remains the same as the one in the main README\n\n.. _AdVNTR: https://advntr.readthedocs.io\n.. _ExpansionHunter: https://github.com/Illumina/ExpansionHunter\n.. _GangSTR: https://github.com/gymreklab/gangstr\n.. _HipSTR: https://hipstr-tool.github.io/HipSTR/\n.. _PopSTR: https://github.com/DecodeGenetics/popSTR\n.. _LongTR: https://github.com/gymrek-lab/longtr\n\n.. _Beagle_section:\n\nBeagle\n------\n\nThe Beagle_ software can take genotypes called by a TR genotyper in a set of reference samples and impute them into other samples that do not have directly genotyped TRs.\nTRTools supports TR genotypes produced by any of the above genotypers and then imputed into other samples with Beagle except for PopSTR genotypes. For each tool\nin this tool suite, unless it's docs specifically say otherwise, that tool can be used on Beagle VCFs as if those VCFs were produced directly by the underlying TR genotyper,\nwith no additional flags or arguments needed, as long as the steps below were followed to make sure the Beagle VCF is properly formatted.\n\nNotes and caveats:\n\n* Beagle provides phased best-guess genotypes for each imputed sample at each TR locus. When run with the :code:`ap` or :code:`gp` flags Beagle will also output\n  probabilities for each possible allele/genotype, respectively. The allele probabilities can be used to compute genotype dosages that take into account imputation uncertainty. The annotaTR utility described below can be used to compute dosages based on the AP fields. These can also be accessed from the TR Harmonizer :code:`TRRecord.GetDosages` function.\n* At each locus Beagle returns the most probable phased genotype. This will often but not always correspond to the most probable unphased genotype. For instance,\n  it is possible that :code:`P(A|A) > P(A|B)` and :code:`P(A|A) > P(B|A)`, but :code:`P(A/A) = P(A|A) < P(A|B) + P(B|A) = P(A/B)`. Similarly, it is possible that\n  :code:`P(A|B) > P(C|D)` and :code:`P(A|B) > P(D|C)`, but :code:`P(A/B) = P(A|B) + P(B|A) < P(C|D) + P(D|C) = P(C/D)`.\n  TRTools currently does not take this into\n  account and just uses the phased genotypes returned by Beagle. If you would like to add functionality to support this, feel free to submit PRs to help TRTools take this into account\n  (see the :ref:`Contributing` docs).\n* For callers which return sequences, not just lengths (e.g. HipSTR), if there are loci with multiple plausible sequences of the same length, then it's possible\n  that the most probable genotype returned by Beagle does not have the most probable length. For example, the following could be true of a single haplotype:\n  :code:`Len(S_1) = L_1, Len(S_2) = L_1, Len(S_3) = L_2` and :code:`P(S_1) < P(S_3), P(S_2) < P(S_3)` but :code:`P(S_3) < P(S_1) + P(S_2)`.\n\nSee `here <https://github.com/gymrek-lab/ensembleTR?tab=readme-ov-file#usage-1>`_ for example commands for running Beagle to impute TRs. Some additional notes:\n\n* VCF files for the samples being imputed into must include genotyped loci (typically SNPs) that are also genotyped in the reference samples. This allows those samples to be 'matched' with samples in the reference.\n* The reference samples must be phased and also not contain any missing genotypes. Possible methods for dealing with that include removing loci with missing genotypes or using imputation to impute the missing genotypes prior to imputing the TRs. The reference panel at the link above has already been phased/imputed and should work directly as input to Beagle.\n\nThe VCFs that Beagle outputs need to be preprocessed before use by TRTools to contain required INFO fields. The :code:`annotaTR` utility provided by TRTools can be used to add this information as well as compute dosages, with the option to output either VCF or PGEN format.\n(As of Aug 2024, we had only provided the script :code:`trtools_prep_beagle_vcf.sh` which is still available and can also be used to add the INFO annotations but cannot write to PGEN files or compute dosages). After running either of those tools to annotate Beagle VCFs, the files should be usable by any of the tools in TRTools.\n\nIn case of error, it may be useful to know what steps those tools attempt to perform:\n\n* Copy over source and command meta header lines from the reference panel to the imputed VCF so that it is clear which genotyper's syntax is being used to represent the STRs in the VCF.\n* Copy over contig and ALT lines which is required for downstream tools including mergeSTR and is good practice to include in the VCF header.\n* Annotate each STR with the necessary INFO fields from the reference panel that Beagle dropped from the imputed VCF.\n* Removes the non-TR loci (identified as those loci not having TR-specific INFO fields) so that the final output file contains only TRs.\n\n.. _Beagle: http://faculty.washington.edu/browning/beagle/beagle.html\n.. _bcftools: https://samtools.github.io/bcftools/bcftools.html\n"
           },
           {
+            "file": "doc/index.rst",
+            "origin": "repo",
+            "text": ".. TRTools documentation master file, created by\n   sphinx-quickstart on Mon Feb 17 11:00:31 2020.\n   You can adapt this file completely to your liking, but it should at least\n   contain the root `toctree` directive.\n\nTRTools: a toolkit for genome-wide tandem repeat analysis\n=========================================================\n\n.. image:: https://github.com/codespaces/badge.svg\n  :width: 160\n  :target: https://codespaces.new/gymrek-lab/TRTools\n\n.. image:: https://github.com/gymrek-lab/trtools/workflows/Tests/badge.svg\n    :target: https://github.com/gymrek-lab/trtools/workflows/Tests/badge.svg\n\n.. image:: https://codecov.io/gh/gymrek-lab/TRTools/branch/master/graph/badge.svg\n  :target: https://codecov.io/gh/gymrek-lab/TRTools\n\n\nTRTools\n=======\n\nTRTools includes a variety of utilities for filtering, quality control and analysis of tandem repeats downstream of genotyping them from next-generation sequencing. It supports multiple recent genotyping tools (see below).\n\nIf you use TRTools in your work, please cite: Nima Mousavi, Jonathan Margoliash, Neha Pusarla, Shubham Saini, Richard Yanicky, Melissa Gymrek. (2020) TRTools: a toolkit for genome-wide analysis of tandem repeats. Bioinformatics. (https://doi.org/10.1093/bioinformatics/btaa736)\n\nInstall\n-------\n\nNote: TRTools supports Python versions 3.8 and up. We do not officially support python version 3.7 as it is `end of life <https://devguide.python.org/versions/#status-of-python-versions>`_, but we believe TRTools likely works with it from previous testing results.\n\nWith conda\n^^^^^^^^^^\n\n::\n\n        conda install -c conda-forge -c bioconda trtools\n\nOptionally install :code:`bcftools` which is used to prepare input files for TRTools (and :code:`ART` which is used by simTR) by running:\n\n::\n\n        conda install -c conda-forge -c bioconda bcftools art\n\nWith pip\n^^^^^^^^\n\nFirst install :code:`htslib` (which contains :code:`tabix` and :code:`bgzip`). Optionally install :code:`bcftools`.\nThese are used to prepare input files for TRTools and aren't installed by pip.\n\nThen run:\n\n::\n\n        pip install --upgrade pip\n        pip install trtools\n\nNote: TRTools installation may fail for pip version 10.0.1, hence the need to upgrade pip first\n\nNote: if you will run or test :code:`simTR`, you will also need to install `ART <https://www.niehs.nih.gov/research/resources/software/biostatistics/art/index.cfm>`_. The simTR tests will only run if the executable :code:`art_illumina` is found on your :code:`PATH`. If it has been installed, :code:`which art_illumina` should return a path.\n\nFrom source\n^^^^^^^^^^^\n\nIf you would like to develop or edit the TRTools source code, you will need to perform a \"dev install\" directly from the source.\n\n**Note:** Instead of performing the following steps, you can also just open `a GitHub codespace <https://docs.github.com/en/codespaces/overview>`_. Simply type a comma \",\" when viewing a branch on `our GitHub <https://github.com/gymrek-lab/TRTools>`_ to open an editor with our development setup pre-installed. You can then run :code:`conda activate trtools` and :code:`poetry shell` in the terminal there.\n\nYou can clone the TRTools repository from `github <https://github.com/gymrek-lab/TRTools/>`_ and checkout the branch you're interested in::\n\n        git clone -b master https://github.com/gymrek-lab/TRTools\n        cd TRTools/\n\nNow, create 1) a conda environment with our development tools and 2) a virtual environment with our dependencies and an editable install of TRTools::\n\n        conda env create -n trtools -f dev-env.yml\n        conda run -n trtools poetry install\n\nNow, whenever you'd like to run/import pytest or TRTools, you will first need to activate both environments::\n\n        conda activate trtools\n        poetry shell\n\n.. note::\n    There's no need to install TRTools this way if you aren't planning to develop or edit the source code! If you want the latest version from our master branch and just can't wait for us to release it, you only need to run::\n\n        pip install --upgrade --force-reinstall git+https://github.com/gymrek-lab/trtools.git@master\n\nWith Docker\n^^^^^^^^^^^\n\nPlease refer to `the biocontainers registry for TRTools <https://biocontainers.pro/tools/trtools>`_ for all of our images. To use the most recent release, run the following command::\n\n        docker pull quay.io/biocontainers/trtools:latest\n\nTools\n-----\nTRTools includes the following tools.\n\n* :doc:`mergeSTR </source/mergeSTR>`: a tool to merge VCF files across multiple samples genotyped using the same tool\n* :doc:`dumpSTR </source/dumpSTR>`: a tool for filtering VCF files with TR genotypes\n* :doc:`qcSTR </source/qcSTR>`: a tool for generating various quality control plots for a TR callset\n* :doc:`statSTR </source/statSTR>`: a tool for computing various statistics on VCF files\n* :doc:`compareSTR </source/compareSTR>`: a tool for comparing TR callsets\n* :doc:`associaTR </source/associaTR>`: a tool for testing TR length-phenotype associations (e.g., running a TR GWAS)\n* :doc:`prancSTR </source/prancSTR>`: a tool for identifying somatic mosacisim at TRs. Currently only compatible with HipSTR VCF files. (*beta mode*)\n* :doc:`simTR </source/simTR>`: a tool for simulating next-generation sequencing reads from TR regions. (*beta mode*)\n* :doc:`annotaTR </source/annotaTR>`: a tool for annotating TR VCF files with dosage or other metadata and optionally converting to PGEN output.\n\nType :code:`<command> --help` to see a full set of options.\n\nIt additionally includes a python library, :code:`trtools`, which can be accessed from within Python scripts. e.g.::\n\n        import trtools.utils.utils as stls\n        allele_freqs = {5: 0.5, 6: 0.5} # 50% of alleles have 5 repeat copies, 50% have 6\n        stls.GetHeterozygosity(allele_freqs) # should return 0.5\n\nUsage\n-----\n\nWe recommend new users start with the example commands described in the :doc:`command-line interface for each tool </UTILITIES>`.\nWe also suggest going through our :doc:`vignettes </VIGNETTES>` that walk through some example workflows using TRTools.\n\nSupported TR Callers\n--------------------\nTRTools supports VCFs from the following TR genotyping tools:\n\n* AdVNTR_\n* ExpansionHunter_\n* GangSTR_ version 2.4 or higher\n* HipSTR [`main repo <https://github.com/tfwillems/HipSTR>`_] [`Gymrek Lab repo <https://github.com/gymrek-lab/hipstr>`_]\n* PopSTR_ version 2 or higher\n* LongTR_\n\nSee our description of the :doc:`features and example use-cases </CALLERS>` of each of these tools.\n\n..\n    please ensure this list of links remains the same as the one in CALLERS.rst\n\n.. _AdVNTR: https://advntr.readthedocs.io\n.. _ExpansionHunter: https://github.com/Illumina/ExpansionHunter\n.. _GangSTR: https://github.com/gymreklab/gangstr\n.. _HipSTR: https://hipstr-tool.github.io/HipSTR/\n.. _PopSTR: https://github.com/DecodeGenetics/popSTR\n.. _LongTR: https://github.com/gymrek-lab/longtr\n\nTesting\n-------\nAfter you've installed TRTools, we recommend running our tests to confirm that TRTools works properly on your system. Just execute the following::\n\n        test_trtools.sh\n\nDevelopment Notes\n-----------------\n\n* TRTools only currently supports diploid genotypes. Haploid calls, such as those on male chrX or chrY, are not yet supported but should be coming soon.\n\nContact Us\n----------\nPlease submit an issue on the `trtools github <https://github.com/gymrek-lab/TRTools>`_\n\n.. _Contributing:\n\nContributing\n------------\nWe appreciate contributions to TRTools. If you would like to contribute a fix or new feature, follow these guidelines:\n\n1. Consider `discussing <https://github.com/gymrek-lab/TRTools/issues>`_ your solution with us first so we can provide help or feedback if necessary.\n#. Install TRTools from source `as above <From source_>`_.\n#. Fork the TRTools repository.\n#. Create a branch off of :code:`master` titled with the name of your feature.\n#. Make your changes. \n#. If you need to add a dependency or update the version of a dependency, you can use the :code:`poetry add` command.\n\n    * You should specify a `version constraint <https://python-poetry.org/docs/master/dependency-specification#version-constraints>`_ when adding a dependency. Use the oldest version compatible with your code. For example, to specify a version of :code:`numpy>=1.23.0`, you can run :code:`poetry add 'numpy>=1.23.0'`. Note: For most cases, a version constraint operator of :code:`>=` `is better than <https://iscinumpy.dev/post/bound-version-constraints>`_ poetry's default of :code:`^`.\n    * Afterward, double-check that the :code:`poetry.lock` file contains 1.23.0 in it. **All of our dependencies should be locked to their minimum versions at all times.** To downgrade to a specific version of :code:`numpy` in our lock file, you can explicitly add the version via :code:`poetry add 'numpy==1.23.0'`, manually edit the pyproject.toml file to use a :code:`>=` sign in front of the version number, and then run :code:`poetry lock --no-update`. The :code:`--no-update` is important because otherwise, poetry will try to update other dependencies in the lock file.\n    * Only PyPI packages can be added to our pyproject.toml file. So if a dependency is only available on conda, then you can add it to our :code:`dev-env.yml` file instead. Please note that anyone who installs TRTools from PyPI will not be guaranteed to have your dependency installed, so you should design your code accordingly. \n    * Any changes to our dependencies must also added to our bioconda recipe at the time of publication. See `PUBLISHING.rst <https://github.com/gymrek-lab/TRTools/blob/master/PUBLISHING.rst>`_ for more details.\n\n#. Document your changes.\n\n   * Ensure all functions, modules, classes etc. conform to `numpy docstring standards <https://numpydoc.readthedocs.io/en/latest/format.html>`_.\n\n    If applicable, update the REAMDEs in the directories of the files you changed with new usage information.\n\n   * New doc pages for `the website <https://trtools.readthedocs.io>`_ can be created under :code:`<project-root>/doc` and linked to as appropriate.\n   * If you have added significant amounts of documentation in any of these ways, build the documentation locally to ensure it looks good.\n\n    :code:`cd` to the :code:`doc` directory and run :code:`make clean && make html`, then view :code:`doc/_build/html/index.html` and navigate from there\n\n#. Add tests to test any new functionality. Add them to the :code:`tests/` folder in the directory of the code you modified.\n\n   * :code:`cd` to the root of the project and run :code:`poetry run pytest --cov=. --cov-report term-missing` to make sure that (1) all tests pass and (2) any code you have added is covered by tests. (Code coverage may **not** go down).\n   * :code:`cd` to the root of the project and run :code:`nox` to make sure that the tests pass on all versions of python that we support.\n\n#. Submit a pull request (PR) **to the master branch** of the central repository with a description of what changes you have made. Prefix the title of the PR according to the `conventional commits spec <https://www.conventionalcommits.org>`_.\n   A member of the TRTools team will reply and continue the contribution process from there, possibly asking for additional information/effort on your part.\n\n   * If you are reviewing a pull request, please double-check that the PR addresses each item in `our PR checklist <https://github.com/gymrek-lab/TRTools/blob/master/.github/pull_request_template.md>`_\n\nPublishing\n----------\nIf you are a TRTools maintainer and wish to publish changes and distribute them to PyPI and bioconda, please see PUBLISHING.rst in the root of the git repo.\nIf you are a community member and would like that to happen, contact us (see above).\n\n\nTable of Contents\n=================\n\n.. toctree::\n   :maxdepth: 2\n\n   VIGNETTES\n   UTILITIES\n   CALLERS\n   LIBRARY\n   Release Notes <https://github.com/gymrek-lab/TRTools/blob/master/CHANGELOG.md>\n   site_indices\n\n"
+          },
+          {
             "file": "doc/LIBRARY.rst",
             "origin": "repo",
             "text": "Python Library\n==============\n\nThe TRHarmonizer python library underlies all of the TRTools command line tools \nand can be used independently of them. See :doc:`here <LIBRARY_OVERVIEW>` for a description\nof what that library does. See :doc:`here <CODE_EXAMPLES>` for examples on how to use\nit in your own code. See :doc:`here <LIBRARY_SPEC>` for specifics on how TRHarmonizer parses\nthe outputs of different genotypers. And see :doc:`here <API>` for the API of \nthe python code of both the TRHarmonizer library and the command-line tools.\n\n.. toctree::\n\n   LIBRARY_OVERVIEW\n   CODE_EXAMPLES\n   LIBRARY_SPEC\n   API\n\n"
@@ -930,34 +966,29 @@
             "text": ".. _LIBRARY_SPEC:\n\nTRHarmonizer Library Details\n============================\n\nHere are details about how the harmonizer library (and the TRTools which are built on top of it)\nhandle VCFs produced by the different supported genotypers.\n\nAlleles\n-------\n\nDifferent callers will call alleles differently (sequences or just lengths, if sequences\nwith or without impurities such as partial repeats or internal SNPs, if sequences with or without\nflanking SNPs)\n\n* AdVNTR - Calls sequence genotypes with impurities.\n* ExpansionHunter - Calls lengths genotypes.\n* GangSTR - Calls sequence genotypes without impurities.\n* HipSTR - Calls sequence genotypes with impurities. Can call flanking base pairs and SNPs,\n  if so TRRecord will have :py:meth:`trtools.utils.tr_harmonizer.TRRecord.GetFullStringGenotypes`.\n  HipSTR does not report the underlying motif, so it is inferred from the sequence, which\n  is usually but not always correct.\n* PopSTR - Calls the reference as a sequence genotype with impurities. Calls alt alleles \n  as length genotypes.\n\n.. _Quality Scores:\n\nQuality Scores\n--------------\n\nQuality scores are numbers associated with each call in a VCF where a higher number means a\nbetter call. The reliability of these numbers is dependent on the genotyper that emitted them.\nHere is how TRHarmonizer infers quality scores for each supported genotyper:\n\n* AdVNTR quality scores are taken directly from the :code:`ML` (maximum likelihood)\n  format field.\n* ExpansionHunter does not output a quality score. It does output a confidence interval, \n  but this field is not currently used by TRTools.\n* GangSTR quality scores are taken directly from the :code:`Q` format field.\n* HipSTR quality scores are taken directly from the :code:`Q` format field. TRHarmonizer ignores the\n  :code:`PQ` field, which represents the quality of a call and its phasing.\n* PopSTR does not output a genotype quality score. It does output a :code:`PL` field \n  with Phred-scaled genotype likelihoods, but this field is\n  not currently used by TRTools.\n\nMore details about these fields can be found in the documentation for each genotyper.\n"
           },
           {
-            "file": "doc/UTILITIES.rst",
+            "file": "doc/site_indices.rst",
             "origin": "repo",
-            "text": ".. _UTILITIES:\n\nCommand-Line Tools\n===========================\n\nTRTools offers a variety of command-line tools for performing manipulations to TR genotype VCFs.\n(These tools have 'STR' in their name, but are applicable to all TR VCFs).\n\n.. toctree::\n   :maxdepth: 1\n   :name: source\n   :hidden:\n\n   source/dumpSTR.rst\n   source/statSTR.rst\n   source/qcSTR.rst\n   source/compareSTR.rst\n   source/mergeSTR.rst\n   source/associaTR.rst\n   source/prancSTR.rst\n   source/simTR.rst\n   source/annotaTR.rst\n\n.. Include directives from tool READMEs\n\n.. include:: ../trtools/dumpSTR/README.rst\n   :start-after: overview_directive\n   :end-before: overview_directive_done   \n\n.. include:: ../trtools/mergeSTR/README.rst\n   :start-after: overview_directive\n   :end-before: overview_directive_done   \n\n.. include:: ../trtools/qcSTR/README.rst\n   :start-after: overview_directive\n   :end-before: overview_directive_done   \n\n.. include:: ../trtools/statSTR/README.rst\n   :start-after: overview_directive\n   :end-before: overview_directive_done   \n\n.. include:: ../trtools/compareSTR/README.rst\n   :start-after: overview_directive\n   :end-before: overview_directive_done   \n\n.. include:: ../trtools/associaTR/README.rst\n   :start-after: overview_directive\n   :end-before: overview_directive_done   \n\n.. include:: ../trtools/prancSTR/README.rst\n   :start-after: overview_directive\n   :end-before: overview_directive_done   \n\n.. include:: ../trtools/simTR/README.rst\n   :start-after: overview_directive\n   :end-before: overview_directive_done   \n\n.. include:: ../trtools/annotaTR/README.rst\n   :start-after: overview_directive\n   :end-before: overview_directive_done   \n\n:doc:`source/dumpSTR`\n\n* |dumpSTR overview|\n\n:doc:`source/statSTR`\n\n* |statSTR overview|\n\n:doc:`source/qcSTR`\n\n* |qcSTR overview|\n\n:doc:`source/compareSTR`\n\n* |compareSTR overview|\n\n:doc:`source/mergeSTR`\n\n* |mergeSTR overview|\n\n:doc:`source/associaTR`\n\n* |associaTR overview|\n\n:doc:`source/prancSTR`\n\n* |prancSTR overview|\n\n:doc:`source/simTR`\n\n* |simTR overview|\n\n:doc:`source/annotaTR`\n\n* |annotaTR overview|\n\n"
+            "text": "Site Indices\n------------\n\n* :ref:`General Index <genindex>`\n* :ref:`Python Module Index <modindex>`\n\n"
           },
           {
-            "file": "doc/VIGNETTE-AFREQ.rst",
+            "file": "doc/trtools.annotaTR.rst",
             "origin": "repo",
-            "text": "Plotting allele length distributions by population group\n========================================================\n\nTools used: mergeSTR, statSTR\n\nThis vignette shows how to use :code:`mergeSTR` to merge two VCF files and :code:`statSTR` to plot allele frequencies across different sample groups for an example TR locus. It uses the example VCF files :code:`ceu_ex.vcf.gz` and :code:`yri_ex.vcf.gz` available at https://github.com/gymrek-lab/TRTools/tree/master/example-files. These VCFs were generated by GangSTR on samples sequenced by the 1000 Genomes Project. They have already been sorted and indexed.\n\nAfter downloading the VCF files, we can use :code:`mergeSTR` to merge them into a single VCF::\n\n\tmergeSTR --vcfs ceu_ex.vcf.gz,yri_ex.vcf.gz --out merged\n\nThis will create the output :code:`merged.vcf`. We should zip and index the file::\n\n\tbgzip merged.vcf\n\ttabix -p vcf merged.vcf.gz\n\nNow, we can use :code:`statSTR` to compute or plot statistics for one or more TR loci across all samples or one or more subsets of samples in the file. Below, we show an example plotting the distribution of allele lengths in CEU and YRI populations separately for a single TR::\n\n\t# Get the CEU and YRI sample lists\n\tbcftools query -l yri_ex.vcf.gz > yri_samples.txt\n\tbcftools query -l ceu_ex.vcf.gz > ceu_samples.txt\n\n\t# Run statSTR on region chr21:35348646-35348646 (hg38)\n\tstatSTR \\\n    \t--vcf merged.vcf.gz \\\n    \t--samples yri_samples.txt,ceu_samples.txt \\\n    \t--sample-prefixes YRI,CEU \\\n    \t--region chr21:35348646-35348646 \\\n    \t--out yri_ceu_runx1 \\\n    \t--plot-afreq\n\n\nLet's go through what each option did:\n\n* :code:`--vcf` gives the required input VCF file. Since we'll be using the :code:`--region` option, the file needs to be sorted, bgzipped, and indexed.\n* :code:`--out` is the required output prefix. \n* :code:`--samples` gives a comma-separated list of files containing sample groups to plot separately. Here we want to plot YRI and CEU samples separately and have provided two files with the teo sample lists.\n* :code:`--sample-prefixes` tells the script what to name the outputs for the different sample groups. These labels get used in the legend on the plot.\n* :code:`--region`: tells the script which region to process. Here we're just processing a single TR locus. \n* :code:`--plot-afreq`: tells the script to output a plot with the allele frequencies at this locus. Note the script will only output up to 10 plots in a single run. Plotting is meant to be run on a small set of loci.\n\nThis should produce the output file :code:`yri_ceu_runx1-chr21-35348646.pdf`, which is shown below.\n\n.. image:: yri_ceu_runx1-chr21-35348646.jpg\n   :width: 600\n\nYou could have also run the command without specifying sample lists, which will plot all samples together::\n\n\tstatSTR \\\n    \t--vcf merged.vcf.gz \\\n    \t--region chr21:35348646-35348646 \\\n    \t--out all_runx1 \\\n    \t--plot-afreq\n\nwhich outputs the plot below:\n\n.. image:: all_runx1-chr21-35348646.jpg\n   :width: 600\n"
+            "text": "trtools.annotaTR module\n---------------------------\n\n.. automodule:: trtools.annotaTR\n  :imported-members:"
           },
           {
-            "file": "doc/VIGNETTE-COMPARE-CALLERS.rst",
+            "file": "doc/trtools.associaTR.rst",
             "origin": "repo",
-            "text": "Comparing TR calls across different genotypers\n==============================================\n\nTools used: mergeSTR, compareSTR\n\nThis vignette shows how to use :code:`mergeSTR` to merge VCFs from multiple samples into a single VCF, and :code:`compareSTR` to compare VCF files generated by different genotypers (HipSTR and ExpansionHunter) using the same set of reference TRs. In this example, we use VCF files available at https://github.com/gymrek-lab/TRTools/tree/master/example-files:\n\n* :code:`NA12878_chr21_eh.sorted.vcf.gz`, :code:`NA12891_chr21_eh.sorted.vcf.gz`, and :code:`NA12892_chr21_eh.sorted.vcf.gz` generated using ExpansionHunter on three separate samples\n* :code:`trio_chr21_hipstr.sorted.vcf.gz` generated using HipSTR run jointly on all three samples.\n\nBoth VCFs were generated using the same reference set of TRs to make them comparable. We'll also need the file :code:`hg19.fa.fai` for adding the appropriate header lines to the ExpansionHunter VCF files. (You can generate this file from a reference genome fasta file using :code:`samtools faidx`).\n\nFirst, we'll want to merge the three samples called separately by ExpansionHunter into a single VCF file using :code:`mergeSTR`. We'll need to do one VCF cleanup using `bcftools reheader` to make sure the appropriate contig lines are present in the VCF file::\n\n  # Add contig lines to the headers\n  bcftools reheader -f hg19.fa.fai -o NA12878_chr21_eh.reheader.vcf.gz  NA12878_chr21_eh.sorted.vcf.gz\n  bcftools reheader -f hg19.fa.fai -o NA12891_chr21_eh.reheader.vcf.gz  NA12891_chr21_eh.sorted.vcf.gz\n  bcftools reheader -f hg19.fa.fai -o NA12892_chr21_eh.reheader.vcf.gz  NA12892_chr21_eh.sorted.vcf.gz\n  tabix -p vcf NA12878_chr21_eh.reheader.vcf.gz\n  tabix -p vcf NA12891_chr21_eh.reheader.vcf.gz\n  tabix -p vcf NA12892_chr21_eh.reheader.vcf.gz\n\n  # Merge all the EH samples to one VCF\n  mergeSTR --vcfs NA12878_chr21_eh.reheader.vcf.gz,NA12891_chr21_eh.reheader.vcf.gz,NA12892_chr21_eh.reheader.vcf.gz \\\n      --out trio_chr21_eh\n\n  # Bgzip and index the output VCF to get ready for compareSTR\n  bgzip trio_chr21_eh.vcf\n  tabix -p vcf trio_chr21_eh.vcf.gz\n\nNow, we have a file from each tool (:code:`trio_chr21_hipstr.sorted.vcf.gz` and :code:`trio_chr21_eh.vcf.gz`) containing genotypes for all three samples. We can use :code:`compareSTR` to compare these::\n\n  compareSTR --vcf1 trio_chr21_hipstr.sorted.vcf.gz --vcf2 trio_chr21_eh.vcf.gz \\\n     --vcftype1 hipstr --vcftype2 eh --out hipstr_vs_eh\n\nThis command tells :code:`compareSTR` to compare these two VCFs. By specifying :code:`--vcftype1` and :code:`--vcftype2` we are telling it what format the two VCFs are in. Note, TRTools will try to automatically infer this anyway, and make sure what we infer matches what was specified.\n\nThis should output several text files:\n\n* :code:`hipstr_vs_eh-overall.tab` will give overall concordance info::\n\n    period    concordance-seq    concordance-len    r2                numcalls\n    ALL       0.9533784988411481 0.9741486896059903 0.734005622224775 11218\n\nSince we did not specify the :code:`--period` option, we are considering \"ALL\" repeat units. This file shows the overall percent of matching calls based on allele sequences (:code:`concordance-seq`) and allele lengths (:code:`concordance-len`), the squared Pearson between genotypes (sum of allele lengths) (:code:`r2`), and the number of calls compared (:code:`numcalls`).\n\n* :code:`hipstr_vs_eh-callcompare.tab` gives a call by call comparison.\n\n* :code:`hipstr_vs_eh-locuscompare.tab` gives per-locus comparison statistics.\n\n* :code:`hipstr_vs_eh-samplecompare.tab` gives per-sample comparison statistics::\n    sample   metric-conc-seq    metric-conc-len    numcalls\n    NA12891  0.9540475554368154 0.9746192893401016 3743\n    NA12878  0.9526864474739375 0.9740711039828923 3741\n    NA12892  0.953401178361007  0.9737546866630958 3734\n\n:code:`mergeSTR` will also output several plots to visualize the comparison results:\n\n* :code:`hipstr_vs_eh-samplecompare.pdf`\n\n.. image:: hipstr_vs_eh-samplecompare.jpg\n   :width: 300\n\n* :code:`hipstr_vs_eh-locuscompare.pdf`\n\n.. image:: hipstr_vs_eh-locuscompare.jpg\n   :width: 300\n\n* :code:`hipstr_vs_eh-bubble-periodALL.pdf`\n\n.. image:: hipstr_vs_eh-bubble-periodALL.jpg\n   :width: 300\n\n"
+            "text": "trtools.associaTR module\n---------------------------\n\n.. automodule:: trtools.associaTR\n  :imported-members:\n\n"
           },
           {
-            "file": "doc/VIGNETTE-COMPARE.rst",
+            "file": "doc/trtools.compareSTR.rst",
             "origin": "repo",
-            "text": "Comparing TR calls across different parameter sets\n==================================================\n\nTools used: compareSTR\n\nThis vignette shows how to use :code:`compareSTR` to compare two VCF files generated using the same set of reference TRs. In this example, we use VCF files :code:`c57_ex1.vcf.gz` and :code:`c57_ex2.vcf.gz` available at https://github.com/gymrek-lab/TRTools/tree/master/example-files. These VCF files were generated by GangSTR on a mouse dataset using two different sets of stutter parameters.\n\nTo run :code:`compareSTR`::\n\n\tcompareSTR \\\n    \t--vcf1 c57_ex1.vcf.gz \\\n    \t--vcf2 c57_ex2.vcf.gz \\\n        --vcftype1 gangstr \\\n        --vcftype2 gangstr \\\n        --out c57-compare \\\n        --stratify-fields DP \\\n        --stratify-binsizes 0:50:10 \\\n        --bubble-min -10 --bubble-max 10\n\nLet's go through what each option did:\n\n* :code:`--vcf1` and :code:`--vcf2` give the name of the two VCF files being compared.\n* :code:`--vcftype1` and :code:`--vcftype2` give the types of the two VCF files being compared\n* :code:`--out` is the required output prefix. \n* :code:`--stratify-fields DP` and :code:`--stratify-binsizes 0:50:10` tell the script to compute overall concordance metrics stratifying by the DP field (coverage) in bins of 10 ranging from 0 to 50. Since we didn't specify which file to apply the stratification to with :code:`--stratify-file`, it gets applied to both.\n* :code:`--bubble-min -10 --bubble-max 10` give the axis range of the bubble plot to show (see below).\n\nThis will output a number of files. We'll peek at a couple of them. \n\n* :code:`c57-compare-overall.tab` will give overall concordance info::\n\n\tperiod\tDP\tconcordance-seq\tconcordance-len\tr2\tnumcalls\n\tALL\tNA\t0.9760415527610716\t0.9760415527610716\t0.9909303005952199\t91450\n\tALL\t0.0-10.0\t1.0\t1.0\t1.0\t266\n\tALL\t10.0-20.0\t0.9426900584795321\t0.9426900584795321\t0.9995028621738471\t855\n\tALL\t20.0-30.0\t0.9285714285714286\t0.9285714285714286\t0.9950024662641009\t1218\n\tALL\t30.0-40.0\t0.9548577036310107\t0.9548577036310107\t0.9780821396586636\t3057\n\tALL\t40.0-50.0\t0.9739065606361829\t0.9739065606361829\t0.9880478071563313\t8048\n\nHere, the first line gives the overall concordance. The lines below are stratified by DP value. For each set, the concordance (percent of calls matching), r2 (Pearson correlation between allele calls), and number of calls in each group is shown.\n\n* :code:`c57-compare-callcompare.tab` gives a call by call comparison, which is useful for looking at exactly which loci/sample calls were discordant.\n\n* :code:`c57-compare-locuscompare.tab` and :code:`c57-compare-samplecompare.tab` give locus and sample level concordance. In this case these are not very interesting since we have only one sample being compared. But in other settings, these files can be used to identify poorly performing samples or loci.\n\n* :code:`c57-compare-bubble-periodALL.pdf` plots the genotypes in file 1 vs. file 2. Genotypes are given in terms of the sum across both alleles of the repeat units different from the reference. Bubble sizes give the number of calls represented by each point. This plot is shown below:\n\n.. image:: c57-compare-bubble-periodALL.jpg\n   :width: 600\n\nSince we used :code:`--bubble-min -10 --bubble-max 10`, the plot goes only from -10 to +10. This plot can be useful in evaluating the effects of varying different parameters on calling. For example, we can see from this plot that there are quite a few calls that are called longer in file 2 vs. file 1. \n\n"
+            "text": "trtools.compareSTR module\n---------------------------\n\n.. automodule:: trtools.compareSTR\n  :imported-members:\n\n"
           },
           {
-            "file": "doc/VIGNETTE-FILTER-QC.rst",
+            "file": "doc/trtools.dumpSTR.filters.rst",
             "origin": "repo",
-            "text": "Filtering and QC of VCFs\n========================\n\nTools used: dumpSTR, qcSTR\n\nThis vignette shows how to use :code:`dumpSTR` to filter a VCF and :code:`qcSTR` to visualize some basic QC metrics. For this example, we use the file :code:`trio_chr21_popstr.sorted.vcf.gz` available at https://github.com/gymrek-lab/TRTools/tree/master/example-files. This file was generated on samples NA12878, NA12891, and NA12892 using popSTR.\n\nFirst, let's perform some filtering on the VCF::\n\n  dumpSTR --vcf trio_chr21_popstr.sorted.vcf.gz --popstr-require-support 2 --popstr-min-call-DP 10 \\\n      --out popstr-filtered --min-locus-callrate 1\n  bgzip -f popstr-filtered.vcf\n  tabix -p vcf popstr-filtered.vcf.gz\n\nThis command filters calls with depth of less than 10 or with alleles supported by less than 2 reads, and loci with any missing genotypes. Now, we can run :code:`qcSTR` on the filtered VCF::\n\n  qcSTR --vcf popstr-filtered.vcf.gz --out popstr-qc\n\nThis will output the following files:\n\n* :code:`popstr-qc-sample-callnum.pdf`\n\n.. image:: popstr-qc-sample-callnum.jpg\n   :width: 300\n\nThis shows the number of calls per sample.\n\n* :code:`popstr-qc-diffref-histogram.pdf`\n\n.. image:: popstr-qc-diffref-histogram.jpg\n   :width: 300\n\nThis shows the distribution of allele sizes relative to the reference genome.\n\n* :code:`popstr-qc-diffref-bias.pdf`\n\n.. image:: popstr-qc-diffref-bias.jpg\n   :width: 300\n\nThis shows the difference in allele size from the reference as a function of the reference length. We can see as expected calls are biased toward deletions for longer TRs.\n"
-          },
-          {
-            "file": "doc/VIGNETTE-STATSTR.rst",
-            "origin": "repo",
-            "text": "Computing per-locus TR statistics\n=================================\n\nTools used: mergeSTR, statSTR\n\nThis vignette shows how to use :code:`mergeSTR` to merge two VCF files and :code:`statSTR` to compute statistics across different sample groups for an example TR locus. It uses the example VCF files :code:`ceu_ex.vcf.gz` and :code:`yri_ex.vcf.gz` available at https://github.com/gymrek-lab/TRTools/tree/master/example-files. These VCFs were generated by GangSTR on samples sequenced by the 1000 Genomes Project. They have already been sorted and indexed.\n\nAfter downloading the VCF files, we can use :code:`mergeSTR` to merge them into a single VCF::\n\n\tmergeSTR --vcfs ceu_ex.vcf.gz,yri_ex.vcf.gz --out merged\n\nThis will create the output :code:`merged.vcf`. We should zip and index the file::\n\n\tbgzip merged.vcf\n\ttabix -p vcf merged.vcf.gz\n\nNow, we can use :code:`statSTR` to compute various TR-level statistics across all samples or different groups of samples. Below, we'll use statSTR to compute mean allele length, heterozygosity, and allele counts, separately for each population at each locus::\n\n\t# Get the CEU and YRI sample lists\n\tbcftools query -l yri_ex.vcf.gz > yri_samples.txt\n\tbcftools query -l ceu_ex.vcf.gz > ceu_samples.txt\n\n\t# Run statSTR on region chr21:35348646-35348646 (hg38)\n\tstatSTR \\\n        --vcf merged.vcf.gz \\\n    \t--samples yri_samples.txt,ceu_samples.txt \\\n    \t--sample-prefixes YRI,CEU \\\n    \t--out stdout \\\n    \t--mean --het --acount \\\n    \t--use-length \\\n    \t--region chr21:34351482-34363028\n\nLet's go through what each option did:\n\n* :code:`--vcf` gives the required input VCF file. Since we'll be using the :code:`--region` option, the file needs to be sorted, bgzipped, and indexed.\n* :code:`--out` is the required output prefix. Use :code:`stdout` as in the above example to output to the terminal screen.\n* :code:`--samples` gives a comma-separated list of files containing sample groups to plot separately. Here we want to compute YRI and CEU stats separately and have provided two files with the teo sample lists.\n* :code:`--sample-prefixes` tells the script what to name the outputs for the different sample groups. These labels get used in the column headers of the output file.\n* :code:`--region`: tells the script which region to process. Here we're just processing a couple loci for the sake of example.\n* :code:`--mean`: outputs a column with the mean repeat length (in terms of number of repeat units)\n* :code:`--het`: outputs a column with heterozygosity of the locus\n* :code:`--acount`: outputs a column with allele counts at each locus\n* :code:`--use-length`: Means to consider only allele lengths, rather than sequences, when computing statistics. \n\nHere, since we have two labeled sample lists, columns will be named: :code:`<stat>-YRI` and :code:`<stat>-CEU`, where stat is either mean, het, or acount.\n\nThe above command outputs the following::\n\n\tchrom\tstart\tend\tacount-YRI\tacount-CEU\thet-YRI\thet-CEU\tmean-YRI\tmean-CEU\n\tchr21\t34351482\t34351499\t9.0:190,10.0:24\t9.0:192,10.0:4\t0.19914403004629233\t0.03998334027488548\t9.11214953271028\t9.020408163265305\n\tchr21\t34358397\t34358411\t14.0:19,15.0:180,16.0:15\t15.0:196\t0.279718752729496\t0.0\t14.981308411214952\t15.0\n\tchr21\t34361277\t34361288\t3.0:214\t3.0:196\t0.0\t0.0\t3.0\t3.0\n\tchr21\t34362436\t34362447\t3.0:214\t3.0:196\t0.0\t0.0\t3.0\t3.0\n\tchr21\t34362864\t34362881\t3.0:212\t3.0:196\t0.0\t0.0\t3.0\t3.0\n\tchr21\t34363028\t34363039\t4.0:65,5.0:149\t4.0:142,5.0:54\t0.42296270416630277\t0.3992086630570595\t4.696261682242991\t4.275510204081632\n\nSo we can see, for example, that at the TR at chr21:34351482-34351499, there were 109 YRI alleles with 9 repeats and 24 with 10 repeats. Similarly, the mean length was 9.1 in YRI and 9.0 in CEU.\n\n"
+            "text": "trtools.dumpSTR.filters module\n------------------------------\n\n.. automodule:: trtools.dumpSTR.filters\n\n"
           }
         ],
         "tool_names": [
@@ -1535,15 +1566,17 @@
           "wishlist.txt"
         ],
         "tree_truncated": false,
-        "upstream_files": {}
+        "upstream_files": {
+          "dev-env.yml": "channels:\n  - conda-forge\n  - bioconda\n  - nodefaults\ndependencies:\n  - conda-forge::python=3.8 # the lowest version of python that we formally support\n  - conda-forge::pip==24.0\n  - bioconda::bcftools==1.20\n  - bioconda::art==2016.06.05\n  - conda-forge::poetry==1.8.3 # keep in sync with release.yml\n  - conda-forge::nox==2024.4.15\n  - conda-forge::poetry-plugin-export==1.8.0\n  - pip:\n    - nox-poetry==1.0.3\n    - poetry-conda==0.1.1\n"
+        }
       },
       "limitations": [
         "install_profile_unsupported",
-        "no_command",
-        "no_reference_dataset"
+        "input_undetermined"
       ],
       "caveat_items": [
-        "Environment: no proven installation profile; STRhub did not manufacture installation steps."
+        "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
+        "Run command: the one documented in doc/index.rst (line 151), unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes."
       ]
     }
   },
@@ -1553,11 +1586,11 @@
         "method": "pip",
         "evidence_source": "repo_file:pyproject.toml"
       },
-      "command": null,
-      "input_kind": {
-        "value": "vcf",
-        "evidence_source": null
+      "command": {
+        "value": "test_trtools.sh",
+        "evidence_source": "doc/index.rst:L151"
       },
+      "input_kind": null,
       "supported_platforms": [
         {
           "platform": "ont",
@@ -1581,13 +1614,7 @@
     },
     "harness_choices": {
       "dataset": null,
-      "platform": {
-        "selected": "ont",
-        "basis": "upstream_single_platform",
-        "supported_platforms": [
-          "ont"
-        ]
-      },
+      "platform": null,
       "assembly": {
         "selected": null,
         "basis": "upstream_stated",
@@ -1606,47 +1633,74 @@
     "code": "undetermined",
     "title": "Could not be determined",
     "basis": "recipe",
-    "reason": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed.",
+    "reason": "An installation step is outside this profile (doc/index.rst, line 77: `conda run -n trtools poetry install`); STRhub does not interpret, complete or skip it.",
     "readme_gaps": [
       {
-        "item": "command",
-        "text": "No command line invoking the tool was found in the README's code blocks."
+        "item": "command_input",
+        "text": "The README's example commands do not show where the input file goes."
+      },
+      {
+        "item": "input",
+        "text": "The README does not say what kind of data the tool takes (FASTQ or BAM; Illumina or nanopore; reference build)."
       }
     ],
     "status_code": "UNVERIFIED_INSUFFICIENT_DOCS",
+    "failure_phase": "pre_execution",
+    "content_verified": false,
+    "output_status": "no_output",
     "blockers": [
       {
-        "code": "no_command",
-        "what": "No command line invoking the tool was found in the README.",
+        "code": "install_not_copyable",
+        "what": "An installation step is outside this profile (doc/index.rst, line 77: `conda run -n trtools poetry install`); STRhub does not interpret, complete or skip it.",
         "ask_owner": {
-          "title": "Document the command that runs the tool",
-          "body": "STRhub Verified could not find, in the README, a command line that invokes the tool. A one-line example with an input file and the output it writes would let a new user run it and let STRhub verify it automatically."
+          "title": "Write the installation as commands that can be copied and run",
+          "body": "STRhub Verified reads the installation from the repository's documentation and runs it exactly as written, adding nothing. At this commit it could not follow it. Writing the installation as plain commands in one code block (apt, conda, pip, make or cmake, with the files they name in the repository) lets a new user, a reviewer and STRhub install the tool by copying it. The forms it can follow are listed in the guide: https://strhub.app/verified/requirements What stopped it: An installation step is outside this profile (doc/index.rst, line 77: `conda run -n trtools poetry install`); STRhub does not interpret, complete or skip it."
         }
       },
       {
-        "code": "no_reference_dataset",
-        "what": "STRhub has no reference sample of the kind this tool reads, and the repository ships no example to run, so nothing was executed.",
+        "code": "input_undetermined",
+        "what": "STRhub could not identify a declared input file format (such as BAM or FASTQ) or a runnable CLI example in the evaluated documentation, so nothing was executed.",
         "ask_owner": {
-          "title": "Ship a small example dataset",
-          "body": "STRhub Verified could not run the tool: it holds no public reference sample of the input type the README describes, and the repository ships no example data. A small example (a few reads and the expected output) would let a new user, and STRhub, run it end-to-end."
-        }
-      },
-      {
-        "code": "build_failed",
-        "what": "The environment did not build from the install steps found in the repository.",
-        "ask_owner": {
-          "title": "Build fails from a clean checkout",
-          "body": "STRhub Verified tried to build the tool from a clean checkout at the pinned commit, following the repository's own install steps, and the build failed. The build log is linked from the run."
+          "title": "Document the expected input format and a runnable CLI example",
+          "body": "STRhub Verified could not identify from the evaluated documentation what input file format a command-line run expects (for example BAM, FASTQ, or another file format). Stating the expected input format and a copyable CLI example in README.md would let users and automated checks run it without guessing."
         }
       }
     ]
   },
+  "output_verification": {
+    "io_passed": false,
+    "content_verified": false,
+    "status": "no_output",
+    "note": "No verified output file produced in this run.",
+    "note_es": "No se gener\u00f3 archivo de salida verificado en esta corrida."
+  },
+  "assisted_run": {
+    "schema": "strhub-assisted-remediation/1",
+    "attempted": false,
+    "evaluated": true,
+    "passed": false,
+    "level": "available",
+    "skip_reason_code": "input_undetermined",
+    "skip_reason": "Automated Run 2 was evaluated, and STRhub could not identify a declared sequencing input format (such as BAM or FASTQ) or a runnable CLI example in the evaluated documentation, so automatic staging stopped without guessing.",
+    "gates": {
+      "available": true,
+      "installs": false,
+      "runs": false,
+      "io": false,
+      "content": false
+    },
+    "adjustments": []
+  },
   "step1": {
-    "code": "ours",
-    "headline": "STRhub could not attempt the documented run.",
-    "body": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed. The limitation is ours. Nothing here is a finding about the tool.",
-    "missing": [],
-    "missing_text": [],
+    "code": "cannot_tell",
+    "headline": "As documented, a third party cannot tell how to run it.",
+    "body": "An installation step is outside this profile (doc/index.rst, line 77: `conda run -n trtools poetry install`); STRhub does not interpret, complete or skip it. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the repository documentation (README, linked docs, and build files) at this commit. We suggest adding it so you can try the link again on the new commit.",
+    "missing": [
+      "install"
+    ],
+    "missing_text": [
+      "Installation, copyable"
+    ],
     "guide": "docs/GUIA-PASO-1.md"
   },
   "certificate": {
@@ -1673,13 +1727,18 @@
         "key": "output",
         "label": "Output generated",
         "status": "NOT ATTEMPTED"
+      },
+      {
+        "key": "content",
+        "label": "Plausible output",
+        "status": "NOT ATTEMPTED"
       }
     ],
     "summary": {
       "purpose": "Evaluate whether the tool installs, runs end-to-end, and produces structurally valid output.",
       "result": "Could not be determined",
       "reached": "Available, 1/5 gates passed",
-      "why": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed.",
+      "why": "An installation step is outside this profile (doc/index.rst, line 77: `conda run -n trtools poetry install`); STRhub does not interpret, complete or skip it.",
       "scope": "Installation, execution, and output structure evaluation.",
       "not_evaluated": [
         "Genotype accuracy",
@@ -1699,7 +1758,7 @@
       },
       {
         "title": "Verdict: Could not be determined",
-        "body": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed."
+        "body": "An installation step is outside this profile (doc/index.rst, line 77: `conda run -n trtools poetry install`); STRhub does not interpret, complete or skip it."
       },
       {
         "title": "Reproducibility not established",
@@ -1707,24 +1766,24 @@
       }
     ],
     "out_of_scope": [
-      "Genotype correctness or accuracy",
-      "Concordance against known truth sets",
-      "Sensitivity, specificity, or stutter performance",
-      "Allele calling accuracy or forensic casework suitability",
-      "Regulatory compliance or ISO accreditation",
-      "Multi-laboratory or multi-dataset reproducibility"
+      "Interactive R or Python library packages without a standalone CLI executable",
+      "Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software",
+      "Comparative benchmarking or performance ranking across competing tools",
+      "Genotype correctness, allele calling accuracy, or concordance against truth sets",
+      "Sensitivity, specificity, stutter modeling, or mixture deconvolution",
+      "Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)"
     ],
     "limitations": [
-      "Single reference dataset per input type",
+      "Single reference dataset slice per input type (not a multi-dataset benchmark)",
       "Single containerized environment (Docker / ubuntu-22.04)",
-      "No truth-set comparison or ground-truth genotypes",
-      "No accuracy or concordance assessment",
-      "No forensic or clinical validation of results",
+      "No comparative benchmarking or performance ranking across competing tools",
+      "No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment",
+      "No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)",
       "No sequencing data were processed because execution did not complete"
     ],
     "scope": {
-      "statement": "Independent automated evaluation of reproducible execution. It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized environment.",
-      "not": "This is not an analytical validation. Genotype accuracy, concordance, forensic suitability, and regulatory compliance are out of scope.",
+      "statement": "Independent evaluation of reproducible execution for Linux command-line (CLI) STR profiling and genotyping tools on MPS/NGS sequencing reads (FASTQ, BAM, CRAM). It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized CPU container.",
+      "not": "This is not a comparative benchmark or an analytical validation. Interactive R or Python library packages without a standalone CLI, desktop graphical interfaces (GUI), capillary electrophoresis (.fsa/.hid) software, and analytical laboratory claims (genotype accuracy, concordance, forensic casework suitability, or SWGDAM/ISFG/ISO 17025 accreditation) are out of scope.",
       "disclaimer": "Each result is a dated snapshot, verified on the tool's public repository at a pinned commit. STRhub does not store tool source code."
     }
   }
