@@ -381,3 +381,71 @@ def test_h6a_unproven_multi_sample_reports_specific_reason_and_structural_region
         command="maletool --bam s.bam -o out.tsv",
     )
     assert r_ystr["best"] == "illumina-bam-hg38-y"
+
+
+def test_build_catalogue_exports_out_of_scope_and_stage2_attempt_flags(tmp_path):
+    import build_index
+
+    reports_dir = tmp_path / "reports"
+    reports_dir.mkdir()
+    gates_avail = {"available": True, "installs": False, "runs": False, "io": False, "content": False}
+
+    # 1) Interactive R library -> out_of_scope=True
+    (reports_dir / "rlib.json").write_text(json.dumps({
+        "schema": "strhub-verified/1",
+        "instrument": "documented",
+        "tool": {"name": "RLib", "version": "0.1"},
+        "source": {"repo": "https://github.com/fictional/rlib", "ref_resolved": "1" * 40},
+        "level": "available",
+        "gates": gates_avail,
+        "verdict": {"code": "undetermined", "basis": "scope", "reason": "interactive library function call"},
+        "step1": {"code": "ours", "headline": "h", "body": "b", "missing": [], "guide": "g"},
+        "assisted_run": {"attempted": False, "passed": False, "level": "available", "skip_reason_code": "non_cli_library"},
+    }))
+
+    # 2) Missing docs steps -> out_of_scope=False
+    (reports_dir / "missingdocs.json").write_text(json.dumps({
+        "schema": "strhub-verified/1",
+        "instrument": "documented",
+        "tool": {"name": "MissingDocs", "version": "0.1"},
+        "source": {"repo": "https://github.com/fictional/missingdocs", "ref_resolved": "2" * 40},
+        "level": "available",
+        "gates": gates_avail,
+        "verdict": {"code": "undetermined", "basis": "readme", "reason": "No command found."},
+        "step1": {"code": "cannot_tell", "headline": "h", "body": "b", "missing": ["command"], "guide": "g"},
+        "assisted_run": {"attempted": False, "passed": False, "level": "available", "skip_reason_code": "no_run_command"},
+    }))
+
+    # 3) Stage 1 undetermined + Stage 2 attempted runtime failure -> assisted_attempted=True, assisted_level="installs"
+    (reports_dir / "s2runtimefail.json").write_text(json.dumps({
+        "schema": "strhub-verified/1",
+        "instrument": "documented",
+        "tool": {"name": "S2RuntimeFail", "version": "0.1"},
+        "source": {"repo": "https://github.com/fictional/s2fail", "ref_resolved": "3" * 40},
+        "level": "available",
+        "gates": gates_avail,
+        "verdict": {"code": "undetermined", "basis": "recipe", "reason": "install outside profile"},
+        "step1": {"code": "cannot_tell", "headline": "h", "body": "b", "missing": ["install"], "guide": "g"},
+        "assisted_run": {
+            "attempted": True,
+            "passed": False,
+            "level": "installs",
+            "gates": {"available": True, "installs": True, "runs": False, "io": False, "content": False},
+            "execution_trace": {
+                "build": {"executed": True, "exit_code": 0, "passed": True, "reused_stage1_image": False},
+                "run": {"executed": True, "exit_code": 1, "passed": False, "container_invocations": 1, "attempts": [{"dataset": "ont-bam-hg38", "adopted": True, "exit_code": 1}]},
+                "io_verified": False,
+                "content_verified": False,
+            },
+        },
+    }))
+
+    cat = build_index.build_catalogue(reports_dir)
+    by_slug = {e["slug"]: e for e in cat["tools"]}
+    assert by_slug["rlib"]["out_of_scope"] is True
+    assert by_slug["rlib"]["assisted_attempted"] is False
+    assert by_slug["missingdocs"]["out_of_scope"] is False
+    assert by_slug["missingdocs"]["assisted_attempted"] is False
+    assert by_slug["s2runtimefail"]["out_of_scope"] is False
+    assert by_slug["s2runtimefail"]["assisted_attempted"] is True
+    assert by_slug["s2runtimefail"]["assisted_level"] == "installs"

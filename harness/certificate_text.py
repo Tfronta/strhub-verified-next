@@ -956,6 +956,56 @@ def is_cli_mapping_pause(cfg: dict) -> bool:
     )
 
 
+def is_genuine_scope_boundary(cfg: dict) -> bool:
+    """Authoritative predicate for `"Outside automated scope"`: true only for
+    genuine runner boundaries (GPU, GUI, OS, license, `.dockerignore`),
+    unsupported input/cohort modalities (FAST5/POD5, `.fsa`/`.hid`, MAF,
+    mandatory cohort/trio), or interactive non-CLI library packages."""
+    gates = dict(cfg.get("gates") or {})
+    verdict = cfg.get("verdict") or {}
+    assisted = cfg.get("assisted_run") or {}
+    step1 = cfg.get("step1") or {}
+    code = verdict.get("code")
+    if (
+        _strict_runs(verdict, gates)
+        or assisted.get("passed") is True
+        or assisted.get("attempted") is True
+        or code == "fails"
+    ):
+        return False
+    if is_non_shell_library_call(cfg) or is_capillary_fsa_report(cfg):
+        return True
+    if (
+        has_undetermined_input_gap(cfg)
+        or has_pre_fix_false_scope_gap(cfg)
+        or is_cli_mapping_pause(cfg)
+    ):
+        return False
+    skip_code = str(assisted.get("skip_reason_code") or "")
+    if skip_code in (
+        "unsupported_input_type",
+        "non_cli_library",
+        "hardware_or_license",
+        "runner_resource_boundary",
+        "dockerignore_present",
+    ):
+        return True
+    if step1.get("code") == "cannot_tell":
+        return False
+    proc_rev = cfg.get("procedure_review") or {}
+    return bool(
+        code == "out_of_scope"
+        or proc_rev.get("blocker") == "missing_input"
+        or step1.get("code") == "ours"
+        or verdict.get("basis") in ("strhub_infra", "scope", "strhub")
+        or (
+            not step1.get("code")
+            and cfg.get("execution_finding_established") is False
+            and code not in ("undetermined", "fails")
+        )
+    )
+
+
 def plain_conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
     """Short, everyday-language conclusion in four bullet topics for a reader
     with no software or version-control background (no git/commit/Docker/CLI jargon)."""
@@ -971,26 +1021,7 @@ def plain_conclusion_items_for(cfg: dict) -> list[tuple[str, str]]:
     cli_pause = is_cli_mapping_pause(cfg)
     non_cli_lib = is_non_shell_library_call(cfg)
     capillary_fsa = is_capillary_fsa_report(cfg)
-    ours = (
-        non_cli_lib
-        or capillary_fsa
-        or (
-            not cli_pause
-            and not has_undetermined_input_gap(cfg)
-            and not has_pre_fix_false_scope_gap(cfg)
-            and step1.get("code") != "cannot_tell"
-            and (
-                step1.get("code") == "ours"
-                or code == "out_of_scope"
-                or verdict.get("basis") in ("strhub_infra", "scope", "strhub")
-                or (
-                    not step1.get("code")
-                    and cfg.get("execution_finding_established") is False
-                    and code not in ("undetermined", "fails")
-                )
-            )
-        )
-    )
+    ours = is_genuine_scope_boundary(cfg)
 
     if strict_runs:
         t1 = (

@@ -23,7 +23,12 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import publish_layout  # noqa: E402
-from certificate_text import headline, COLOR_HEX  # noqa: E402
+from certificate_text import (  # noqa: E402
+    COLOR_HEX,
+    headline,
+    is_cli_mapping_pause,
+    is_genuine_scope_boundary,
+)
 from execution_contract import presentation_errors  # noqa: E402
 
 LABELS = {"none": "not run", "available": "Available", "installs": "Installs",
@@ -173,8 +178,12 @@ def _summary_entry(slug: str, r: dict, prefix: str = "") -> dict:
     verdict_obj = r.get("verdict") or {}
     gates_obj = r.get("gates") or {}
     assisted_obj = r.get("assisted_run") or {}
+    assisted_attempted = bool(assisted_obj.get("attempted"))
     assisted_runs = bool(assisted_obj.get("passed"))
-    assisted_level = assisted_obj.get("level") if assisted_obj.get("attempted") else None
+    assisted_level = assisted_obj.get("level") if assisted_attempted else None
+    is_curated_entry = r.get("instrument") == "curated"
+    out_of_scope = False if is_curated_entry else bool(is_genuine_scope_boundary(r))
+    cli_mapping_paused = False if is_curated_entry else bool(is_cli_mapping_pause(r))
     content_verified = bool(
         verdict_obj["content_verified"]
         if "content_verified" in verdict_obj
@@ -207,8 +216,11 @@ def _summary_entry(slug: str, r: dict, prefix: str = "") -> dict:
         # re-deriving it from the gates.
         "verdict": verdict_obj.get("code"),
         "verdict_basis": verdict_obj.get("basis"),
+        "assisted_attempted": assisted_attempted,
         "assisted_runs": assisted_runs,
         "assisted_level": assisted_level,
+        "out_of_scope": out_of_scope,
+        "cli_mapping_paused": cli_mapping_paused,
         "content_verified": content_verified,
         "errors_reported": errors_reported,
         "generated": r.get("generated"),
@@ -244,8 +256,11 @@ def _version_entry(slug: str, sha: str | None, r: dict, prefix: str, reports: pa
         "label": e["label"],
         "verdict": e["verdict"],
         "verdict_basis": e["verdict_basis"],
+        "assisted_attempted": e.get("assisted_attempted", False),
         "assisted_runs": e["assisted_runs"],
         "assisted_level": e["assisted_level"],
+        "out_of_scope": e.get("out_of_scope", False),
+        "cli_mapping_paused": e.get("cli_mapping_paused", False),
         "content_verified": e["content_verified"],
         "errors_reported": e["errors_reported"],
         "ci_run": e["ci_run"],
