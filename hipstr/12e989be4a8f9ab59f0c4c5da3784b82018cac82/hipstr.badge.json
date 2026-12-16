@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "STRhub Verified",
-  "message": "Runs as documented",
-  "color": "green"
+  "message": "Could not be determined",
+  "color": "lightgrey"
 }
