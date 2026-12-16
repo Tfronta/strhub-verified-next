@@ -22,12 +22,12 @@
     ],
     "source": "generated"
   },
-  "generated": "2026-11-22T19:14:34+00:00",
-  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059554498",
+  "generated": "2026-12-16T18:19:32+00:00",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870020740",
   "run": {
-    "cmd": "mleHp = inferEvidence(evidData,popFreq,refData,hypHp , calibration, verbose=FALSE)",
+    "cmd": "dat = insertMissingTrueAlleles(dat)",
     "cwd": ".",
-    "effective_cmd": "cd '.' && touch /tmp/.strhub_mark && ( mleHp = inferEvidence(evidData,popFreq,refData,hypHp , calibration, verbose=FALSE) ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
+    "effective_cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; dat = insertMissingTrueAlleles(dat) ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
     "step_outcome": "skipped"
   },
   "instrument": "documented",
@@ -70,7 +70,7 @@
   ],
   "scope": "Assessment of documented execution in the stated environment and output format. Concerns reproducible execution only; no claim of accuracy, casework fitness, or regulatory validation.",
   "upstream": {
-    "checked": "2026-11-22T19:14:35+00:00",
+    "checked": "2026-12-16T18:19:33+00:00",
     "repo_exists": true,
     "ref_exists": true,
     "default_branch": "master",
@@ -89,9 +89,9 @@
       "claim": "run_command",
       "kind": "doc",
       "path": "doc/MPSproto_tutorial.Rmd",
-      "line": 181,
-      "text": "mleHp = inferEvidence(evidData,popFreq,refData,hypHp , calibration, verbose=FALSE)",
-      "url": "https://github.com/oyvble/MPSproto/blob/16080a8c7a71493d89670ba39f2a33779c62dccf/doc/MPSproto_tutorial.Rmd#L181"
+      "line": 47,
+      "text": "dat = insertMissingTrueAlleles(dat)",
+      "url": "https://github.com/oyvble/MPSproto/blob/16080a8c7a71493d89670ba39f2a33779c62dccf/doc/MPSproto_tutorial.Rmd#L47"
     }
   ],
   "repo_test_data": {
@@ -104,7 +104,7 @@
     "source": "detect_recipe",
     "items": [
       "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
-      "Run command: the one documented in doc/MPSproto_tutorial.Rmd (line 181), rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes."
+      "Run command: the one documented in doc/MPSproto_tutorial.Rmd (line 47), unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes."
     ]
   },
   "install_detail": {
@@ -115,14 +115,22 @@
   "procedure_review": {
     "may_say_runs": false,
     "status_code": "UNVERIFIED_INSUFFICIENT_DOCS",
-    "basis": "recipe",
+    "basis": "scope",
     "attribution": "strhub",
-    "blocker": "missing_input",
-    "reason": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed.",
+    "blocker": "non_shell_api",
+    "reason": "STRhub Verified evaluates standalone Linux command-line tools on MPS/NGS sequencing reads; interactive library or R function APIs without a CLI entry point are outside the automated scope. Automatic verification stopped at this scope boundary without executing or faulting the software.",
     "amendments": [
+      {
+        "code": "non_shell_api",
+        "what": "STRhub Verified evaluates standalone Linux command-line tools on MPS/NGS sequencing reads; interactive library or R function APIs without a CLI entry point are outside the automated scope."
+      },
       {
         "code": "install_not_copyable",
         "what": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub."
+      },
+      {
+        "code": "input_undetermined",
+        "what": "STRhub could not identify a declared input file format in the evaluated documentation, and no runnable CLI example was detected, so automatic staging stopped without guessing."
       }
     ],
     "inferences": {
@@ -131,7 +139,7 @@
         "verified": false
       },
       "run_command": {
-        "evidence_source": "doc/MPSproto_tutorial.Rmd:L181",
+        "evidence_source": "doc/MPSproto_tutorial.Rmd:L47",
         "verified": true,
         "kind": "doc",
         "path": "doc/MPSproto_tutorial.Rmd",
@@ -157,8 +165,8 @@
           "evidence_source": "repo_file:DESCRIPTION"
         },
         "command": {
-          "value": "mleHp = inferEvidence(evidData,popFreq,refData,hypHp , calibration, verbose=FALSE)",
-          "evidence_source": "doc/MPSproto_tutorial.Rmd:L181"
+          "value": "dat = insertMissingTrueAlleles(dat)",
+          "evidence_source": "doc/MPSproto_tutorial.Rmd:L47"
         },
         "input_kind": null,
         "supported_platforms": [],
@@ -179,11 +187,7 @@
       },
       "harness_choices": {
         "dataset": null,
-        "platform": {
-          "selected": "illumina",
-          "basis": "counted_unproven",
-          "supported_platforms": []
-        },
+        "platform": null,
         "assembly": null,
         "regions_layout": null,
         "base_environment": null
@@ -205,36 +209,36 @@
     },
     "command_review": {
       "profile": "strhub-upstream-procedure/1",
-      "cited": "mleHp = inferEvidence(evidData,popFreq,refData,hypHp , calibration, verbose=FALSE)",
-      "command": "mleHp = inferEvidence(evidData,popFreq,refData,hypHp , calibration, verbose=FALSE)",
+      "cited": "dat = insertMissingTrueAlleles(dat)",
+      "command": "dat = insertMissingTrueAlleles(dat)",
       "substitutions": [],
       "read_bindings": [],
       "limitations": [],
-      "expected": "mleHp = inferEvidence(evidData,popFreq,refData,hypHp , calibration, verbose=FALSE)",
-      "executed": "mleHp = inferEvidence(evidData,popFreq,refData,hypHp , calibration, verbose=FALSE)",
-      "cited_sha256": "8f256c0a5fb2fc12d9a7a65950ef40210c08a5fdee321ca14367f0ea5f39fe99",
-      "executed_sha256": "8f256c0a5fb2fc12d9a7a65950ef40210c08a5fdee321ca14367f0ea5f39fe99",
+      "expected": "dat = insertMissingTrueAlleles(dat)",
+      "executed": "dat = insertMissingTrueAlleles(dat)",
+      "cited_sha256": "6bea493eb9727f484832804464a06f135f6f7b397fe1565e63857762e1284ac9",
+      "executed_sha256": "6bea493eb9727f484832804464a06f135f6f7b397fe1565e63857762e1284ac9",
       "citations": [
         {
           "repo": "https://github.com/oyvble/MPSproto",
           "ref": "16080a8c7a71493d89670ba39f2a33779c62dccf",
           "path": "doc/MPSproto_tutorial.Rmd",
-          "line": 181,
+          "line": 47,
           "verified": true,
           "document_sha256": "9eb0046bdf6b1670d9e7a355962b0bbe7744a3f25a4ecb4a8e10eefb9eb4b821",
-          "command_sha256": "8f256c0a5fb2fc12d9a7a65950ef40210c08a5fdee321ca14367f0ea5f39fe99"
+          "command_sha256": "6bea493eb9727f484832804464a06f135f6f7b397fe1565e63857762e1284ac9"
         }
       ]
     },
-    "manifest_sha256": "b487ec2b92dbbeb844f8f18b690903c265593586c1f4390da6b8da75fc807d8c",
-    "evidence_sha256": "78f016119179d4e3dd674cf565bf9efae7d54fc4776ea34915bef9886c8c45ff",
+    "manifest_sha256": "09f117eb5888ac2a9b598a562fdd68bca9a0b757be64920260266c9370859ec4",
+    "evidence_sha256": "f4fdb8919d73b3ef62ac61cd6c25667a8778fe344902518885ddc9beb875f7c4",
     "evidence": {
       "schema": "strhub-procedure-evidence/1",
       "manifest": {
         "caveats": {
           "items": [
             "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
-            "Run command: the one documented in doc/MPSproto_tutorial.Rmd (line 181), rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes."
+            "Run command: the one documented in doc/MPSproto_tutorial.Rmd (line 47), unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes."
           ],
           "source": "detect_recipe"
         },
@@ -260,7 +264,7 @@
           "slug": "mpsproto"
         },
         "run": {
-          "cmd": "cd '.' && touch /tmp/.strhub_mark && ( mleHp = inferEvidence(evidData,popFreq,refData,hypHp , calibration, verbose=FALSE) ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
+          "cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; dat = insertMissingTrueAlleles(dat) ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
           "timeout_minutes": 20
         },
         "source": {
@@ -303,123 +307,213 @@
         },
         "commands": [
           {
-            "cmd": "mleHp = inferEvidence(evidData,popFreq,refData,hypHp , calibration, verbose=FALSE)",
-            "entry_point": true,
-            "evidence_source": "doc/MPSproto_tutorial.Rmd:L181",
+            "cmd": "dat = insertMissingTrueAlleles(dat)",
+            "entry_point": false,
+            "evidence_source": "doc/MPSproto_tutorial.Rmd:L47",
             "file": "doc/MPSproto_tutorial.Rmd",
-            "has_input_flag": true,
-            "has_output_flag": true,
+            "has_input_flag": false,
+            "has_output_flag": false,
             "help_only": false,
             "invokes": "R",
-            "line": 181,
+            "line": 47,
             "main_verb": true,
             "named_in_tree": true,
             "needs_external_aux": false,
+            "non_shell_api": true,
             "origin": "repo",
             "piped": false,
             "rst": false,
             "source_rank": 1,
-            "subcommand": "inferEvidence",
+            "subcommand": "insertMissingTrueAlleles",
             "synopsis": false
           },
           {
-            "cmd": "mleHd = inferEvidence(evidData,popFreq,refData,hypHd , calibration, verbose=FALSE)",
-            "entry_point": true,
-            "evidence_source": "doc/MPSproto_tutorial.Rmd:L182",
+            "cmd": "markerEfficiency = inferMarkerEfficiency(dat,AT,verbose = FALSE)",
+            "entry_point": false,
+            "evidence_source": "doc/MPSproto_tutorial.Rmd:L60",
             "file": "doc/MPSproto_tutorial.Rmd",
-            "has_input_flag": true,
-            "has_output_flag": true,
+            "has_input_flag": false,
+            "has_output_flag": false,
             "help_only": false,
             "invokes": "R",
-            "line": 182,
+            "line": 60,
             "main_verb": true,
             "named_in_tree": true,
             "needs_external_aux": false,
+            "non_shell_api": true,
             "origin": "repo",
             "piped": false,
             "rst": false,
             "source_rank": 1,
-            "subcommand": "inferEvidence",
+            "subcommand": "inferMarkerEfficiency",
             "synopsis": false
           },
           {
-            "cmd": "mleHp = inferEvidence(evidData,popFreq,refData,hypHp , calibration, verbose=FALSE,model=\"GA\")",
-            "entry_point": true,
-            "evidence_source": "doc/MPSproto_tutorial_advanced.Rmd:L58",
-            "file": "doc/MPSproto_tutorial_advanced.Rmd",
-            "has_input_flag": true,
-            "has_output_flag": true,
+            "cmd": "stutterData = getStutterData(dat, minStuttOccurence=5, verbose=FALSE)",
+            "entry_point": false,
+            "evidence_source": "doc/MPSproto_tutorial.Rmd:L68",
+            "file": "doc/MPSproto_tutorial.Rmd",
+            "has_input_flag": false,
+            "has_output_flag": false,
             "help_only": false,
             "invokes": "R",
-            "line": 58,
+            "line": 68,
             "main_verb": true,
             "named_in_tree": true,
             "needs_external_aux": false,
+            "non_shell_api": true,
             "origin": "repo",
             "piped": false,
             "rst": false,
-            "source_rank": 2,
-            "subcommand": "inferEvidence",
+            "source_rank": 1,
+            "subcommand": "getStutterData",
             "synopsis": false
           },
           {
-            "cmd": "mleHd = inferEvidence(evidData,popFreq,refData,hypHd , calibration, verbose=FALSE,model=\"GA\")",
-            "entry_point": true,
-            "evidence_source": "doc/MPSproto_tutorial_advanced.Rmd:L59",
-            "file": "doc/MPSproto_tutorial_advanced.Rmd",
-            "has_input_flag": true,
-            "has_output_flag": true,
+            "cmd": "stuttMod = inferStutterModel(stuttDat)#,print2pdf=\"StutterModel\")",
+            "entry_point": false,
+            "evidence_source": "doc/MPSproto_tutorial.Rmd:L75",
+            "file": "doc/MPSproto_tutorial.Rmd",
+            "has_input_flag": false,
+            "has_output_flag": false,
             "help_only": false,
             "invokes": "R",
-            "line": 59,
+            "line": 75,
             "main_verb": true,
             "named_in_tree": true,
             "needs_external_aux": false,
+            "non_shell_api": true,
             "origin": "repo",
             "piped": false,
             "rst": false,
-            "source_rank": 2,
-            "subcommand": "inferEvidence",
+            "source_rank": 1,
+            "subcommand": "inferStutterModel",
             "synopsis": false
           },
           {
-            "cmd": "mleHp = inferEvidence(evidData,popFreq,refData,hypHp , calibration, verbose=FALSE,model=\"NB\")",
-            "entry_point": true,
-            "evidence_source": "doc/MPSproto_tutorial_advanced.Rmd:L86",
-            "file": "doc/MPSproto_tutorial_advanced.Rmd",
-            "has_input_flag": true,
-            "has_output_flag": true,
+            "cmd": "noiseMod = inferNoiseModel(sampleNames=unique(dat$SampleName), locNames=locNames, noisedata=stutterData$noisedata, AT=AT)#,print2pdf=\"NoiseModel\")",
+            "entry_point": false,
+            "evidence_source": "doc/MPSproto_tutorial.Rmd:L94",
+            "file": "doc/MPSproto_tutorial.Rmd",
+            "has_input_flag": false,
+            "has_output_flag": false,
             "help_only": false,
             "invokes": "R",
-            "line": 86,
+            "line": 94,
             "main_verb": true,
             "named_in_tree": true,
             "needs_external_aux": false,
+            "non_shell_api": true,
             "origin": "repo",
             "piped": false,
             "rst": false,
-            "source_rank": 2,
-            "subcommand": "inferEvidence",
+            "source_rank": 1,
+            "subcommand": "inferNoiseModel",
             "synopsis": false
           },
           {
-            "cmd": "mleHd = inferEvidence(evidData,popFreq,refData,hypHd , calibration, verbose=FALSE,model=\"NB\")",
-            "entry_point": true,
-            "evidence_source": "doc/MPSproto_tutorial_advanced.Rmd:L87",
-            "file": "doc/MPSproto_tutorial_advanced.Rmd",
-            "has_input_flag": true,
-            "has_output_flag": true,
+            "cmd": "calibrateModel(dat,AT=11,minStuttOccurence=5,verbose=FALSE)",
+            "entry_point": false,
+            "evidence_source": "doc/MPSproto_tutorial.Rmd:L119",
+            "file": "doc/MPSproto_tutorial.Rmd",
+            "has_input_flag": false,
+            "has_output_flag": false,
             "help_only": false,
             "invokes": "R",
-            "line": 87,
+            "line": 119,
             "main_verb": true,
             "named_in_tree": true,
             "needs_external_aux": false,
+            "non_shell_api": true,
             "origin": "repo",
             "piped": false,
             "rst": false,
-            "source_rank": 2,
-            "subcommand": "inferEvidence",
+            "source_rank": 1,
+            "subcommand": "calibrateModel",
+            "synopsis": false
+          },
+          {
+            "cmd": "popFreq =  importMPSfreqs(freqFile)[[1]]",
+            "entry_point": false,
+            "evidence_source": "doc/MPSproto_tutorial.Rmd:L133",
+            "file": "doc/MPSproto_tutorial.Rmd",
+            "has_input_flag": false,
+            "has_output_flag": false,
+            "help_only": false,
+            "invokes": "R",
+            "line": 133,
+            "main_verb": true,
+            "named_in_tree": true,
+            "needs_external_aux": false,
+            "non_shell_api": true,
+            "origin": "repo",
+            "piped": false,
+            "rst": false,
+            "source_rank": 1,
+            "subcommand": "importMPSfreqs",
+            "synopsis": false
+          },
+          {
+            "cmd": "gen = genMPSevidence(calibration,NOC,popFreq,mu=1000,omega=0.1)",
+            "entry_point": false,
+            "evidence_source": "doc/MPSproto_tutorial.Rmd:L145",
+            "file": "doc/MPSproto_tutorial.Rmd",
+            "has_input_flag": false,
+            "has_output_flag": false,
+            "help_only": false,
+            "invokes": "R",
+            "line": 145,
+            "main_verb": true,
+            "named_in_tree": true,
+            "needs_external_aux": false,
+            "non_shell_api": true,
+            "origin": "repo",
+            "piped": false,
+            "rst": false,
+            "source_rank": 1,
+            "subcommand": "genMPSevidence",
+            "synopsis": false
+          },
+          {
+            "cmd": "evidData = importMPSsample(paste0(path,\"/MPS_evid2p.csv\") )",
+            "entry_point": false,
+            "evidence_source": "doc/MPSproto_tutorial.Rmd:L159",
+            "file": "doc/MPSproto_tutorial.Rmd",
+            "has_input_flag": false,
+            "has_output_flag": false,
+            "help_only": false,
+            "invokes": "R",
+            "line": 159,
+            "main_verb": true,
+            "named_in_tree": true,
+            "needs_external_aux": false,
+            "non_shell_api": true,
+            "origin": "repo",
+            "piped": false,
+            "rst": false,
+            "source_rank": 1,
+            "subcommand": "importMPSsample",
+            "synopsis": false
+          },
+          {
+            "cmd": "refData = importMPSsample(paste0(path,\"/MPS_evid2p_refs.csv\") )",
+            "entry_point": false,
+            "evidence_source": "doc/MPSproto_tutorial.Rmd:L160",
+            "file": "doc/MPSproto_tutorial.Rmd",
+            "has_input_flag": false,
+            "has_output_flag": false,
+            "help_only": false,
+            "invokes": "R",
+            "line": 160,
+            "main_verb": true,
+            "named_in_tree": true,
+            "needs_external_aux": false,
+            "non_shell_api": true,
+            "origin": "repo",
+            "piped": false,
+            "rst": false,
+            "source_rank": 1,
+            "subcommand": "importMPSsample",
             "synopsis": false
           }
         ],
@@ -446,10 +540,10 @@
           {
             "claim": "run_command",
             "kind": "doc",
-            "line": 181,
+            "line": 47,
             "path": "doc/MPSproto_tutorial.Rmd",
-            "text": "mleHp = inferEvidence(evidData,popFreq,refData,hypHp , calibration, verbose=FALSE)",
-            "url": "https://github.com/oyvble/MPSproto/blob/16080a8c7a71493d89670ba39f2a33779c62dccf/doc/MPSproto_tutorial.Rmd#L181"
+            "text": "dat = insertMissingTrueAlleles(dat)",
+            "url": "https://github.com/oyvble/MPSproto/blob/16080a8c7a71493d89670ba39f2a33779c62dccf/doc/MPSproto_tutorial.Rmd#L47"
           }
         ],
         "example": null,
@@ -461,7 +555,7 @@
           "output": "doc/MPSproto_tutorial.Rmd:L132",
           "platform": null,
           "regions": null,
-          "run_command": "doc/MPSproto_tutorial.Rmd:L181",
+          "run_command": "doc/MPSproto_tutorial.Rmd:L47",
           "single_sample_bams": null
         },
         "input_type": {
@@ -479,7 +573,10 @@
           "candidates": [],
           "evidence_source": null,
           "how": "counted",
-          "platform": "illumina",
+          "modality": null,
+          "modality_evidence_source": null,
+          "platform": null,
+          "platform_basis": null,
           "platform_evidence_source": null,
           "platform_how": "counted",
           "signals": {
@@ -489,7 +586,10 @@
             "hg19": 0,
             "hg38": 0,
             "illumina": 0,
+            "long": 0,
             "ont": 0,
+            "pacbio": 0,
+            "short": 0,
             "snp": 0,
             "ystr": 0
           },
@@ -497,6 +597,7 @@
             "against": [],
             "determined": false,
             "inputs": [],
+            "modality": [],
             "platform": [],
             "recommendation": null
           },
@@ -505,16 +606,18 @@
           "unsupported": null,
           "warnings": []
         },
+        "install_scripts": {},
         "known_issues": [],
         "limitations": [
           "install_profile_unsupported",
-          "no_reference_dataset"
+          "input_undetermined"
         ],
+        "option_roles": [],
         "output": {
           "evidence_source": "doc/MPSproto_tutorial.Rmd:L132",
           "format": "csv",
           "signals": {
-            "csv": 8,
+            "csv": 10,
             "json": 0,
             "tsv": 0,
             "vcf": 0
@@ -528,6 +631,10 @@
         },
         "readme": {
           "gaps": [
+            {
+              "item": "command_input",
+              "text": "The README's example commands do not show where the input file goes."
+            },
             {
               "item": "input",
               "text": "The README does not say what kind of data the tool takes (FASTQ or BAM; Illumina or nanopore; reference build)."
@@ -557,6 +664,7 @@
           "bioconda": {},
           "documented": []
         },
+        "remote_requirements": {},
         "repo": "https://github.com/oyvble/MPSproto",
         "schema": "strhub-verified/recipe-proposal/1",
         "single_sample_bams": {
@@ -564,6 +672,7 @@
           "evidence_source": null,
           "file": null,
           "line": null,
+          "multi_sample_required": false,
           "paired_flags": [],
           "text": null
         },
@@ -723,11 +832,11 @@
       },
       "limitations": [
         "install_profile_unsupported",
-        "no_reference_dataset"
+        "input_undetermined"
       ],
       "caveat_items": [
         "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
-        "Run command: the one documented in doc/MPSproto_tutorial.Rmd (line 181), rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes."
+        "Run command: the one documented in doc/MPSproto_tutorial.Rmd (line 47), unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes."
       ]
     }
   },
@@ -738,8 +847,8 @@
         "evidence_source": "repo_file:DESCRIPTION"
       },
       "command": {
-        "value": "mleHp = inferEvidence(evidData,popFreq,refData,hypHp , calibration, verbose=FALSE)",
-        "evidence_source": "doc/MPSproto_tutorial.Rmd:L181"
+        "value": "dat = insertMissingTrueAlleles(dat)",
+        "evidence_source": "doc/MPSproto_tutorial.Rmd:L47"
       },
       "input_kind": null,
       "supported_platforms": [],
@@ -760,11 +869,7 @@
     },
     "harness_choices": {
       "dataset": null,
-      "platform": {
-        "selected": "illumina",
-        "basis": "counted_unproven",
-        "supported_platforms": []
-      },
+      "platform": null,
       "assembly": null,
       "regions_layout": null,
       "base_environment": null
@@ -778,33 +883,47 @@
   "verdict": {
     "code": "undetermined",
     "title": "Could not be determined",
-    "basis": "recipe",
-    "reason": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed.",
+    "basis": "scope",
+    "reason": "STRhub Verified evaluates standalone Linux command-line tools on MPS/NGS sequencing reads; interactive library or R function APIs without a CLI entry point are outside the automated scope. Automatic verification stopped at this scope boundary without executing or faulting the software.",
     "readme_gaps": [
+      {
+        "item": "command_input",
+        "text": "The README's example commands do not show where the input file goes."
+      },
       {
         "item": "input",
         "text": "The README does not say what kind of data the tool takes (FASTQ or BAM; Illumina or nanopore; reference build)."
       }
     ],
     "status_code": "UNVERIFIED_INSUFFICIENT_DOCS",
-    "blockers": [
-      {
-        "code": "no_reference_dataset",
-        "what": "STRhub has no reference sample of the kind this tool reads, and the repository ships no example to run, so nothing was executed.",
-        "ask_owner": {
-          "title": "Ship a small example dataset",
-          "body": "STRhub Verified could not run the tool: it holds no public reference sample of the input type the README describes, and the repository ships no example data. A small example (a few reads and the expected output) would let a new user, and STRhub, run it end-to-end."
-        }
-      },
-      {
-        "code": "build_failed",
-        "what": "The environment did not build from the install steps found in the repository.",
-        "ask_owner": {
-          "title": "Build fails from a clean checkout",
-          "body": "STRhub Verified tried to build the tool from a clean checkout at the pinned commit, following the repository's own install steps, and the build failed. The build log is linked from the run."
-        }
-      }
-    ]
+    "failure_phase": "pre_execution",
+    "content_verified": false,
+    "output_status": "no_output",
+    "blockers": []
+  },
+  "output_verification": {
+    "io_passed": false,
+    "content_verified": false,
+    "status": "no_output",
+    "note": "No verified output file produced in this run.",
+    "note_es": "No se gener\u00f3 archivo de salida verificado en esta corrida."
+  },
+  "assisted_run": {
+    "schema": "strhub-assisted-remediation/1",
+    "attempted": false,
+    "evaluated": true,
+    "passed": false,
+    "level": "available",
+    "skip_reason_code": "non_cli_library",
+    "skip_reason": "Automated Run 2 was evaluated and skipped because interactive library or R function APIs without a standalone command-line executable are outside the automated MPS/NGS CLI scope.",
+    "gates": {
+      "available": true,
+      "installs": false,
+      "runs": false,
+      "io": false,
+      "content": false
+    },
+    "adjustments": []
   },
   "recommendations": [
     {
@@ -815,7 +934,7 @@
   "step1": {
     "code": "ours",
     "headline": "STRhub could not attempt the documented run.",
-    "body": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed. The limitation is ours. Nothing here is a finding about the tool.",
+    "body": "STRhub Verified evaluates standalone Linux command-line tools on MPS/NGS sequencing reads; interactive library or R function APIs without a CLI entry point are outside the automated scope. Automatic verification stopped at this scope boundary without executing or faulting the software. The limitation is ours. Nothing here is a finding about the tool.",
     "missing": [],
     "missing_text": [],
     "guide": "docs/GUIA-PASO-1.md"
@@ -844,13 +963,18 @@
         "key": "output",
         "label": "Output generated",
         "status": "NOT ATTEMPTED"
+      },
+      {
+        "key": "content",
+        "label": "Plausible output",
+        "status": "NOT ATTEMPTED"
       }
     ],
     "summary": {
       "purpose": "Evaluate whether the tool installs, runs end-to-end, and produces structurally valid output.",
       "result": "Could not be determined",
       "reached": "Available, 1/5 gates passed",
-      "why": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed.",
+      "why": "STRhub Verified evaluates standalone Linux command-line tools on MPS/NGS sequencing reads; interactive library or R function APIs without a CLI entry point are outside the automated scope. Automatic verification stopped at this scope boundary without executing or faulting the software.",
       "scope": "Installation, execution, and output structure evaluation.",
       "not_evaluated": [
         "Genotype accuracy",
@@ -870,7 +994,7 @@
       },
       {
         "title": "Verdict: Could not be determined",
-        "body": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed."
+        "body": "STRhub Verified evaluates standalone Linux command-line tools on MPS/NGS sequencing reads; interactive library or R function APIs without a CLI entry point are outside the automated scope. Automatic verification stopped at this scope boundary without executing or faulting the software."
       },
       {
         "title": "Reproducibility not established",
@@ -878,24 +1002,24 @@
       }
     ],
     "out_of_scope": [
-      "Genotype correctness or accuracy",
-      "Concordance against known truth sets",
-      "Sensitivity, specificity, or stutter performance",
-      "Allele calling accuracy or forensic casework suitability",
-      "Regulatory compliance or ISO accreditation",
-      "Multi-laboratory or multi-dataset reproducibility"
+      "Interactive R or Python library packages without a standalone CLI executable",
+      "Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software",
+      "Comparative benchmarking or performance ranking across competing tools",
+      "Genotype correctness, allele calling accuracy, or concordance against truth sets",
+      "Sensitivity, specificity, stutter modeling, or mixture deconvolution",
+      "Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)"
     ],
     "limitations": [
-      "Single reference dataset per input type",
+      "Single reference dataset slice per input type (not a multi-dataset benchmark)",
       "Single containerized environment (Docker / ubuntu-22.04)",
-      "No truth-set comparison or ground-truth genotypes",
-      "No accuracy or concordance assessment",
-      "No forensic or clinical validation of results",
+      "No comparative benchmarking or performance ranking across competing tools",
+      "No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment",
+      "No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)",
       "No sequencing data were processed because execution did not complete"
     ],
     "scope": {
-      "statement": "Independent automated evaluation of reproducible execution. It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized environment.",
-      "not": "This is not an analytical validation. Genotype accuracy, concordance, forensic suitability, and regulatory compliance are out of scope.",
+      "statement": "Independent evaluation of reproducible execution for Linux command-line (CLI) STR profiling and genotyping tools on MPS/NGS sequencing reads (FASTQ, BAM, CRAM). It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized CPU container.",
+      "not": "This is not a comparative benchmark or an analytical validation. Interactive R or Python library packages without a standalone CLI, desktop graphical interfaces (GUI), capillary electrophoresis (.fsa/.hid) software, and analytical laboratory claims (genotype accuracy, concordance, forensic casework suitability, or SWGDAM/ISFG/ISO 17025 accreditation) are out of scope.",
       "disclaimer": "Each result is a dated snapshot, verified on the tool's public repository at a pinned commit. STRhub does not store tool source code."
     }
   }
