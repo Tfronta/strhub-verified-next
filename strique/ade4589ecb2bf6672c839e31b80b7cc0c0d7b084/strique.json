@@ -22,12 +22,12 @@
     ],
     "source": "generated"
   },
-  "generated": "2026-11-22T19:13:55+00:00",
-  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059500100",
+  "generated": "2026-12-16T18:19:48+00:00",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870087196",
   "run": {
     "cmd": "cat /host/my_data.hg19.sam | python3 scripts/STRique.py count /host/my_data/reads.fofn models/r9_4_450bps.model configs/repeat_config.tsv > /host/my_data.hg19.strique.tsv",
     "cwd": ".",
-    "effective_cmd": "cd '.' && touch /tmp/.strhub_mark && ( cat /host/my_data.hg19.sam | python3 scripts/STRique.py count /host/my_data/reads.fofn models/r9_4_450bps.model configs/repeat_config.tsv > /host/my_data.hg19.strique.tsv ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
+    "effective_cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; cat /host/my_data.hg19.sam | python3 scripts/STRique.py count /host/my_data/reads.fofn models/r9_4_450bps.model configs/repeat_config.tsv > /host/my_data.hg19.strique.tsv ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
     "step_outcome": "skipped"
   },
   "instrument": "documented",
@@ -70,7 +70,7 @@
   ],
   "scope": "Assessment of documented execution in the stated environment and output format. Concerns reproducible execution only; no claim of accuracy, casework fitness, or regulatory validation.",
   "upstream": {
-    "checked": "2026-11-22T19:13:56+00:00",
+    "checked": "2026-12-16T18:19:48+00:00",
     "repo_exists": true,
     "ref_exists": true,
     "default_branch": "master",
@@ -107,21 +107,37 @@
       "path": "data/c9orf72.fa",
       "text": "fasta",
       "url": "https://github.com/giesselmann/STRique/blob/ade4589ecb2bf6672c839e31b80b7cc0c0d7b084/data/c9orf72.fa"
+    },
+    {
+      "claim": "example_data",
+      "kind": "tree",
+      "path": "data/c9orf72.sam",
+      "text": "sam",
+      "url": "https://github.com/giesselmann/STRique/blob/ade4589ecb2bf6672c839e31b80b7cc0c0d7b084/data/c9orf72.sam"
+    },
+    {
+      "claim": "example_data",
+      "kind": "tree",
+      "path": "data/c9orf72.fast5",
+      "text": "signal",
+      "url": "https://github.com/giesselmann/STRique/blob/ade4589ecb2bf6672c839e31b80b7cc0c0d7b084/data/c9orf72.fast5"
     }
   ],
   "repo_test_data": {
     "known": true,
     "present": true,
-    "count": 1,
+    "count": 3,
     "examples": [
-      "data/c9orf72.fa"
+      "data/c9orf72.fa",
+      "data/c9orf72.sam",
+      "data/c9orf72.fast5"
     ]
   },
   "caveats": {
     "source": "detect_recipe",
     "items": [
       "Environment: no proven installation profile; STRhub did not manufacture installation steps. STRhub does not build a Dockerfile shipped in a repository.",
-      "Run command: the one documented in docs/examples/intro.md (line 86), rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes.",
+      "Run command: the one documented in docs/examples/intro.md (line 86), unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes.",
       "Documentation mentions hg19/GRCh37 only; STRhub reference BAMs are hg38"
     ]
   },
@@ -133,18 +149,18 @@
   "procedure_review": {
     "may_say_runs": false,
     "status_code": "UNVERIFIED_INSUFFICIENT_DOCS",
-    "basis": "recipe",
+    "basis": "scope",
     "attribution": "strhub",
-    "blocker": "missing_input",
-    "reason": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed.",
+    "blocker": "install_profile_unsupported",
+    "reason": "The repository ships a .dockerignore, which would change what the evaluator's carrier copies. A Dockerfile shipped in the repository is not built. STRhub could not identify a declared input file format in the evaluated documentation, and no runnable CLI example was detected, so automatic staging stopped without guessing. Automatic verification stopped at this scope boundary without executing or faulting the software.",
     "amendments": [
       {
         "code": "install_profile_unsupported",
         "what": "The repository ships a .dockerignore, which would change what the evaluator's carrier copies. A Dockerfile shipped in the repository is not built."
       },
       {
-        "code": "input_not_substituted",
-        "what": "The command still names the repository's own file paths, not STRhub's sample. Running it would not be the reference-sample test."
+        "code": "input_undetermined",
+        "what": "STRhub could not identify a declared input file format in the evaluated documentation, and no runnable CLI example was detected, so automatic staging stopped without guessing."
       }
     ],
     "inferences": {
@@ -206,13 +222,7 @@
       },
       "harness_choices": {
         "dataset": null,
-        "platform": {
-          "selected": "ont",
-          "basis": "counted_unproven",
-          "supported_platforms": [
-            "ont"
-          ]
-        },
+        "platform": null,
         "assembly": {
           "selected": null,
           "basis": "incompatible",
@@ -259,15 +269,15 @@
         }
       ]
     },
-    "manifest_sha256": "bd15a473ed7cfe25e9e3c706b5717651cf6a4e29ceea8ecf60ea749589ce4ffe",
-    "evidence_sha256": "c7206987d9b1db0be6d0b56220761cc0dc612c8a95d6744c58db5e13b9b5f834",
+    "manifest_sha256": "3047a9c53bb36499af838a7509ae05ad9a31ab91be51effe18b11c75347064ca",
+    "evidence_sha256": "96d4f6c47dca266f385bc8f5ed5a85cedb9bb4bf34838a7091918ac70c33601f",
     "evidence": {
       "schema": "strhub-procedure-evidence/1",
       "manifest": {
         "caveats": {
           "items": [
             "Environment: no proven installation profile; STRhub did not manufacture installation steps. STRhub does not build a Dockerfile shipped in a repository.",
-            "Run command: the one documented in docs/examples/intro.md (line 86), rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes.",
+            "Run command: the one documented in docs/examples/intro.md (line 86), unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes.",
             "Documentation mentions hg19/GRCh37 only; STRhub reference BAMs are hg38"
           ],
           "source": "detect_recipe"
@@ -294,7 +304,7 @@
           "slug": "strique"
         },
         "run": {
-          "cmd": "cd '.' && touch /tmp/.strhub_mark && ( cat /host/my_data.hg19.sam | python3 scripts/STRique.py count /host/my_data/reads.fofn models/r9_4_450bps.model configs/repeat_config.tsv > /host/my_data.hg19.strique.tsv ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
+          "cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; cat /host/my_data.hg19.sam | python3 scripts/STRique.py count /host/my_data/reads.fofn models/r9_4_450bps.model configs/repeat_config.tsv > /host/my_data.hg19.strique.tsv ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
           "timeout_minutes": 20
         },
         "source": {
@@ -361,6 +371,7 @@
         "commands": [
           {
             "cmd": "cat /host/my_data.hg19.sam | python3 scripts/STRique.py count /host/my_data/reads.fofn models/r9_4_450bps.model configs/repeat_config.tsv > /host/my_data.hg19.strique.tsv",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "docs/examples/intro.md:L86",
             "file": "docs/examples/intro.md",
@@ -370,17 +381,21 @@
             "invokes": "STRique.py",
             "line": 86,
             "main_verb": true,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "repo",
             "piped": true,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
             "source_rank": 1,
             "subcommand": "count",
             "synopsis": false
           },
           {
             "cmd": "cat ~/my_data.hg19.sam | python3 ~/src/STRique/scripts/STRique.py count ~/my_data/reads.fofn ~/src/STRique/models/r9_4_450bps.model ~/src/STRique/configs/repeat_config.tsv ~/my_data.hg19.strique.tsv",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "docs/examples/intro.md:L75",
             "file": "docs/examples/intro.md",
@@ -390,17 +405,21 @@
             "invokes": "STRique.py",
             "line": 75,
             "main_verb": true,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "repo",
             "piped": true,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
             "source_rank": 1,
             "subcommand": "count",
             "synopsis": false
           },
           {
             "cmd": "cat data/c9orf72.sam | python3 scripts/STRique.py count ./data/reads.fofn ./models/r9_4_450bps.model ./configs/repeat_config.tsv --config ./configs/STRique.json",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "docs/installation/test.md:L9",
             "file": "docs/installation/test.md",
@@ -410,17 +429,21 @@
             "invokes": "STRique.py",
             "line": 9,
             "main_verb": true,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "repo",
             "piped": true,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
             "source_rank": 5,
             "subcommand": "count",
             "synopsis": false
           },
           {
             "cmd": "python3 scripts/STRique.py count [OPTIONS] f5Index model repeat",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "docs/examples/intro.md:L56",
             "file": "docs/examples/intro.md",
@@ -430,17 +453,21 @@
             "invokes": "STRique.py",
             "line": 56,
             "main_verb": true,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "repo",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
             "source_rank": 1,
             "subcommand": "count",
             "synopsis": false
           },
           {
             "cmd": "python3 ~/src/STRique/scripts/STRique.py index --recursive ~/my_data > ~/my_data/reads.fofn",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "docs/examples/intro.md:L23",
             "file": "docs/examples/intro.md",
@@ -450,17 +477,45 @@
             "invokes": "STRique.py",
             "line": 23,
             "main_verb": false,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "repo",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
+            "source_rank": 1,
+            "subcommand": "index",
+            "synopsis": false
+          },
+          {
+            "cmd": "python3 ~/src/STRique/scripts/STRique.py index --recursive --out_prefix my_sample ~/my_data/my_sample > ~/my_data/my_sample.fofn",
+            "cohort_cmd": false,
+            "entry_point": false,
+            "evidence_source": "docs/examples/intro.md:L30",
+            "file": "docs/examples/intro.md",
+            "has_input_flag": true,
+            "has_output_flag": true,
+            "help_only": false,
+            "invokes": "STRique.py",
+            "line": 30,
+            "main_verb": false,
+            "multi_sample_reads": false,
+            "named_in_tree": true,
+            "needs_external_aux": false,
+            "origin": "repo",
+            "piped": false,
+            "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
             "source_rank": 1,
             "subcommand": "index",
             "synopsis": false
           },
           {
             "cmd": "python3 scripts/STRique.py index data/ > data/reads.fofn",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "docs/installation/test.md:L8",
             "file": "docs/installation/test.md",
@@ -470,17 +525,21 @@
             "invokes": "STRique.py",
             "line": 8,
             "main_verb": false,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "repo",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
             "source_rank": 5,
             "subcommand": "index",
             "synopsis": false
           },
           {
             "cmd": "python3 scripts/STRique.py index [OPTIONS] input",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "docs/examples/intro.md:L8",
             "file": "docs/examples/intro.md",
@@ -490,57 +549,21 @@
             "invokes": "STRique.py",
             "line": 8,
             "main_verb": false,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "repo",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
             "source_rank": 1,
             "subcommand": "index",
-            "synopsis": false
-          },
-          {
-            "cmd": "python3 ~/src/STRique/scripts/STRique.py index --recursive --out_prefix my_sample ~/my_data/my_sample > ~/my_data/my_sample.fofn",
-            "entry_point": false,
-            "evidence_source": "docs/examples/intro.md:L30",
-            "file": "docs/examples/intro.md",
-            "has_input_flag": false,
-            "has_output_flag": true,
-            "help_only": false,
-            "invokes": "STRique.py",
-            "line": 30,
-            "main_verb": false,
-            "named_in_tree": true,
-            "needs_external_aux": false,
-            "origin": "repo",
-            "piped": false,
-            "rst": false,
-            "source_rank": 1,
-            "subcommand": "index",
-            "synopsis": false
-          },
-          {
-            "cmd": "cat ~/my_data.hg19.strique.tsv | python3 ~/src/STRique/scripts/STRique.py plot ~/my_data/reads.fofn",
-            "entry_point": false,
-            "evidence_source": "docs/examples/intro.md:L140",
-            "file": "docs/examples/intro.md",
-            "has_input_flag": true,
-            "has_output_flag": false,
-            "help_only": true,
-            "invokes": "STRique.py",
-            "line": 140,
-            "main_verb": false,
-            "named_in_tree": true,
-            "needs_external_aux": false,
-            "origin": "repo",
-            "piped": true,
-            "rst": false,
-            "source_rank": 1,
-            "subcommand": "plot",
             "synopsis": false
           },
           {
             "cmd": "python3 scripts/STRique.py plot [OPTIONS] f5Index",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "docs/examples/intro.md:L118",
             "file": "docs/examples/intro.md",
@@ -550,13 +573,40 @@
             "invokes": "STRique.py",
             "line": 118,
             "main_verb": false,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "repo",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
             "source_rank": 1,
             "subcommand": "plot",
+            "synopsis": false
+          },
+          {
+            "cmd": "python3 scripts/STRique_test.py",
+            "cohort_cmd": false,
+            "entry_point": false,
+            "evidence_source": "docs/installation/test.md:L7",
+            "file": "docs/installation/test.md",
+            "has_input_flag": false,
+            "has_output_flag": false,
+            "help_only": true,
+            "invokes": "STRique_test.py",
+            "line": 7,
+            "main_verb": false,
+            "multi_sample_reads": false,
+            "named_in_tree": true,
+            "needs_external_aux": false,
+            "origin": "repo",
+            "piped": false,
+            "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
+            "source_rank": 5,
+            "subcommand": null,
             "synopsis": false
           }
         ],
@@ -622,6 +672,20 @@
             "path": "data/c9orf72.fa",
             "text": "fasta",
             "url": "https://github.com/giesselmann/STRique/blob/ade4589ecb2bf6672c839e31b80b7cc0c0d7b084/data/c9orf72.fa"
+          },
+          {
+            "claim": "example_data",
+            "kind": "tree",
+            "path": "data/c9orf72.sam",
+            "text": "sam",
+            "url": "https://github.com/giesselmann/STRique/blob/ade4589ecb2bf6672c839e31b80b7cc0c0d7b084/data/c9orf72.sam"
+          },
+          {
+            "claim": "example_data",
+            "kind": "tree",
+            "path": "data/c9orf72.fast5",
+            "text": "signal",
+            "url": "https://github.com/giesselmann/STRique/blob/ade4589ecb2bf6672c839e31b80b7cc0c0d7b084/data/c9orf72.fast5"
           }
         ],
         "example": null,
@@ -632,6 +696,20 @@
             "looks_like_output": false,
             "path": "data/c9orf72.fa",
             "size": 35873
+          },
+          {
+            "in_example_dir": true,
+            "kind": "sam",
+            "looks_like_output": false,
+            "path": "data/c9orf72.sam",
+            "size": 46417
+          },
+          {
+            "in_example_dir": true,
+            "kind": "signal",
+            "looks_like_output": false,
+            "path": "data/c9orf72.fast5",
+            "size": 376582
           }
         ],
         "inferences": {
@@ -659,7 +737,10 @@
           "candidates": [],
           "evidence_source": null,
           "how": "counted",
-          "platform": "ont",
+          "modality": "long",
+          "modality_evidence_source": "README.md:L9",
+          "platform": null,
+          "platform_basis": null,
           "platform_evidence_source": null,
           "platform_how": "counted",
           "signals": {
@@ -669,7 +750,10 @@
             "hg19": 6,
             "hg38": 0,
             "illumina": 0,
-            "ont": 5,
+            "long": 1,
+            "ont": 4,
+            "pacbio": 0,
+            "short": 0,
             "snp": 0,
             "ystr": 0
           },
@@ -677,6 +761,14 @@
             "against": [],
             "determined": false,
             "inputs": [],
+            "modality": [
+              {
+                "historical": false,
+                "line": 9,
+                "modality": "long",
+                "text": "STRique is a python package to analyze repeat expansion and methylation states of short tandem repeats (STR) in Oxford Nanopore Technology (ONT) long read sequencing data."
+              }
+            ],
             "platform": [
               {
                 "historical": false,
@@ -690,6 +782,7 @@
           "statements_file": null,
           "supported_platforms": [
             {
+              "basis": "brand",
               "evidence_source": "README.md:L9",
               "historical": false,
               "line": 9,
@@ -702,10 +795,25 @@
             "Documentation mentions hg19/GRCh37 only; STRhub reference BAMs are hg38"
           ]
         },
+        "install_scripts": {},
         "known_issues": [],
         "limitations": [
           "install_profile_unsupported",
-          "no_reference_dataset"
+          "input_undetermined"
+        ],
+        "option_roles": [
+          {
+            "evidence_source": "docs/examples/intro.md:L64",
+            "flag": "--out",
+            "role": "output",
+            "text": "--out OUT               output file name, if not given print to stdout"
+          },
+          {
+            "evidence_source": "docs/examples/intro.md:L126",
+            "flag": "--output",
+            "role": "output",
+            "text": "--output OUTPUT           Output directory for plots, use instead of interactive GUI"
+          }
         ],
         "output": {
           "evidence_source": "docs/examples/intro.md:L86",
@@ -713,7 +821,7 @@
           "signals": {
             "csv": 0,
             "json": 2,
-            "tsv": 14,
+            "tsv": 13,
             "vcf": 0
           }
         },
@@ -750,6 +858,7 @@
           "bioconda": {},
           "documented": []
         },
+        "remote_requirements": {},
         "repo": "https://github.com/giesselmann/STRique",
         "schema": "strhub-verified/recipe-proposal/1",
         "single_sample_bams": {
@@ -757,6 +866,7 @@
           "evidence_source": null,
           "file": null,
           "line": null,
+          "multi_sample_required": false,
           "paired_flags": [],
           "text": null
         },
@@ -861,11 +971,11 @@
       },
       "limitations": [
         "install_profile_unsupported",
-        "no_reference_dataset"
+        "input_undetermined"
       ],
       "caveat_items": [
         "Environment: no proven installation profile; STRhub did not manufacture installation steps. STRhub does not build a Dockerfile shipped in a repository.",
-        "Run command: the one documented in docs/examples/intro.md (line 86), rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes.",
+        "Run command: the one documented in docs/examples/intro.md (line 86), unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes.",
         "Documentation mentions hg19/GRCh37 only; STRhub reference BAMs are hg38"
       ]
     }
@@ -904,13 +1014,7 @@
     },
     "harness_choices": {
       "dataset": null,
-      "platform": {
-        "selected": "ont",
-        "basis": "counted_unproven",
-        "supported_platforms": [
-          "ont"
-        ]
-      },
+      "platform": null,
       "assembly": {
         "selected": null,
         "basis": "incompatible",
@@ -928,8 +1032,8 @@
   "verdict": {
     "code": "undetermined",
     "title": "Could not be determined",
-    "basis": "recipe",
-    "reason": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed.",
+    "basis": "scope",
+    "reason": "The repository ships a .dockerignore, which would change what the evaluator's carrier copies. A Dockerfile shipped in the repository is not built. STRhub could not identify a declared input file format in the evaluated documentation, and no runnable CLI example was detected, so automatic staging stopped without guessing. Automatic verification stopped at this scope boundary without executing or faulting the software.",
     "readme_gaps": [
       {
         "item": "input",
@@ -937,29 +1041,39 @@
       }
     ],
     "status_code": "UNVERIFIED_INSUFFICIENT_DOCS",
-    "blockers": [
-      {
-        "code": "no_reference_dataset",
-        "what": "STRhub has no reference sample of the kind this tool reads, and the repository ships no example to run, so nothing was executed.",
-        "ask_owner": {
-          "title": "Ship a small example dataset",
-          "body": "STRhub Verified could not run the tool: it holds no public reference sample of the input type the README describes, and the repository ships no example data. A small example (a few reads and the expected output) would let a new user, and STRhub, run it end-to-end."
-        }
-      },
-      {
-        "code": "build_failed",
-        "what": "The environment did not build from the install steps found in the repository.",
-        "ask_owner": {
-          "title": "Build fails from a clean checkout",
-          "body": "STRhub Verified tried to build the tool from a clean checkout at the pinned commit, following the repository's own install steps, and the build failed. The build log is linked from the run."
-        }
-      }
-    ]
+    "failure_phase": "pre_execution",
+    "content_verified": false,
+    "output_status": "no_output",
+    "blockers": []
+  },
+  "output_verification": {
+    "io_passed": false,
+    "content_verified": false,
+    "status": "no_output",
+    "note": "No verified output file produced in this run.",
+    "note_es": "No se gener\u00f3 archivo de salida verificado en esta corrida."
+  },
+  "assisted_run": {
+    "schema": "strhub-assisted-remediation/1",
+    "attempted": false,
+    "evaluated": true,
+    "passed": false,
+    "level": "available",
+    "skip_reason_code": "dockerignore_present",
+    "skip_reason": "Automated Run 2 was evaluated and skipped because a .dockerignore file in the repository excludes paths from the container build context.",
+    "gates": {
+      "available": true,
+      "installs": false,
+      "runs": false,
+      "io": false,
+      "content": false
+    },
+    "adjustments": []
   },
   "step1": {
     "code": "ours",
     "headline": "STRhub could not attempt the documented run.",
-    "body": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed. The limitation is ours. Nothing here is a finding about the tool.",
+    "body": "The repository ships a .dockerignore, which would change what the evaluator's carrier copies. A Dockerfile shipped in the repository is not built. STRhub could not identify a declared input file format in the evaluated documentation, and no runnable CLI example was detected, so automatic staging stopped without guessing. Automatic verification stopped at this scope boundary without executing or faulting the software. The limitation is ours. Nothing here is a finding about the tool.",
     "missing": [],
     "missing_text": [],
     "guide": "docs/GUIA-PASO-1.md"
@@ -988,13 +1102,18 @@
         "key": "output",
         "label": "Output generated",
         "status": "NOT ATTEMPTED"
+      },
+      {
+        "key": "content",
+        "label": "Plausible output",
+        "status": "NOT ATTEMPTED"
       }
     ],
     "summary": {
       "purpose": "Evaluate whether the tool installs, runs end-to-end, and produces structurally valid output.",
       "result": "Could not be determined",
       "reached": "Available, 1/5 gates passed",
-      "why": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed.",
+      "why": "The repository ships a .dockerignore, which would change what the evaluator's carrier copies. A Dockerfile shipped in the repository is not built. STRhub could not identify a declared input file format in the evaluated documentation, and no runnable CLI example was detected, so automatic staging stopped without guessing. Automatic verification stopped at this scope boundary without executing or faulting the software.",
       "scope": "Installation, execution, and output structure evaluation.",
       "not_evaluated": [
         "Genotype accuracy",
@@ -1014,7 +1133,7 @@
       },
       {
         "title": "Verdict: Could not be determined",
-        "body": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed."
+        "body": "The repository ships a .dockerignore, which would change what the evaluator's carrier copies. A Dockerfile shipped in the repository is not built. STRhub could not identify a declared input file format in the evaluated documentation, and no runnable CLI example was detected, so automatic staging stopped without guessing. Automatic verification stopped at this scope boundary without executing or faulting the software."
       },
       {
         "title": "Reproducibility not established",
@@ -1022,24 +1141,24 @@
       }
     ],
     "out_of_scope": [
-      "Genotype correctness or accuracy",
-      "Concordance against known truth sets",
-      "Sensitivity, specificity, or stutter performance",
-      "Allele calling accuracy or forensic casework suitability",
-      "Regulatory compliance or ISO accreditation",
-      "Multi-laboratory or multi-dataset reproducibility"
+      "Interactive R or Python library packages without a standalone CLI executable",
+      "Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software",
+      "Comparative benchmarking or performance ranking across competing tools",
+      "Genotype correctness, allele calling accuracy, or concordance against truth sets",
+      "Sensitivity, specificity, stutter modeling, or mixture deconvolution",
+      "Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)"
     ],
     "limitations": [
-      "Single reference dataset per input type",
+      "Single reference dataset slice per input type (not a multi-dataset benchmark)",
       "Single containerized environment (Docker / ubuntu-22.04)",
-      "No truth-set comparison or ground-truth genotypes",
-      "No accuracy or concordance assessment",
-      "No forensic or clinical validation of results",
+      "No comparative benchmarking or performance ranking across competing tools",
+      "No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment",
+      "No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)",
       "No sequencing data were processed because execution did not complete"
     ],
     "scope": {
-      "statement": "Independent automated evaluation of reproducible execution. It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized environment.",
-      "not": "This is not an analytical validation. Genotype accuracy, concordance, forensic suitability, and regulatory compliance are out of scope.",
+      "statement": "Independent evaluation of reproducible execution for Linux command-line (CLI) STR profiling and genotyping tools on MPS/NGS sequencing reads (FASTQ, BAM, CRAM). It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized CPU container.",
+      "not": "This is not a comparative benchmark or an analytical validation. Interactive R or Python library packages without a standalone CLI, desktop graphical interfaces (GUI), capillary electrophoresis (.fsa/.hid) software, and analytical laboratory claims (genotype accuracy, concordance, forensic casework suitability, or SWGDAM/ISFG/ISO 17025 accreditation) are out of scope.",
       "disclaimer": "Each result is a dated snapshot, verified on the tool's public repository at a pinned commit. STRhub does not store tool source code."
     }
   }
