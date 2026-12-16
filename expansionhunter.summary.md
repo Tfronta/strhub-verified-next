@@ -4,7 +4,7 @@
 
 ## As it is in the repository
 
-**Step 1, the documented run: As documented, it does not run.** The environment did not build from the declared install steps. That does not mean the tool does not work. It means a third party following the README at this commit did not reach the end. Fix the documentation, or the step that broke, and try the link again on the new commit.
+**Step 1, the documented run: As documented, it does not run.** The environment did not build from the declared install steps. That does not mean the tool does not work. It means a third party following the repository documentation at this commit cannot run it from start to finish. We suggest updating the documentation, or the step where it broke, so you can try the link again on the new commit.
 
 **Verdict: Fails.** The environment did not build from the declared install steps.
 
@@ -39,7 +39,7 @@ What failed:
 
 | What happened | Times | What the log establishes |
 |---|---|---|
-| CMake could not find a required system library: ZLIB | 2 | Observed: CMake reported missing 'ZLIB' development components (ZLIB_LIBRARY ZLIB_INCLUDE_DIR) after running the executed installation steps. Inferred: installing the corresponding system '-dev' package (such as zlib1g-dev, libbz2-dev, or liblzma-dev, rather than only a runtime package like zlib1g) may resolve this build stop. Not determined automatically: whether the omission sits in the upstream documentation, an implicit system prerequisite, or the base environment. |
+| Command not found: cmake | 2 | Observed: 'cmake' was not found on PATH after running the documented installation steps. Declare the package providing 'cmake' or add its install directory to PATH in the installation instructions. |
 
 Full build output: [`expansionhunter.log-build.txt`](expansionhunter.log-build.txt)
 
@@ -48,17 +48,33 @@ Full build output: [`expansionhunter.log-build.txt`](expansionhunter.log-build.t
 The run step was skipped. This command was not executed by that step.
 
 ```
-cd '.' && touch /tmp/.strhub_mark && ( ExpansionHunter --reads /data/in/input.bam --reference /data/ref/hg38.fa --variant-catalog /data/in/regions.json --output-prefix sample ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p "/data/out/$(dirname "$f")" && cp "$f" "/data/out/$f"; done; exit $rc
+cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; ExpansionHunter --reads /data/in/input.bam --reference /data/ref/hg38.fa --variant-catalog /data/in/regions.json --output-prefix sample ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p "/data/out/$(dirname "$f")" && cp "$f" "/data/out/$f"; done; exit $rc
 ```
 - Log (build): [`expansionhunter.log-build.txt`](expansionhunter.log-build.txt)
+- Log (assisted-build): [`expansionhunter.log-assisted-build.txt`](expansionhunter.log-assisted-build.txt)
+
+## 2. Automated run with suggested documentation adjustments
+
+- Outcome: **Stopped at Available** (`available`)
+- Source code modified: **No** (the verified commit was executed read-only without modifying any source files).
+
+### Adjustments attempted
+
+| What stopped literal run | Adjustment applied | Suggested repository change |
+|---|---|---|
+| Build failed due to undeclared system packages (missing command `cmake`). | Installed standard Ubuntu 22.04 build packages: `cmake autoconf automake libtool pkg-config zlib1g-dev libbz2-dev liblzma-dev libdeflate-dev libcurl4-openssl-dev libssl-dev libgtest-dev libncurses5-dev`. | Add `sudo apt-get update && sudo apt-get install -y cmake autoconf automake libtool pkg-config zlib1g-dev libbz2-dev liblzma-dev libdeflate-dev libcurl4-openssl-dev libssl-dev libgtest-dev libncurses5-dev` to README.md. |
 
 ## Run details
 
 - Source: `https://github.com/Illumina/ExpansionHunter` @ `9f5db1d4ab72016b2d93330b9792842d71582622`
 - Environment: ubuntu-22.04 (`Dockerfile`)
-- Generated: 2026-11-22T19:12:10+00:00
+- Generated: 2026-12-16T18:16:12+00:00
 - Upstream: The verified commit is 8 commit(s) behind `master`. That is context, not a fault: a pinned release is often meant to sit behind, and the attestation describes the commit it names.
-- CI run: https://github.com/Tfronta/strhub-verified-next/actions/runs/45059275700
+- CI run: https://github.com/Tfronta/strhub-verified-next/actions/runs/49869018524
+
+## Reference sample scope
+
+Reference sample scope: STRhub's standard reference dataset is a bounded genomic slice on GRCh38/hg38 covering a defined subset of STR panel loci rather than a whole-genome alignment. Programs targeting loci outside that slice, or requiring genome-wide background depth distributions, may emit zero calls or unverified content on this sample without implying a software defect.
 
 ## Verification matrix
 
@@ -84,39 +100,41 @@ What this run's configuration rests on, each item at the verified commit. Open a
 - Install (release_binary): `docs/02_Installation.md:L19-L35`
 - Command: `docs/03_Usage.md:L15`
 - Input format: `bam` (`docs/03_Usage.md:L15`)
-- Supported platforms: illumina (`README.md:L37`)
+- Supported platforms: illumina (`docs/03_Usage.md:L4`)
 - Reference assembly: not specified in repository documentation
-- Regions schema: `eh_catalog` (`docs/04_VariantCatalogFiles.md:L17-L27`)
+- Regions schema: `json_variant_catalog` (`docs/04_VariantCatalogFiles.md:L17-L27`)
 
 ### Mechanically derived bindings
 
 - `<BAM/CRAM file with aligned reads>` -> `/data/in/input.bam` (declared dataset mount)
 - `<FASTA file with reference genome>` -> `/data/ref/hg38.fa` (registered reference genome mount)
-- `<JSON file specifying variants to genotype>` -> `/data/in/regions.json` (registered regions file (eh_catalog))
+- `<JSON file specifying variants to genotype>` -> `/data/in/regions.json` (registered regions file (json_variant_catalog))
 - `<Prefix for the output files>` -> `sample` (explicit output-path placeholder)
-- Regions layout `eh_catalog` matched `eh_catalog` (`docs/04_VariantCatalogFiles.md:L17-L27`)
+- Regions layout `json_variant_catalog` matched `json_variant_catalog` (`docs/04_VariantCatalogFiles.md:L17-L27`)
 
 ### Selected by STRhub for this trial
 
 - Dataset selected by STRhub: `illumina-bam-hg38` — STRhub selected 'illumina-bam-hg38' as compatible with upstream input 'bam' and platform 'illumina'
-- Platform used: `illumina` (single documented platform)
+- Platform used: `illumina` (the documentation states short reads and names no platform; STRhub selected the dataset registry's short-read default `illumina-bam-hg38`)
 - Assembly chosen by STRhub: `hg38` (upstream unspecified; STRhub staged coherent BAM, FASTA and regions on hg38)
-- Regions file mounted: `eh_catalog`
-- Base environment supplied by STRhub: `ubuntu:22.04`; added beyond plain Ubuntu: minimal build toolchain: build-essential, cmake, git, ca-certificates (no tool-specific libraries)
+- Regions file mounted: `json_variant_catalog`
+- Base environment supplied by STRhub: `ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb`; added beyond plain Ubuntu: minimal build toolchain: ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv (no tool-specific libraries)
 
 ## What this run needed beyond the repository
 
 The result above describes a run configured as follows. Anyone repeating it needs the same things.
 
 - Test data: a public reference sample was selected, but was not executed because installation did not complete.
-- A base environment for the documented installation: STRhub ran the repository's install commands unchanged on Ubuntu 22.04, package lists refreshed, apt answering yes, plus minimal build toolchain (build-essential, cmake, git, ca-certificates; no tool-specific libraries). Base-image and package versions are not frozen by the commands.
+- A base environment for the documented installation: STRhub ran the repository's install commands unchanged on constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv. Base-image and package versions are not frozen by the commands.
+- A target-regions catalog (json_variant_catalog layout): the documented command reads a locus definition file, and STRhub mounted its shared reference panel catalog matching the documented schema.
 
 ## Notes from reading the repository
 
 Recorded automatically from the tool's public files when this run was configured. **Not verified by execution**, and not part of the gates above. Useful for what to check by hand.
 
-- Environment: STRhub transcribed the documented installation commands unchanged into its own carrier (Ubuntu 22.04, package lists refreshed, apt answering yes, plus minimal build toolchain (build-essential, cmake, git, ca-certificates; no tool-specific libraries)).
-- Input: the README documents BAM (line 15); this plan selects STRhub's illumina-bam-hg38 reference data.
+- Environment: documented install transcribed unchanged into STRhub's carrier (constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv).
+- Input: the README documents BAM (line 15); this plan selects STRhub's illumina-bam-hg38 reference data. The documentation states short reads and names no sequencing platform; illumina-bam-hg38 is the dataset registry's short-read default.
+- Regions catalog: STRhub supplied its shared 'json_variant_catalog' locus catalog (/data/in/regions.*) matching the schema documented by upstream.
 - read_path: <BAM/CRAM file with aligned reads> -> /data/in/input.bam.
 - reference_path: <FASTA file with reference genome> -> /data/ref/hg38.fa.
 - regions_path: <JSON file specifying variants to genotype> -> /data/in/regions.json.
@@ -127,20 +145,20 @@ Recorded automatically from the tool's public files when this run was configured
 
 This report does not evaluate any of the following:
 
-- Genotype correctness or accuracy
-- Concordance against known truth sets
-- Sensitivity, specificity, or stutter performance
-- Allele calling accuracy or forensic casework suitability
-- Regulatory compliance or ISO accreditation
-- Multi-laboratory or multi-dataset reproducibility
+- Interactive R or Python library packages without a standalone CLI executable
+- Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software
+- Comparative benchmarking or performance ranking across competing tools
+- Genotype correctness, allele calling accuracy, or concordance against truth sets
+- Sensitivity, specificity, stutter modeling, or mixture deconvolution
+- Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)
 
 ## Limitations
 
-- Single reference dataset per input type
+- Single reference dataset slice per input type (not a multi-dataset benchmark)
 - Single containerized environment (Docker / ubuntu-22.04)
-- No truth-set comparison or ground-truth genotypes
-- No accuracy or concordance assessment
-- No forensic or clinical validation of results
+- No comparative benchmarking or performance ranking across competing tools
+- No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment
+- No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)
 - No sequencing data were processed because execution did not complete
 
 ## Scope (read this)

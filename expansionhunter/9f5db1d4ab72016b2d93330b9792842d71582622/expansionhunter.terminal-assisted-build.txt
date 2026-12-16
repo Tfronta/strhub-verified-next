@@ -1,0 +1,384 @@
+$ docker build --shm-size=1g --ulimit fsize=2147483648:2147483648 --ulimit nofile=4096:4096 -f /home/runner/work/strhub-verified-next/strhub-verified-next/work/assisted/assisted.Dockerfile -t toolimg:ci-assisted work/assisted/ctx/ExpansionHunter
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from assisted.Dockerfile
+#1 transferring dockerfile: 1.08kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/7] FROM docker.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+#4 DONE 0.0s
+
+#5 [2/7] RUN ["bash", "-c", "echo 'APT::Get::Assume-Yes "true";' > /etc/apt/apt.conf.d/90strhub && apt-get update && apt-get install --no-install-recommends ca-certificates curl git build-essential python3 python3-pip python3-venv"]
+#5 CACHED
+
+#6 [internal] load build context
+#6 transferring context: 17.00MB 0.2s done
+#6 DONE 0.2s
+
+#7 [3/7] RUN ["bash", "-c", "apt-get update && apt-get install -y --no-install-recommends cmake autoconf automake libtool pkg-config zlib1g-dev libbz2-dev liblzma-dev libdeflate-dev libcurl4-openssl-dev libssl-dev libgtest-dev libncurses5-dev"]
+#7 0.344 Hit:1 http://archive.ubuntu.com/ubuntu jammy InRelease
+#7 0.423 Hit:2 http://archive.ubuntu.com/ubuntu jammy-updates InRelease
+#7 0.437 Hit:3 http://security.ubuntu.com/ubuntu jammy-security InRelease
+#7 0.506 Hit:4 http://archive.ubuntu.com/ubuntu jammy-backports InRelease
+#7 0.570 Reading package lists...
+#7 1.377 Reading package lists...
+#7 2.149 Building dependency tree...
+#7 2.278 Reading state information...
+#7 2.430 The following additional packages will be installed:
+#7 2.430   autotools-dev cmake-data dh-elpa-helper emacsen-common file googletest
+#7 2.430   libarchive13 libdeflate0 libglib2.0-0 libicu70 libjsoncpp25 libmagic-mgc
+#7 2.431   libmagic1 libncurses-dev libncurses6 libncursesw6 librhash0 libsigsegv2
+#7 2.431   libssl3 libtinfo6 libuv1 libxml2 m4
+#7 2.432 Suggested packages:
+#7 2.432   autoconf-archive gnu-standards autoconf-doc gettext cmake-doc ninja-build
+#7 2.432   cmake-format lrzip libcurl4-doc libidn11-dev libkrb5-dev libldap2-dev
+#7 2.432   librtmp-dev libssh2-1-dev liblzma-doc ncurses-doc libssl-doc libtool-doc
+#7 2.432   gfortran | fortran95-compiler gcj-jdk m4-doc
+#7 2.432 Recommended packages:
+#7 2.432   bzip2-doc libglib2.0-data shared-mime-info xdg-user-dirs libgpm2 libltdl-dev
+#7 2.483 The following NEW packages will be installed:
+#7 2.483   autoconf automake autotools-dev cmake cmake-data dh-elpa-helper
+#7 2.483   emacsen-common file googletest libarchive13 libbz2-dev libcurl4-openssl-dev
+#7 2.483   libdeflate-dev libdeflate0 libglib2.0-0 libgtest-dev libicu70 libjsoncpp25
+#7 2.483   liblzma-dev libmagic-mgc libmagic1 libncurses-dev libncurses5-dev librhash0
+#7 2.484   libsigsegv2 libssl-dev libtool libuv1 libxml2 m4 pkg-config zlib1g-dev
+#7 2.484 The following packages will be upgraded:
+#7 2.485   libncurses6 libncursesw6 libssl3 libtinfo6
+#7 2.618 4 upgraded, 32 newly installed, 0 to remove and 11 not upgraded.
+#7 2.618 Need to get 28.9 MB of archives.
+#7 2.618 After this operation, 111 MB of additional disk space will be used.
+#7 2.618 Get:1 http://security.ubuntu.com/ubuntu jammy-security/main amd64 libarchive13 amd64 3.6.0-1ubuntu1.10 [371 kB]
+#7 2.754 Get:2 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libssl3 amd64 3.0.2-0ubuntu1.31 [1908 kB]
+#7 3.469 Get:3 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libncurses6 amd64 6.3-2ubuntu0.4 [111 kB]
+#7 3.472 Get:4 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libncursesw6 amd64 6.3-2ubuntu0.4 [148 kB]
+#7 3.476 Get:5 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libtinfo6 amd64 6.3-2ubuntu0.4 [104 kB]
+#7 3.480 Get:6 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libglib2.0-0 amd64 2.72.4-0ubuntu2.11 [1469 kB]
+#7 3.527 Get:7 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libicu70 amd64 70.1-2ubuntu1.2 [10.6 MB]
+#7 3.780 Get:8 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libxml2 amd64 2.9.13+dfsg-1ubuntu0.14 [765 kB]
+#7 3.800 Get:9 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libmagic-mgc amd64 1:5.41-3ubuntu0.1 [257 kB]
+#7 3.806 Get:10 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libmagic1 amd64 1:5.41-3ubuntu0.1 [87.2 kB]
+#7 3.808 Get:11 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 file amd64 1:5.41-3ubuntu0.1 [21.5 kB]
+#7 3.811 Get:12 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libuv1 amd64 1.43.0-1ubuntu0.1 [92.7 kB]
+#7 3.811 Get:13 http://archive.ubuntu.com/ubuntu jammy/main amd64 libsigsegv2 amd64 2.13-1ubuntu3 [14.6 kB]
+#7 3.811 Get:14 http://archive.ubuntu.com/ubuntu jammy/main amd64 m4 amd64 1.4.18-5ubuntu2 [199 kB]
+#7 3.814 Get:15 http://archive.ubuntu.com/ubuntu jammy/main amd64 autoconf all 2.71-2 [338 kB]
+#7 3.822 Get:16 http://archive.ubuntu.com/ubuntu jammy/main amd64 autotools-dev all 20220109.1 [44.9 kB]
+#7 3.864 Get:17 http://archive.ubuntu.com/ubuntu jammy/main amd64 automake all 1:1.16.5-1.3 [558 kB]
+#7 3.949 Get:18 http://archive.ubuntu.com/ubuntu jammy/main amd64 libjsoncpp25 amd64 1.9.5-3 [80.0 kB]
+#7 3.949 Get:19 http://archive.ubuntu.com/ubuntu jammy/main amd64 librhash0 amd64 1.4.2-1ubuntu1 [125 kB]
+#7 3.950 Get:20 http://archive.ubuntu.com/ubuntu jammy/main amd64 dh-elpa-helper all 2.0.9ubuntu1 [7610 B]
+#7 3.950 Get:21 http://archive.ubuntu.com/ubuntu jammy/main amd64 emacsen-common all 3.0.4 [14.9 kB]
+#7 3.950 Get:22 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 cmake-data all 3.22.1-1ubuntu1.22.04.2 [1913 kB]
+#7 3.964 Get:23 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 cmake amd64 3.22.1-1ubuntu1.22.04.2 [5010 kB]
+#7 4.056 Get:24 http://archive.ubuntu.com/ubuntu jammy/universe amd64 googletest all 1.11.0-3 [541 kB]
+#7 4.060 Get:25 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libbz2-dev amd64 1.0.8-5ubuntu0.1 [32.5 kB]
+#7 4.060 Get:26 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libcurl4-openssl-dev amd64 7.81.0-1ubuntu1.30 [387 kB]
+#7 4.062 Get:27 http://archive.ubuntu.com/ubuntu jammy/main amd64 libdeflate0 amd64 1.10-2 [70.9 kB]
+#7 4.117 Get:28 http://archive.ubuntu.com/ubuntu jammy/main amd64 libdeflate-dev amd64 1.10-2 [59.2 kB]
+#7 4.117 Get:29 http://archive.ubuntu.com/ubuntu jammy/universe amd64 libgtest-dev amd64 1.11.0-3 [250 kB]
+#7 4.118 Get:30 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libncurses-dev amd64 6.3-2ubuntu0.4 [381 kB]
+#7 4.121 Get:31 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libncurses5-dev amd64 6.3-2ubuntu0.4 [790 B]
+#7 4.121 Get:32 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libssl-dev amd64 3.0.2-0ubuntu1.31 [2378 kB]
+#7 4.201 Get:33 http://archive.ubuntu.com/ubuntu jammy/main amd64 libtool all 2.4.6-15build2 [164 kB]
+#7 4.202 Get:34 http://archive.ubuntu.com/ubuntu jammy/main amd64 pkg-config amd64 0.29.2-1ubuntu3 [48.2 kB]
+#7 4.202 Get:35 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 zlib1g-dev amd64 1:1.2.11.dfsg-2ubuntu9.2 [164 kB]
+#7 4.203 Get:36 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 liblzma-dev amd64 5.2.5-2ubuntu1.2 [159 kB]
+#7 4.665 debconf: delaying package configuration, since apt-utils is not installed
+#7 4.685 Fetched 28.9 MB in 2s (13.8 MB/s)
+#7 4.699 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 13481 files and directories currently installed.)
+#7 4.705 Preparing to unpack .../libssl3_3.0.2-0ubuntu1.31_amd64.deb ...
+#7 4.708 Unpacking libssl3:amd64 (3.0.2-0ubuntu1.31) over (3.0.2-0ubuntu1.30) ...
+#7 4.804 Setting up libssl3:amd64 (3.0.2-0ubuntu1.31) ...
+#7 4.858 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 13481 files and directories currently installed.)
+#7 4.863 Preparing to unpack .../libncurses6_6.3-2ubuntu0.4_amd64.deb ...
+#7 4.866 Unpacking libncurses6:amd64 (6.3-2ubuntu0.4) over (6.3-2ubuntu0.3) ...
+#7 4.884 Preparing to unpack .../libncursesw6_6.3-2ubuntu0.4_amd64.deb ...
+#7 4.886 Unpacking libncursesw6:amd64 (6.3-2ubuntu0.4) over (6.3-2ubuntu0.3) ...
+#7 4.905 Preparing to unpack .../libtinfo6_6.3-2ubuntu0.4_amd64.deb ...
+#7 4.908 Unpacking libtinfo6:amd64 (6.3-2ubuntu0.4) over (6.3-2ubuntu0.3) ...
+#7 4.930 Setting up libtinfo6:amd64 (6.3-2ubuntu0.4) ...
+#7 4.947 Selecting previously unselected package libglib2.0-0:amd64.
+#7 4.947 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 13481 files and directories currently installed.)
+#7 4.953 Preparing to unpack .../00-libglib2.0-0_2.72.4-0ubuntu2.11_amd64.deb ...
+#7 4.954 Unpacking libglib2.0-0:amd64 (2.72.4-0ubuntu2.11) ...
+#7 4.978 Selecting previously unselected package libicu70:amd64.
+#7 4.979 Preparing to unpack .../01-libicu70_70.1-2ubuntu1.2_amd64.deb ...
+#7 4.980 Unpacking libicu70:amd64 (70.1-2ubuntu1.2) ...
+#7 5.084 Selecting previously unselected package libxml2:amd64.
+#7 5.085 Preparing to unpack .../02-libxml2_2.9.13+dfsg-1ubuntu0.14_amd64.deb ...
+#7 5.086 Unpacking libxml2:amd64 (2.9.13+dfsg-1ubuntu0.14) ...
+#7 5.101 Selecting previously unselected package libmagic-mgc.
+#7 5.102 Preparing to unpack .../03-libmagic-mgc_1%3a5.41-3ubuntu0.1_amd64.deb ...
+#7 5.103 Unpacking libmagic-mgc (1:5.41-3ubuntu0.1) ...
+#7 5.128 Selecting previously unselected package libmagic1:amd64.
+#7 5.129 Preparing to unpack .../04-libmagic1_1%3a5.41-3ubuntu0.1_amd64.deb ...
+#7 5.130 Unpacking libmagic1:amd64 (1:5.41-3ubuntu0.1) ...
+#7 5.140 Selecting previously unselected package file.
+#7 5.140 Preparing to unpack .../05-file_1%3a5.41-3ubuntu0.1_amd64.deb ...
+#7 5.141 Unpacking file (1:5.41-3ubuntu0.1) ...
+#7 5.151 Selecting previously unselected package libuv1:amd64.
+#7 5.152 Preparing to unpack .../06-libuv1_1.43.0-1ubuntu0.1_amd64.deb ...
+#7 5.153 Unpacking libuv1:amd64 (1.43.0-1ubuntu0.1) ...
+#7 5.164 Selecting previously unselected package libsigsegv2:amd64.
+#7 5.164 Preparing to unpack .../07-libsigsegv2_2.13-1ubuntu3_amd64.deb ...
+#7 5.165 Unpacking libsigsegv2:amd64 (2.13-1ubuntu3) ...
+#7 5.174 Selecting previously unselected package m4.
+#7 5.175 Preparing to unpack .../08-m4_1.4.18-5ubuntu2_amd64.deb ...
+#7 5.176 Unpacking m4 (1.4.18-5ubuntu2) ...
+#7 5.188 Selecting previously unselected package autoconf.
+#7 5.189 Preparing to unpack .../09-autoconf_2.71-2_all.deb ...
+#7 5.189 Unpacking autoconf (2.71-2) ...
+#7 5.207 Selecting previously unselected package autotools-dev.
+#7 5.208 Preparing to unpack .../10-autotools-dev_20220109.1_all.deb ...
+#7 5.209 Unpacking autotools-dev (20220109.1) ...
+#7 5.221 Selecting previously unselected package automake.
+#7 5.222 Preparing to unpack .../11-automake_1%3a1.16.5-1.3_all.deb ...
+#7 5.223 Unpacking automake (1:1.16.5-1.3) ...
+#7 5.245 Selecting previously unselected package libarchive13:amd64.
+#7 5.246 Preparing to unpack .../12-libarchive13_3.6.0-1ubuntu1.10_amd64.deb ...
+#7 5.246 Unpacking libarchive13:amd64 (3.6.0-1ubuntu1.10) ...
+#7 5.259 Selecting previously unselected package libjsoncpp25:amd64.
+#7 5.260 Preparing to unpack .../13-libjsoncpp25_1.9.5-3_amd64.deb ...
+#7 5.260 Unpacking libjsoncpp25:amd64 (1.9.5-3) ...
+#7 5.272 Selecting previously unselected package librhash0:amd64.
+#7 5.272 Preparing to unpack .../14-librhash0_1.4.2-1ubuntu1_amd64.deb ...
+#7 5.273 Unpacking librhash0:amd64 (1.4.2-1ubuntu1) ...
+#7 5.283 Selecting previously unselected package dh-elpa-helper.
+#7 5.284 Preparing to unpack .../15-dh-elpa-helper_2.0.9ubuntu1_all.deb ...
+#7 5.285 Unpacking dh-elpa-helper (2.0.9ubuntu1) ...
+#7 5.295 Selecting previously unselected package emacsen-common.
+#7 5.296 Preparing to unpack .../16-emacsen-common_3.0.4_all.deb ...
+#7 5.302 Unpacking emacsen-common (3.0.4) ...
+#7 5.316 Selecting previously unselected package cmake-data.
+#7 5.317 Preparing to unpack .../17-cmake-data_3.22.1-1ubuntu1.22.04.2_all.deb ...
+#7 5.321 Unpacking cmake-data (3.22.1-1ubuntu1.22.04.2) ...
+#7 5.516 Selecting previously unselected package cmake.
+#7 5.518 Preparing to unpack .../18-cmake_3.22.1-1ubuntu1.22.04.2_amd64.deb ...
+#7 5.519 Unpacking cmake (3.22.1-1ubuntu1.22.04.2) ...
+#7 5.585 Selecting previously unselected package googletest.
+#7 5.586 Preparing to unpack .../19-googletest_1.11.0-3_all.deb ...
+#7 5.587 Unpacking googletest (1.11.0-3) ...
+#7 5.616 Selecting previously unselected package libbz2-dev:amd64.
+#7 5.618 Preparing to unpack .../20-libbz2-dev_1.0.8-5ubuntu0.1_amd64.deb ...
+#7 5.618 Unpacking libbz2-dev:amd64 (1.0.8-5ubuntu0.1) ...
+#7 5.628 Selecting previously unselected package libcurl4-openssl-dev:amd64.
+#7 5.629 Preparing to unpack .../21-libcurl4-openssl-dev_7.81.0-1ubuntu1.30_amd64.deb ...
+#7 5.630 Unpacking libcurl4-openssl-dev:amd64 (7.81.0-1ubuntu1.30) ...
+#7 5.645 Selecting previously unselected package libdeflate0:amd64.
+#7 5.646 Preparing to unpack .../22-libdeflate0_1.10-2_amd64.deb ...
+#7 5.647 Unpacking libdeflate0:amd64 (1.10-2) ...
+#7 5.656 Selecting previously unselected package libdeflate-dev:amd64.
+#7 5.657 Preparing to unpack .../23-libdeflate-dev_1.10-2_amd64.deb ...
+#7 5.658 Unpacking libdeflate-dev:amd64 (1.10-2) ...
+#7 5.669 Selecting previously unselected package libgtest-dev:amd64.
+#7 5.670 Preparing to unpack .../24-libgtest-dev_1.11.0-3_amd64.deb ...
+#7 5.671 Unpacking libgtest-dev:amd64 (1.11.0-3) ...
+#7 5.685 Selecting previously unselected package libncurses-dev:amd64.
+#7 5.686 Preparing to unpack .../25-libncurses-dev_6.3-2ubuntu0.4_amd64.deb ...
+#7 5.687 Unpacking libncurses-dev:amd64 (6.3-2ubuntu0.4) ...
+#7 5.706 Selecting previously unselected package libncurses5-dev:amd64.
+#7 5.707 Preparing to unpack .../26-libncurses5-dev_6.3-2ubuntu0.4_amd64.deb ...
+#7 5.708 Unpacking libncurses5-dev:amd64 (6.3-2ubuntu0.4) ...
+#7 5.717 Selecting previously unselected package libssl-dev:amd64.
+#7 5.718 Preparing to unpack .../27-libssl-dev_3.0.2-0ubuntu1.31_amd64.deb ...
+#7 5.719 Unpacking libssl-dev:amd64 (3.0.2-0ubuntu1.31) ...
+#7 5.768 Selecting previously unselected package libtool.
+#7 5.769 Preparing to unpack .../28-libtool_2.4.6-15build2_all.deb ...
+#7 5.770 Unpacking libtool (2.4.6-15build2) ...
+#7 5.784 Selecting previously unselected package pkg-config.
+#7 5.785 Preparing to unpack .../29-pkg-config_0.29.2-1ubuntu3_amd64.deb ...
+#7 5.786 Unpacking pkg-config (0.29.2-1ubuntu3) ...
+#7 5.797 Selecting previously unselected package zlib1g-dev:amd64.
+#7 5.798 Preparing to unpack .../30-zlib1g-dev_1%3a1.2.11.dfsg-2ubuntu9.2_amd64.deb ...
+#7 5.799 Unpacking zlib1g-dev:amd64 (1:1.2.11.dfsg-2ubuntu9.2) ...
+#7 5.810 Selecting previously unselected package liblzma-dev:amd64.
+#7 5.811 Preparing to unpack .../31-liblzma-dev_5.2.5-2ubuntu1.2_amd64.deb ...
+#7 5.812 Unpacking liblzma-dev:amd64 (5.2.5-2ubuntu1.2) ...
+#7 5.852 Setting up libmagic-mgc (1:5.41-3ubuntu0.1) ...
+#7 5.855 Setting up libglib2.0-0:amd64 (2.72.4-0ubuntu2.11) ...
+#7 5.859 No schema files found: doing nothing.
+#7 5.861 Setting up libmagic1:amd64 (1:5.41-3ubuntu0.1) ...
+#7 5.865 Setting up libdeflate0:amd64 (1.10-2) ...
+#7 5.868 Setting up file (1:5.41-3ubuntu0.1) ...
+#7 5.870 Setting up googletest (1.11.0-3) ...
+#7 5.873 Setting up autotools-dev (20220109.1) ...
+#7 5.875 Setting up libuv1:amd64 (1.43.0-1ubuntu0.1) ...
+#7 5.878 Setting up emacsen-common (3.0.4) ...
+#7 5.895 Setting up libcurl4-openssl-dev:amd64 (7.81.0-1ubuntu1.30) ...
+#7 5.897 Setting up dh-elpa-helper (2.0.9ubuntu1) ...
+#7 5.900 Setting up libncurses6:amd64 (6.3-2ubuntu0.4) ...
+#7 5.902 Setting up libsigsegv2:amd64 (2.13-1ubuntu3) ...
+#7 5.904 Setting up libssl-dev:amd64 (3.0.2-0ubuntu1.31) ...
+#7 5.907 Setting up libjsoncpp25:amd64 (1.9.5-3) ...
+#7 5.909 Setting up pkg-config (0.29.2-1ubuntu3) ...
+#7 5.922 Setting up libncursesw6:amd64 (6.3-2ubuntu0.4) ...
+#7 5.924 Setting up liblzma-dev:amd64 (5.2.5-2ubuntu1.2) ...
+#7 5.927 Setting up zlib1g-dev:amd64 (1:1.2.11.dfsg-2ubuntu9.2) ...
+#7 5.929 Setting up librhash0:amd64 (1.4.2-1ubuntu1) ...
+#7 5.932 Setting up cmake-data (3.22.1-1ubuntu1.22.04.2) ...
+#7 5.949 Setting up libdeflate-dev:amd64 (1.10-2) ...
+#7 5.952 Setting up libicu70:amd64 (70.1-2ubuntu1.2) ...
+#7 5.954 Setting up libbz2-dev:amd64 (1.0.8-5ubuntu0.1) ...
+#7 5.957 Setting up libncurses-dev:amd64 (6.3-2ubuntu0.4) ...
+#7 5.959 Setting up libgtest-dev:amd64 (1.11.0-3) ...
+#7 5.961 Setting up libtool (2.4.6-15build2) ...
+#7 5.964 Setting up m4 (1.4.18-5ubuntu2) ...
+#7 5.966 Setting up autoconf (2.71-2) ...
+#7 5.970 Setting up libncurses5-dev:amd64 (6.3-2ubuntu0.4) ...
+#7 5.972 Setting up libxml2:amd64 (2.9.13+dfsg-1ubuntu0.14) ...
+#7 5.974 Setting up automake (1:1.16.5-1.3) ...
+#7 5.977 update-alternatives: using /usr/bin/automake-1.16 to provide /usr/bin/automake (automake) in auto mode
+#7 5.977 update-alternatives: warning: skip creation of /usr/share/man/man1/automake.1.gz because associated file /usr/share/man/man1/automake-1.16.1.gz (of link group automake) doesn't exist
+#7 5.977 update-alternatives: warning: skip creation of /usr/share/man/man1/aclocal.1.gz because associated file /usr/share/man/man1/aclocal-1.16.1.gz (of link group automake) doesn't exist
+#7 5.979 Setting up libarchive13:amd64 (3.6.0-1ubuntu1.10) ...
+#7 5.981 Setting up cmake (3.22.1-1ubuntu1.22.04.2) ...
+#7 5.984 Processing triggers for libc-bin (2.35-0ubuntu3.18) ...
+#7 DONE 6.8s
+
+#8 [4/7] COPY [., /opt/tool]
+#8 DONE 0.1s
+
+#9 [5/7] WORKDIR /opt/tool
+#9 DONE 0.0s
+
+#10 [6/7] RUN ["bash", "-lc", "set -eo pipefail\napt install zlib1g libbz2-dev liblzma-dev libcurl4-openssl-dev\nmkdir build\ncd build\ncmake ..\nmake\n"]
+#10 0.095 
+#10 0.095 WARNING: apt does not have a stable CLI interface. Use with caution in scripts.
+#10 0.095 
+#10 0.115 Reading package lists...
+#10 0.893 Building dependency tree...
+#10 1.037 Reading state information...
+#10 1.227 libbz2-dev is already the newest version (1.0.8-5ubuntu0.1).
+#10 1.227 libcurl4-openssl-dev is already the newest version (7.81.0-1ubuntu1.30).
+#10 1.227 liblzma-dev is already the newest version (5.2.5-2ubuntu1.2).
+#10 1.227 zlib1g is already the newest version (1:1.2.11.dfsg-2ubuntu9.2).
+#10 1.227 0 upgraded, 0 newly installed, 0 to remove and 11 not upgraded.
+#10 1.264 -- The C compiler identification is GNU 11.4.0
+#10 1.298 -- The CXX compiler identification is GNU 11.4.0
+#10 1.302 -- Detecting C compiler ABI info
+#10 1.344 -- Detecting C compiler ABI info - done
+#10 1.349 -- Check for working C compiler: /usr/bin/cc - skipped
+#10 1.349 -- Detecting C compile features
+#10 1.349 -- Detecting C compile features - done
+#10 1.351 -- Detecting CXX compiler ABI info
+#10 1.399 -- Detecting CXX compiler ABI info - done
+#10 1.403 -- Check for working CXX compiler: /usr/bin/c++ - skipped
+#10 1.404 -- Detecting CXX compile features
+#10 1.404 -- Detecting CXX compile features - done
+#10 1.408 -- Found ZLIB: /usr/lib/x86_64-linux-gnu/libz.so (found version "1.2.11") 
+#10 1.410 -- Found BZip2: /usr/lib/x86_64-linux-gnu/libbz2.so (found version "1.0.8") 
+#10 1.410 -- Looking for BZ2_bzCompressInit
+#10 1.452 -- Looking for BZ2_bzCompressInit - found
+#10 1.453 -- Looking for lzma_auto_decoder in /usr/lib/x86_64-linux-gnu/liblzma.so
+#10 1.495 -- Looking for lzma_auto_decoder in /usr/lib/x86_64-linux-gnu/liblzma.so - found
+#10 1.496 -- Looking for lzma_easy_encoder in /usr/lib/x86_64-linux-gnu/liblzma.so
+#10 1.536 -- Looking for lzma_easy_encoder in /usr/lib/x86_64-linux-gnu/liblzma.so - found
+#10 1.536 -- Looking for lzma_lzma_preset in /usr/lib/x86_64-linux-gnu/liblzma.so
+#10 1.575 -- Looking for lzma_lzma_preset in /usr/lib/x86_64-linux-gnu/liblzma.so - found
+#10 1.576 -- Found LibLZMA: /usr/lib/x86_64-linux-gnu/liblzma.so (found version "5.2.5") 
+#10 1.606 -- Found CURL: /usr/lib/x86_64-linux-gnu/libcurl.so (found version "7.81.0")  
+#10 1.609 -- Found Git: /usr/bin/git (found version "2.34.1") 
+#10 1.638 -- Configuring done
+#10 1.642 -- Generating done
+#10 1.642 -- Build files have been written to: /opt/tool/build
+#10 1.668 [  2%] Creating directories for 'htslib'
+#10 1.705 [  4%] Performing download step (git clone) for 'htslib'
+#10 2.947 -- htslib download command succeeded.  See also /opt/tool/build/htslib-prefix/src/htslib-stamp/htslib-download-*.log
+#10 2.958 [  6%] No update step for 'htslib'
+#10 2.973 [  8%] No patch step for 'htslib'
+#10 2.986 [ 10%] No configure step for 'htslib'
+#10 3.000 [ 12%] Performing build step for 'htslib'
+#10 5.439 hts.c: In function 'hts_idx_init':
+#10 5.439 hts.c:1631:59: warning: overflow in conversion from 'uint32_t' {aka 'unsigned int'} to 'int' changes value from 'idx->z.last_bin = 4294967295' to '-1' [-Woverflow]
+#10 5.439  1631 |     idx->z.save_bin = idx->z.save_tid = idx->z.last_tid = idx->z.last_bin = 0xffffffffu;
+#10 5.439       |                                                           ^~~
+#10 15.16 In file included from /usr/include/string.h:535,
+#10 15.16                  from cram/cram_io.c:49:
+#10 15.16 In function 'strncpy',
+#10 15.16     inlined from 'cram_dopen' at cram/cram_io.c:4304:9:
+#10 15.16 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:95:10: warning: '__builtin_strncpy' specified bound 20 equals destination size [-Wstringop-truncation]
+#10 15.16    95 |   return __builtin___strncpy_chk (__dest, __src, __len,
+#10 15.16       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#10 15.16    96 |                                   __glibc_objsize (__dest));
+#10 15.16       |                                   ~~~~~~~~~~~~~~~~~~~~~~~~~
+#10 18.64 hts.c: In function 'hts_idx_init':
+#10 18.64 hts.c:1631:59: warning: overflow in conversion from 'uint32_t' {aka 'unsigned int'} to 'int' changes value from 'idx->z.last_bin = 4294967295' to '-1' [-Woverflow]
+#10 18.64  1631 |     idx->z.save_bin = idx->z.save_tid = idx->z.last_tid = idx->z.last_bin = 0xffffffffu;
+#10 18.64       |                                                           ^~~
+#10 28.14 In file included from /usr/include/string.h:535,
+#10 28.14                  from cram/cram_io.c:49:
+#10 28.14 In function 'strncpy',
+#10 28.14     inlined from 'cram_dopen' at cram/cram_io.c:4304:9:
+#10 28.14 /usr/include/x86_64-linux-gnu/bits/string_fortified.h:95:10: warning: '__builtin_strncpy' specified bound 20 equals destination size [-Wstringop-truncation]
+#10 28.14    95 |   return __builtin___strncpy_chk (__dest, __src, __len,
+#10 28.14       |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#10 28.14    96 |                                   __glibc_objsize (__dest));
+#10 28.14       |                                   ~~~~~~~~~~~~~~~~~~~~~~~~~
+#10 32.48 [ 14%] Performing install step for 'htslib'
+#10 32.54 [ 16%] Completed 'htslib'
+#10 32.55 [ 16%] Built target htslib
+#10 32.56 [ 18%] Creating directories for 'Boost'
+#10 32.60 [ 20%] Performing download step (download, verify and extract) for 'Boost'
+#10 32.61 -- Downloading...
+#10 32.61    dst='/opt/tool/build/Boost-prefix/src/boost_1_73_0.tar.bz2'
+#10 32.61    timeout='none'
+#10 32.61    inactivity timeout='none'
+#10 32.61 -- Using src='https://boostorg.jfrog.io/artifactory/main/release/1.73.0/source/boost_1_73_0.tar.bz2'
+#10 32.63 -- [download 100% complete]
+#10 32.76 -- [download 9% complete]
+#10 32.76 -- [download 22% complete]
+#10 32.76 -- [download 34% complete]
+#10 32.76 -- [download 46% complete]
+#10 32.76 -- [download 58% complete]
+#10 32.76 -- [download 70% complete]
+#10 32.76 -- [download 82% complete]
+#10 32.76 -- [download 95% complete]
+#10 32.76 -- [download 100% complete]
+#10 32.76 -- Downloading... done
+#10 32.77 -- extracting...
+#10 32.77      src='/opt/tool/build/Boost-prefix/src/boost_1_73_0.tar.bz2'
+#10 32.77      dst='/opt/tool/build/Boost-prefix/src/Boost'
+#10 32.77 -- extracting... [tar xfz]
+#10 32.78 CMake Error: Problem with archive_read_open_file(): Unrecognized archive format
+#10 32.78 CMake Error: Problem extracting tar: /opt/tool/build/Boost-prefix/src/boost_1_73_0.tar.bz2
+#10 32.78 -- extracting... [error clean up]
+#10 32.78 CMake Error at Boost-stamp/extract-Boost.cmake:33 (message):
+#10 32.78   error: extract of '/opt/tool/build/Boost-prefix/src/boost_1_73_0.tar.bz2'
+#10 32.78   failed
+#10 32.78 
+#10 32.78 
+#10 32.78 make[2]: *** [CMakeFiles/Boost.dir/build.make:100: Boost-prefix/src/Boost-stamp/Boost-download] Error 1
+#10 32.78 make[1]: *** [CMakeFiles/Makefile2:119: CMakeFiles/Boost.dir/all] Error 2
+#10 32.78 make: *** [Makefile:91: all] Error 2
+#10 ERROR: process "bash -lc set -eo pipefail\napt install zlib1g libbz2-dev liblzma-dev libcurl4-openssl-dev\nmkdir build\ncd build\ncmake ..\nmake\n" did not complete successfully: exit code: 2
+------
+ > [6/7] RUN ["bash", "-lc", "set -eo pipefail\napt install zlib1g libbz2-dev liblzma-dev libcurl4-openssl-dev\nmkdir build\ncd build\ncmake ..\nmake\n"]:
+32.78 CMake Error: Problem extracting tar: /opt/tool/build/Boost-prefix/src/boost_1_73_0.tar.bz2
+32.78 -- extracting... [error clean up]
+32.78 CMake Error at Boost-stamp/extract-Boost.cmake:33 (message):
+32.78   error: extract of '/opt/tool/build/Boost-prefix/src/boost_1_73_0.tar.bz2'
+32.78   failed
+32.78 
+32.78 
+32.78 make[2]: *** [CMakeFiles/Boost.dir/build.make:100: Boost-prefix/src/Boost-stamp/Boost-download] Error 1
+32.78 make[1]: *** [CMakeFiles/Makefile2:119: CMakeFiles/Boost.dir/all] Error 2
+32.78 make: *** [Makefile:91: all] Error 2
+------
+assisted.Dockerfile:8
+--------------------
+   6 |     COPY [".", "/opt/tool"]
+   7 |     WORKDIR /opt/tool
+   8 | >>> RUN ["bash", "-lc", "set -eo pipefail\napt install zlib1g libbz2-dev liblzma-dev libcurl4-openssl-dev\nmkdir build\ncd build\ncmake ..\nmake\n"]
+   9 |     RUN ["bash", "-c", "echo 'export PATH=\"$PATH:/opt/tool:/opt/tool/bin:/opt/tool/build:/opt/tool/build/bin\"' >> /etc/profile.d/zz-strhub-path.sh"]
+  10 |     ENTRYPOINT ["/bin/bash", "-lc"]
+--------------------
+ERROR: failed to build: failed to solve: process "bash -lc set -eo pipefail\napt install zlib1g libbz2-dev liblzma-dev libcurl4-openssl-dev\nmkdir build\ncd build\ncmake ..\nmake\n" did not complete successfully: exit code: 2
+
+[exit 1]
