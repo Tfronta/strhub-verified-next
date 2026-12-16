@@ -22,8 +22,8 @@
     ],
     "source": "generated"
   },
-  "generated": "2026-11-22T19:14:32+00:00",
-  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059541165",
+  "generated": "2026-12-16T18:19:09+00:00",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49869995257",
   "run": {
     "cmd": "true  # no command found in the README; nothing to run",
     "effective_cmd": "true  # no command found in the README; nothing to run",
@@ -40,9 +40,7 @@
     "io": false,
     "content": false
   },
-  "input_contract": {
-    "type": "illumina-bam-hg38"
-  },
+  "input_contract": {},
   "level": "available",
   "io_detail": {},
   "content_detail": {},
@@ -52,7 +50,7 @@
       "leg": "external",
       "label": "External data",
       "available": false,
-      "type": "illumina-bam-hg38",
+      "type": null,
       "dataset": null,
       "io": false,
       "content": false,
@@ -71,7 +69,7 @@
   ],
   "scope": "Assessment of documented execution in the stated environment and output format. Concerns reproducible execution only; no claim of accuracy, casework fitness, or regulatory validation.",
   "upstream": {
-    "checked": "2026-11-22T19:14:32+00:00",
+    "checked": "2026-12-16T18:19:10+00:00",
     "repo_exists": true,
     "ref_exists": true,
     "default_branch": "master",
@@ -79,13 +77,6 @@
     "behind_by": 1
   },
   "evidence": [
-    {
-      "claim": "install_method",
-      "kind": "tree",
-      "path": "configure.ac",
-      "text": "autotools",
-      "url": "https://github.com/mgymrek/lobstr-code/blob/47da4cac554952f14a78bb4230d39efa1eaf8b0b/configure.ac"
-    },
     {
       "claim": "example_data",
       "kind": "tree",
@@ -137,8 +128,7 @@
   "caveats": {
     "source": "detect_recipe",
     "items": [
-      "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
-      "Input: no sentence in the README says what the tool takes; illumina-bam-hg38 is only a guess from mentions; it is not authorization to execute."
+      "Environment: no proven installation profile; STRhub did not manufacture installation steps."
     ]
   },
   "install_detail": {
@@ -152,7 +142,7 @@
     "basis": "recipe",
     "attribution": "strhub",
     "blocker": "install_not_copyable",
-    "reason": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
+    "reason": "An installation step is outside this profile (INSTALL, line 107: `./configure CC=c99 CFLAGS=-g LIBS=-lposix`); STRhub does not interpret, complete or skip it.",
     "amendments": [
       {
         "code": "command_evidence_missing",
@@ -167,20 +157,12 @@
         "what": "The complete command and prerequisite must be established at the cited lines of this same pinned upstream commit; wiki text or a recipe label is not proof."
       },
       {
-        "code": "input_not_substituted",
-        "what": "This evaluator cannot establish that the cited command reads the declared reference input; no config or input list was rewritten to make it do so."
-      },
-      {
-        "code": "input_platform_unproven",
-        "what": "Counting platform mentions does not establish which shared dataset this procedure reads."
-      },
-      {
         "code": "install_not_copyable",
-        "what": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub."
+        "what": "An installation step is outside this profile (INSTALL, line 107: `./configure CC=c99 CFLAGS=-g LIBS=-lposix`); STRhub does not interpret, complete or skip it."
       },
       {
-        "code": "input_guessed",
-        "what": "No sentence states what the tool reads, so the sample was chosen from mentions alone."
+        "code": "input_undetermined",
+        "what": "STRhub could not identify a declared input file format in the evaluated documentation, and no runnable CLI example was detected, so automatic staging stopped without guessing."
       },
       {
         "code": "output_unnamed",
@@ -189,14 +171,10 @@
     ],
     "inferences": {
       "install": {
-        "evidence_source": "repo_file:configure.ac",
+        "evidence_source": "release_asset:lobSTR-bin-Linux-x86_64-4.0.6.tar.gz",
         "verified": false
       },
       "run_command": {
-        "evidence_source": null,
-        "verified": false
-      },
-      "input_type": {
         "evidence_source": null,
         "verified": false
       },
@@ -206,7 +184,6 @@
       }
     },
     "unbacked_inferences": [
-      "input_type",
       "install",
       "output",
       "run_command"
@@ -214,14 +191,11 @@
     "provenance": {
       "from_upstream": {
         "install": {
-          "method": "autotools",
-          "evidence_source": "repo_file:configure.ac"
+          "method": "release_binary",
+          "evidence_source": "release_asset:lobSTR-bin-Linux-x86_64-4.0.6.tar.gz"
         },
         "command": null,
-        "input_kind": {
-          "value": "bam",
-          "evidence_source": null
-        },
+        "input_kind": null,
         "supported_platforms": [],
         "assembly": {
           "declared": null,
@@ -236,27 +210,16 @@
         "single_sample_adaptation": null
       },
       "harness_choices": {
-        "dataset": {
-          "selected": "illumina-bam-hg38",
-          "reason": "STRhub selected 'illumina-bam-hg38' as compatible with upstream input 'bam' and platform 'illumina'"
-        },
-        "platform": {
-          "selected": "illumina",
-          "basis": "counted_unproven",
-          "supported_platforms": []
-        },
-        "assembly": {
-          "selected": "hg38",
-          "basis": "harness_choice_unstated",
-          "note": "Upstream did not specify an assembly; STRhub supplied an internally coherent hg38 BAM, FASTA and regions set"
-        },
+        "dataset": null,
+        "platform": null,
+        "assembly": null,
         "regions_layout": null,
         "base_environment": null
       }
     },
-    "install_method": "autotools",
+    "install_method": "release_binary",
     "citable_install": false,
-    "input_type": "illumina-bam-hg38",
+    "input_type": null,
     "output_glob": "**/*",
     "profile": "strhub-upstream-procedure/1",
     "install_ready": false,
@@ -264,8 +227,8 @@
     "installation": {
       "profile": "strhub-upstream-procedure/1",
       "ready": false,
-      "method": "autotools",
-      "reason": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
+      "method": "release_binary",
+      "reason": "An installation step is outside this profile (INSTALL, line 107: `./configure CC=c99 CFLAGS=-g LIBS=-lposix`); STRhub does not interpret, complete or skip it.",
       "gap": "commit"
     },
     "command_review": {
@@ -281,15 +244,14 @@
       "executed_sha256": "a0c978938beb28f0f3787e7ae0e1b614d2d0a637f0fb037c95be7477acd398b6",
       "citations": []
     },
-    "manifest_sha256": "18b6e1a793232288a76c8bf0fd2396af26b8bc8556448c856c1d7f8d3de79ac7",
-    "evidence_sha256": "1d38d6fb36a4def20a1de0c24c34b91e4fa8d9627432ae27e7e38f0d077cc3f9",
+    "manifest_sha256": "e7625eab3f1687bd3b278927ef2c1712f19777e197f3c061ba1105d8c3c7e1e0",
+    "evidence_sha256": "47c79671fb4f7f880534799f9088493cb08d96e85b9ba82934d7b915cbf6b29a",
     "evidence": {
       "schema": "strhub-procedure-evidence/1",
       "manifest": {
         "caveats": {
           "items": [
-            "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
-            "Input: no sentence in the README says what the tool takes; illumina-bam-hg38 is only a guess from mentions; it is not authorization to execute."
+            "Environment: no proven installation profile; STRhub did not manufacture installation steps."
           ],
           "source": "detect_recipe"
         },
@@ -300,9 +262,7 @@
           ],
           "source": "generated"
         },
-        "inputs": {
-          "type": "illumina-bam-hg38"
-        },
+        "inputs": {},
         "outputs": [
           {
             "format": "text",
@@ -336,8 +296,16 @@
       "proposal": {
         "build": {
           "also_published": null,
-          "asset": null,
+          "asset": "lobSTR-bin-Linux-x86_64-4.0.6.tar.gz",
           "candidates": [
+            {
+              "asset": "lobSTR-bin-Linux-x86_64-4.0.6.tar.gz",
+              "digest": null,
+              "file": null,
+              "method": "release_binary",
+              "tag": "v4.0.6",
+              "url": "https://github.com/mgymrek/lobstr-code/releases/download/v4.0.6/lobSTR-bin-Linux-x86_64-4.0.6.tar.gz"
+            },
             {
               "file": "configure.ac",
               "method": "autotools"
@@ -345,31 +313,29 @@
           ],
           "digest": null,
           "dir": null,
-          "evidence_source": "repo_file:configure.ac",
-          "file": "configure.ac",
+          "evidence_source": "release_asset:lobSTR-bin-Linux-x86_64-4.0.6.tar.gz",
+          "file": null,
           "image": null,
-          "method": "autotools",
+          "method": "release_binary",
           "package": null,
           "readme_install_lines": [],
           "readme_line": null,
           "spec_list": false,
           "ssh_urls_in": [],
-          "tag": null,
+          "tag": "v4.0.6",
           "then": [],
-          "url": null
+          "url": "https://github.com/mgymrek/lobstr-code/releases/download/v4.0.6/lobSTR-bin-Linux-x86_64-4.0.6.tar.gz"
         },
         "commands": [],
         "dockerfile": null,
-        "docs_read": [],
-        "docs_text": "",
-        "evidence": [
+        "docs_read": [
           {
-            "claim": "install_method",
-            "kind": "tree",
-            "path": "configure.ac",
-            "text": "autotools",
-            "url": "https://github.com/mgymrek/lobstr-code/blob/47da4cac554952f14a78bb4230d39efa1eaf8b0b/configure.ac"
-          },
+            "origin": "repo",
+            "path": "INSTALL"
+          }
+        ],
+        "docs_text": "Installation Instructions\n*************************\n\nCopyright (C) 1994, 1995, 1996, 1999, 2000, 2001, 2002, 2004, 2005,\n2006, 2007, 2008, 2009 Free Software Foundation, Inc.\n\n   Copying and distribution of this file, with or without modification,\nare permitted in any medium without royalty provided the copyright\nnotice and this notice are preserved.  This file is offered as-is,\nwithout warranty of any kind.\n\nBasic Installation\n==================\n\n   Briefly, the shell commands `./configure; make; make install' should\nconfigure, build, and install this package.  The following\nmore-detailed instructions are generic; see the `README' file for\ninstructions specific to this package.  Some packages provide this\n`INSTALL' file but do not implement all of the features documented\nbelow.  The lack of an optional feature in a given package is not\nnecessarily a bug.  More recommendations for GNU packages can be found\nin *note Makefile Conventions: (standards)Makefile Conventions.\n\n   The `configure' shell script attempts to guess correct values for\nvarious system-dependent variables used during compilation.  It uses\nthose values to create a `Makefile' in each directory of the package.\nIt may also create one or more `.h' files containing system-dependent\ndefinitions.  Finally, it creates a shell script `config.status' that\nyou can run in the future to recreate the current configuration, and a\nfile `config.log' containing compiler output (useful mainly for\ndebugging `configure').\n\n   It can also use an optional file (typically called `config.cache'\nand enabled with `--cache-file=config.cache' or simply `-C') that saves\nthe results of its tests to speed up reconfiguring.  Caching is\ndisabled by default to prevent problems with accidental use of stale\ncache files.\n\n   If you need to do unusual things to compile the package, please try\nto figure out how `configure' could check whether to do them, and mail\ndiffs or instructions to the address given in the `README' so they can\nbe considered for the next release.  If you are using the cache, and at\nsome point `config.cache' contains results you don't want to keep, you\nmay remove or edit it.\n\n   The file `configure.ac' (or `configure.in') is used to create\n`configure' by a program called `autoconf'.  You need `configure.ac' if\nyou want to change it or regenerate `configure' using a newer version\nof `autoconf'.\n\n   The simplest way to compile this package is:\n\n  1. `cd' to the directory containing the package's source code and type\n     `./configure' to configure the package for your system.\n\n     Running `configure' might take a while.  While running, it prints\n     some messages telling which features it is checking for.\n\n  2. Type `make' to compile the package.\n\n  3. Optionally, type `make check' to run any self-tests that come with\n     the package, generally using the just-built uninstalled binaries.\n\n  4. Type `make install' to install the programs and any data files and\n     documentation.  When installing into a prefix owned by root, it is\n     recommended that the package be configured and built as a regular\n     user, and only the `make install' phase executed with root\n     privileges.\n\n  5. Optionally, type `make installcheck' to repeat any self-tests, but\n     this time using the binaries in their final installed location.\n     This target does not install anything.  Running this target as a\n     regular user, particularly if the prior `make install' required\n     root privileges, verifies that the installation completed\n     correctly.\n\n  6. You can remove the program binaries and object files from the\n     source code directory by typing `make clean'.  To also remove the\n     files that `configure' created (so you can compile the package for\n     a different kind of computer), type `make distclean'.  There is\n     also a `make maintainer-clean' target, but that is intended mainly\n     for the package's developers.  If you use it, you may have to get\n     all sorts of other programs in order to regenerate files that came\n     with the distribution.\n\n  7. Often, you can also type `make uninstall' to remove the installed\n     files again.  In practice, not all packages have tested that\n     uninstallation works correctly, even though it is required by the\n     GNU Coding Standards.\n\n  8. Some packages, particularly those that use Automake, provide `make\n     distcheck', which can by used by developers to test that all other\n     targets like `make install' and `make uninstall' work correctly.\n     This target is generally not run by end users.\n\nCompilers and Options\n=====================\n\n   Some systems require unusual options for compilation or linking that\nthe `configure' script does not know about.  Run `./configure --help'\nfor details on some of the pertinent environment variables.\n\n   You can give `configure' initial values for configuration parameters\nby setting variables in the command line or in the environment.  Here\nis an example:\n\n     ./configure CC=c99 CFLAGS=-g LIBS=-lposix\n\n   *Note Defining Variables::, for more details.\n\nCompiling For Multiple Architectures\n====================================\n\n   You can compile the package for more than one kind of computer at the\nsame time, by placing the object files for each architecture in their\nown directory.  To do this, you can use GNU `make'.  `cd' to the\ndirectory where you want the object files and executables to go and run\nthe `configure' script.  `configure' automatically checks for the\nsource code in the directory that `configure' is in and in `..'.  This\nis known as a \"VPATH\" build.\n\n   With a non-GNU `make', it is safer to compile the package for one\narchitecture at a time in the source code directory.  After you have\ninstalled the package for one architecture, use `make distclean' before\nreconfiguring for another architecture.\n\n   On MacOS X 10.5 and later systems, you can create libraries and\nexecutables that work on multiple system types--known as \"fat\" or\n\"universal\" binaries--by specifying multiple `-arch' options to the\ncompiler but only a single `-arch' option to the preprocessor.  Like\nthis:\n\n     ./configure CC=\"gcc -arch i386 -arch x86_64 -arch ppc -arch ppc64\" \\\n                 CXX=\"g++ -arch i386 -arch x86_64 -arch ppc -arch ppc64\" \\\n                 CPP=\"gcc -E\" CXXCPP=\"g++ -E\"\n\n   This is not guaranteed to produce working output in all cases, you\nmay have to build one architecture at a time and combine the results\nusing the `lipo' tool if you have problems.\n\nInstallation Names\n==================\n\n   By default, `make install' installs the package's commands under\n`/usr/local/bin', include files under `/usr/local/include', etc.  You\ncan specify an installation prefix other than `/usr/local' by giving\n`configure' the option `--prefix=PREFIX', where PREFIX must be an\nabsolute file name.\n\n   You can specify separate installation prefixes for\narchitecture-specific files and architecture-independent files.  If you\npass the option `--exec-prefix=PREFIX' to `configure', the package uses\nPREFIX as the prefix for installing programs and libraries.\nDocumentation and other data files still use the regular prefix.\n\n   In addition, if you use an unusual directory layout you can give\noptions like `--bindir=DIR' to specify different values for particular\nkinds of files.  Run `configure --help' for a list of the directories\nyou can set and what kinds of files go in them.  In general, the\ndefault for these options is expressed in terms of `${prefix}', so that\nspecifying just `--prefix' will affect all of the other directory\nspecifications that were not explicitly provided.\n\n   The most portable way to affect installation locations is to pass the\ncorrect locations to `configure'; however, many packages provide one or\nboth of the following shortcuts of passing variable assignments to the\n`make install' command line to change installation locations without\nhaving to reconfigure or recompile.\n\n   The first method involves providing an override variable for each\naffected directory.  For example, `make install\nprefix=/alternate/directory' will choose an alternate location for all\ndirectory configuration variables that were expressed in terms of\n`${prefix}'.  Any directories that were specified during `configure',\nbut not in terms of `${prefix}', must each be overridden at install\ntime for the entire installation to be relocated.  The approach of\nmakefile variable overrides for each directory variable is required by\nthe GNU Coding Standards, and ideally causes no recompilation.\nHowever, some platforms have known limitations with the semantics of\nshared libraries that end up requiring recompilation when using this\nmethod, particularly noticeable in packages that use GNU Libtool.\n\n   The second method involves providing the `DESTDIR' variable.  For\nexample, `make install DESTDIR=/alternate/directory' will prepend\n`/alternate/directory' before all installation names.  The approach of\n`DESTDIR' overrides is not required by the GNU Coding Standards, and\ndoes not work on platforms that have drive letters.  On the other hand,\nit does better at avoiding recompilation issues, and works well even\nwhen some directory options were not specified in terms of `${prefix}'\nat `configure' time.\n\nOptional Features\n=================\n\n   If the package supports it, you can cause programs to be installed\nwith an extra prefix or suffix on their names by giving `configure' the\noption `--program-prefix=PREFIX' or `--program-suffix=SUFFIX'.\n\n   Some packages pay attention to `--enable-FEATURE' options to\n`configure', where FEATURE indicates an optional part of the package.\nThey may also pay attention to `--with-PACKAGE' options, where PACKAGE\nis something like `gnu-as' or `x' (for the X Window System).  The\n`README' should mention any `--enable-' and `--with-' options that the\npackage recognizes.\n\n   For packages that use the X Window System, `configure' can usually\nfind the X include and library files automatically, but if it doesn't,\nyou can use the `configure' options `--x-includes=DIR' and\n`--x-libraries=DIR' to specify their locations.\n\n   Some packages offer the ability to configure how verbose the\nexecution of `make' will be.  For these packages, running `./configure\n--enable-silent-rules' sets the default to minimal output, which can be\noverridden with `make V=1'; while running `./configure\n--disable-silent-rules' sets the default to verbose, which can be\noverridden with `make V=0'.\n\nParticular systems\n==================\n\n   On HP-UX, the default C compiler is not ANSI C compatible.  If GNU\nCC is not installed, it is recommended to use the following options in\norder to use an ANSI C compiler:\n\n     ./configure CC=\"cc -Ae -D_XOPEN_SOURCE=500\"\n\nand if that doesn't work, install pre-built binaries of GCC for HP-UX.\n\n   On OSF/1 a.k.a. Tru64, some versions of the default C compiler cannot\nparse its `<wchar.h>' header file.  The option `-nodtk' can be used as\na workaround.  If GNU CC is not installed, it is therefore recommended\nto try\n\n     ./configure CC=\"cc\"\n\nand if that doesn't work, try\n\n     ./configure CC=\"cc -nodtk\"\n\n   On Solaris, don't put `/usr/ucb' early in your `PATH'.  This\ndirectory contains several dysfunctional programs; working variants of\nthese programs are available in `/usr/bin'.  So, if you need `/usr/ucb'\nin your `PATH', put it _after_ `/usr/bin'.\n\n   On Haiku, software installed for all users goes in `/boot/common',\nnot `/usr/local'.  It is recommended to use the following options:\n\n     ./configure --prefix=/boot/common\n\nSpecifying the System Type\n==========================\n\n   There may be some features `configure' cannot figure out\nautomatically, but needs to determine by the type of machine the package\nwill run on.  Usually, assuming the package is built to be run on the\n_same_ architectures, `configure' can figure that out, but if it prints\na message saying it cannot guess the machine type, give it the\n`--build=TYPE' option.  TYPE can either be a short name for the system\ntype, such as `sun4', or a canonical name which has the form:\n\n     CPU-COMPANY-SYSTEM\n\nwhere SYSTEM can have one of these forms:\n\n     OS\n     KERNEL-OS\n\n   See the file `config.sub' for the possible values of each field.  If\n`config.sub' isn't included in this package, then this package doesn't\nneed to know the machine type.\n\n   If you are _building_ compiler tools for cross-compiling, you should\nuse the option `--target=TYPE' to select the type of system they will\nproduce code for.\n\n   If you want to _use_ a cross compiler, that generates code for a\nplatform different from the build platform, you should specify the\n\"host\" platform (i.e., that on which the generated programs will\neventually be run) with `--host=TYPE'.\n\nSharing Defaults\n================\n\n   If you want to set default values for `configure' scripts to share,\nyou can create a site shell script called `config.site' that gives\ndefault values for variables like `CC', `cache_file', and `prefix'.\n`configure' looks for `PREFIX/share/config.site' if it exists, then\n`PREFIX/etc/config.site' if it exists.  Or, you can set the\n`CONFIG_SITE' environment variable to the location of the site script.\nA warning: not all `configure' scripts look for a site script.\n\nDefining Variables\n==================\n\n   Variables not defined in a site shell script can be set in the\nenvironment passed to `configure'.  However, some packages may run\nconfigure again during the build, and the customized values of these\nvariables may be lost.  In order to avoid this problem, you should set\nthem in the `configure' command line, using `VAR=value'.  For example:\n\n     ./configure CC=/usr/local2/bin/gcc\n\ncauses the specified `gcc' to be used as the C compiler (unless it is\noverridden in the site shell script).\n\nUnfortunately, this technique does not work for `CONFIG_SHELL' due to\nan Autoconf bug.  Until the bug is fixed you can use this workaround:\n\n     CONFIG_SHELL=/bin/bash /bin/bash ./configure CONFIG_SHELL=/bin/bash\n\n`configure' Invocation\n======================\n\n   `configure' recognizes the following options to control how it\noperates.\n\n`--help'\n`-h'\n     Print a summary of all of the options to `configure', and exit.\n\n`--help=short'\n`--help=recursive'\n     Print a summary of the options unique to this package's\n     `configure', and exit.  The `short' variant lists options used\n     only in the top level, while the `recursive' variant lists options\n     also present in any nested packages.\n\n`--version'\n`-V'\n     Print the version of Autoconf used to generate the `configure'\n     script, and exit.\n\n`--cache-file=FILE'\n     Enable the cache: use and save the results of the tests in FILE,\n     traditionally `config.cache'.  FILE defaults to `/dev/null' to\n     disable caching.\n\n`--config-cache'\n`-C'\n     Alias for `--cache-file=config.cache'.\n\n`--quiet'\n`--silent'\n`-q'\n     Do not print messages saying which checks are being made.  To\n     suppress all normal output, redirect it to `/dev/null' (any error\n     messages will still be shown).\n\n`--srcdir=DIR'\n     Look for the package's source code in directory DIR.  Usually\n     `configure' can determine that directory automatically.\n\n`--prefix=DIR'\n     Use DIR as the installation prefix.  *note Installation Names::\n     for more details, including other options available for fine-tuning\n     the installation locations.\n\n`--no-create'\n`-n'\n     Run the configure checks, but stop before creating any output\n     files.\n\n`configure' also accepts some other, not widely useful, options.  Run\n`configure --help' for more details.\n\n",
+        "evidence": [
           {
             "claim": "example_data",
             "kind": "tree",
@@ -536,7 +502,7 @@
           }
         ],
         "inferences": {
-          "build": "repo_file:configure.ac",
+          "build": "release_asset:lobSTR-bin-Linux-x86_64-4.0.6.tar.gz",
           "example": null,
           "input_type": null,
           "output": null,
@@ -556,24 +522,27 @@
             "hg38_hits": 0,
             "incompatible_with_hg38": false
           },
-          "best": "illumina-bam-hg38",
-          "candidates": [
-            "illumina-bam-hg38",
-            "illumina-str-fastq"
-          ],
+          "best": null,
+          "candidates": [],
           "evidence_source": null,
           "how": "counted",
-          "platform": "illumina",
+          "modality": null,
+          "modality_evidence_source": null,
+          "platform": null,
+          "platform_basis": null,
           "platform_evidence_source": null,
           "platform_how": "counted",
           "signals": {
-            "bam": 3,
+            "bam": 0,
             "ce": 0,
-            "fastq": 3,
+            "fastq": 0,
             "hg19": 0,
             "hg38": 0,
             "illumina": 0,
+            "long": 0,
             "ont": 0,
+            "pacbio": 0,
+            "short": 0,
             "snp": 0,
             "ystr": 0
           },
@@ -581,6 +550,7 @@
             "against": [],
             "determined": false,
             "inputs": [],
+            "modality": [],
             "platform": [],
             "recommendation": null
           },
@@ -589,12 +559,14 @@
           "unsupported": null,
           "warnings": []
         },
+        "install_scripts": {},
         "known_issues": [],
         "limitations": [
-          "input_type_guessed",
           "install_profile_unsupported",
-          "no_command"
+          "no_command",
+          "input_undetermined"
         ],
+        "option_roles": [],
         "output": {
           "evidence_source": null,
           "format": null,
@@ -614,6 +586,10 @@
             {
               "item": "command",
               "text": "No command line invoking the tool was found in the README's code blocks."
+            },
+            {
+              "item": "input",
+              "text": "The README does not say what kind of data the tool takes (FASTQ or BAM; Illumina or nanopore; reference build)."
             },
             {
               "item": "output",
@@ -640,6 +616,7 @@
           "bioconda": {},
           "documented": []
         },
+        "remote_requirements": {},
         "repo": "https://github.com/mgymrek/lobstr-code",
         "schema": "strhub-verified/recipe-proposal/1",
         "single_sample_bams": {
@@ -647,6 +624,7 @@
           "evidence_source": null,
           "file": null,
           "line": null,
+          "multi_sample_required": false,
           "paired_flags": [],
           "text": null
         },
@@ -655,6 +633,11 @@
             "file": "README",
             "origin": "readme",
             "text": "For full documentation, see the lobSTR website: http://lobstr.teamerlich.org/\n"
+          },
+          {
+            "file": "INSTALL",
+            "origin": "repo",
+            "text": "Installation Instructions\n*************************\n\nCopyright (C) 1994, 1995, 1996, 1999, 2000, 2001, 2002, 2004, 2005,\n2006, 2007, 2008, 2009 Free Software Foundation, Inc.\n\n   Copying and distribution of this file, with or without modification,\nare permitted in any medium without royalty provided the copyright\nnotice and this notice are preserved.  This file is offered as-is,\nwithout warranty of any kind.\n\nBasic Installation\n==================\n\n   Briefly, the shell commands `./configure; make; make install' should\nconfigure, build, and install this package.  The following\nmore-detailed instructions are generic; see the `README' file for\ninstructions specific to this package.  Some packages provide this\n`INSTALL' file but do not implement all of the features documented\nbelow.  The lack of an optional feature in a given package is not\nnecessarily a bug.  More recommendations for GNU packages can be found\nin *note Makefile Conventions: (standards)Makefile Conventions.\n\n   The `configure' shell script attempts to guess correct values for\nvarious system-dependent variables used during compilation.  It uses\nthose values to create a `Makefile' in each directory of the package.\nIt may also create one or more `.h' files containing system-dependent\ndefinitions.  Finally, it creates a shell script `config.status' that\nyou can run in the future to recreate the current configuration, and a\nfile `config.log' containing compiler output (useful mainly for\ndebugging `configure').\n\n   It can also use an optional file (typically called `config.cache'\nand enabled with `--cache-file=config.cache' or simply `-C') that saves\nthe results of its tests to speed up reconfiguring.  Caching is\ndisabled by default to prevent problems with accidental use of stale\ncache files.\n\n   If you need to do unusual things to compile the package, please try\nto figure out how `configure' could check whether to do them, and mail\ndiffs or instructions to the address given in the `README' so they can\nbe considered for the next release.  If you are using the cache, and at\nsome point `config.cache' contains results you don't want to keep, you\nmay remove or edit it.\n\n   The file `configure.ac' (or `configure.in') is used to create\n`configure' by a program called `autoconf'.  You need `configure.ac' if\nyou want to change it or regenerate `configure' using a newer version\nof `autoconf'.\n\n   The simplest way to compile this package is:\n\n  1. `cd' to the directory containing the package's source code and type\n     `./configure' to configure the package for your system.\n\n     Running `configure' might take a while.  While running, it prints\n     some messages telling which features it is checking for.\n\n  2. Type `make' to compile the package.\n\n  3. Optionally, type `make check' to run any self-tests that come with\n     the package, generally using the just-built uninstalled binaries.\n\n  4. Type `make install' to install the programs and any data files and\n     documentation.  When installing into a prefix owned by root, it is\n     recommended that the package be configured and built as a regular\n     user, and only the `make install' phase executed with root\n     privileges.\n\n  5. Optionally, type `make installcheck' to repeat any self-tests, but\n     this time using the binaries in their final installed location.\n     This target does not install anything.  Running this target as a\n     regular user, particularly if the prior `make install' required\n     root privileges, verifies that the installation completed\n     correctly.\n\n  6. You can remove the program binaries and object files from the\n     source code directory by typing `make clean'.  To also remove the\n     files that `configure' created (so you can compile the package for\n     a different kind of computer), type `make distclean'.  There is\n     also a `make maintainer-clean' target, but that is intended mainly\n     for the package's developers.  If you use it, you may have to get\n     all sorts of other programs in order to regenerate files that came\n     with the distribution.\n\n  7. Often, you can also type `make uninstall' to remove the installed\n     files again.  In practice, not all packages have tested that\n     uninstallation works correctly, even though it is required by the\n     GNU Coding Standards.\n\n  8. Some packages, particularly those that use Automake, provide `make\n     distcheck', which can by used by developers to test that all other\n     targets like `make install' and `make uninstall' work correctly.\n     This target is generally not run by end users.\n\nCompilers and Options\n=====================\n\n   Some systems require unusual options for compilation or linking that\nthe `configure' script does not know about.  Run `./configure --help'\nfor details on some of the pertinent environment variables.\n\n   You can give `configure' initial values for configuration parameters\nby setting variables in the command line or in the environment.  Here\nis an example:\n\n     ./configure CC=c99 CFLAGS=-g LIBS=-lposix\n\n   *Note Defining Variables::, for more details.\n\nCompiling For Multiple Architectures\n====================================\n\n   You can compile the package for more than one kind of computer at the\nsame time, by placing the object files for each architecture in their\nown directory.  To do this, you can use GNU `make'.  `cd' to the\ndirectory where you want the object files and executables to go and run\nthe `configure' script.  `configure' automatically checks for the\nsource code in the directory that `configure' is in and in `..'.  This\nis known as a \"VPATH\" build.\n\n   With a non-GNU `make', it is safer to compile the package for one\narchitecture at a time in the source code directory.  After you have\ninstalled the package for one architecture, use `make distclean' before\nreconfiguring for another architecture.\n\n   On MacOS X 10.5 and later systems, you can create libraries and\nexecutables that work on multiple system types--known as \"fat\" or\n\"universal\" binaries--by specifying multiple `-arch' options to the\ncompiler but only a single `-arch' option to the preprocessor.  Like\nthis:\n\n     ./configure CC=\"gcc -arch i386 -arch x86_64 -arch ppc -arch ppc64\" \\\n                 CXX=\"g++ -arch i386 -arch x86_64 -arch ppc -arch ppc64\" \\\n                 CPP=\"gcc -E\" CXXCPP=\"g++ -E\"\n\n   This is not guaranteed to produce working output in all cases, you\nmay have to build one architecture at a time and combine the results\nusing the `lipo' tool if you have problems.\n\nInstallation Names\n==================\n\n   By default, `make install' installs the package's commands under\n`/usr/local/bin', include files under `/usr/local/include', etc.  You\ncan specify an installation prefix other than `/usr/local' by giving\n`configure' the option `--prefix=PREFIX', where PREFIX must be an\nabsolute file name.\n\n   You can specify separate installation prefixes for\narchitecture-specific files and architecture-independent files.  If you\npass the option `--exec-prefix=PREFIX' to `configure', the package uses\nPREFIX as the prefix for installing programs and libraries.\nDocumentation and other data files still use the regular prefix.\n\n   In addition, if you use an unusual directory layout you can give\noptions like `--bindir=DIR' to specify different values for particular\nkinds of files.  Run `configure --help' for a list of the directories\nyou can set and what kinds of files go in them.  In general, the\ndefault for these options is expressed in terms of `${prefix}', so that\nspecifying just `--prefix' will affect all of the other directory\nspecifications that were not explicitly provided.\n\n   The most portable way to affect installation locations is to pass the\ncorrect locations to `configure'; however, many packages provide one or\nboth of the following shortcuts of passing variable assignments to the\n`make install' command line to change installation locations without\nhaving to reconfigure or recompile.\n\n   The first method involves providing an override variable for each\naffected directory.  For example, `make install\nprefix=/alternate/directory' will choose an alternate location for all\ndirectory configuration variables that were expressed in terms of\n`${prefix}'.  Any directories that were specified during `configure',\nbut not in terms of `${prefix}', must each be overridden at install\ntime for the entire installation to be relocated.  The approach of\nmakefile variable overrides for each directory variable is required by\nthe GNU Coding Standards, and ideally causes no recompilation.\nHowever, some platforms have known limitations with the semantics of\nshared libraries that end up requiring recompilation when using this\nmethod, particularly noticeable in packages that use GNU Libtool.\n\n   The second method involves providing the `DESTDIR' variable.  For\nexample, `make install DESTDIR=/alternate/directory' will prepend\n`/alternate/directory' before all installation names.  The approach of\n`DESTDIR' overrides is not required by the GNU Coding Standards, and\ndoes not work on platforms that have drive letters.  On the other hand,\nit does better at avoiding recompilation issues, and works well even\nwhen some directory options were not specified in terms of `${prefix}'\nat `configure' time.\n\nOptional Features\n=================\n\n   If the package supports it, you can cause programs to be installed\nwith an extra prefix or suffix on their names by giving `configure' the\noption `--program-prefix=PREFIX' or `--program-suffix=SUFFIX'.\n\n   Some packages pay attention to `--enable-FEATURE' options to\n`configure', where FEATURE indicates an optional part of the package.\nThey may also pay attention to `--with-PACKAGE' options, where PACKAGE\nis something like `gnu-as' or `x' (for the X Window System).  The\n`README' should mention any `--enable-' and `--with-' options that the\npackage recognizes.\n\n   For packages that use the X Window System, `configure' can usually\nfind the X include and library files automatically, but if it doesn't,\nyou can use the `configure' options `--x-includes=DIR' and\n`--x-libraries=DIR' to specify their locations.\n\n   Some packages offer the ability to configure how verbose the\nexecution of `make' will be.  For these packages, running `./configure\n--enable-silent-rules' sets the default to minimal output, which can be\noverridden with `make V=1'; while running `./configure\n--disable-silent-rules' sets the default to verbose, which can be\noverridden with `make V=0'.\n\nParticular systems\n==================\n\n   On HP-UX, the default C compiler is not ANSI C compatible.  If GNU\nCC is not installed, it is recommended to use the following options in\norder to use an ANSI C compiler:\n\n     ./configure CC=\"cc -Ae -D_XOPEN_SOURCE=500\"\n\nand if that doesn't work, install pre-built binaries of GCC for HP-UX.\n\n   On OSF/1 a.k.a. Tru64, some versions of the default C compiler cannot\nparse its `<wchar.h>' header file.  The option `-nodtk' can be used as\na workaround.  If GNU CC is not installed, it is therefore recommended\nto try\n\n     ./configure CC=\"cc\"\n\nand if that doesn't work, try\n\n     ./configure CC=\"cc -nodtk\"\n\n   On Solaris, don't put `/usr/ucb' early in your `PATH'.  This\ndirectory contains several dysfunctional programs; working variants of\nthese programs are available in `/usr/bin'.  So, if you need `/usr/ucb'\nin your `PATH', put it _after_ `/usr/bin'.\n\n   On Haiku, software installed for all users goes in `/boot/common',\nnot `/usr/local'.  It is recommended to use the following options:\n\n     ./configure --prefix=/boot/common\n\nSpecifying the System Type\n==========================\n\n   There may be some features `configure' cannot figure out\nautomatically, but needs to determine by the type of machine the package\nwill run on.  Usually, assuming the package is built to be run on the\n_same_ architectures, `configure' can figure that out, but if it prints\na message saying it cannot guess the machine type, give it the\n`--build=TYPE' option.  TYPE can either be a short name for the system\ntype, such as `sun4', or a canonical name which has the form:\n\n     CPU-COMPANY-SYSTEM\n\nwhere SYSTEM can have one of these forms:\n\n     OS\n     KERNEL-OS\n\n   See the file `config.sub' for the possible values of each field.  If\n`config.sub' isn't included in this package, then this package doesn't\nneed to know the machine type.\n\n   If you are _building_ compiler tools for cross-compiling, you should\nuse the option `--target=TYPE' to select the type of system they will\nproduce code for.\n\n   If you want to _use_ a cross compiler, that generates code for a\nplatform different from the build platform, you should specify the\n\"host\" platform (i.e., that on which the generated programs will\neventually be run) with `--host=TYPE'.\n\nSharing Defaults\n================\n\n   If you want to set default values for `configure' scripts to share,\nyou can create a site shell script called `config.site' that gives\ndefault values for variables like `CC', `cache_file', and `prefix'.\n`configure' looks for `PREFIX/share/config.site' if it exists, then\n`PREFIX/etc/config.site' if it exists.  Or, you can set the\n`CONFIG_SITE' environment variable to the location of the site script.\nA warning: not all `configure' scripts look for a site script.\n\nDefining Variables\n==================\n\n   Variables not defined in a site shell script can be set in the\nenvironment passed to `configure'.  However, some packages may run\nconfigure again during the build, and the customized values of these\nvariables may be lost.  In order to avoid this problem, you should set\nthem in the `configure' command line, using `VAR=value'.  For example:\n\n     ./configure CC=/usr/local2/bin/gcc\n\ncauses the specified `gcc' to be used as the C compiler (unless it is\noverridden in the site shell script).\n\nUnfortunately, this technique does not work for `CONFIG_SHELL' due to\nan Autoconf bug.  Until the bug is fixed you can use this workaround:\n\n     CONFIG_SHELL=/bin/bash /bin/bash ./configure CONFIG_SHELL=/bin/bash\n\n`configure' Invocation\n======================\n\n   `configure' recognizes the following options to control how it\noperates.\n\n`--help'\n`-h'\n     Print a summary of all of the options to `configure', and exit.\n\n`--help=short'\n`--help=recursive'\n     Print a summary of the options unique to this package's\n     `configure', and exit.  The `short' variant lists options used\n     only in the top level, while the `recursive' variant lists options\n     also present in any nested packages.\n\n`--version'\n`-V'\n     Print the version of Autoconf used to generate the `configure'\n     script, and exit.\n\n`--cache-file=FILE'\n     Enable the cache: use and save the results of the tests in FILE,\n     traditionally `config.cache'.  FILE defaults to `/dev/null' to\n     disable caching.\n\n`--config-cache'\n`-C'\n     Alias for `--cache-file=config.cache'.\n\n`--quiet'\n`--silent'\n`-q'\n     Do not print messages saying which checks are being made.  To\n     suppress all normal output, redirect it to `/dev/null' (any error\n     messages will still be shown).\n\n`--srcdir=DIR'\n     Look for the package's source code in directory DIR.  Usually\n     `configure' can determine that directory automatically.\n\n`--prefix=DIR'\n     Use DIR as the installation prefix.  *note Installation Names::\n     for more details, including other options available for fine-tuning\n     the installation locations.\n\n`--no-create'\n`-n'\n     Run the configure checks, but stop before creating any output\n     files.\n\n`configure' also accepts some other, not widely useful, options.  Run\n`configure --help' for more details.\n\n"
           }
         ],
         "tool_names": [
@@ -1040,27 +1023,23 @@
         "upstream_files": {}
       },
       "limitations": [
-        "input_type_guessed",
         "install_profile_unsupported",
-        "no_command"
+        "no_command",
+        "input_undetermined"
       ],
       "caveat_items": [
-        "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
-        "Input: no sentence in the README says what the tool takes; illumina-bam-hg38 is only a guess from mentions; it is not authorization to execute."
+        "Environment: no proven installation profile; STRhub did not manufacture installation steps."
       ]
     }
   },
   "provenance": {
     "from_upstream": {
       "install": {
-        "method": "autotools",
-        "evidence_source": "repo_file:configure.ac"
+        "method": "release_binary",
+        "evidence_source": "release_asset:lobSTR-bin-Linux-x86_64-4.0.6.tar.gz"
       },
       "command": null,
-      "input_kind": {
-        "value": "bam",
-        "evidence_source": null
-      },
+      "input_kind": null,
       "supported_platforms": [],
       "assembly": {
         "declared": null,
@@ -1075,20 +1054,9 @@
       "single_sample_adaptation": null
     },
     "harness_choices": {
-      "dataset": {
-        "selected": "illumina-bam-hg38",
-        "reason": "STRhub selected 'illumina-bam-hg38' as compatible with upstream input 'bam' and platform 'illumina'"
-      },
-      "platform": {
-        "selected": "illumina",
-        "basis": "counted_unproven",
-        "supported_platforms": []
-      },
-      "assembly": {
-        "selected": "hg38",
-        "basis": "harness_choice_unstated",
-        "note": "Upstream did not specify an assembly; STRhub supplied an internally coherent hg38 BAM, FASTA and regions set"
-      },
+      "dataset": null,
+      "platform": null,
+      "assembly": null,
       "regions_layout": null,
       "base_environment": null
     }
@@ -1101,12 +1069,16 @@
   "verdict": {
     "code": "undetermined",
     "title": "Could not be determined",
-    "basis": "recipe",
-    "reason": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
+    "basis": "readme",
+    "reason": "STRhub could not work out how to install or run this tool from its repository. The repository documentation (README, linked docs, and build files) does not say enough for a stranger to run it.",
     "readme_gaps": [
       {
         "item": "command",
         "text": "No command line invoking the tool was found in the README's code blocks."
+      },
+      {
+        "item": "input",
+        "text": "The README does not say what kind of data the tool takes (FASTQ or BAM; Illumina or nanopore; reference build)."
       },
       {
         "item": "output",
@@ -1114,13 +1086,16 @@
       }
     ],
     "status_code": "UNVERIFIED_INSUFFICIENT_DOCS",
+    "failure_phase": "pre_execution",
+    "content_verified": false,
+    "output_status": "no_output",
     "blockers": [
       {
         "code": "install_not_copyable",
-        "what": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
+        "what": "An installation step is outside this profile (INSTALL, line 107: `./configure CC=c99 CFLAGS=-g LIBS=-lposix`); STRhub does not interpret, complete or skip it.",
         "ask_owner": {
           "title": "Write the installation as commands that can be copied and run",
-          "body": "STRhub Verified reads the installation from the repository's documentation and runs it exactly as written, adding nothing. At this commit it could not follow it. Writing the installation as plain commands in one code block (apt, conda, pip, make or cmake, with the files they name in the repository) lets a new user, a reviewer and STRhub install the tool by copying it. The forms it can follow are listed in the guide: https://github.com/Tfronta/strhub-verified-next/blob/main/docs/GUIA-PASO-1.md What stopped it: No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub."
+          "body": "STRhub Verified reads the installation from the repository's documentation and runs it exactly as written, adding nothing. At this commit it could not follow it. Writing the installation as plain commands in one code block (apt, conda, pip, make or cmake, with the files they name in the repository) lets a new user, a reviewer and STRhub install the tool by copying it. The forms it can follow are listed in the guide: https://strhub.app/verified/requirements What stopped it: An installation step is outside this profile (INSTALL, line 107: `./configure CC=c99 CFLAGS=-g LIBS=-lposix`); STRhub does not interpret, complete or skip it."
         }
       },
       {
@@ -1130,13 +1105,45 @@
           "title": "Document the command that runs the tool",
           "body": "STRhub Verified could not find, in the README, a command line that invokes the tool. A one-line example with an input file and the output it writes would let a new user run it and let STRhub verify it automatically."
         }
+      },
+      {
+        "code": "input_undetermined",
+        "what": "STRhub could not identify a declared input file format (such as BAM or FASTQ) or a runnable CLI example in the evaluated documentation, so nothing was executed.",
+        "ask_owner": {
+          "title": "Document the expected input format and a runnable CLI example",
+          "body": "STRhub Verified could not identify from the evaluated documentation what input file format a command-line run expects (for example BAM, FASTQ, or another file format). Stating the expected input format and a copyable CLI example in README.md would let users and automated checks run it without guessing."
+        }
       }
     ]
+  },
+  "output_verification": {
+    "io_passed": false,
+    "content_verified": false,
+    "status": "no_output",
+    "note": "No verified output file produced in this run.",
+    "note_es": "No se gener\u00f3 archivo de salida verificado en esta corrida."
+  },
+  "assisted_run": {
+    "schema": "strhub-assisted-remediation/1",
+    "attempted": false,
+    "evaluated": true,
+    "passed": false,
+    "level": "available",
+    "skip_reason_code": "no_run_command",
+    "skip_reason": "Automated Run 2 was evaluated, and no concrete command-line invocation was found in the public documentation to execute without inventing commands.",
+    "gates": {
+      "available": true,
+      "installs": false,
+      "runs": false,
+      "io": false,
+      "content": false
+    },
+    "adjustments": []
   },
   "step1": {
     "code": "cannot_tell",
     "headline": "As documented, a third party cannot tell how to run it.",
-    "body": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the README at this commit. Add it and try the link again on the new commit.",
+    "body": "An installation step is outside this profile (INSTALL, line 107: `./configure CC=c99 CFLAGS=-g LIBS=-lposix`); STRhub does not interpret, complete or skip it. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the repository documentation (README, linked docs, and build files) at this commit. We suggest adding it so you can try the link again on the new commit.",
     "missing": [
       "install"
     ],
@@ -1169,13 +1176,18 @@
         "key": "output",
         "label": "Output generated",
         "status": "NOT ATTEMPTED"
+      },
+      {
+        "key": "content",
+        "label": "Plausible output",
+        "status": "NOT ATTEMPTED"
       }
     ],
     "summary": {
       "purpose": "Evaluate whether the tool installs, runs end-to-end, and produces structurally valid output.",
       "result": "Could not be determined",
       "reached": "Available, 1/5 gates passed",
-      "why": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
+      "why": "STRhub could not work out how to install or run this tool from its repository. The repository documentation (README, linked docs, and build files) does not say enough for a stranger to run it.",
       "scope": "Installation, execution, and output structure evaluation.",
       "not_evaluated": [
         "Genotype accuracy",
@@ -1195,7 +1207,7 @@
       },
       {
         "title": "Verdict: Could not be determined",
-        "body": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub."
+        "body": "STRhub could not work out how to install or run this tool from its repository. The repository documentation (README, linked docs, and build files) does not say enough for a stranger to run it."
       },
       {
         "title": "Reproducibility not established",
@@ -1203,24 +1215,24 @@
       }
     ],
     "out_of_scope": [
-      "Genotype correctness or accuracy",
-      "Concordance against known truth sets",
-      "Sensitivity, specificity, or stutter performance",
-      "Allele calling accuracy or forensic casework suitability",
-      "Regulatory compliance or ISO accreditation",
-      "Multi-laboratory or multi-dataset reproducibility"
+      "Interactive R or Python library packages without a standalone CLI executable",
+      "Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software",
+      "Comparative benchmarking or performance ranking across competing tools",
+      "Genotype correctness, allele calling accuracy, or concordance against truth sets",
+      "Sensitivity, specificity, stutter modeling, or mixture deconvolution",
+      "Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)"
     ],
     "limitations": [
-      "Single reference dataset per input type",
+      "Single reference dataset slice per input type (not a multi-dataset benchmark)",
       "Single containerized environment (Docker / ubuntu-22.04)",
-      "No truth-set comparison or ground-truth genotypes",
-      "No accuracy or concordance assessment",
-      "No forensic or clinical validation of results",
+      "No comparative benchmarking or performance ranking across competing tools",
+      "No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment",
+      "No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)",
       "No sequencing data were processed because execution did not complete"
     ],
     "scope": {
-      "statement": "Independent automated evaluation of reproducible execution. It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized environment.",
-      "not": "This is not an analytical validation. Genotype accuracy, concordance, forensic suitability, and regulatory compliance are out of scope.",
+      "statement": "Independent evaluation of reproducible execution for Linux command-line (CLI) STR profiling and genotyping tools on MPS/NGS sequencing reads (FASTQ, BAM, CRAM). It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized CPU container.",
+      "not": "This is not a comparative benchmark or an analytical validation. Interactive R or Python library packages without a standalone CLI, desktop graphical interfaces (GUI), capillary electrophoresis (.fsa/.hid) software, and analytical laboratory claims (genotype accuracy, concordance, forensic casework suitability, or SWGDAM/ISFG/ISO 17025 accreditation) are out of scope.",
       "disclaimer": "Each result is a dated snapshot, verified on the tool's public repository at a pinned commit. STRhub does not store tool source code."
     }
   }
