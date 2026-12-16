@@ -4,7 +4,7 @@
 
 ## As it is in the repository
 
-**Step 1, the documented run: As documented, a third party cannot tell how to run it.** No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the README at this commit. Add it and try the link again on the new commit.
+**Step 1, the documented run: As documented, a third party cannot tell how to run it.** No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the repository documentation (README, linked docs, and build files) at this commit. We suggest adding it so you can try the link again on the new commit.
 
 Missing from the commit, by the blocks docs/GUIA-PASO-1.md asks for:
 
@@ -43,16 +43,25 @@ Quoted from the repository's README at the verified commit. STRhub did not estab
 The run step was skipped. This command was not executed by that step.
 
 ```
-cd '.' && touch /tmp/.strhub_mark && ( ./trgt genotype --genome /data/ref/hg38.fa --repeats /data/in/regions.bed --reads /data/in/input.bam --output-prefix sample ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p "/data/out/$(dirname "$f")" && cp "$f" "/data/out/$f"; done; exit $rc
+cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; ./trgt genotype --genome /data/ref/hg38.fa --repeats example/repeat.bed --reads /data/in/input.bam --output-prefix sample ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p "/data/out/$(dirname "$f")" && cp "$f" "/data/out/$f"; done; exit $rc
 ```
+
+## 2. Automated run with suggested documentation adjustments
+
+- Outcome: **Evaluated automatically (container run not launched)**
+- Diagnostic: Automated Run 2 was evaluated, and neither a copyable installation block nor a standard root build manifest was found to build the environment automatically.
 
 ## Run details
 
 - Source: `https://github.com/PacificBiosciences/trgt` @ `b21c6217eeaef9a080205932fe29f730dc00e31f`
 - Environment: ubuntu-22.04 (`Dockerfile`)
-- Generated: 2026-11-22T19:13:30+00:00
-- Upstream: The verified commit is the head of `main`.
-- CI run: https://github.com/Tfronta/strhub-verified-next/actions/runs/45059467962
+- Generated: 2026-12-16T18:20:15+00:00
+- Upstream: The verified commit is 1 commit(s) behind `main`. That is context, not a fault: a pinned release is often meant to sit behind, and the attestation describes the commit it names.
+- CI run: https://github.com/Tfronta/strhub-verified-next/actions/runs/49870159915
+
+## Reference sample scope
+
+Reference sample scope: STRhub's standard reference dataset is a bounded genomic slice on GRCh38/hg38 covering a defined subset of STR panel loci rather than a whole-genome alignment. Programs targeting loci outside that slice, or requiring genome-wide background depth distributions, may emit zero calls or unverified content on this sample without implying a software defect.
 
 ## Verification matrix
 
@@ -71,7 +80,7 @@ What this run's configuration rests on, each item at the verified commit. Open a
 - Example data: [`repeats/pathogenic_repeats.hg38.bed`](https://github.com/PacificBiosciences/trgt/blob/b21c6217eeaef9a080205932fe29f730dc00e31f/repeats/pathogenic_repeats.hg38.bed)
 - Example data: [`repeats/repeat_catalog.hg38.bed`](https://github.com/PacificBiosciences/trgt/blob/b21c6217eeaef9a080205932fe29f730dc00e31f/repeats/repeat_catalog.hg38.bed)
 - Known issue: [`README.md` line 18](https://github.com/PacificBiosciences/trgt/blob/b21c6217eeaef9a080205932fe29f730dc00e31f/README.md#L18): `Active development warning`
-- Documented input: [`README.md` line 9](https://github.com/PacificBiosciences/trgt/blob/b21c6217eeaef9a080205932fe29f730dc00e31f/README.md#L9): `It is now possible to add a fail reads BAM as a separate aligned BAM in addition to the primary `--reads` BAM.`
+- Documented input: [`README.md` line 41](https://github.com/PacificBiosciences/trgt/blob/b21c6217eeaef9a080205932fe29f730dc00e31f/README.md#L41): `--reads example/sample.bam \`
 
 ## Provenance of this trial (upstream vs. STRhub choices)
 
@@ -79,32 +88,28 @@ What this run's configuration rests on, each item at the verified commit. Open a
 
 - Install (release_binary): `release_asset:trgt-v5.1.0-x86_64-unknown-linux-gnu.tar.gz`
 - Command: `docs/tutorial.md:L39`
-- Input format: `bam` (`CHANGELOG.md:L9`)
+- Input format: `bam` (`docs/tutorial.md:L41`)
 - Supported platforms: pacbio (`README.md:L5`)
 - Reference assembly: `hg38` (`README.md:L36`)
-- Regions schema: `trgt` (`docs/tutorial.md:L28`)
+- Regions schema: `bed4_repeat_def` (`docs/tutorial.md:L28`)
 
 ### Mechanically derived bindings
 
 - `example/reference.fasta` -> `/data/ref/hg38.fa` (registered reference genome mount)
-- `example/repeat.bed` -> `/data/in/regions.bed` (registered regions file (trgt))
 - `example/sample.bam` -> `/data/in/input.bam` (declared dataset mount)
-- Regions layout `trgt` matched `trgt` (`docs/tutorial.md:L28`)
 
 ### Selected by STRhub for this trial
 
 - Dataset selected by STRhub: `pacbio-hifi-bam-hg38` — STRhub selected 'pacbio-hifi-bam-hg38' as compatible with upstream input 'bam' and platform 'pacbio'
 - Platform used: `pacbio` (single documented platform)
-- Regions file mounted: `trgt`
 
 ## Notes from reading the repository
 
 Recorded automatically from the tool's public files when this run was configured. **Not verified by execution**, and not part of the gates above. Useful for what to check by hand.
 
 - Environment: no proven installation profile; STRhub did not manufacture installation steps.
-- Input: the README documents BAM (line 9); this plan selects STRhub's pacbio-hifi-bam-hg38 reference data.
+- Input: the README documents BAM (line 41); this plan selects STRhub's pacbio-hifi-bam-hg38 reference data.
 - reference_path: example/reference.fasta -> /data/ref/hg38.fa.
-- regions_path: example/repeat.bed -> /data/in/regions.bed.
 - read_path: example/sample.bam -> /data/in/input.bam.
 - Run command: the one documented in docs/tutorial.md (line 39), rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes.
 
@@ -112,20 +117,20 @@ Recorded automatically from the tool's public files when this run was configured
 
 This report does not evaluate any of the following:
 
-- Genotype correctness or accuracy
-- Concordance against known truth sets
-- Sensitivity, specificity, or stutter performance
-- Allele calling accuracy or forensic casework suitability
-- Regulatory compliance or ISO accreditation
-- Multi-laboratory or multi-dataset reproducibility
+- Interactive R or Python library packages without a standalone CLI executable
+- Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software
+- Comparative benchmarking or performance ranking across competing tools
+- Genotype correctness, allele calling accuracy, or concordance against truth sets
+- Sensitivity, specificity, stutter modeling, or mixture deconvolution
+- Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)
 
 ## Limitations
 
-- Single reference dataset per input type
+- Single reference dataset slice per input type (not a multi-dataset benchmark)
 - Single containerized environment (Docker / ubuntu-22.04)
-- No truth-set comparison or ground-truth genotypes
-- No accuracy or concordance assessment
-- No forensic or clinical validation of results
+- No comparative benchmarking or performance ranking across competing tools
+- No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment
+- No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)
 - No sequencing data were processed because execution did not complete
 
 ## Scope (read this)

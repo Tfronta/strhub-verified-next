@@ -1,6 +1,6 @@
 {
   "schema": "strhub-verified/index/3",
-  "generated": "2026-12-16T18:20:36+00:00",
+  "generated": "2026-12-16T18:20:39+00:00",
   "count": 23,
   "tools": [
     {
@@ -1225,10 +1225,10 @@
       "assisted_level": null,
       "content_verified": false,
       "errors_reported": false,
-      "generated": "2026-11-22T19:13:30+00:00",
+      "generated": "2026-12-16T18:20:15+00:00",
       "source_repo": "https://github.com/PacificBiosciences/trgt",
       "source_ref": "b21c6217eeaef9a080205932fe29f730dc00e31f",
-      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059467962",
+      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870159915",
       "distinct_str_loci": null,
       "distinct_snp_markers": null,
       "total_reads": null,
@@ -1245,7 +1245,7 @@
           "version": "v5.1.0",
           "variant": null,
           "committed": "2026-06-10T09:38:26Z",
-          "generated": "2026-11-22T19:13:30+00:00",
+          "generated": "2026-12-16T18:20:15+00:00",
           "level": "available",
           "label": "Could not be determined",
           "verdict": "undetermined",
@@ -1254,7 +1254,7 @@
           "assisted_level": null,
           "content_verified": false,
           "errors_reported": false,
-          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059467962",
+          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870159915",
           "report": "trgt-hifi/b21c6217eeaef9a080205932fe29f730dc00e31f/trgt-hifi.json",
           "page": "trgt-hifi/b21c6217eeaef9a080205932fe29f730dc00e31f/trgt-hifi.html",
           "pdf": "trgt-hifi/b21c6217eeaef9a080205932fe29f730dc00e31f/trgt-hifi.pdf"
