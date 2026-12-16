@@ -3,7 +3,7 @@
   "mode": "publish",
   "tool": {
     "name": "straitrazor",
-    "version": "master",
+    "version": "b618e93",
     "contact": "https://github.com/Ahhgust/STRaitRazor/issues"
   },
   "submission": {
@@ -22,12 +22,12 @@
     ],
     "source": "generated"
   },
-  "generated": "2026-11-22T19:13:23+00:00",
-  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059461312",
+  "generated": "2026-12-16T18:19:43+00:00",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870059288",
   "run": {
-    "cmd": "str8rzr -c configFile fastqfile > allsequences.txt",
+    "cmd": "str8rzr -c configFile /data/in/sample.fastq > allsequences.txt",
     "cwd": ".",
-    "effective_cmd": "cd '.' && touch /tmp/.strhub_mark && ( str8rzr -c configFile fastqfile > allsequences.txt ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
+    "effective_cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; str8rzr -c configFile /data/in/sample.fastq > allsequences.txt ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
     "step_outcome": "skipped"
   },
   "instrument": "documented",
@@ -72,7 +72,7 @@
   ],
   "scope": "Assessment of documented execution in the stated environment and output format. Concerns reproducible execution only; no claim of accuracy, casework fitness, or regulatory validation.",
   "upstream": {
-    "checked": "2026-11-22T19:13:23+00:00",
+    "checked": "2026-12-16T18:19:43+00:00",
     "repo_exists": true,
     "ref_exists": true,
     "default_branch": "master",
@@ -116,9 +116,9 @@
       "claim": "documented_input",
       "kind": "readme",
       "path": "README.md",
-      "line": 19,
-      "text": "Put str8rzr.exe, batchCstr8.bat, the appropriate config file (Forenseq.config), and all fastq files into this directory.<br>",
-      "url": "https://github.com/Ahhgust/STRaitRazor/blob/b618e9345ab40f348b504083ae8de2b39abb60fa/README.md#L19"
+      "line": 187,
+      "text": "It uses the anchors, and searches each read from the fastq file for the locations of anchors (previously called flanks), and their orientation and strand, as well as the location of all sequence motif",
+      "url": "https://github.com/Ahhgust/STRaitRazor/blob/b618e9345ab40f348b504083ae8de2b39abb60fa/README.md#L187"
     }
   ],
   "repo_test_data": {
@@ -131,7 +131,8 @@
     "source": "detect_recipe",
     "items": [
       "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
-      "Input: the README documents FASTQ (line 19); this plan selects STRhub's illumina-str-fastq reference data.",
+      "Input: the README documents FASTQ (line 187); this plan selects STRhub's illumina-str-fastq reference data.",
+      "read_path: fastqfile -> /data/in/sample.fastq.",
       "Evaluator limitation: unresolved placeholder; no value was invented.",
       "Run command: the README's own command, rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes."
     ]
@@ -150,12 +151,8 @@
     "reason": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
     "amendments": [
       {
-        "code": "command_profile_unsupported",
+        "code": "synopsis_trimmed",
         "what": "Unresolved placeholder; no value was invented."
-      },
-      {
-        "code": "input_not_substituted",
-        "what": "This evaluator cannot establish that the cited command reads the declared reference input; no config or input list was rewritten to make it do so."
       },
       {
         "code": "install_not_copyable",
@@ -178,10 +175,10 @@
         "verified": true,
         "kind": "doc",
         "path": "README.md",
-        "line": 19,
-        "end_line": 19,
+        "line": 187,
+        "end_line": 187,
         "document_sha256": "28a450a05bd3af7c2398e5d9b7a186c5ad31947b2008548d116ead5d5b51191c",
-        "evidence_source": "README.md:L19",
+        "evidence_source": "README.md:L187",
         "upstream_input_kind": "fastq",
         "selected_dataset": "illumina-str-fastq"
       },
@@ -224,7 +221,7 @@
         },
         "input_kind": {
           "value": "fastq",
-          "evidence_source": "README.md:L19"
+          "evidence_source": "README.md:L187"
         },
         "supported_platforms": [
           {
@@ -243,7 +240,15 @@
         }
       },
       "derived": {
-        "command_rewrites": [],
+        "command_rewrites": [
+          {
+            "role": "read_path",
+            "original": "fastqfile",
+            "replacement": "/data/in/sample.fastq",
+            "basis": "declared dataset mount",
+            "dataset": "illumina-str-fastq"
+          }
+        ],
         "regions_layout_binding": null,
         "single_sample_adaptation": null
       },
@@ -285,16 +290,30 @@
     "command_review": {
       "profile": "strhub-upstream-procedure/1",
       "cited": "str8rzr -c configFile fastqfile > allsequences.txt",
-      "command": "str8rzr -c configFile fastqfile > allsequences.txt",
-      "substitutions": [],
-      "read_bindings": [],
+      "command": "str8rzr -c configFile /data/in/sample.fastq > allsequences.txt",
+      "substitutions": [
+        {
+          "token": 3,
+          "original": "fastqfile",
+          "replacement": "/data/in/sample.fastq",
+          "role": "read_path",
+          "basis": "declared dataset mount"
+        }
+      ],
+      "read_bindings": [
+        {
+          "token": 3,
+          "original": "fastqfile",
+          "target": "/data/in/sample.fastq"
+        }
+      ],
       "limitations": [
         "unresolved placeholder; no value was invented"
       ],
-      "expected": "str8rzr -c configFile fastqfile > allsequences.txt",
-      "executed": "str8rzr -c configFile fastqfile > allsequences.txt",
+      "expected": "str8rzr -c configFile /data/in/sample.fastq > allsequences.txt",
+      "executed": "str8rzr -c configFile /data/in/sample.fastq > allsequences.txt",
       "cited_sha256": "bcf3c87f1776465c9053cdab904bbb9071e07865548ceddfb09f5a8e839e5744",
-      "executed_sha256": "bcf3c87f1776465c9053cdab904bbb9071e07865548ceddfb09f5a8e839e5744",
+      "executed_sha256": "14f38c6834ac9eb6b556e834686f1f54124e5f96c207d61f529fe5dd377af58b",
       "citations": [
         {
           "repo": "https://github.com/Ahhgust/STRaitRazor",
@@ -307,15 +326,16 @@
         }
       ]
     },
-    "manifest_sha256": "7f4174fc0b120a315fa817d994d14881f4e8bb9142d772f71fe10445b9863058",
-    "evidence_sha256": "d9486312ffa0ae9acaac5f01610f0dd2d345ee96286495dc3dd8e71289d9ab41",
+    "manifest_sha256": "1f5978d17124432c76b793945b1c98cd1a709df902f7b3f53206f4276ae8763e",
+    "evidence_sha256": "c677dd8693aec478c964f4b9e3cea122e7e16f1d3b3d93b9dbc2ae1b1ad21e5c",
     "evidence": {
       "schema": "strhub-procedure-evidence/1",
       "manifest": {
         "caveats": {
           "items": [
             "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
-            "Input: the README documents FASTQ (line 19); this plan selects STRhub's illumina-str-fastq reference data.",
+            "Input: the README documents FASTQ (line 187); this plan selects STRhub's illumina-str-fastq reference data.",
+            "read_path: fastqfile -> /data/in/sample.fastq.",
             "Evaluator limitation: unresolved placeholder; no value was invented.",
             "Run command: the README's own command, rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes."
           ],
@@ -345,7 +365,7 @@
           "slug": "straitrazor"
         },
         "run": {
-          "cmd": "cd '.' && touch /tmp/.strhub_mark && ( str8rzr -c configFile fastqfile > allsequences.txt ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
+          "cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; str8rzr -c configFile /data/in/sample.fastq > allsequences.txt ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
           "timeout_minutes": 20
         },
         "source": {
@@ -358,7 +378,7 @@
         "tool": {
           "contact": "https://github.com/Ahhgust/STRaitRazor/issues",
           "name": "straitrazor",
-          "version": "master"
+          "version": "b618e93"
         }
       },
       "proposal": {
@@ -389,6 +409,7 @@
         "commands": [
           {
             "cmd": "str8rzr -c configFile fastqfile > allsequences.txt",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "README.md:L123",
             "file": "README.md",
@@ -398,17 +419,21 @@
             "invokes": "str8rzr",
             "line": 123,
             "main_verb": false,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "readme",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": true,
             "source_rank": 0,
             "subcommand": null,
             "synopsis": false
           },
           {
             "cmd": "str8rzr -p 8 -c configFile fastqfile > allsequences.txt",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "README.md:L127",
             "file": "README.md",
@@ -418,17 +443,21 @@
             "invokes": "str8rzr",
             "line": 127,
             "main_verb": false,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "readme",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": true,
             "source_rank": 0,
             "subcommand": null,
             "synopsis": false
           },
           {
             "cmd": "./str8rzr -c configFile (This is REQUIRED). A configuration file (as described above.) -n (No reverse complementing-- str8rzr automically reverse complements haplotypes found on the negative strand to the positive strand. Really, to the same strand as specified in the config file) -v (Verbose ; this prints out some additional summary statistics that pertain to incomplete haplotype matches) -i (Include anchors ; includes the anchor sequences in the reported haplotypes) -a (Anchor Hamming distance. This is the (maximum) Hamming distance allowed between a substring of a read and the anchor sequence as to what constitutes a match. 1 is the default. Setting to 0 and 2 is allowed, but not recommended. being too strict (0) will cause allelic dropout in individuals with SNPs in the anchors, and setting it to 2 will take longer to build the trie, and cause false matches, and in turn cause reads to be dropped. e.g., if anchor should be present only once, setting this to two may (and will) cause reads to falsely \"match\" anchors to two locations, which in turn causes the intervenfging haplotype to be dropped.) -m (Motif Hamming distance. default=0, 1 is allowed. This hasn't been as thoroughly vetted as the -a flag, but setting this to 0 works well in practice). -p numProcessors (default=1. Can be any positive integer, but setting it equal to the number of cores on your system is probably a good idea. This turns on multiple threads) -t filTer (eg., autosomes, this filters the output to just that of the TYPE specified in the config file. This is acheived simply by only adding in the records that match that type from the config file into the data structures) -o filename (This redirects the output to a file) -f count (this removes haplotypes with less than *count* occurrences from the output. The vast majority of entries in the output of this program are \"singletons\"-- ie, haplotypes that occur once. This cleans that at up)",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "README.md:L221",
             "file": "README.md",
@@ -438,17 +467,21 @@
             "invokes": "str8rzr",
             "line": 221,
             "main_verb": false,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "readme",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": true,
             "source_rank": 0,
             "subcommand": null,
             "synopsis": false
           },
           {
             "cmd": "zcat file.fastq.gz | str8rzr -c configFile > allSequences.txt",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "README.md:L149",
             "file": "README.md",
@@ -458,17 +491,21 @@
             "invokes": "str8rzr",
             "line": 149,
             "main_verb": false,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "readme",
             "piped": true,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": true,
             "source_rank": 0,
             "subcommand": null,
             "synopsis": false
           },
           {
             "cmd": "7z file.fastq.gz -so | str8rzr -c configFile > allSequences.txt",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "README.md:L153",
             "file": "README.md",
@@ -478,17 +515,21 @@
             "invokes": "str8rzr",
             "line": 153,
             "main_verb": false,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "readme",
             "piped": true,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": true,
             "source_rank": 0,
             "subcommand": null,
             "synopsis": false
           },
           {
             "cmd": "str8rzr",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "README.md:L217",
             "file": "README.md",
@@ -498,17 +539,21 @@
             "invokes": "str8rzr",
             "line": 217,
             "main_verb": false,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "readme",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
             "source_rank": 0,
             "subcommand": null,
             "synopsis": false
           },
           {
             "cmd": "./str8rzr \u2026",
+            "cohort_cmd": false,
             "entry_point": false,
             "evidence_source": "README.md:L131",
             "file": "README.md",
@@ -518,11 +563,14 @@
             "invokes": "str8rzr",
             "line": 131,
             "main_verb": false,
+            "multi_sample_reads": false,
             "named_in_tree": true,
             "needs_external_aux": false,
             "origin": "readme",
             "piped": false,
             "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
             "source_rank": 0,
             "subcommand": null,
             "synopsis": false
@@ -558,10 +606,10 @@
           {
             "claim": "documented_input",
             "kind": "readme",
-            "line": 19,
+            "line": 187,
             "path": "README.md",
-            "text": "Put str8rzr.exe, batchCstr8.bat, the appropriate config file (Forenseq.config), and all fastq files into this directory.<br>",
-            "url": "https://github.com/Ahhgust/STRaitRazor/blob/b618e9345ab40f348b504083ae8de2b39abb60fa/README.md#L19"
+            "text": "It uses the anchors, and searches each read from the fastq file for the locations of anchors (previously called flanks), and their orientation and strand, as well as the location of all sequence motif",
+            "url": "https://github.com/Ahhgust/STRaitRazor/blob/b618e9345ab40f348b504083ae8de2b39abb60fa/README.md#L187"
           }
         ],
         "example": null,
@@ -569,7 +617,7 @@
         "inferences": {
           "build": "repo_file:Makefile",
           "example": null,
-          "input_type": "README.md:L19",
+          "input_type": "README.md:L187",
           "output": "README.md:L23",
           "platform": "README.md:L8",
           "regions": null,
@@ -589,12 +637,14 @@
           },
           "best": "illumina-str-fastq",
           "candidates": [
-            "illumina-str-fastq",
-            "illumina-snp-fastq"
+            "illumina-str-fastq"
           ],
-          "evidence_source": "README.md:L19",
+          "evidence_source": "README.md:L187",
           "how": "read",
+          "modality": null,
+          "modality_evidence_source": null,
           "platform": "illumina",
+          "platform_basis": "brand",
           "platform_evidence_source": "README.md:L8",
           "platform_how": "stated",
           "signals": {
@@ -604,7 +654,10 @@
             "hg19": 0,
             "hg38": 2,
             "illumina": 7,
+            "long": 0,
             "ont": 0,
+            "pacbio": 0,
+            "short": 0,
             "snp": 5,
             "ystr": 3
           },
@@ -614,10 +667,11 @@
             "inputs": [
               {
                 "kind": "fastq",
-                "line": 19,
-                "text": "Put str8rzr.exe, batchCstr8.bat, the appropriate config file (Forenseq.config), and all fastq files into this directory.<br>"
+                "line": 187,
+                "text": "It uses the anchors, and searches each read from the fastq file for the locations of anchors (previously called flanks), and their orientation and strand, as well as the location of all sequence motif"
               }
             ],
+            "modality": [],
             "platform": [
               {
                 "historical": false,
@@ -631,6 +685,7 @@
           "statements_file": null,
           "supported_platforms": [
             {
+              "basis": "brand",
               "evidence_source": "README.md:L8",
               "historical": false,
               "line": 8,
@@ -641,6 +696,7 @@
           "unsupported": null,
           "warnings": []
         },
+        "install_scripts": {},
         "known_issues": [
           {
             "heading": "known issues",
@@ -653,6 +709,7 @@
         "limitations": [
           "install_profile_unsupported"
         ],
+        "option_roles": [],
         "output": {
           "evidence_source": "README.md:L23",
           "format": "tsv",
@@ -700,6 +757,7 @@
           },
           "documented": []
         },
+        "remote_requirements": {},
         "repo": "https://github.com/Ahhgust/STRaitRazor",
         "schema": "strhub-verified/recipe-proposal/1",
         "single_sample_bams": {
@@ -707,6 +765,7 @@
           "evidence_source": null,
           "file": null,
           "line": null,
+          "multi_sample_required": false,
           "paired_flags": [],
           "text": null
         },
@@ -773,7 +832,8 @@
       ],
       "caveat_items": [
         "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
-        "Input: the README documents FASTQ (line 19); this plan selects STRhub's illumina-str-fastq reference data.",
+        "Input: the README documents FASTQ (line 187); this plan selects STRhub's illumina-str-fastq reference data.",
+        "read_path: fastqfile -> /data/in/sample.fastq.",
         "Evaluator limitation: unresolved placeholder; no value was invented.",
         "Run command: the README's own command, rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes."
       ]
@@ -791,7 +851,7 @@
       },
       "input_kind": {
         "value": "fastq",
-        "evidence_source": "README.md:L19"
+        "evidence_source": "README.md:L187"
       },
       "supported_platforms": [
         {
@@ -810,7 +870,15 @@
       }
     },
     "derived": {
-      "command_rewrites": [],
+      "command_rewrites": [
+        {
+          "role": "read_path",
+          "original": "fastqfile",
+          "replacement": "/data/in/sample.fastq",
+          "basis": "declared dataset mount",
+          "dataset": "illumina-str-fastq"
+        }
+      ],
       "regions_layout_binding": null,
       "single_sample_adaptation": null
     },
@@ -847,16 +915,44 @@
     "reason": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
     "readme_gaps": [],
     "status_code": "UNVERIFIED_INSUFFICIENT_DOCS",
+    "failure_phase": "pre_execution",
+    "content_verified": false,
+    "output_status": "no_output",
     "blockers": [
       {
         "code": "install_not_copyable",
         "what": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
         "ask_owner": {
           "title": "Write the installation as commands that can be copied and run",
-          "body": "STRhub Verified reads the installation from the repository's documentation and runs it exactly as written, adding nothing. At this commit it could not follow it. Writing the installation as plain commands in one code block (apt, conda, pip, make or cmake, with the files they name in the repository) lets a new user, a reviewer and STRhub install the tool by copying it. The forms it can follow are listed in the guide: https://github.com/Tfronta/strhub-verified-next/blob/main/docs/GUIA-PASO-1.md What stopped it: No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub."
+          "body": "STRhub Verified reads the installation from the repository's documentation and runs it exactly as written, adding nothing. At this commit it could not follow it. Writing the installation as plain commands in one code block (apt, conda, pip, make or cmake, with the files they name in the repository) lets a new user, a reviewer and STRhub install the tool by copying it. The forms it can follow are listed in the guide: https://strhub.app/verified/requirements What stopped it: No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub."
         }
       }
     ]
+  },
+  "output_verification": {
+    "io_passed": false,
+    "content_verified": false,
+    "status": "no_output",
+    "note": "No verified output file produced in this run.",
+    "note_es": "No se gener\u00f3 archivo de salida verificado en esta corrida."
+  },
+  "slice_scope_note": "Reference sample scope: STRhub's standard reference dataset is a bounded genomic slice on GRCh38/hg38 covering a defined subset of STR panel loci rather than a whole-genome alignment. Programs targeting loci outside that slice, or requiring genome-wide background depth distributions, may emit zero calls or unverified content on this sample without implying a software defect.",
+  "assisted_run": {
+    "schema": "strhub-assisted-remediation/1",
+    "attempted": false,
+    "evaluated": true,
+    "passed": false,
+    "level": "available",
+    "skip_reason_code": "unresolved_placeholders",
+    "skip_reason": "Automated Run 2 was evaluated, and the documented command still carries values to fill in (`configFile`) that cannot be supplied without inventing them, so it was not run.",
+    "gates": {
+      "available": true,
+      "installs": false,
+      "runs": false,
+      "io": false,
+      "content": false
+    },
+    "adjustments": []
   },
   "recommendations": [
     {
@@ -867,7 +963,7 @@
   "step1": {
     "code": "cannot_tell",
     "headline": "As documented, a third party cannot tell how to run it.",
-    "body": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the README at this commit. Add it and try the link again on the new commit.",
+    "body": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the repository documentation (README, linked docs, and build files) at this commit. We suggest adding it so you can try the link again on the new commit.",
     "missing": [
       "install"
     ],
@@ -899,6 +995,11 @@
       {
         "key": "output",
         "label": "Output generated",
+        "status": "NOT ATTEMPTED"
+      },
+      {
+        "key": "content",
+        "label": "Plausible output",
         "status": "NOT ATTEMPTED"
       }
     ],
@@ -934,24 +1035,24 @@
       }
     ],
     "out_of_scope": [
-      "Genotype correctness or accuracy",
-      "Concordance against known truth sets",
-      "Sensitivity, specificity, or stutter performance",
-      "Allele calling accuracy or forensic casework suitability",
-      "Regulatory compliance or ISO accreditation",
-      "Multi-laboratory or multi-dataset reproducibility"
+      "Interactive R or Python library packages without a standalone CLI executable",
+      "Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software",
+      "Comparative benchmarking or performance ranking across competing tools",
+      "Genotype correctness, allele calling accuracy, or concordance against truth sets",
+      "Sensitivity, specificity, stutter modeling, or mixture deconvolution",
+      "Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)"
     ],
     "limitations": [
-      "Single reference dataset per input type",
+      "Single reference dataset slice per input type (not a multi-dataset benchmark)",
       "Single containerized environment (Docker / ubuntu-22.04)",
-      "No truth-set comparison or ground-truth genotypes",
-      "No accuracy or concordance assessment",
-      "No forensic or clinical validation of results",
+      "No comparative benchmarking or performance ranking across competing tools",
+      "No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment",
+      "No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)",
       "No sequencing data were processed because execution did not complete"
     ],
     "scope": {
-      "statement": "Independent automated evaluation of reproducible execution. It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized environment.",
-      "not": "This is not an analytical validation. Genotype accuracy, concordance, forensic suitability, and regulatory compliance are out of scope.",
+      "statement": "Independent evaluation of reproducible execution for Linux command-line (CLI) STR profiling and genotyping tools on MPS/NGS sequencing reads (FASTQ, BAM, CRAM). It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized CPU container.",
+      "not": "This is not a comparative benchmark or an analytical validation. Interactive R or Python library packages without a standalone CLI, desktop graphical interfaces (GUI), capillary electrophoresis (.fsa/.hid) software, and analytical laboratory claims (genotype accuracy, concordance, forensic casework suitability, or SWGDAM/ISFG/ISO 17025 accreditation) are out of scope.",
       "disclaimer": "Each result is a dated snapshot, verified on the tool's public repository at a pinned commit. STRhub does not store tool source code."
     }
   }

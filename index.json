@@ -1,6 +1,6 @@
 {
   "schema": "strhub-verified/index/3",
-  "generated": "2026-12-16T18:20:18+00:00",
+  "generated": "2026-12-16T18:20:20+00:00",
   "count": 23,
   "tools": [
     {
@@ -690,7 +690,7 @@
     {
       "slug": "straitrazor",
       "name": "straitrazor",
-      "version": "master",
+      "version": "b618e93",
       "variant": null,
       "sha": "b618e9345ab40f348b504083ae8de2b39abb60fa",
       "committed": "2025-08-18T20:48:51Z",
@@ -703,10 +703,10 @@
       "assisted_level": null,
       "content_verified": false,
       "errors_reported": false,
-      "generated": "2026-11-22T19:13:23+00:00",
+      "generated": "2026-12-16T18:19:43+00:00",
       "source_repo": "https://github.com/Ahhgust/STRaitRazor",
       "source_ref": "b618e9345ab40f348b504083ae8de2b39abb60fa",
-      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059461312",
+      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870059288",
       "distinct_str_loci": null,
       "distinct_snp_markers": null,
       "total_reads": null,
@@ -720,10 +720,10 @@
         {
           "sha": "b618e9345ab40f348b504083ae8de2b39abb60fa",
           "instrument": "documented",
-          "version": "master",
+          "version": "b618e93",
           "variant": null,
           "committed": "2025-08-18T20:48:51Z",
-          "generated": "2026-11-22T19:13:23+00:00",
+          "generated": "2026-12-16T18:19:43+00:00",
           "level": "available",
           "label": "Could not be determined",
           "verdict": "undetermined",
@@ -732,7 +732,7 @@
           "assisted_level": null,
           "content_verified": false,
           "errors_reported": false,
-          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059461312",
+          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870059288",
           "report": "straitrazor/b618e9345ab40f348b504083ae8de2b39abb60fa/straitrazor.json",
           "page": "straitrazor/b618e9345ab40f348b504083ae8de2b39abb60fa/straitrazor.html",
           "pdf": "straitrazor/b618e9345ab40f348b504083ae8de2b39abb60fa/straitrazor.pdf"
