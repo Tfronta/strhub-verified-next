@@ -1,6 +1,6 @@
 {
   "schema": "strhub-verified/index/3",
-  "generated": "2026-12-16T18:20:39+00:00",
+  "generated": "2026-12-16T18:20:51+00:00",
   "count": 23,
   "tools": [
     {
@@ -1347,10 +1347,10 @@
       "assisted_level": null,
       "content_verified": false,
       "errors_reported": false,
-      "generated": "2026-11-22T19:14:15+00:00",
+      "generated": "2026-12-16T18:20:21+00:00",
       "source_repo": "https://github.com/ChaissonLab/vamos",
       "source_ref": "5c4a069847fbe6ca6067de1bff6098c9403db9ec",
-      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059523245",
+      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870186412",
       "distinct_str_loci": null,
       "distinct_snp_markers": null,
       "total_reads": null,
@@ -1367,7 +1367,7 @@
           "version": "vamos-v3.1.1",
           "variant": null,
           "committed": "2026-05-25T03:58:10Z",
-          "generated": "2026-11-22T19:14:15+00:00",
+          "generated": "2026-12-16T18:20:21+00:00",
           "level": "available",
           "label": "Could not be determined",
           "verdict": "undetermined",
@@ -1376,7 +1376,7 @@
           "assisted_level": null,
           "content_verified": false,
           "errors_reported": false,
-          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/45059523245",
+          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49870186412",
           "report": "vamos-ont/5c4a069847fbe6ca6067de1bff6098c9403db9ec/vamos-ont.json",
           "page": "vamos-ont/5c4a069847fbe6ca6067de1bff6098c9403db9ec/vamos-ont.html",
           "pdf": "vamos-ont/5c4a069847fbe6ca6067de1bff6098c9403db9ec/vamos-ont.pdf"
