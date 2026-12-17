@@ -150,11 +150,11 @@ plain_summary: Automated verification stopped because `README.md` links out to a
   Ubuntu 22.04 with Python 3.7, Biopython 1.76, Java 8, and a prepared `hg38` STR decoy reference, STRetch was evaluated
   end-to-end.
 recommendations:
-- Pin `python=3.7` and `biopython<1.78` (or remove `from Bio.Alphabet import generic_dna` in `scripts/decoy_STR.py`
-  and `delim_whitespace=True` in `scripts/estimateSTR.py`) in `environment.yml` so Conda environments build and
-  run on current Linux systems.
-- Replace `https://repo.continuum.io/miniconda/...` in `install.sh` with Miniforge or standard Bioconda instructions
-  directly inside `README.md`.
+- In `scripts/estimateSTR.py` (lines 78-80), write a valid header-only `STRs.tsv` and exit 0 (with an informational
+  notice) when `.locus_counts` contains 0 decoy-mapped expansion loci, rather than aborting the pipeline with exit
+  status 1 on non-expanded control samples.
+- Pin `python=3.7` and `biopython<1.78` in `environment.yml` (or remove `Bio.Alphabet` in `scripts/decoy_STR.py`)
+  and replace the retired `repo.continuum.io` URL in `install.sh`.
 i18n:
   es:
     base: Ubuntu 22.04 LTS (x86_64) con `openjdk-8-jre-headless`, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9`,
@@ -164,16 +164,20 @@ i18n:
       `install.sh` descarga desde el dominio retirado `repo.continuum.io`, `environment.yml` no fija versiones (`scripts/decoy_STR.py`
       importa `Bio.Alphabet`, eliminado en Biopython 1.78) y correr sobre `hg38` requiere generar una referencia
       BWA con decoys STR y `pipeline_config.groovy`.
-    reason: Se preparó Ubuntu 22.04 con OpenJDK 8, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9` y Conda Python
-      3.7 + Biopython 1.76, se generó la referencia `hg38` con decoys STR mediante `decoy_STR.py` y se evaluó `STRetch_exome_bam_pipeline.groovy`
-      (`ce74895`) sin modificar código sobre el slice médico de GIAB NA12878.
-    plain_why: La verificación automática frenó porque `README.md` remite a una Wiki externa, `install.sh` usa una
-      URL retirada y `environment.yml` sin versiones fijadas falla por la eliminación de `Bio.Alphabet`. En Ubuntu
-      22.04 se preparó Python 3.7, Biopython 1.76 y la referencia `hg38` con decoys.
+    reason: 'En Ubuntu 22.04 con OpenJDK 8, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9`, Python 3.7 + Biopython
+      1.76 y referencia `hg38` con decoys STR, `STRetch_exome_bam_pipeline.groovy` (`ce74895`) completó seis etapas
+      (remapeando 19.140 lecturas con BWA), pero falló en la etapa final `estimate_size` (`scripts/estimateSTR.py`
+      línea 79: `ERROR: file sample.STRdecoy.locus_counts contained 0 loci`, exit 1) porque en un donante control
+      sin expansiones patogénicas (`NA12878`) ningún par mapea a los decoys `STR-*` de 2.000 pb y `estimateSTR.py`
+      aborta en vez de emitir un `STRs.tsv` vacío.'
+    plain_why: En Ubuntu 22.04 STRetch ejecutó extracción, remapeo BWA a decoys y cobertura, pero su paso final
+      `estimateSTR.py` (línea 79) termina con error (exit 1) cuando una muestra sin expansiones patogénicas tiene
+      0 lecturas en los contigs decoy.
     recommendations:
-    - Fijar `python=3.7` y `biopython<1.78` en `environment.yml` o eliminar `from Bio.Alphabet import generic_dna`
-      en `scripts/decoy_STR.py` para compatibilidad con Python y Biopython actuales.
-    - Reemplazar `repo.continuum.io` en `install.sh` e incluir un bloque copiable de instalación y uso en `README.md`.
+    - En `scripts/estimateSTR.py` (líneas 78-80), emitir un `STRs.tsv` válido sin filas y terminar con código 0
+      cuando `.locus_counts` tenga 0 loci expandidos en muestras control.
+    - Fijar `python=3.7` y `biopython<1.78` en `environment.yml` (o quitar `Bio.Alphabet` en `scripts/decoy_STR.py`)
+      y actualizar `repo.continuum.io` en `install.sh`.
   pt:
     base: Ubuntu 22.04 LTS (x86_64) com `openjdk-8-jre-headless`, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9`,
       `bwa`, `samtools` e ambiente Conda `linux-64` Python 3.7 (`biopython 1.76`, `pandas 1.1.5`, `statsmodels 0.12.2`,
@@ -182,12 +186,26 @@ i18n:
       `install.sh` usa o domínio desativado `repo.continuum.io`, `environment.yml` não fixa versões (`scripts/decoy_STR.py`
       importa `Bio.Alphabet`, removido no Biopython 1.78) e rodar em `hg38` exige construir referência BWA com decoys
       STR e `pipeline_config.groovy`.
-    reason: Preparou-se o Ubuntu 22.04 com OpenJDK 8, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9` e Conda Python
-      3.7 + Biopython 1.76, gerou-se a referência `hg38` com decoys STR via `decoy_STR.py` e avaliou-se `STRetch_exome_bam_pipeline.groovy`
-      (`ce74895`) sem modificar o código no recorte médico GIAB NA12878.
-    plain_why: A verificação automática pausou porque o `README.md` aponta para uma Wiki externa, `install.sh` usa
-      uma URL antiga e `environment.yml` sem versões fixas quebra com a remoção de `Bio.Alphabet`. No Ubuntu 22.04
-      preparou-se Python 3.7, Biopython 1.76 e a referência `hg38` com decoys.
+    reason: 'No Ubuntu 22.04 com OpenJDK 8, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9`, Python 3.7 + Biopython
+      1.76 e referência `hg38` com decoys STR, `STRetch_exome_bam_pipeline.groovy` (`ce74895`) concluiu seis etapas
+      (remapeando 19.140 leituras com BWA), mas falhou na etapa final `estimate_size` (`scripts/estimateSTR.py`
+      linha 79: `ERROR: file sample.STRdecoy.locus_counts contained 0 loci`, exit 1) porque em uma amostra controle
+      sem expansões patogênicas (`NA12878`) nenhum par mapeia nos decoys `STR-*` de 2.000 pb e `estimateSTR.py`
+      aborta em vez de gerar um `STRs.tsv` vazio.'
+    plain_why: No Ubuntu 22.04 o STRetch concluiu extração, remapeamento BWA e cobertura, mas o passo final `estimateSTR.py`
+      (linha 79) encerra com erro (exit 1) quando uma amostra sem expansões tem 0 leituras nos contigs decoy.
     recommendations:
-    - Fixar `python=3.7` e `biopython<1.78` no `environment.yml` ou remover `Bio.Alphabet` em `scripts/decoy_STR.py`.
-    - Substituir `repo.continuum.io` em `install.sh` e incluir instruções copiáveis diretamente no `README.md`.
+    - Em `scripts/estimateSTR.py` (linhas 78-80), gravar um `STRs.tsv` válido apenas com cabeçalho e encerrar com
+      código 0 quando `.locus_counts` tiver 0 loci expandidos.
+    - Fixar `python=3.7` e `biopython<1.78` no `environment.yml` (ou remover `Bio.Alphabet` em `scripts/decoy_STR.py`)
+      e substituir `repo.continuum.io` em `install.sh`.
+failure_summary: 'Prepared Ubuntu 22.04 with OpenJDK 8, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9`, Conda Python
+  3.7 + Biopython 1.76, and an `hg38` STR-decoy BWA reference, then ran unmodified `STRetch_exome_bam_pipeline.groovy`
+  (`ce74895`) on GIAB NA12878 (`hg38`). All six upstream stages (`set_sample_info`, `mosdepth_region`, `align_bwa_bam`
+  processing 19,140 reads, `index_bam`, `STR_coverage`, and `STR_locus_counts`) succeeded, but the final `estimate_size`
+  stage (`scripts/estimateSTR.py` line 79) exited with status 1 (`ERROR: file sample.STRdecoy.locus_counts contained
+  0 loci`) because on an unexpanded reference donor (`NA12878`), zero read pairs map exclusively to the 2,000 bp
+  `STR-*` decoy contigs and `estimateSTR.py` aborts instead of writing an empty `STRs.tsv` report.'
+failure_plain_summary: In manual verification on Ubuntu 22.04, STRetch completed read extraction, STR-decoy BWA
+  remapping, and coverage stages, but exited with code 1 in its final `estimateSTR.py` step because `scripts/estimateSTR.py`
+  (line 79) aborts whenever a non-expanded sample produces zero decoy-mapped expansion loci.

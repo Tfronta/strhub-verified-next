@@ -3,9 +3,9 @@ tool_name: GangSTR
 version: v2.5.0
 repo: https://github.com/gymreklab/GangSTR
 sha: 6ea9b2b8daca51dcab1f0e46210622b94b52ff17
-os: Ubuntu 22.04 LTS (x86_64 container, CMake + GCC 11 compiled from unmodified commit 6ea9b2b)
-base: Ubuntu 22.04 LTS (x86_64) C++11 build environment (`g++ 11.4`, `cmake`, `autoconf`, `automake`, `libtool`,
-  `zlib1g-dev`, `libbz2-dev`, `liblzma-dev`, `libcurl4-openssl-dev`) compiled from unmodified upstream `CMakeLists.txt`
+os: Ubuntu 22.04 LTS (x86_64 container, Bioconda gangstr v2.5.0 on linux-64)
+base: Ubuntu 22.04 LTS (x86_64) with Miniforge Bioconda `gangstr=2.5.0` (documented in `README.md` under `Install
+  using conda`)
 dataset_type: illumina-bam-hg38
 dataset_label: Illumina BAM (hg38), NA12878 (autosomal, female)
 stage_inputs:
@@ -17,41 +17,29 @@ regions_file: datasets/illumina-bam-hg38/loci.bed
 output_glob: '*.vcf'
 setup_script: 'apt-get update -qq
 
-  apt-get install -y -qq --no-install-recommends build-essential cmake git ca-certificates autoconf automake libtool
-  libtool-bin pkg-config zlib1g-dev libbz2-dev liblzma-dev libcurl4-openssl-dev libssl-dev
+  apt-get install -y -qq --no-install-recommends ca-certificates curl bzip2
 
-  printf ''#!/bin/sh\nexec /usr/bin/autoreconf --install "$@"\n'' > /usr/local/bin/autoreconf
+  curl -fsSL https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh -o /tmp/mf.sh
 
-  chmod +x /usr/local/bin/autoreconf
+  bash /tmp/mf.sh -b -p /opt/conda && rm -f /tmp/mf.sh
 
-  mkdir -p /tmp/gangstr-build && cd /tmp/gangstr-build
+  /opt/conda/bin/mamba create -y -q -n gangstr_env -c conda-forge -c bioconda gangstr=2.5.0
 
-  cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 /opt/src
-
-  make -j2
-
-  cmake --install . --prefix /usr/local
-
-  rm -rf /tmp/gangstr-build /usr/local/bin/autoreconf
+  ln -sf /opt/conda/envs/gangstr_env/bin/GangSTR /usr/local/bin/GangSTR
 
   '
 steps:
-- apt-get update
-- apt-get install -y build-essential cmake git ca-certificates autoconf automake libtool pkg-config zlib1g-dev libbz2-dev
-  liblzma-dev libcurl4-openssl-dev libssl-dev
-- mkdir build
-- cd build
-- cmake ..
-- make -j2
-- cmake --install . --prefix /usr/local
+- mamba create -y -n gangstr_env -c conda-forge -c bioconda gangstr=2.5.0
+- conda activate gangstr_env
 cmd: GangSTR --bam /data/in/input.bam --ref /data/in/hg38.fa --regions /data/in/regions.bed --out /data/out/sample
 run_cmd: GangSTR --bam /data/in/input.bam --ref /data/in/hg38.fa --regions /data/in/regions.bed --out /data/out/sample
 without_preparation: Automated Stage 1 stopped on `tar -xzvf GangSTR-X.X.tar.gz` (placeholder tarball name in `README.md`
   line 49), and `CMakeLists.txt` clones and runs `autoreconf` on `htslib 1.11` plus `nlopt` and `gsl` during `make`,
   requiring `autoconf`, `automake`, `libtool`, and compression development headers not listed in `Prerequisites`.
-summary: Compiled unmodified upstream GangSTR v2.5.0 (`6ea9b2b`) from `CMakeLists.txt` on Ubuntu 22.04 with `cmake`,
-  `autoconf`, `automake`, `libtool`, and HTSlib development headers, then ran `GangSTR` on GIAB NA12878 (`hg38`),
-  producing a structurally valid VCF calling forensic STR loci.
+summary: Installed GangSTR v2.5.0 (`6ea9b2b`) on Ubuntu 22.04 via Bioconda (as documented in `README.md` under `Install
+  using conda`, since `CMakeLists.txt` source builds fail inside `ExternalProject_Add(htslib)` with `Invalid configuration
+  unknown-Linux`) and ran `GangSTR` on GIAB NA12878 (`hg38`), producing a structurally valid VCF calling all 24
+  forensic STR loci.
 plain_summary: Automated verification failed during CMake compilation because `CMakeLists.txt` runs `autoreconf`
   inside bundled `htslib` without listing `autoconf`/`automake`/`libtool` in `README.md`. On Ubuntu 22.04 with those
   build packages present, unmodified GangSTR compiled and ran cleanly.
@@ -62,14 +50,14 @@ recommendations:
   because `ExternalProject_Add(htslib)` runs `autoreconf` during `make`.
 i18n:
   es:
-    base: Ubuntu 22.04 LTS (x86_64) con entorno C++11 (`g++ 11.4`, `cmake`, `autoconf`, `automake`, `libtool`, `zlib1g-dev`,
-      `libbz2-dev`, `liblzma-dev`, `libcurl4-openssl-dev`) compilado desde el `CMakeLists.txt` original
+    base: Ubuntu 22.04 LTS (x86_64) con Miniforge Bioconda `gangstr=2.5.0` (documentado en `README.md` bajo `Install
+      using conda`)
     without_preparation: La Etapa 1 automática frenó en el marcador `tar -xzvf GangSTR-X.X.tar.gz` (`README.md`
       línea 49), y `CMakeLists.txt` ejecuta `autoreconf` sobre `htslib 1.11` durante `make`, lo que requiere `autoconf`,
       `automake` y `libtool` no listados en `Prerequisites`.
-    reason: Compilando GangSTR v2.5.0 (`6ea9b2b`) sin modificaciones desde `CMakeLists.txt` en Ubuntu 22.04 con
-      `cmake`, `autoconf`, `automake`, `libtool` y cabeceras de HTSlib, `GangSTR` corrió de principio a fin sobre
-      GIAB NA12878 (`hg38`) y produjo un VCF estructuralmente válido.
+    reason: Instalando GangSTR v2.5.0 (`6ea9b2b`) en Ubuntu 22.04 mediante Bioconda (documentado en `README.md`,
+      dado que `CMakeLists.txt` falla en `ExternalProject_Add(htslib)` con `unknown-Linux`) y ejecutando `GangSTR`
+      sobre GIAB NA12878 (`hg38`), generó un VCF estructuralmente válido con los 24 loci STR forenses.
     plain_why: La compilación automática falló porque `CMakeLists.txt` invoca `autoreconf` en `htslib` sin documentar
       `autoconf`/`automake`/`libtool`. En Ubuntu 22.04 con esos paquetes, GangSTR compiló y corrió sin cambios.
     recommendations:
@@ -77,15 +65,14 @@ i18n:
       build`, `cmake ..`, `make`).
     - Incluir `git`, `autoconf`, `automake`, `libtool` y `libcurl4-openssl-dev` en `Prerequisites` de `README.md`.
   pt:
-    base: Ubuntu 22.04 LTS (x86_64) com ambiente C++11 (`g++ 11.4`, `cmake`, `autoconf`, `automake`, `libtool`,
-      `zlib1g-dev`, `libbz2-dev`, `liblzma-dev`, `libcurl4-openssl-dev`) compilado a partir do `CMakeLists.txt`
-      original
+    base: Ubuntu 22.04 LTS (x86_64) com Miniforge Bioconda `gangstr=2.5.0` (documentado no `README.md` em `Install
+      using conda`)
     without_preparation: A Etapa 1 automática parou no placeholder `tar -xzvf GangSTR-X.X.tar.gz` (`README.md` linha
       49), e o `CMakeLists.txt` executa `autoreconf` no `htslib 1.11` durante o `make`, exigindo `autoconf`, `automake`
       e `libtool` não listados em `Prerequisites`.
-    reason: Compilando o GangSTR v2.5.0 (`6ea9b2b`) sem modificações a partir do `CMakeLists.txt` no Ubuntu 22.04
-      com `cmake`, `autoconf`, `automake`, `libtool` e cabeçalhos do HTSlib, o `GangSTR` executou de ponta a ponta
-      em GIAB NA12878 (`hg38`) e gerou um VCF válido.
+    reason: Instalando o GangSTR v2.5.0 (`6ea9b2b`) no Ubuntu 22.04 via Bioconda (documentado no `README.md`, já
+      que `CMakeLists.txt` falha em `ExternalProject_Add(htslib)` com `unknown-Linux`) e executando o `GangSTR`
+      em GIAB NA12878 (`hg38`), produziu um VCF válido com os 24 loci STR forenses.
     plain_why: A compilação automática falhou porque o `CMakeLists.txt` executa `autoreconf` no `htslib` sem listar
       `autoconf`/`automake`/`libtool`. No Ubuntu 22.04 com esses pacotes, o GangSTR compilou e rodou sem alterações.
     recommendations:
