@@ -1,7 +1,7 @@
 {
   "schema": "strhub-verified/index/3",
-  "generated": "2026-12-17T12:36:18+00:00",
-  "count": 26,
+  "generated": "2026-12-17T16:54:40+00:00",
+  "count": 27,
   "tools": [
     {
       "slug": "constrain",
@@ -297,6 +297,64 @@
           "report": "fdstools/5cad6d057fd2f16bd77f9aa2420e920ccfcc7aa6-curated/fdstools.json",
           "page": "fdstools/5cad6d057fd2f16bd77f9aa2420e920ccfcc7aa6-curated/fdstools.html",
           "pdf": "fdstools/5cad6d057fd2f16bd77f9aa2420e920ccfcc7aa6-curated/fdstools.pdf"
+        }
+      ]
+    },
+    {
+      "slug": "gangstr",
+      "name": "GangSTR",
+      "version": "6ea9b2b",
+      "variant": null,
+      "sha": "6ea9b2b8daca51dcab1f0e46210622b94b52ff17",
+      "committed": "2021-04-19T19:30:11Z",
+      "instrument": "documented",
+      "level": "available",
+      "label": "Could not be determined",
+      "verdict": "undetermined",
+      "verdict_basis": "recipe",
+      "assisted_attempted": true,
+      "assisted_runs": false,
+      "assisted_level": "available",
+      "out_of_scope": false,
+      "cli_mapping_paused": false,
+      "content_verified": false,
+      "errors_reported": false,
+      "generated": "2026-12-15T20:43:09+00:00",
+      "source_repo": "https://github.com/gymreklab/GangSTR",
+      "source_ref": "6ea9b2b8daca51dcab1f0e46210622b94b52ff17",
+      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49641900993",
+      "distinct_str_loci": null,
+      "distinct_snp_markers": null,
+      "total_reads": null,
+      "external_state": "na",
+      "dataset_types": [
+        "illumina-bam-hg38"
+      ],
+      "report": "gangstr.json",
+      "page": "gangstr.html",
+      "versions": [
+        {
+          "sha": "6ea9b2b8daca51dcab1f0e46210622b94b52ff17",
+          "instrument": "documented",
+          "version": "6ea9b2b",
+          "variant": null,
+          "committed": "2021-04-19T19:30:11Z",
+          "generated": "2026-12-15T20:43:09+00:00",
+          "level": "available",
+          "label": "Could not be determined",
+          "verdict": "undetermined",
+          "verdict_basis": "recipe",
+          "assisted_attempted": true,
+          "assisted_runs": false,
+          "assisted_level": "available",
+          "out_of_scope": false,
+          "cli_mapping_paused": false,
+          "content_verified": false,
+          "errors_reported": false,
+          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49641900993",
+          "report": "gangstr/6ea9b2b8daca51dcab1f0e46210622b94b52ff17/gangstr.json",
+          "page": "gangstr/6ea9b2b8daca51dcab1f0e46210622b94b52ff17/gangstr.html",
+          "pdf": "gangstr/6ea9b2b8daca51dcab1f0e46210622b94b52ff17/gangstr.pdf"
         }
       ]
     },

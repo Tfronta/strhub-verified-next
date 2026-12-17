@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STRhub Verified · GangSTR (gangstr)</title>
+<style>
+  body { font: 16px/1.6 system-ui, sans-serif; max-width: 820px; margin: 2rem auto;
+          padding: 0 1rem; background:#ffffff; color:#1a1a1a; }
+  a { color: #2563eb; }
+  .badge { display:inline-block; padding:.25rem .7rem; border-radius:999px; color:#fff; font-weight:600; background:#9ca3af; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+  th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid #ddd; }
+  .ok { color:#16a34a; font-weight:700; }
+  .no { color:#999; }
+  .warn { color:#b45309; font-weight:700; }
+  .meta li, .stats li { margin:.15rem 0; }
+  .scope { background:#f3f4f6; border-left:4px solid #9ca3af; padding:.8rem 1rem; border-radius:6px; }
+  code { background:#eef0f2; padding:.1rem .3rem; border-radius:4px; }
+  pre { background:#eef0f2; padding:.8rem 1rem; border-radius:6px; overflow-x:auto; white-space:pre-wrap; word-break:break-all; font-size:.85rem; }
+  pre code { background:none; padding:0; }
+  table.depth td { padding:.25rem .6rem; }
+  table.depth td:nth-child(2) { text-align:right; font-variant-numeric:tabular-nums; width:5rem; }
+  table.depth td:nth-child(3) { width:50%; }
+  .bar { display:inline-block; height:.6rem; background:#9ca3af; border-radius:3px; vertical-align:middle; }
+  nav { margin-bottom:1rem; }
+  @media (prefers-color-scheme: dark) {
+    body { background:#0d1117; color:#e6edf3; }
+    a { color:#58a6ff; }
+    th, td { border-bottom:1px solid #30363d; }
+    .scope { background:#161b22; }
+    code, pre { background:#21262d; }
+  }
+</style></head><body>
+<nav><a href="index.html">← All tools</a></nav>
+<h1>STRhub Verified · GangSTR</h1>
+<p><span class="badge">Could not be determined</span></p>
+<h2>As it is in the repository</h2><p><b>Step 1, the documented run: As documented, a third party cannot tell how to run it.</b> An installation step is outside this profile (README.md, line 49: `tar -xzvf GangSTR-X.X.tar.gz`); STRhub does not interpret, complete or skip it. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the repository documentation (README, linked docs, and build files) at this commit. We suggest adding it so you can try the link again on the new commit.</p><p>Missing from the commit, by the blocks <code>docs/GUIA-PASO-1.md</code> asks for:</p><ul class='stats'><li>Installation, copyable</li></ul><p><b>Verdict: Could not be determined.</b> An installation step is outside this profile (README.md, line 49: `tar -xzvf GangSTR-X.X.tar.gz`); STRhub does not interpret, complete or skip it.</p><p>Reached <b>Available</b>: the pinned public source exists.</p>
+<h3>Gates</h3>
+<table><thead><tr><th>Gate</th><th>Status</th><th>Meaning</th></tr></thead>
+<tbody><tr><td>Available</td><td><span class="ok">PASS</span></td><td>the pinned public source exists</td></tr><tr><td>Installs</td><td><span class="no">—</span></td><td>the environment builds from source</td></tr><tr><td>Runs</td><td><span class="no">—</span></td><td>it executes end-to-end without crashing</td></tr><tr><td>Runs + Expected IO</td><td><span class="no">—</span></td><td>it produces a non-empty file in the declared format</td></tr><tr><td>Runs + Plausible output</td><td><span class="no">—</span></td><td>its output looks like plausible genotype-bearing data (declared columns, DNA sequences, integer read counts, and enough recognisable forensic loci)</td></tr></tbody></table>
+
+
+
+<h3>Planned command</h3><p>The run step was skipped. This command was not executed by that step.</p><pre><code>cd &#x27;.&#x27; &amp;&amp; touch /tmp/.strhub_mark &amp;&amp; ( set -o pipefail; GangSTR --bam /data/in/input.bam --ref /data/ref/hg38.fa --regions /data/in/regions.bed --out outprefix ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path &#x27;./.git/*&#x27; ! -path &#x27;./proc/*&#x27; ! -path &#x27;./sys/*&#x27; ! -path &#x27;./dev/*&#x27; ! -path &#x27;./data/*&#x27; ! -path &#x27;*/__pycache__/*&#x27; ! -name &#x27;*.pyc&#x27; ! -name &#x27;*.pyo&#x27; 2&gt;/dev/null | head -500 | while IFS= read -r f; do mkdir -p &quot;/data/out/$(dirname &quot;$f&quot;)&quot; &amp;&amp; cp &quot;$f&quot; &quot;/data/out/$f&quot;; done; exit $rc</code></pre>
+
+
+<p style="font-size:.85rem">Log (assisted-build): <a href="gangstr.log-assisted-build.txt">gangstr.log-assisted-build.txt</a></p>
+<h2>2. Automated run with suggested documentation adjustments</h2><p>Outcome: <span class="no">Stopped at Available</span> &middot; Source code modified: <b>No</b> (verified commit executed read-only without source edits).</p><h3>Adjustments attempted</h3><table><thead><tr><th>What stopped literal run</th><th>Adjustment applied</th><th>Suggested repository change</th></tr></thead><tbody><tr><td>No literally copyable installation code block was admitted from README.md.</td><td>Installed standard Ubuntu 22.04 C/C++ build packages and ran CMake against the root `CMakeLists.txt` shipped in the commit.</td><td>Add a copyable CMake installation block (`cmake -B build &amp;&amp; cmake --build build`) to README.md.</td></tr><tr><td>Repository contains `.gitmodules`, but README.md did not specify `--recursive`.</td><td>Initialized Git submodules (`git submodule update --init --recursive`) before building.</td><td>Document `git clone --recursive &lt;repo-url&gt;` in README.md.</td></tr></tbody></table>
+<h2>Run details</h2>
+<ul class="meta">
+  <li>Variant: <code>gangstr</code></li>
+  <li>Source: <code>https://github.com/gymreklab/GangSTR</code> @ <code>6ea9b2b8daca51dcab1f0e46210622b94b52ff17</code></li>
+  <li>Environment: ubuntu-22.04 (<code>Dockerfile</code>)</li>
+  <li>Generated: 2026-12-15T20:43:09+00:00</li>
+  <li>Upstream: The verified commit is the head of `master`.</li>
+  <li><a href="https://github.com/Tfronta/strhub-verified-next/actions/runs/49641900993">CI run</a></li>
+</ul>
+
+
+
+<h2>Reference sample scope</h2><p>Reference sample scope: STRhub&#x27;s standard reference dataset is a bounded genomic slice on GRCh38/hg38 covering a defined subset of STR panel loci rather than a whole-genome alignment. Programs targeting loci outside that slice, or requiring genome-wide background depth distributions, may emit zero calls or unverified content on this sample without implying a software defect.</p>
+<h2>Verification matrix</h2><table><thead><tr><th>Leg</th><th>Result</th><th>Errors reported</th><th>Dataset</th></tr></thead><tbody><tr><td>External data</td><td><span class="no">N/A</span></td><td><span class="no">—</span></td><td>None</td></tr><tr><td>Tool&#x27;s own example</td><td><span class="no">N/A</span></td><td><span class="no">—</span></td><td>—</td></tr></tbody></table>
+<h2>Evidence</h2><p>What this run&#x27;s configuration rests on, each item at the verified commit. Open any of them to check the claim it supports.</p><ul class='stats'><li>Install method: <a href="https://github.com/gymreklab/GangSTR/blob/6ea9b2b8daca51dcab1f0e46210622b94b52ff17/CMakeLists.txt">CMakeLists.txt</a></li><li>Fallback environment: <a href="https://github.com/gymreklab/GangSTR/blob/6ea9b2b8daca51dcab1f0e46210622b94b52ff17/README.md#L18">README.md line 18</a>: <code>A Docker with GangSTR plus the dumpSTR filtering tool installed is available at [gymreklab/str-toolkit](https://hub.docker.com/r/gymreklab/str-toolkit) from Docker hub.</code></li><li>Run command: <a href="https://github.com/gymreklab/GangSTR/blob/6ea9b2b8daca51dcab1f0e46210622b94b52ff17/README.md#L101">README.md line 101</a>: <code>GangSTR --bam file.bam</code></li><li>Example data: <a href="https://github.com/gymreklab/GangSTR/blob/6ea9b2b8daca51dcab1f0e46210622b94b52ff17/test/HTT.bed">test/HTT.bed</a></li><li>Example data: <a href="https://github.com/gymreklab/GangSTR/blob/6ea9b2b8daca51dcab1f0e46210622b94b52ff17/test/alignment/nc190_25.sorted.bam">test/alignment/nc190_25.sorted.bam</a></li><li>Example data: <a href="https://github.com/gymreklab/GangSTR/blob/6ea9b2b8daca51dcab1f0e46210622b94b52ff17/test/alignment/nc10_25.sorted.bam">test/alignment/nc10_25.sorted.bam</a></li><li>Example data: <a href="https://github.com/gymreklab/GangSTR/blob/6ea9b2b8daca51dcab1f0e46210622b94b52ff17/test/alignment/nc30_15.sorted.bam">test/alignment/nc30_15.sorted.bam</a></li><li>Example data: <a href="https://github.com/gymreklab/GangSTR/blob/6ea9b2b8daca51dcab1f0e46210622b94b52ff17/experimental/supplement_bed/hg38_codis.bed">experimental/supplement_bed/hg38_codis.bed</a></li><li>Documented input: <a href="https://github.com/gymreklab/GangSTR/blob/6ea9b2b8daca51dcab1f0e46210622b94b52ff17/README.md#L6">README.md line 6</a>: <code>GangSTR takes aligned reads (BAM) and a set of repeats in the reference genome as input and outputs a VCF file containing genotypes for each locus.</code></li></ul>
+<h2>Provenance of this trial (upstream vs. STRhub choices)</h2><h3>From upstream documentation</h3><ul class='stats'><li>Install (cmake): `repo_file:CMakeLists.txt`</li><li>Command: `README.md:L101-L104`</li><li>Input format: `bam` (`README.md:L6`)</li><li>Supported platforms: illumina (`README.md:L4`)</li><li>Reference assembly: `both` (`README.md:L187`)</li><li>Regions schema: `bed5_period_motif` (`README.md:L176-L190`)</li></ul><h3>Mechanically derived bindings</h3><ul class='stats'><li>`file.bam` -&gt; `/data/in/input.bam` (declared dataset mount)</li><li>`ref.fa` -&gt; `/data/ref/hg38.fa` (registered reference genome mount)</li><li>`regions.bed` -&gt; `/data/in/regions.bed` (registered regions file (bed5_period_motif))</li><li>Regions layout `bed5_period_motif` matched `bed5_period_motif` (`README.md:L176-L190`)</li></ul><h3>Selected by STRhub for this trial</h3><ul class='stats'><li>Dataset selected by STRhub: `illumina-bam-hg38` — STRhub selected &#x27;illumina-bam-hg38&#x27; as compatible with upstream input &#x27;bam&#x27; and platform &#x27;illumina&#x27;</li><li>Platform used: `illumina` (the documentation states short reads and names no platform; STRhub selected the dataset registry&#x27;s short-read default `illumina-bam-hg38`)</li><li>Regions file mounted: `bed5_period_motif`</li></ul>
+<h2>What this run needed beyond the repository</h2><p>The result above describes a run configured as follows. Anyone repeating it needs the same things.</p><ul class='stats'><li>A target-regions catalog (bed5_period_motif layout): the documented command reads a locus definition file, and STRhub mounted its shared reference panel catalog matching the documented schema.</li></ul>
+<h2>Notes from reading the repository</h2><p>Recorded automatically from the tool&#x27;s public files when this run was configured. Not verified by execution, and not part of the gates above. Useful for what to check by hand.</p><ul class='stats'><li>Environment: no proven installation profile; STRhub did not manufacture installation steps.</li><li>Input: the README documents BAM (line 6); this plan selects STRhub&#x27;s illumina-bam-hg38 reference data. The documentation states short reads and names no sequencing platform; illumina-bam-hg38 is the dataset registry&#x27;s short-read default.</li><li>Regions catalog: STRhub supplied its shared &#x27;bed5_period_motif&#x27; locus catalog (/data/in/regions.*) matching the schema documented by upstream.</li><li>read_path: file.bam -&gt; /data/in/input.bam.</li><li>reference_path: ref.fa -&gt; /data/ref/hg38.fa.</li><li>regions_path: regions.bed -&gt; /data/in/regions.bed.</li><li>Run command: the README&#x27;s own command, rewritten to STRhub&#x27;s mounts; the capture wrapper is planned only if the procedure review passes.</li></ul>
+<h2>Out of scope</h2>
+<p>This report does not evaluate any of the following:</p>
+<ul class="stats"><li>Genotype correctness or accuracy</li><li>Concordance against known truth sets</li><li>Sensitivity, specificity, or stutter performance</li><li>Allele calling accuracy or forensic casework suitability</li><li>Regulatory compliance or ISO accreditation</li><li>Multi-laboratory or multi-dataset reproducibility</li></ul>
+<h2>Limitations</h2>
+<ul class="stats"><li>Single reference dataset per input type</li><li>Single containerized environment (Docker / ubuntu-22.04)</li><li>No truth-set comparison or ground-truth genotypes</li><li>No accuracy or concordance assessment</li><li>No forensic or clinical validation of results</li><li>No sequencing data were processed because execution did not complete</li></ul>
+<h2>Scope</h2>
+<p class="scope">Assessment of documented execution in the stated environment and output format. Concerns reproducible execution only; no claim of accuracy, casework fitness, or regulatory validation.<br><br>
+This is <b>not</b> a claim that the genotypes are correct, nor that the tool is
+fit for casework or meets any regulatory standard. Concordance against known
+truth is out of scope.</p>
+<p style="color:#888;font-size:.85rem">Verified automatically, in a clean environment, on the tool&#x27;s public source at the pinned commit. This is a record of what happened, not an endorsement by the tool&#x27;s author.</p>
+<p style="color:#888;font-size:.85rem">Machine-readable:
+<a href="gangstr.json">gangstr.json</a> ·
+<a href="gangstr.badge.json">badge</a> ·
+<a href="gangstr.summary.md">summary.md</a></p>
+</body></html>
