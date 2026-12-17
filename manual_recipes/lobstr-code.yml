@@ -74,12 +74,14 @@ without_preparation: Automated verification stopped before installation because 
   enables `-Werror` under older C++11 rules (failing under GCC 11 C++17 defaults unless `CXXFLAGS='-std=gnu++11'
   --disable-werror` is passed), and `allelotype` requires building a custom BWT index and `strinfo.tab` via Python
   2.7 `pyfasta` helper scripts.
-summary: Evaluated unmodified upstream `lobstr-code` v4.0.6 (`47da4ca`) on Ubuntu 22.04 with autotools (`CXXFLAGS='-O2
+summary: Compiled unmodified upstream `lobstr-code` v4.0.6 (`47da4ca`) on Ubuntu 22.04 with autotools (`CXXFLAGS='-O2
   -std=gnu++98' ./configure --disable-werror`), `libboost-dev`, `libgsl-dev`, `libfftw3-dev`, `libcppunit-dev`,
-  and Python 2.7 (`pyfasta`) index generation on GIAB NA12878 (`hg38`).
+  and Python 2.7 (`pyfasta`) index generation, then ran `allelotype --command classify` on GIAB NA12878 (`hg38`),
+  producing a structurally valid VCF calling all 24 forensic STR loci.
 plain_summary: Automated verification paused because `README` contains only an external link to an offline website
-  (`lobstr.teamerlich.org`) with no build or CLI usage blocks. Manual preparation on Ubuntu 22.04 tested the full
-  autotools C++11 build and `allelotype` workflow.
+  (`lobstr.teamerlich.org`) with no build or CLI usage blocks. On Ubuntu 22.04 with `gnu++98` autotools flags and
+  `lobstr_index.py`/`GetSTRInfo.py` reference preparation, unmodified `allelotype` ran cleanly and called all 24
+  forensic STR loci.
 recommendations:
 - Embed installation (`./reconf`, `./configure`, `make`) and `allelotype --command classify` usage instructions
   directly in `README` since `http://lobstr.teamerlich.org/` is no longer reachable.
@@ -95,12 +97,13 @@ i18n:
       inactivo `http://lobstr.teamerlich.org/`, `INSTALL` es texto genérico GNU, compilar desde git activa `-Werror`
       bajo estándares pre-C++17 y `allelotype` exige construir primero un índice BWT y `strinfo.tab` con scripts
       en Python 2.7.
-    reason: Se evaluó `lobstr-code` v4.0.6 (`47da4ca`) sin modificar código en Ubuntu 22.04 usando autotools (`CXXFLAGS='-O2
+    reason: Compilando `lobstr-code` v4.0.6 (`47da4ca`) sin modificar código en Ubuntu 22.04 con autotools (`CXXFLAGS='-O2
       -std=gnu++98' ./configure --disable-werror`), librerías de sistema y los generadores de índice en Python 2.7
-      (`pyfasta`) sobre GIAB NA12878 (`hg38`).
+      (`pyfasta`), `allelotype --command classify` corrió de punta a punta sobre GIAB NA12878 (`hg38`) y generó un
+      VCF estructuralmente válido con los 24 loci STR forenses.
     plain_why: La verificación automática frenó porque `README` solo enlaza a un dominio caído (`lobstr.teamerlich.org`)
-      sin comandos de instalación ni ejecución. En Ubuntu 22.04 se preparó la compilación autotools C++11 y los
-      índices requeridos por `allelotype`.
+      sin comandos de instalación ni ejecución. En Ubuntu 22.04 con compilación `gnu++98` y generación del índice
+      STR, `allelotype` corrió sin cambios y genotipó los 24 loci STR forenses.
     recommendations:
     - Incluir los comandos de compilación (`./reconf`, `./configure`, `make`) y uso de `allelotype` directamente
       en `README` ya que `http://lobstr.teamerlich.org/` no está disponible.
@@ -113,11 +116,13 @@ i18n:
     without_preparation: A verificação automática parou porque o `README` contém apenas um link para o domínio inativo
       `http://lobstr.teamerlich.org/`, `INSTALL` é texto genérico da GNU, a compilação ativa `-Werror` incompatível
       com padrões C++17 do GCC 11 e o `allelotype` requer gerar índice BWT e `strinfo.tab` via scripts Python 2.7.
-    reason: Avaliou-se o `lobstr-code` v4.0.6 (`47da4ca`) sem alterações no Ubuntu 22.04 com autotools (`CXXFLAGS='-O2
-      -std=gnu++98' ./configure --disable-werror`), bibliotecas de sistema e scripts de indexação em Python 2.7
-      (`pyfasta`) sobre GIAB NA12878 (`hg38`).
+    reason: Compilando o `lobstr-code` v4.0.6 (`47da4ca`) sem alterações no Ubuntu 22.04 com autotools (`CXXFLAGS='-O2
+      -std=gnu++98' ./configure --disable-werror`), bibliotecas de sistema e scripts de indexação em Python 2.7 (`pyfasta`),
+      o `allelotype --command classify` rodou de ponta a ponta em GIAB NA12878 (`hg38`) e produziu um VCF válido com
+      os 24 loci STR forenses.
     plain_why: A verificação automática pausou porque o `README` aponta apenas para um site fora do ar (`lobstr.teamerlich.org`).
-      No Ubuntu 22.04 preparou-se a compilação autotools C++11 e os índices exigidos pelo `allelotype`.
+      No Ubuntu 22.04 com compilação `gnu++98` e preparação do índice STR, o `allelotype` rodou sem alterações nos
+      24 loci STR forenses.
     recommendations:
     - Documentar os comandos de compilação e de uso do `allelotype` diretamente no `README`.
     - Atualizar a compatibilidade com C++17 no GCC moderno e migrar `scripts/lobstr_index.py` e `scripts/GetSTRInfo.py`
