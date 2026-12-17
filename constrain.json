@@ -1,0 +1,933 @@
+{
+  "schema": "strhub-verified/1",
+  "mode": "publish",
+  "tool": {
+    "name": "ConSTRain",
+    "version": "v1.1.0",
+    "contact": "https://github.com/acg-team/ConSTRain/issues"
+  },
+  "submission": {
+    "by": "third_party"
+  },
+  "source": {
+    "repo": "https://github.com/acg-team/ConSTRain",
+    "ref": "09c3becdcb32ccde95b8bfc7a4487d0c9b3c3c7a",
+    "ref_resolved": "09c3becdcb32ccde95b8bfc7a4487d0c9b3c3c7a",
+    "committed": "2025-04-04T11:40:43Z"
+  },
+  "environment": {
+    "dockerfile": "Dockerfile",
+    "os": [
+      "ubuntu-22.04"
+    ],
+    "source": "generated"
+  },
+  "generated": "2026-12-17T12:32:32+00:00",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50053333972",
+  "run": {
+    "cmd": "ConSTRain vcf -v <VCF> -k <KARYOTYPE> -r <REPEATS> -s <SAMPLE>",
+    "cwd": ".",
+    "effective_cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; ConSTRain vcf -v <VCF> -k <KARYOTYPE> -r <REPEATS> -s <SAMPLE> ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
+    "step_outcome": "skipped"
+  },
+  "instrument": "documented",
+  "recipe": {
+    "origin": "proposed"
+  },
+  "gates": {
+    "available": true,
+    "installs": false,
+    "runs": false,
+    "io": false,
+    "content": false
+  },
+  "input_contract": {},
+  "level": "available",
+  "io_detail": {},
+  "content_detail": {},
+  "example_detail": null,
+  "datasets": [
+    {
+      "leg": "external",
+      "label": "External data",
+      "available": false,
+      "type": null,
+      "dataset": null,
+      "io": false,
+      "content": false,
+      "passed": false
+    },
+    {
+      "leg": "example",
+      "label": "Tool's own example",
+      "available": false,
+      "io": false,
+      "content": null,
+      "passed": false,
+      "matches_expected": null,
+      "produced_count": null
+    }
+  ],
+  "scope": "Assessment of documented execution in the stated environment and output format. Concerns reproducible execution only; no claim of accuracy, casework fitness, or regulatory validation.",
+  "upstream": {
+    "checked": "2026-12-17T12:32:32+00:00",
+    "repo_exists": true,
+    "ref_exists": true,
+    "default_branch": "main",
+    "status": "ahead",
+    "behind_by": 3
+  },
+  "evidence": [
+    {
+      "claim": "run_command",
+      "kind": "readme",
+      "path": "README.md",
+      "line": 113,
+      "text": "ConSTRain vcf -v <VCF> -k <KARYOTYPE> -r <REPEATS> -s <SAMPLE>",
+      "url": "https://github.com/acg-team/ConSTRain/blob/09c3becdcb32ccde95b8bfc7a4487d0c9b3c3c7a/README.md#L113"
+    },
+    {
+      "claim": "example_data",
+      "kind": "tree",
+      "path": "ConSTRain/tests/data/cnv_test.bed",
+      "text": "bed",
+      "url": "https://github.com/acg-team/ConSTRain/blob/09c3becdcb32ccde95b8bfc7a4487d0c9b3c3c7a/ConSTRain/tests/data/cnv_test.bed"
+    },
+    {
+      "claim": "example_data",
+      "kind": "tree",
+      "path": "ConSTRain/tests/data/APC_repeats.bed",
+      "text": "bed",
+      "url": "https://github.com/acg-team/ConSTRain/blob/09c3becdcb32ccde95b8bfc7a4487d0c9b3c3c7a/ConSTRain/tests/data/APC_repeats.bed"
+    },
+    {
+      "claim": "example_data",
+      "kind": "tree",
+      "path": "ConSTRain/tests/data/duplication_cn3_out1.bam",
+      "text": "bam",
+      "url": "https://github.com/acg-team/ConSTRain/blob/09c3becdcb32ccde95b8bfc7a4487d0c9b3c3c7a/ConSTRain/tests/data/duplication_cn3_out1.bam"
+    },
+    {
+      "claim": "documented_input",
+      "kind": "readme",
+      "path": "README.md",
+      "line": 123,
+      "text": "ConSTRain expects alignments to adhere to [file specifications](https://samtools.github.io/hts-specs/) maintained by the GA4GH, and outputs variant calls in VCF format.",
+      "url": "https://github.com/acg-team/ConSTRain/blob/09c3becdcb32ccde95b8bfc7a4487d0c9b3c3c7a/README.md#L123"
+    }
+  ],
+  "repo_test_data": {
+    "known": true,
+    "present": true,
+    "count": 3,
+    "examples": [
+      "ConSTRain/tests/data/cnv_test.bed",
+      "ConSTRain/tests/data/APC_repeats.bed",
+      "ConSTRain/tests/data/duplication_cn3_out1.bam"
+    ]
+  },
+  "caveats": {
+    "source": "detect_recipe",
+    "items": [
+      "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
+      "Evaluator limitation: unresolved placeholder; no value was invented.",
+      "Run command: the README's own command, unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes."
+    ]
+  },
+  "install_detail": {
+    "passed": false,
+    "diagnostics": [],
+    "faults": []
+  },
+  "procedure_review": {
+    "may_say_runs": false,
+    "status_code": "UNVERIFIED_INSUFFICIENT_DOCS",
+    "basis": "recipe",
+    "attribution": "strhub",
+    "blocker": "missing_input",
+    "reason": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed.",
+    "amendments": [
+      {
+        "code": "synopsis_trimmed",
+        "what": "Unresolved placeholder; no value was invented."
+      },
+      {
+        "code": "install_not_copyable",
+        "what": "An installation step is outside this profile (README.md, line 49: `cargo build --release --bin ConSTRain`); STRhub does not interpret, complete or skip it."
+      }
+    ],
+    "inferences": {
+      "install": {
+        "evidence_source": "release_asset:ConSTRain-x86_64-unknown-linux-gnu",
+        "verified": false
+      },
+      "run_command": {
+        "evidence_source": "README.md:L113",
+        "verified": true,
+        "kind": "doc",
+        "path": "README.md",
+        "document_sha256": "61041988a9a952e5c97da68b15a54889f8d52f06420320389cddc6646b34d512"
+      },
+      "output": {
+        "verified": true,
+        "kind": "doc",
+        "path": "README.md",
+        "line": 104,
+        "end_line": 104,
+        "document_sha256": "61041988a9a952e5c97da68b15a54889f8d52f06420320389cddc6646b34d512",
+        "evidence_source": "README.md:L104"
+      }
+    },
+    "unbacked_inferences": [
+      "install"
+    ],
+    "provenance": {
+      "from_upstream": {
+        "install": {
+          "method": "release_binary",
+          "evidence_source": "release_asset:ConSTRain-x86_64-unknown-linux-gnu"
+        },
+        "command": {
+          "value": "ConSTRain vcf -v <VCF> -k <KARYOTYPE> -r <REPEATS> -s <SAMPLE>",
+          "evidence_source": "README.md:L113"
+        },
+        "input_kind": {
+          "value": "vcf",
+          "evidence_source": null
+        },
+        "supported_platforms": [],
+        "assembly": {
+          "declared": null,
+          "evidence_source": null
+        },
+        "regions_schema": null,
+        "output_format": {
+          "glob": "**/*.vcf*",
+          "evidence_source": "README.md:L104"
+        }
+      },
+      "derived": {
+        "command_rewrites": [],
+        "regions_layout_binding": null,
+        "single_sample_adaptation": null
+      },
+      "harness_choices": {
+        "dataset": null,
+        "platform": null,
+        "assembly": null,
+        "regions_layout": null,
+        "base_environment": null
+      }
+    },
+    "install_method": "release_binary",
+    "citable_install": false,
+    "input_type": null,
+    "output_glob": "**/*.vcf*",
+    "profile": "strhub-upstream-procedure/1",
+    "install_ready": false,
+    "example_ready": false,
+    "installation": {
+      "profile": "strhub-upstream-procedure/1",
+      "ready": false,
+      "method": "release_binary",
+      "reason": "An installation step is outside this profile (README.md, line 49: `cargo build --release --bin ConSTRain`); STRhub does not interpret, complete or skip it.",
+      "gap": "commit"
+    },
+    "command_review": {
+      "profile": "strhub-upstream-procedure/1",
+      "cited": "ConSTRain vcf -v <VCF> -k <KARYOTYPE> -r <REPEATS> -s <SAMPLE>",
+      "command": "ConSTRain vcf -v <VCF> -k <KARYOTYPE> -r <REPEATS> -s <SAMPLE>",
+      "substitutions": [],
+      "read_bindings": [],
+      "limitations": [
+        "unresolved placeholder; no value was invented"
+      ],
+      "expected": "ConSTRain vcf -v <VCF> -k <KARYOTYPE> -r <REPEATS> -s <SAMPLE>",
+      "executed": "ConSTRain vcf -v <VCF> -k <KARYOTYPE> -r <REPEATS> -s <SAMPLE>",
+      "cited_sha256": "5cd9778c9a58d17716412cdfea1d9b50699f1cbbfeb108a45d6cb56b12cf87d5",
+      "executed_sha256": "5cd9778c9a58d17716412cdfea1d9b50699f1cbbfeb108a45d6cb56b12cf87d5",
+      "citations": [
+        {
+          "repo": "https://github.com/acg-team/ConSTRain",
+          "ref": "09c3becdcb32ccde95b8bfc7a4487d0c9b3c3c7a",
+          "path": "README.md",
+          "line": 113,
+          "verified": true,
+          "document_sha256": "61041988a9a952e5c97da68b15a54889f8d52f06420320389cddc6646b34d512",
+          "command_sha256": "5cd9778c9a58d17716412cdfea1d9b50699f1cbbfeb108a45d6cb56b12cf87d5"
+        }
+      ]
+    },
+    "manifest_sha256": "ca2ab6788dd4222ca57127251c30429fd2dc0bbd4c2cebf990de3c374431c28d",
+    "evidence_sha256": "d6b1680a04243c9ea4e7f15549e087d2f225532a773b141a7323bb010a6be83a",
+    "evidence": {
+      "schema": "strhub-procedure-evidence/1",
+      "manifest": {
+        "caveats": {
+          "items": [
+            "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
+            "Evaluator limitation: unresolved placeholder; no value was invented.",
+            "Run command: the README's own command, unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes."
+          ],
+          "source": "detect_recipe"
+        },
+        "environment": {
+          "dockerfile": "Dockerfile",
+          "os": [
+            "ubuntu-22.04"
+          ],
+          "source": "generated"
+        },
+        "inputs": {},
+        "outputs": [
+          {
+            "format": "vcf",
+            "min_records": 1,
+            "path": "**/*.vcf*"
+          }
+        ],
+        "recipe": {
+          "origin": "proposed"
+        },
+        "report": {
+          "slug": "constrain"
+        },
+        "run": {
+          "cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; ConSTRain vcf -v <VCF> -k <KARYOTYPE> -r <REPEATS> -s <SAMPLE> ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
+          "timeout_minutes": 20
+        },
+        "source": {
+          "ref": "09c3becdcb32ccde95b8bfc7a4487d0c9b3c3c7a",
+          "repo": "https://github.com/acg-team/ConSTRain"
+        },
+        "submission": {
+          "by": "third_party"
+        },
+        "tool": {
+          "contact": "https://github.com/acg-team/ConSTRain/issues",
+          "name": "ConSTRain",
+          "version": "v1.1.0"
+        }
+      },
+      "proposal": {
+        "build": {
+          "also_published": null,
+          "asset": "ConSTRain-x86_64-unknown-linux-gnu",
+          "candidates": [
+            {
+              "asset": "ConSTRain-x86_64-unknown-linux-gnu",
+              "digest": null,
+              "file": null,
+              "method": "release_binary",
+              "tag": "v1.1.0",
+              "url": "https://github.com/acg-team/ConSTRain/releases/download/v1.1.0/ConSTRain-x86_64-unknown-linux-gnu"
+            },
+            {
+              "file": "environment.yaml",
+              "method": "conda"
+            }
+          ],
+          "digest": null,
+          "dir": null,
+          "evidence_source": "release_asset:ConSTRain-x86_64-unknown-linux-gnu",
+          "file": null,
+          "image": null,
+          "method": "release_binary",
+          "package": null,
+          "readme_install_lines": [
+            "cargo build --release --bin ConSTRain",
+            "LIBCLANG_PATH=/path/to/clang/lib cargo build --release --bin ConSTRain",
+            "C_INCLUDE_PATH=/path/to/include cargo build --release --bin ConSTRain"
+          ],
+          "readme_line": null,
+          "spec_list": false,
+          "ssh_urls_in": [],
+          "tag": "v1.1.0",
+          "then": [],
+          "url": "https://github.com/acg-team/ConSTRain/releases/download/v1.1.0/ConSTRain-x86_64-unknown-linux-gnu"
+        },
+        "commands": [
+          {
+            "cmd": "ConSTRain vcf -v <VCF> -k <KARYOTYPE> -r <REPEATS> -s <SAMPLE>",
+            "cohort_cmd": false,
+            "entry_point": true,
+            "evidence_source": "README.md:L113",
+            "file": "README.md",
+            "has_input_flag": true,
+            "has_output_flag": false,
+            "help_only": false,
+            "invokes": "ConSTRain",
+            "line": 113,
+            "main_verb": false,
+            "multi_sample_reads": false,
+            "named_in_tree": true,
+            "needs_external_aux": false,
+            "origin": "readme",
+            "piped": false,
+            "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
+            "source_rank": 0,
+            "subcommand": "vcf",
+            "synopsis": false
+          },
+          {
+            "cmd": "ConSTRain vcf -v <VCF> -k <KARYOTYPE> -r <REPEATS> -s <SAMPLE> --cnvs <CNVs>",
+            "cohort_cmd": false,
+            "entry_point": true,
+            "evidence_source": "README.md:L119",
+            "file": "README.md",
+            "has_input_flag": true,
+            "has_output_flag": false,
+            "help_only": false,
+            "invokes": "ConSTRain",
+            "line": 119,
+            "main_verb": false,
+            "multi_sample_reads": false,
+            "named_in_tree": true,
+            "needs_external_aux": false,
+            "origin": "readme",
+            "piped": false,
+            "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
+            "source_rank": 0,
+            "subcommand": "vcf",
+            "synopsis": false
+          },
+          {
+            "cmd": "ConSTRain alignment -a <ALIGNMENT> -k <KARYOTYPE> -r <REPEATS>",
+            "cohort_cmd": false,
+            "entry_point": true,
+            "evidence_source": "README.md:L87",
+            "file": "README.md",
+            "has_input_flag": false,
+            "has_output_flag": false,
+            "help_only": false,
+            "invokes": "ConSTRain",
+            "line": 87,
+            "main_verb": false,
+            "multi_sample_reads": false,
+            "named_in_tree": true,
+            "needs_external_aux": false,
+            "origin": "readme",
+            "piped": false,
+            "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
+            "source_rank": 0,
+            "subcommand": "alignment",
+            "synopsis": false
+          },
+          {
+            "cmd": "RUST_LOG=debug ConSTRain alignment -a <ALIGNMENT> -k <KARYOTYPE> -r <REPEATS>",
+            "cohort_cmd": false,
+            "entry_point": true,
+            "evidence_source": "README.md:L94",
+            "file": "README.md",
+            "has_input_flag": false,
+            "has_output_flag": false,
+            "help_only": false,
+            "invokes": "ConSTRain",
+            "line": 94,
+            "main_verb": false,
+            "multi_sample_reads": false,
+            "named_in_tree": true,
+            "needs_external_aux": false,
+            "origin": "readme",
+            "piped": false,
+            "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
+            "source_rank": 0,
+            "subcommand": "alignment",
+            "synopsis": false
+          },
+          {
+            "cmd": "ConSTRain alignment -a <ALIGNMENT> -k <KARYOTYPE> -r <REPEATS> --cnvs <CNVs>",
+            "cohort_cmd": false,
+            "entry_point": true,
+            "evidence_source": "README.md:L100",
+            "file": "README.md",
+            "has_input_flag": false,
+            "has_output_flag": false,
+            "help_only": false,
+            "invokes": "ConSTRain",
+            "line": 100,
+            "main_verb": false,
+            "multi_sample_reads": false,
+            "named_in_tree": true,
+            "needs_external_aux": false,
+            "origin": "readme",
+            "piped": false,
+            "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
+            "source_rank": 0,
+            "subcommand": "alignment",
+            "synopsis": false
+          }
+        ],
+        "dockerfile": null,
+        "docs_read": [],
+        "docs_text": "",
+        "evidence": [
+          {
+            "claim": "run_command",
+            "kind": "readme",
+            "line": 113,
+            "path": "README.md",
+            "text": "ConSTRain vcf -v <VCF> -k <KARYOTYPE> -r <REPEATS> -s <SAMPLE>",
+            "url": "https://github.com/acg-team/ConSTRain/blob/09c3becdcb32ccde95b8bfc7a4487d0c9b3c3c7a/README.md#L113"
+          },
+          {
+            "claim": "example_data",
+            "kind": "tree",
+            "path": "ConSTRain/tests/data/cnv_test.bed",
+            "text": "bed",
+            "url": "https://github.com/acg-team/ConSTRain/blob/09c3becdcb32ccde95b8bfc7a4487d0c9b3c3c7a/ConSTRain/tests/data/cnv_test.bed"
+          },
+          {
+            "claim": "example_data",
+            "kind": "tree",
+            "path": "ConSTRain/tests/data/APC_repeats.bed",
+            "text": "bed",
+            "url": "https://github.com/acg-team/ConSTRain/blob/09c3becdcb32ccde95b8bfc7a4487d0c9b3c3c7a/ConSTRain/tests/data/APC_repeats.bed"
+          },
+          {
+            "claim": "example_data",
+            "kind": "tree",
+            "path": "ConSTRain/tests/data/duplication_cn3_out1.bam",
+            "text": "bam",
+            "url": "https://github.com/acg-team/ConSTRain/blob/09c3becdcb32ccde95b8bfc7a4487d0c9b3c3c7a/ConSTRain/tests/data/duplication_cn3_out1.bam"
+          },
+          {
+            "claim": "documented_input",
+            "kind": "readme",
+            "line": 123,
+            "path": "README.md",
+            "text": "ConSTRain expects alignments to adhere to [file specifications](https://samtools.github.io/hts-specs/) maintained by the GA4GH, and outputs variant calls in VCF format.",
+            "url": "https://github.com/acg-team/ConSTRain/blob/09c3becdcb32ccde95b8bfc7a4487d0c9b3c3c7a/README.md#L123"
+          }
+        ],
+        "example": null,
+        "example_data": [
+          {
+            "in_example_dir": true,
+            "kind": "bed",
+            "looks_like_output": false,
+            "path": "ConSTRain/tests/data/cnv_test.bed",
+            "size": 78
+          },
+          {
+            "in_example_dir": true,
+            "kind": "bed",
+            "looks_like_output": false,
+            "path": "ConSTRain/tests/data/APC_repeats.bed",
+            "size": 115
+          },
+          {
+            "in_example_dir": true,
+            "kind": "bam",
+            "looks_like_output": false,
+            "path": "ConSTRain/tests/data/duplication_cn3_out1.bam",
+            "size": 3504433
+          }
+        ],
+        "inferences": {
+          "build": "release_asset:ConSTRain-x86_64-unknown-linux-gnu",
+          "example": null,
+          "input_type": "README.md:L123",
+          "output": "README.md:L104",
+          "platform": null,
+          "regions": null,
+          "run_command": "README.md:L113",
+          "single_sample_bams": null
+        },
+        "input_type": {
+          "assembly": {
+            "against_hg38": null,
+            "declared": null,
+            "evidence_source": null,
+            "hg19_evidence_source": null,
+            "hg19_hits": 0,
+            "hg38_evidence_source": null,
+            "hg38_hits": 0,
+            "incompatible_with_hg38": false
+          },
+          "best": null,
+          "candidates": [],
+          "evidence_source": "README.md:L123",
+          "how": "read",
+          "modality": null,
+          "modality_evidence_source": null,
+          "platform": null,
+          "platform_basis": null,
+          "platform_evidence_source": null,
+          "platform_how": "counted",
+          "signals": {
+            "bam": 1,
+            "ce": 0,
+            "fastq": 0,
+            "hg19": 0,
+            "hg38": 0,
+            "illumina": 0,
+            "long": 0,
+            "ont": 0,
+            "pacbio": 0,
+            "short": 0,
+            "snp": 0,
+            "ystr": 0
+          },
+          "statements": {
+            "against": [],
+            "determined": true,
+            "inputs": [
+              {
+                "kind": "vcf",
+                "line": 123,
+                "text": "ConSTRain expects alignments to adhere to [file specifications](https://samtools.github.io/hts-specs/) maintained by the GA4GH, and outputs variant calls in VCF format."
+              }
+            ],
+            "modality": [],
+            "platform": [],
+            "recommendation": null
+          },
+          "statements_file": null,
+          "supported_platforms": [],
+          "unsupported": {
+            "kinds": [
+              "vcf"
+            ],
+            "platform": null
+          },
+          "warnings": []
+        },
+        "install_scripts": {},
+        "known_issues": [],
+        "limitations": [
+          "install_profile_unsupported",
+          "no_reference_dataset"
+        ],
+        "option_roles": [
+          {
+            "evidence_source": "README.md:L147",
+            "flag": "--reference",
+            "role": "reference",
+            "text": "| --reference      |       | alignment  | n             |                      | Reference genome. Expected format is FASTA (NOT gzipped), index file should exist right next to FASTA. Required if alignment is in CRAM format                                                                             |"
+          },
+          {
+            "evidence_source": "README.md:L148",
+            "flag": "--repeats",
+            "role": "regions",
+            "text": "| --repeats        | -r    | alignment  | y             |                      | File specifying target repeat regions. Expected format is BED3+2                                                                                                                                                           |"
+          }
+        ],
+        "output": {
+          "evidence_source": "README.md:L104",
+          "format": "vcf",
+          "signals": {
+            "csv": 0,
+            "json": 0,
+            "tsv": 0,
+            "vcf": 20
+          }
+        },
+        "packaging": {
+          "executables": [
+            "ConSTRain"
+          ],
+          "packages": [
+            "constrain"
+          ]
+        },
+        "readme": {
+          "gaps": [],
+          "name": "README.md",
+          "sufficient_to_attempt": true
+        },
+        "readme_name": "README.md",
+        "readme_text": "# ConSTRain: copy number guided STR allele inference\n\nConSTRain is a short tandem repeat (STR) variant caller that can account for copy number variants (CNVs), aneuploidies, and polyploid genomes.\nIt is accurate and fast, needing less than 20 minutes to genotype >1.7 million STRs in a 100X alignment of human whole-genome sequencing reads on 32 threads.\nFor more detailed information on ConSTRain, please refer to [the preprint](https://www.biorxiv.org/content/10.1101/2024.12.13.628141v1).\n\n*   [Method overview](#method-overview)\n*   [Installation](#installation)\n*   [Running ConSTRain](#running-constrain)\n*   [Input files and their formats](#input-file-formats)\n*   [Command line arguments](#command-line-arguments)\n*   [INFO and FORMAT fields](#constrain-info-and-format-fields)\n\nIn case you encounter any problems with ConSTRain or have a question, feel free to open an issue or send an email to max.verbiest@zhaw.ch.\n\n## Method overview\nTo infer STR genotypes, ConSTRain generates all possible allele length distributions for each locus and returns the one that best matches the observed allele length distribution.\nAn overview of how ConSTRain works internally is shown below.\n\n<img src=\"./images/method_overview.png\" alt=\"method overview\" width=1000 height=\"auto\">\n\n*ConSTRain overview and example. \n**(1)** An STR locus are loaded from the input files. \nThe locus reference information is parsed from the STR panel. \nThe STR copy number is set based on the karyotype, and optionally updated if the STR is affected by a CNV. \n**(2)** Reads overlapping the STR region are extracted from the alignment file, and the length of the STR region in each read is determined. \n**(3)** The observed distribution is sorted, and at most as many allele lengths as the STR copy number are kept. \n**(4)** This yields the final observed allele length distribution. \n**(5)** Next, all possible genotypes are generated for the STR copy number and stored in matrix **G**. \n**(6)** From **G**, the matrix **D** is generated by multiplying it with the total number of mapped reads (51 in the example) divided by the STR copy number (3 in the example). \nEach row in **D** corresponds to the expected allele length distribution of one of the genotypes in **G**. \n**(7)** The expected distribution with the lowest error to the observed distribution is found by taking the absolute difference between each row in **D** and the observed distribution, then **(8)** taking the sum of rows and finding the one with the lowest value. \n**(9)** The genotype in **G** with the lowest error is selected **(10)** and reported in the output.\nThe inferred genotype of the STR locus in this example consists of an allele of 4 `CAG` units (present once), an allele of 5 `CAG` units (present once), and an allele of 8 `CAG` units (also present once).*\n\n## Installation\n### Using the pre-compiled binaries\nConSTRain releases ship with pre-compiled binaries for MacOS (Intel) and x86_64 Linux.\nYou can find them [here](https://github.com/acg-team/ConSTRain/releases).\nPlease notify us of any issues or if you'd like us to include pre-compiled binaries for other targets.\n\n### Building from source\nIn order to build ConSTRain from the source code, you will need to [install the Rust programming language](https://www.rust-lang.org/tools/install).\nThen, clone this repository and build ConSTRain as follows:\n\n```bash\ngit clone https://github.com/acg-team/ConSTRain.git\ncd ConSTRain/ConSTRain\ncargo build --release --bin ConSTRain\n```\n\nThe binary will be created at `./target/release/ConSTRain` (alternatively, `cargo install --path .` from within the `ConSTRain/ConSTRain` directory will create the binary and put it in `~/.cargo/bin` ).\n\n### Possible issues\n#### libclang is not found\nBuilding `hts-sys` fails with the following error: \n```bash\nUnable to find libclang: \"couldn't find any valid shared libraries matching: ['libclang.so', 'libclang-*.so', 'libclang.so.*' 'libclang-*.so.*'], set the LIBCLANG_PATH environment variable to a path where one of these files can be found (invalid: [])\"\n```\n\nThis is caused because `Bindgen` requires `libclang`. The problem can be solved by installing `clang` (see instructions [here](https://rust-lang.github.io/rust-bindgen/requirements.html)) or, if it is already installed, providing the location of the directory containing `libclang.so` through the `LIBCLANG_PATH` environment variable:\n```bash\nLIBCLANG_PATH=/path/to/clang/lib cargo build --release --bin ConSTRain\n```\n\n#### System header files are not found\nBuilding `hts-sys` fails with an error like this:\n```bash\n./htslib/htslib/hts.h:31:10: fatal error: 'stddef.h' file not found\n```\n\nCaused because some system header file (e.g., `stddef.h`) is not found. Address this by providing the location of the directory containing system header files through the `C_INCLUDE_PATH` environment variable:\n```bash\nC_INCLUDE_PATH=/path/to/include cargo build --release --bin ConSTRain\n```\n\n## Running ConSTRain\nSome basic ConSTRain invocations are shown here.\nFor details on all command line arguments, run `ConSTRain --help` or go to the [command line arguments](#command-line-arguments) section below.\n\nCalling STR variants from aligned sequencing reads is done via the `ConSTRain alignment` subcommand.\nTo run, `ConSTRain alignment` needs at least a BED file specifiying locations of STRs in the reference genome, a JSON file encoding the target chromosomes and their ploidies, and an alignment in SAM/BAM/CRAM format.\nFor some species, input files are provided in [resources](./resources/) directory (currently, only *Homo sapiens* and *Musa acuminata*).\nA basic `ConSTRain alignment` invocation looks like this:\n\n```bash\nConSTRain alignment -a <ALIGNMENT> -k <KARYOTYPE> -r <REPEATS>\n```\n\nBy default, ConSTRain prints logging information up to and including 'info' level to stderr. \nTo enable more in-depth logging information, set the `RUST_LOG` environment variable, e.g.:\n\n```bash\nRUST_LOG=debug ConSTRain alignment -a <ALIGNMENT> -k <KARYOTYPE> -r <REPEATS>\n```\n\nIf you know there are CNVs in the sample you're analysing, ConSTRain can account for these if you supply the affected regions as a BED file via the `--cnvs` flag:\n\n```bash\nConSTRain alignment -a <ALIGNMENT> -k <KARYOTYPE> -r <REPEATS> --cnvs <CNVs>\n```\n\n### Re-running ConSTRain on a VCF file\nOnce an alignment has been analysed using `ConSTRain alignment` the generated VCF file can be used to re-run ConSTRain.\nThis is useful if you decide you want to use different filtering parameters, or maybe you have access to new CNV information that was not available when you first analysed a sample.\nRather than having to analyse the alignment again, you can use the `ConSTRain vcf` subcommand to re-estimate STR genotypes.\nThis is possible because ConSTRain includes the observed allele length distribution for each STR as a FORMAT field in the VCF file.\nRunning `ConSTRain vcf` is typically a matter of a few seconds.\n\nThe basic invocation of `ConSTRain vcf` is:\n\n```bash\nConSTRain vcf -v <VCF> -k <KARYOTYPE> -r <REPEATS> -s <SAMPLE>\n```\n\nAgain, you can add CNV information via the `--cnv` flag:\n\n```bash\nConSTRain vcf -v <VCF> -k <KARYOTYPE> -r <REPEATS> -s <SAMPLE> --cnvs <CNVs>\n```\n\n## Input file formats\nConSTRain expects alignments to adhere to [file specifications](https://samtools.github.io/hts-specs/) maintained by the GA4GH, and outputs variant calls in VCF format.\nHowever, specific formats are expected for other input files, which are outlined here. \n\n*   Copy number variants: CNVs can be specified as a BED3+1 file, with the extra column indicating the (absolute!) copy number of the region affected by the CNV.\nE.g., `chr5 106680   106750   3`.\n*   Karyotype: the organism's karyotype should be specified as a JSON file mapping the names of chromosomes to their ploidies.\nE.g., `{\"chr1\": 2, ... \"chrX\": 2, \"chrY: 0\"}` for a human female sample, `{\"chr1\": 2, ... \"chrX\": 1, \"chrY: 1\"}` for a human male.\nIt is critical that chromosome names in this file match chromosome names in the alignment file exactly.\n*   Repeats: the location of repeats in the reference genome should be provided as a BED3+2 file, with the two extra columns indicating the repeat unit length and the repeat unit.\nE.g., `chr5 21004   21014   2   AT` specifies a dinucleotide repeat with sequence `ATATATATAT` starting at position 21004 on chromosome 5.\n\n## Command line arguments\nAll of ConSTRain's command line arguments are listed here.\nFor details on expected formats of the CNV, karyotype, and repeat file, see the section on [input file formats](#input-file-formats) below.\n\n| long             | short | subcommand | required      | default              | description                                                                                                                                                                                                                |\n|------------------|-------|------------|---------------|----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|\n| --alignment      | -a    | alignment  | y             |                      | Input file to extract repeat allele lengths from. Can be SAM/BAM/CRAM                                                                                                                                                      |\n| --cnvs           |       | both       | n             |                      | Copy number variants for this individual. Expected format is BED3+1                                                                                                                                                        |\n| --flanksize      |       | alignment  | y             | 5                    | Size of flanking region around the target repeat that reads need to cover to be considered (both sides)                                                                                                                    |\n| --karyotype      | -k    | alignment  | y             |                      | File containing chromosome names and their base ploidies. Expected format is JSON                                                                                                                                          |\n| --max-cn         |       | both       | y             | 20                   | Maximum copy number to consider                                                                                                                                                                                            |\n| --max-norm-depth |       | both       | n             |                      | Maximum normalised depth of coverage to perform allele length estimation. E.g., `max-norm-depth` of 30. means loci with more than 60 reads for a locus with copy number 2 will be skipped, 90 for copy number 3 etc.       |\n| --min-norm-depth |       | both       | y             | 1.0                  | Minimum normalised depth of coverage to perform allele length estimation. E.g., `min-norm-depth` of 10. means at least 20 reads are needed for a locus with copy number 2, 30 for copy number 3 etc. (must be at least 1.) |\n| --reference      |       | alignment  | n             |                      | Reference genome. Expected format is FASTA (NOT gzipped), index file should exist right next to FASTA. Required if alignment is in CRAM format                                                                             |\n| --repeats        | -r    | alignment  | y             |                      | File specifying target repeat regions. Expected format is BED3+2                                                                                                                                                           |\n| --sample         |       | both       | n (y for vcf) | infer from file name | Sample name                                                                                                                                                                                                                |\n| --threads        |       | both       | y             | 1                    | Number of threads to use                                                                                                                                                                                                   |\n| --vcf            | -v    | vcf        | y             |                      | Input file to extract repeat allele lengths from (VCF)                                                                                                                                                                     |\n\n## ConSTRain INFO and FORMAT fields\nConSTRain provides several INFO and FORMAT fields in its VCF output to describe repeat loci and genotyping results.\n\n### INFO fields\n| **INFO field** | **Description**                   |\n|----------------|-----------------------------------|\n| END            | End position of reference allele  |\n| RU             | Repeat unit                       |\n| PERIOD         | Repeat period (length of unit)    |\n| REF            | Repeat allele length in reference |\n\n### FORMAT fields\n| **FORMAT field** | **Description**                                                                                                                  |\n|------------------|----------------------------------------------------------------------------------------------------------------------------------|\n| GT               | Genotype                                                                                                                         |\n| FT               | Filter tag. Contains PASS if all filters passed, otherwise reason for filter                                                     |\n| CN               | Copy number                                                                                                                      |\n| DP               | Number of fully spanning reads mapped to locus                                                                                   |\n| FREQS            | Frequencies observed for each allele length. Keys are allele lengths and values are the number of reads with that allele length  |\n| REPLEN           | Genotype given in the number of times the unit is repeated for each allele                                                       |\n\n### Filter tags\nThe FT FORMAT field may hold different values.\nAn overview of the meaning of different FT values is given here:\n\n| **FT value** | **Description**                                                                                                                  |\n|--------------|----------------------------------------------------------------------------------------------------------------------------------|\n| PASS         | All filters passed                                                                                                               |\n| UNDEF        | Undefined ConSTRain filter                                                                                                       |\n| DPZERO       | No reads were mapped to locus                                                                                                    |\n| DPOOR        | Normalised depth of coverage at locus was out of range specified by --min-norm-depth and --max-norm-depth command line arguments |\n| CNZERO       | Copy number was zero                                                                                                             |\n| CNOOR        | Copy number was out of range specified by --max-cn command line argument                                                         |\n| CNMISSING    | No copy number set for locus. Can happen if contig is missing from karyotype or if only a part of the STR is affected by a CNA   |\n| AMBGT        | Multiple genotypes are equally likely                                                                                            |",
+        "ref": "09c3becdcb32ccde95b8bfc7a4487d0c9b3c3c7a",
+        "regions": {
+          "ambiguous": false,
+          "candidates": [],
+          "end_line": null,
+          "evidence_source": null,
+          "file": null,
+          "format": null,
+          "line": null,
+          "text": null
+        },
+        "registry": {
+          "bioconda": {
+            "constrain": {
+              "has_tag_version": true,
+              "latest": "1.1.0",
+              "versions": 1
+            }
+          },
+          "documented": []
+        },
+        "remote_requirements": {},
+        "repo": "https://github.com/acg-team/ConSTRain",
+        "schema": "strhub-verified/recipe-proposal/1",
+        "single_sample_bams": {
+          "allowed": false,
+          "evidence_source": null,
+          "file": null,
+          "line": null,
+          "multi_sample_required": false,
+          "paired_flags": [],
+          "text": null
+        },
+        "source_documents": [
+          {
+            "file": "README.md",
+            "origin": "readme",
+            "text": "# ConSTRain: copy number guided STR allele inference\n\nConSTRain is a short tandem repeat (STR) variant caller that can account for copy number variants (CNVs), aneuploidies, and polyploid genomes.\nIt is accurate and fast, needing less than 20 minutes to genotype >1.7 million STRs in a 100X alignment of human whole-genome sequencing reads on 32 threads.\nFor more detailed information on ConSTRain, please refer to [the preprint](https://www.biorxiv.org/content/10.1101/2024.12.13.628141v1).\n\n*   [Method overview](#method-overview)\n*   [Installation](#installation)\n*   [Running ConSTRain](#running-constrain)\n*   [Input files and their formats](#input-file-formats)\n*   [Command line arguments](#command-line-arguments)\n*   [INFO and FORMAT fields](#constrain-info-and-format-fields)\n\nIn case you encounter any problems with ConSTRain or have a question, feel free to open an issue or send an email to max.verbiest@zhaw.ch.\n\n## Method overview\nTo infer STR genotypes, ConSTRain generates all possible allele length distributions for each locus and returns the one that best matches the observed allele length distribution.\nAn overview of how ConSTRain works internally is shown below.\n\n<img src=\"./images/method_overview.png\" alt=\"method overview\" width=1000 height=\"auto\">\n\n*ConSTRain overview and example. \n**(1)** An STR locus are loaded from the input files. \nThe locus reference information is parsed from the STR panel. \nThe STR copy number is set based on the karyotype, and optionally updated if the STR is affected by a CNV. \n**(2)** Reads overlapping the STR region are extracted from the alignment file, and the length of the STR region in each read is determined. \n**(3)** The observed distribution is sorted, and at most as many allele lengths as the STR copy number are kept. \n**(4)** This yields the final observed allele length distribution. \n**(5)** Next, all possible genotypes are generated for the STR copy number and stored in matrix **G**. \n**(6)** From **G**, the matrix **D** is generated by multiplying it with the total number of mapped reads (51 in the example) divided by the STR copy number (3 in the example). \nEach row in **D** corresponds to the expected allele length distribution of one of the genotypes in **G**. \n**(7)** The expected distribution with the lowest error to the observed distribution is found by taking the absolute difference between each row in **D** and the observed distribution, then **(8)** taking the sum of rows and finding the one with the lowest value. \n**(9)** The genotype in **G** with the lowest error is selected **(10)** and reported in the output.\nThe inferred genotype of the STR locus in this example consists of an allele of 4 `CAG` units (present once), an allele of 5 `CAG` units (present once), and an allele of 8 `CAG` units (also present once).*\n\n## Installation\n### Using the pre-compiled binaries\nConSTRain releases ship with pre-compiled binaries for MacOS (Intel) and x86_64 Linux.\nYou can find them [here](https://github.com/acg-team/ConSTRain/releases).\nPlease notify us of any issues or if you'd like us to include pre-compiled binaries for other targets.\n\n### Building from source\nIn order to build ConSTRain from the source code, you will need to [install the Rust programming language](https://www.rust-lang.org/tools/install).\nThen, clone this repository and build ConSTRain as follows:\n\n```bash\ngit clone https://github.com/acg-team/ConSTRain.git\ncd ConSTRain/ConSTRain\ncargo build --release --bin ConSTRain\n```\n\nThe binary will be created at `./target/release/ConSTRain` (alternatively, `cargo install --path .` from within the `ConSTRain/ConSTRain` directory will create the binary and put it in `~/.cargo/bin` ).\n\n### Possible issues\n#### libclang is not found\nBuilding `hts-sys` fails with the following error: \n```bash\nUnable to find libclang: \"couldn't find any valid shared libraries matching: ['libclang.so', 'libclang-*.so', 'libclang.so.*' 'libclang-*.so.*'], set the LIBCLANG_PATH environment variable to a path where one of these files can be found (invalid: [])\"\n```\n\nThis is caused because `Bindgen` requires `libclang`. The problem can be solved by installing `clang` (see instructions [here](https://rust-lang.github.io/rust-bindgen/requirements.html)) or, if it is already installed, providing the location of the directory containing `libclang.so` through the `LIBCLANG_PATH` environment variable:\n```bash\nLIBCLANG_PATH=/path/to/clang/lib cargo build --release --bin ConSTRain\n```\n\n#### System header files are not found\nBuilding `hts-sys` fails with an error like this:\n```bash\n./htslib/htslib/hts.h:31:10: fatal error: 'stddef.h' file not found\n```\n\nCaused because some system header file (e.g., `stddef.h`) is not found. Address this by providing the location of the directory containing system header files through the `C_INCLUDE_PATH` environment variable:\n```bash\nC_INCLUDE_PATH=/path/to/include cargo build --release --bin ConSTRain\n```\n\n## Running ConSTRain\nSome basic ConSTRain invocations are shown here.\nFor details on all command line arguments, run `ConSTRain --help` or go to the [command line arguments](#command-line-arguments) section below.\n\nCalling STR variants from aligned sequencing reads is done via the `ConSTRain alignment` subcommand.\nTo run, `ConSTRain alignment` needs at least a BED file specifiying locations of STRs in the reference genome, a JSON file encoding the target chromosomes and their ploidies, and an alignment in SAM/BAM/CRAM format.\nFor some species, input files are provided in [resources](./resources/) directory (currently, only *Homo sapiens* and *Musa acuminata*).\nA basic `ConSTRain alignment` invocation looks like this:\n\n```bash\nConSTRain alignment -a <ALIGNMENT> -k <KARYOTYPE> -r <REPEATS>\n```\n\nBy default, ConSTRain prints logging information up to and including 'info' level to stderr. \nTo enable more in-depth logging information, set the `RUST_LOG` environment variable, e.g.:\n\n```bash\nRUST_LOG=debug ConSTRain alignment -a <ALIGNMENT> -k <KARYOTYPE> -r <REPEATS>\n```\n\nIf you know there are CNVs in the sample you're analysing, ConSTRain can account for these if you supply the affected regions as a BED file via the `--cnvs` flag:\n\n```bash\nConSTRain alignment -a <ALIGNMENT> -k <KARYOTYPE> -r <REPEATS> --cnvs <CNVs>\n```\n\n### Re-running ConSTRain on a VCF file\nOnce an alignment has been analysed using `ConSTRain alignment` the generated VCF file can be used to re-run ConSTRain.\nThis is useful if you decide you want to use different filtering parameters, or maybe you have access to new CNV information that was not available when you first analysed a sample.\nRather than having to analyse the alignment again, you can use the `ConSTRain vcf` subcommand to re-estimate STR genotypes.\nThis is possible because ConSTRain includes the observed allele length distribution for each STR as a FORMAT field in the VCF file.\nRunning `ConSTRain vcf` is typically a matter of a few seconds.\n\nThe basic invocation of `ConSTRain vcf` is:\n\n```bash\nConSTRain vcf -v <VCF> -k <KARYOTYPE> -r <REPEATS> -s <SAMPLE>\n```\n\nAgain, you can add CNV information via the `--cnv` flag:\n\n```bash\nConSTRain vcf -v <VCF> -k <KARYOTYPE> -r <REPEATS> -s <SAMPLE> --cnvs <CNVs>\n```\n\n## Input file formats\nConSTRain expects alignments to adhere to [file specifications](https://samtools.github.io/hts-specs/) maintained by the GA4GH, and outputs variant calls in VCF format.\nHowever, specific formats are expected for other input files, which are outlined here. \n\n*   Copy number variants: CNVs can be specified as a BED3+1 file, with the extra column indicating the (absolute!) copy number of the region affected by the CNV.\nE.g., `chr5 106680   106750   3`.\n*   Karyotype: the organism's karyotype should be specified as a JSON file mapping the names of chromosomes to their ploidies.\nE.g., `{\"chr1\": 2, ... \"chrX\": 2, \"chrY: 0\"}` for a human female sample, `{\"chr1\": 2, ... \"chrX\": 1, \"chrY: 1\"}` for a human male.\nIt is critical that chromosome names in this file match chromosome names in the alignment file exactly.\n*   Repeats: the location of repeats in the reference genome should be provided as a BED3+2 file, with the two extra columns indicating the repeat unit length and the repeat unit.\nE.g., `chr5 21004   21014   2   AT` specifies a dinucleotide repeat with sequence `ATATATATAT` starting at position 21004 on chromosome 5.\n\n## Command line arguments\nAll of ConSTRain's command line arguments are listed here.\nFor details on expected formats of the CNV, karyotype, and repeat file, see the section on [input file formats](#input-file-formats) below.\n\n| long             | short | subcommand | required      | default              | description                                                                                                                                                                                                                |\n|------------------|-------|------------|---------------|----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|\n| --alignment      | -a    | alignment  | y             |                      | Input file to extract repeat allele lengths from. Can be SAM/BAM/CRAM                                                                                                                                                      |\n| --cnvs           |       | both       | n             |                      | Copy number variants for this individual. Expected format is BED3+1                                                                                                                                                        |\n| --flanksize      |       | alignment  | y             | 5                    | Size of flanking region around the target repeat that reads need to cover to be considered (both sides)                                                                                                                    |\n| --karyotype      | -k    | alignment  | y             |                      | File containing chromosome names and their base ploidies. Expected format is JSON                                                                                                                                          |\n| --max-cn         |       | both       | y             | 20                   | Maximum copy number to consider                                                                                                                                                                                            |\n| --max-norm-depth |       | both       | n             |                      | Maximum normalised depth of coverage to perform allele length estimation. E.g., `max-norm-depth` of 30. means loci with more than 60 reads for a locus with copy number 2 will be skipped, 90 for copy number 3 etc.       |\n| --min-norm-depth |       | both       | y             | 1.0                  | Minimum normalised depth of coverage to perform allele length estimation. E.g., `min-norm-depth` of 10. means at least 20 reads are needed for a locus with copy number 2, 30 for copy number 3 etc. (must be at least 1.) |\n| --reference      |       | alignment  | n             |                      | Reference genome. Expected format is FASTA (NOT gzipped), index file should exist right next to FASTA. Required if alignment is in CRAM format                                                                             |\n| --repeats        | -r    | alignment  | y             |                      | File specifying target repeat regions. Expected format is BED3+2                                                                                                                                                           |\n| --sample         |       | both       | n (y for vcf) | infer from file name | Sample name                                                                                                                                                                                                                |\n| --threads        |       | both       | y             | 1                    | Number of threads to use                                                                                                                                                                                                   |\n| --vcf            | -v    | vcf        | y             |                      | Input file to extract repeat allele lengths from (VCF)                                                                                                                                                                     |\n\n## ConSTRain INFO and FORMAT fields\nConSTRain provides several INFO and FORMAT fields in its VCF output to describe repeat loci and genotyping results.\n\n### INFO fields\n| **INFO field** | **Description**                   |\n|----------------|-----------------------------------|\n| END            | End position of reference allele  |\n| RU             | Repeat unit                       |\n| PERIOD         | Repeat period (length of unit)    |\n| REF            | Repeat allele length in reference |\n\n### FORMAT fields\n| **FORMAT field** | **Description**                                                                                                                  |\n|------------------|----------------------------------------------------------------------------------------------------------------------------------|\n| GT               | Genotype                                                                                                                         |\n| FT               | Filter tag. Contains PASS if all filters passed, otherwise reason for filter                                                     |\n| CN               | Copy number                                                                                                                      |\n| DP               | Number of fully spanning reads mapped to locus                                                                                   |\n| FREQS            | Frequencies observed for each allele length. Keys are allele lengths and values are the number of reads with that allele length  |\n| REPLEN           | Genotype given in the number of times the unit is repeated for each allele                                                       |\n\n### Filter tags\nThe FT FORMAT field may hold different values.\nAn overview of the meaning of different FT values is given here:\n\n| **FT value** | **Description**                                                                                                                  |\n|--------------|----------------------------------------------------------------------------------------------------------------------------------|\n| PASS         | All filters passed                                                                                                               |\n| UNDEF        | Undefined ConSTRain filter                                                                                                       |\n| DPZERO       | No reads were mapped to locus                                                                                                    |\n| DPOOR        | Normalised depth of coverage at locus was out of range specified by --min-norm-depth and --max-norm-depth command line arguments |\n| CNZERO       | Copy number was zero                                                                                                             |\n| CNOOR        | Copy number was out of range specified by --max-cn command line argument                                                         |\n| CNMISSING    | No copy number set for locus. Can happen if contig is missing from karyotype or if only a part of the STR is affected by a CNA   |\n| AMBGT        | Multiple genotypes are equally likely                                                                                            |"
+          }
+        ],
+        "tool_names": [
+          "ConSTRain",
+          "LICENSE",
+          "constrain",
+          "csv_from_vcf",
+          "csv_from_vcf.py",
+          "depth_overview",
+          "depth_overview.py"
+        ],
+        "tree_paths": [
+          ".gitignore",
+          "ConSTRain/Cargo.toml",
+          "ConSTRain/Cross.toml",
+          "ConSTRain/src/bin/ConSTRain.rs",
+          "ConSTRain/src/cli.rs",
+          "ConSTRain/src/cnv.rs",
+          "ConSTRain/src/genotyping.rs",
+          "ConSTRain/src/io.rs",
+          "ConSTRain/src/io/bed.rs",
+          "ConSTRain/src/io/json.rs",
+          "ConSTRain/src/io/vcf.rs",
+          "ConSTRain/src/karyotype.rs",
+          "ConSTRain/src/lib.rs",
+          "ConSTRain/src/repeat.rs",
+          "ConSTRain/src/rhtslib_reimplements.rs",
+          "ConSTRain/src/utils.rs",
+          "ConSTRain/src/utils/cigar.rs",
+          "ConSTRain/src/utils/vcf.rs",
+          "ConSTRain/tests/data/APC_repeats.bed",
+          "ConSTRain/tests/data/cnv_test.bed",
+          "ConSTRain/tests/data/duplication_cn3_out1.bam",
+          "ConSTRain/tests/data/duplication_cn3_out1.bam.bai",
+          "ConSTRain/tests/data/h_sapiens_male.json",
+          "ConSTRain/tests/integration_tests.rs",
+          "LICENSE",
+          "README.md",
+          "constrain_utils/csv_from_vcf.py",
+          "constrain_utils/depth_overview.py",
+          "environment.yaml",
+          "images/method_overview.png",
+          "resources/h_sapiens/GRCh38_repeats.bed.gz",
+          "resources/h_sapiens/h_sapiens_female.json",
+          "resources/h_sapiens/h_sapiens_male.json",
+          "resources/m_acuminata/dh_pahang_v4_strs.bed.gz",
+          "resources/m_acuminata/m_acuminata.json"
+        ],
+        "tree_truncated": false,
+        "upstream_files": {
+          "environment.yaml": "name: ConSTRain-analyses\nchannels:\n  - conda-forge\n  - bioconda\n  - defaults\ndependencies:\n  - cyvcf2\n  - matplotlib\n  - numpy\n  - pandas\n  - seaborn\n"
+        }
+      },
+      "limitations": [
+        "install_profile_unsupported",
+        "no_reference_dataset"
+      ],
+      "caveat_items": [
+        "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
+        "Evaluator limitation: unresolved placeholder; no value was invented.",
+        "Run command: the README's own command, unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes."
+      ]
+    }
+  },
+  "provenance": {
+    "from_upstream": {
+      "install": {
+        "method": "release_binary",
+        "evidence_source": "release_asset:ConSTRain-x86_64-unknown-linux-gnu"
+      },
+      "command": {
+        "value": "ConSTRain vcf -v <VCF> -k <KARYOTYPE> -r <REPEATS> -s <SAMPLE>",
+        "evidence_source": "README.md:L113"
+      },
+      "input_kind": {
+        "value": "vcf",
+        "evidence_source": null
+      },
+      "supported_platforms": [],
+      "assembly": {
+        "declared": null,
+        "evidence_source": null
+      },
+      "regions_schema": null,
+      "output_format": {
+        "glob": "**/*.vcf*",
+        "evidence_source": "README.md:L104"
+      }
+    },
+    "derived": {
+      "command_rewrites": [],
+      "regions_layout_binding": null,
+      "single_sample_adaptation": null
+    },
+    "harness_choices": {
+      "dataset": null,
+      "platform": null,
+      "assembly": null,
+      "regions_layout": null,
+      "base_environment": null
+    }
+  },
+  "procedure_validation": {
+    "schema": "strhub-procedure-evidence/1",
+    "valid": true,
+    "reason": "Procedure evidence matches the effective manifest and recomputed decision."
+  },
+  "verdict": {
+    "code": "undetermined",
+    "title": "Could not be determined",
+    "basis": "recipe",
+    "reason": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed.",
+    "readme_gaps": [],
+    "status_code": "UNVERIFIED_INSUFFICIENT_DOCS",
+    "failure_phase": "pre_execution",
+    "content_verified": false,
+    "output_status": "no_output",
+    "blockers": [
+      {
+        "code": "no_reference_dataset",
+        "what": "STRhub has no reference sample of the kind this tool reads, and the repository ships no example to run, so nothing was executed.",
+        "ask_owner": {
+          "title": "Ship a small example dataset",
+          "body": "STRhub Verified could not run the tool: it holds no public reference sample of the input type the README describes, and the repository ships no example data. A small example (a few reads and the expected output) would let a new user, and STRhub, run it end-to-end."
+        }
+      }
+    ]
+  },
+  "output_verification": {
+    "io_passed": false,
+    "content_verified": false,
+    "status": "no_output",
+    "note": "No verified output file produced in this run.",
+    "note_es": "No se gener\u00f3 archivo de salida verificado en esta corrida."
+  },
+  "assisted_run": {
+    "schema": "strhub-assisted-remediation/1",
+    "attempted": false,
+    "evaluated": true,
+    "passed": false,
+    "level": "available",
+    "skip_reason_code": "unsupported_input_type",
+    "skip_reason": "Automated Run 2 was evaluated, and no public single-sample reference dataset is registered for pre-called variant files (VCF).",
+    "gates": {
+      "available": true,
+      "installs": false,
+      "runs": false,
+      "io": false,
+      "content": false
+    },
+    "adjustments": []
+  },
+  "step1": {
+    "code": "ours",
+    "headline": "STRhub could not attempt the documented run.",
+    "body": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed. The limitation is ours. Nothing here is a finding about the tool.",
+    "missing": [],
+    "missing_text": [],
+    "guide": "docs/GUIA-PASO-1.md"
+  },
+  "certificate": {
+    "schema": "strhub-verified/certificate/1",
+    "label": "Could not be determined",
+    "reached": "Available",
+    "stages": [
+      {
+        "key": "available",
+        "label": "Source available",
+        "status": "PASS"
+      },
+      {
+        "key": "installs",
+        "label": "Installation",
+        "status": "NOT ATTEMPTED"
+      },
+      {
+        "key": "runs",
+        "label": "End-to-end execution",
+        "status": "NOT ATTEMPTED"
+      },
+      {
+        "key": "output",
+        "label": "Output generated",
+        "status": "NOT ATTEMPTED"
+      },
+      {
+        "key": "content",
+        "label": "Plausible output",
+        "status": "NOT ATTEMPTED"
+      }
+    ],
+    "summary": {
+      "purpose": "Evaluate whether the tool installs, runs end-to-end, and produces structurally valid output.",
+      "result": "Could not be determined",
+      "reached": "Available, 1/5 gates passed",
+      "why": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed.",
+      "scope": "Installation, execution, and output structure evaluation.",
+      "not_evaluated": [
+        "Genotype accuracy",
+        "Concordance",
+        "Forensic validity",
+        "Regulatory compliance"
+      ]
+    },
+    "conclusion": [
+      {
+        "title": "Procedure not established",
+        "body": "The recorded gate observations do not establish whether the documented procedure succeeded or failed."
+      },
+      {
+        "title": "Observations retained",
+        "body": "The supplied run and output observations remain in the report; they do not replace procedure evidence."
+      },
+      {
+        "title": "Verdict: Could not be determined",
+        "body": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed."
+      },
+      {
+        "title": "Reproducibility not established",
+        "body": "These observations are insufficient to establish a reproducible documented execution finding."
+      }
+    ],
+    "out_of_scope": [
+      "Interactive R or Python library packages without a standalone CLI executable",
+      "Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software",
+      "Comparative benchmarking or performance ranking across competing tools",
+      "Genotype correctness, allele calling accuracy, or concordance against truth sets",
+      "Sensitivity, specificity, stutter modeling, or mixture deconvolution",
+      "Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)"
+    ],
+    "limitations": [
+      "Single reference dataset slice per input type (not a multi-dataset benchmark)",
+      "Single containerized environment (Docker / ubuntu-22.04)",
+      "No comparative benchmarking or performance ranking across competing tools",
+      "No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment",
+      "No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)",
+      "No sequencing data were processed because execution did not complete"
+    ],
+    "scope": {
+      "statement": "Independent evaluation of reproducible execution for Linux command-line (CLI) STR profiling and genotyping tools on MPS/NGS sequencing reads (FASTQ, BAM, CRAM). It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized CPU container.",
+      "not": "This is not a comparative benchmark or an analytical validation. Interactive R or Python library packages without a standalone CLI, desktop graphical interfaces (GUI), capillary electrophoresis (.fsa/.hid) software, and analytical laboratory claims (genotype accuracy, concordance, forensic casework suitability, or SWGDAM/ISFG/ISO 17025 accreditation) are out of scope.",
+      "disclaimer": "Each result is a dated snapshot, verified on the tool's public repository at a pinned commit. STRhub does not store tool source code."
+    }
+  }
+}
