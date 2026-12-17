@@ -1,6 +1,6 @@
 {
   "schema": "strhub-verified/index/3",
-  "generated": "2026-12-17T16:56:23+00:00",
+  "generated": "2026-12-17T20:43:24+00:00",
   "count": 28,
   "tools": [
     {
@@ -22,10 +22,10 @@
       "cli_mapping_paused": false,
       "content_verified": false,
       "errors_reported": false,
-      "generated": "2026-12-14T20:55:31+00:00",
+      "generated": "2026-12-17T20:42:57+00:00",
       "source_repo": "https://github.com/ratan-lab/BaitSTR",
       "source_ref": "e0c75d4f3554c69c4099048fdc13a775daeb1522",
-      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49389967783",
+      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50152545661",
       "distinct_str_loci": null,
       "distinct_snp_markers": null,
       "total_reads": null,
@@ -42,7 +42,7 @@
           "version": "e0c75d4",
           "variant": null,
           "committed": "2016-11-23T21:54:22Z",
-          "generated": "2026-12-14T20:55:31+00:00",
+          "generated": "2026-12-17T20:42:57+00:00",
           "level": "available",
           "label": "Could not be determined",
           "verdict": "undetermined",
@@ -54,7 +54,7 @@
           "cli_mapping_paused": false,
           "content_verified": false,
           "errors_reported": false,
-          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49389967783",
+          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50152545661",
           "report": "baitstr/e0c75d4f3554c69c4099048fdc13a775daeb1522/baitstr.json",
           "page": "baitstr/e0c75d4f3554c69c4099048fdc13a775daeb1522/baitstr.html",
           "pdf": "baitstr/e0c75d4f3554c69c4099048fdc13a775daeb1522/baitstr.pdf"
