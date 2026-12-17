@@ -158,10 +158,14 @@ def _stage_inputs(
     dataset_dir = ROOT / "datasets" / str(dataset_type)
     ds_meta = yaml.safe_load((dataset_dir / "dataset.yml").read_text(encoding="utf-8"))
 
+    def _resolve_ds_path(rel_str: str) -> pathlib.Path:
+        cand = dataset_dir / rel_str
+        return cand if cand.is_file() else (ROOT / rel_str)
+
     stage_cfg = recipe.get("stage_inputs") or {}
     data_rel = ds_meta.get("data")
     if data_rel:
-        src_data = ROOT / str(data_rel)
+        src_data = _resolve_ds_path(str(data_rel))
         fmt = str(ds_meta.get("format") or "").lower()
         default_name = (
             "input.bam"
@@ -173,8 +177,8 @@ def _stage_inputs(
         shutil.copy2(src_data, dst_data)
 
         bai_rel = ds_meta.get("bam_index")
-        if bai_rel and (ROOT / str(bai_rel)).is_file():
-            src_bai = ROOT / str(bai_rel)
+        if bai_rel and _resolve_ds_path(str(bai_rel)).is_file():
+            src_bai = _resolve_ds_path(str(bai_rel))
             shutil.copy2(src_bai, input_dir / f"{dst_name}.bai")
             if dst_name.endswith(".bam"):
                 shutil.copy2(src_bai, input_dir / f"{dst_name[:-4]}.bai")
@@ -183,8 +187,8 @@ def _stage_inputs(
             alias_path = input_dir / str(alias)
             if not alias_path.exists():
                 shutil.copy2(src_data, alias_path)
-            if bai_rel and (ROOT / str(bai_rel)).is_file():
-                shutil.copy2(ROOT / str(bai_rel), input_dir / f"{alias}.bai")
+            if bai_rel and _resolve_ds_path(str(bai_rel)).is_file():
+                shutil.copy2(_resolve_ds_path(str(bai_rel)), input_dir / f"{alias}.bai")
 
     regions_src = stage_cfg.get("regions_src")
     if regions_src:
@@ -273,15 +277,16 @@ def run_recipe(
 
         regions_file = _stage_inputs(recipe, input_dir, ref_dir, ref_fasta)
 
-        setup_script = str(recipe.get("setup_script") or "true\n")
+        setup_script = "set -euo pipefail\n" + str(recipe.get("setup_script") or "true\n")
         (build_ctx / "setup.sh").write_text(setup_script, encoding="utf-8")
         dockerfile_text = (
             "FROM ubuntu:22.04\n"
+            "SHELL [\"/bin/bash\", \"-o\", \"pipefail\", \"-c\"]\n"
             "ENV DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 LANG=C.UTF-8\n"
             "COPY checkout /opt/src\n"
             "WORKDIR /opt/src\n"
             "COPY setup.sh /tmp/strhub_setup.sh\n"
-            "RUN set -euo pipefail && bash /tmp/strhub_setup.sh && rm -f /tmp/strhub_setup.sh\n"
+            "RUN bash /tmp/strhub_setup.sh && rm -f /tmp/strhub_setup.sh\n"
         )
         (build_ctx / "Dockerfile").write_text(dockerfile_text, encoding="utf-8")
 

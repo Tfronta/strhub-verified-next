@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "harness"))
 
 import manual_record  # noqa: E402
 import publish_manual  # noqa: E402
+import run_manual_recipe  # noqa: E402
 
 RECIPES_DIR = ROOT / "manual_recipes"
 FULL_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -158,3 +159,17 @@ def test_all_committed_manual_recipes_follow_ubuntu_and_typography_contracts() -
             prose_no_code = re.sub(r"`[^`]+`", "", blob)
             assert "&" not in prose_no_code, f"{rp.name}: '&' found in prose outside commands: {blob!r}"
             assert not re.search(r"(?<!&)\s+&\s+(?!&)", blob), f"{rp.name}: '&' used as conjunction: {blob!r}"
+
+
+def test_all_committed_manual_recipes_stage_inputs_cleanly(tmp_path: pathlib.Path) -> None:
+    dummy_ref = tmp_path / "hg38.fa"
+    dummy_ref.write_text(">chr1\nACGT\n", encoding="utf-8")
+    (tmp_path / "hg38.fa.fai").write_text("chr1\t4\t6\t4\t5\n", encoding="utf-8")
+    for rp in sorted(RECIPES_DIR.glob("*.yml")):
+        data = yaml.safe_load(rp.read_text(encoding="utf-8"))
+        in_d = tmp_path / f"in_{rp.stem}"
+        ref_d = tmp_path / f"ref_{rp.stem}"
+        reg = run_manual_recipe._stage_inputs(data, in_d, ref_d, dummy_ref)
+        assert any(in_d.iterdir()), f"{rp.name}: staged input_dir is empty"
+        if reg is not None:
+            assert reg.is_file(), f"{rp.name}: regions_file missing: {reg}"
