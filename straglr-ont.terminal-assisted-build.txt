@@ -1,0 +1,307 @@
+$ docker build --shm-size=1g --ulimit fsize=2147483648:2147483648 --ulimit nofile=4096:4096 -f /home/runner/work/strhub-verified-next/strhub-verified-next/work/assisted/assisted.Dockerfile -t toolimg:ci-assisted work/assisted/ctx/straglr
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from assisted.Dockerfile
+#1 transferring dockerfile: 1.45kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/8] FROM docker.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 1.22MB 0.0s done
+#5 DONE 0.0s
+
+#6 [2/8] RUN ["bash", "-c", "echo 'APT::Get::Assume-Yes "true";' > /etc/apt/apt.conf.d/90strhub && apt-get update && apt-get install --no-install-recommends ca-certificates curl git build-essential python3 python3-pip python3-venv"]
+#6 CACHED
+
+#7 [3/8] RUN ["bash", "-c", "curl -fsSL https://github.com/conda-forge/miniforge/releases/download/26.9.4-2/Miniforge3-Linux-x86_64.sh -o /tmp/miniforge.sh && echo 'bbaf16b3897da24c4be50315934ba74848f617b4495982841d6a0a60e0edbbdf  /tmp/miniforge.sh' | sha256sum -c - && bash /tmp/miniforge.sh -b -p /opt/conda && rm /tmp/miniforge.sh && echo 'export PATH=/opt/conda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' > /etc/profile.d/00-strhub-conda.sh && ln -s /opt/conda/etc/profile.d/conda.sh /etc/profile.d/conda.sh"]
+#7 CACHED
+
+#8 [4/8] COPY [., /opt/tool]
+#8 DONE 0.0s
+
+#9 [5/8] WORKDIR /opt/tool
+#9 DONE 0.0s
+
+#10 [6/8] RUN ["bash", "-lc", "set -eo pipefail\nconda env create --name straglr --file=environment.yaml\nconda activate straglr\npython -m pip install --no-deps .\n"]
+#10 0.644 Retrieving notices: ...working... done
+#10 0.953 Channels:
+#10 0.953  - defaults
+#10 0.953  - bioconda
+#10 0.953  - conda-forge
+#10 0.953 Platform: linux-64
+#10 0.953 Collecting package metadata (repodata.json): ...working... done
+#10 6.477 Solving environment: ...working... done
+#10 21.32 
+#10 21.32 ## Package Plan ##
+#10 21.32 
+#10 21.32   environment location: /opt/conda/envs/straglr
+#10 21.32 
+#10 21.32   added / updated specs:
+#10 21.32     - blast=2.5.0
+#10 21.32     - numpy[version='>=1.22.3']
+#10 21.32     - pathos[version='>=0.2.3']
+#10 21.32     - pybedtools[version='>=0.9.0']
+#10 21.32     - pysam[version='>=0.14.0']
+#10 21.32     - python[version='>=3.8.13']
+#10 21.32     - scikit-learn[version='>=1.1']
+#10 21.32     - scipy[version='>=1.8.0']
+#10 21.32     - trf=4.09.1
+#10 21.32 
+#10 21.32 
+#10 21.32 The following packages will be downloaded:
+#10 21.32 
+#10 21.32     package                    |            build
+#10 21.32     ---------------------------|-----------------
+#10 21.32     _libgcc_mutex-0.1          |             main           3 KB
+#10 21.32     _openmp_mutex-5.1          |           52_gnu           7 KB
+#10 21.32     bedtools-2.31.1            |       h13024bc_3         1.5 MB  bioconda
+#10 21.32     blas-1.0                   |         openblas          46 KB
+#10 21.32     blast-2.5.0                |       hc0b0e79_3       137.8 MB  bioconda
+#10 21.32     boost-1.84.0               |       h59e1532_7          17 KB  conda-forge
+#10 21.32     bzip2-1.0.8                |       h5eee18b_6         262 KB
+#10 21.32     c-ares-1.34.9              |       h3bbf270_0         210 KB
+#10 21.32     ca-certificates-2026.12.3  |       h59cdc77_0         110 KB
+#10 21.32     cloudpickle-3.1.2          |  py313h06a4308_1          75 KB
+#10 21.32     dill-0.4.1                 |  py313h06a4308_1         305 KB
+#10 21.32     gettext-0.25.1             |       h92eb808_0         523 KB
+#10 21.32     gettext-tools-0.25.1       |       h6a67909_0         3.6 MB
+#10 21.32     icu-75.1                   |       he02047a_0        11.6 MB  conda-forge
+#10 21.32     jansson-2.15.0             |       hbcba0ee_0          65 KB
+#10 21.32     joblib-1.6.0               |  py313h06a4308_0         518 KB
+#10 21.32     ld_impl_linux-64-2.44      |       h9e0c5a2_3         725 KB
+#10 21.32     libasprintf-0.25.1         |       hf2ab22a_0          51 KB
+#10 21.32     libasprintf-devel-0.25.1   |       hf2ab22a_0          33 KB
+#10 21.32     libboost-1.84.0            |       h6c02f8c_7         2.7 MB  conda-forge
+#10 21.32     libboost-devel-1.84.0      |       h1a2810e_7          38 KB  conda-forge
+#10 21.32     libboost-headers-1.84.0    |       ha770c72_7        13.1 MB  conda-forge
+#10 21.32     libboost-python-1.84.0     |  py313hf0ab243_7         123 KB  conda-forge
+#10 21.32     libboost-python-devel-1.84.0|  py313h59e1532_7          20 KB  conda-forge
+#10 21.32     libbrotlicommon-1.2.1      |       hd9d9df0_1          78 KB
+#10 21.32     libbrotlidec-1.2.1         |       h00a96f0_1          34 KB
+#10 21.32     libbrotlienc-1.2.1         |       h32027a1_1         291 KB
+#10 21.32     libcurl-8.23.0             |       hd8fa685_0         524 KB
+#10 21.32     libdeflate-1.22            |       h5eee18b_0          68 KB
+#10 21.32     libev-4.33                 |       h7f8727e_1         111 KB
+#10 21.32     libexpat-2.10.0            |       h7354ed3_0         132 KB
+#10 21.32     libffi-3.4.8               |       h06d3fd0_3         137 KB
+#10 21.32     libgcc-15.2.0              |       h69a1729_8         803 KB
+#10 21.32     libgcc-ng-15.2.0           |       h166f726_8          28 KB
+#10 21.32     libgettextpo-0.25.1        |       hf2ab22a_0         186 KB
+#10 21.32     libgettextpo-devel-0.25.1  |       hf2ab22a_0          35 KB
+#10 21.32     libgfortran-15.2.0         |       h166f726_8          28 KB
+#10 21.32     libgfortran5-15.2.0        |       hc633d37_8         1.5 MB
+#10 21.32     libgomp-15.2.0             |       h4751f2c_8         437 KB
+#10 21.32     libiconv-1.18              |       h75a1612_0         771 KB
+#10 21.32     libidn2-2.3.8              |       hf80d704_0          80 KB
+#10 21.32     libkrb5-1.22.3             |       hca28aee_0         789 KB
+#10 21.32     liblzma-5.8.5              |       h7cc23a3_0         113 KB  conda-forge
+#10 21.32     liblzma-devel-5.8.5        |       h7cc23a3_0         558 KB  conda-forge
+#10 21.32     libmpdec-4.0.1             |       h47b2149_0          88 KB
+#10 21.32     libnghttp2-1.69.0          |       hc59f8b6_0         647 KB
+#10 21.32     libopenblas-0.3.34         |       hf7dbefb_0         5.7 MB
+#10 21.32     libssh2-1.11.1             |       hfbabe93_2         302 KB
+#10 21.32     libstdcxx-15.2.0           |       h39759b7_8         3.7 MB
+#10 21.32     libstdcxx-ng-15.2.0        |       hc03a8fd_8          28 KB
+#10 21.32     libunistring-1.4.2         |       h34b0ebb_0         656 KB
+#10 21.32     libuuid-1.41.5             |       h5eee18b_0          27 KB
+#10 21.32     libxcb-1.17.0              |       h9b100fa_0         430 KB
+#10 21.32     libxml2-2.14.6             |       h26afc86_2          46 KB  conda-forge
+#10 21.32     libxml2-16-2.14.6          |       ha9997c6_2         553 KB  conda-forge
+#10 21.32     libzlib-1.3.2              |       h47b2149_0          60 KB
+#10 21.32     lmdb-1.0.0                 |       hfe55579_0         518 KB
+#10 21.32     lz4-c-1.9.4                |       h7354ed3_5         144 KB
+#10 21.32     multiprocess-0.70.19       |  py313h06a4308_0         356 KB
+#10 21.32     narwhals-2.23.0            |  py313h06a4308_0         825 KB
+#10 21.32     ncurses-6.6                |       hfaaeb4e_0         893 KB
+#10 21.32     numpy-2.5.4                |  py313ha0ec031_0          20 KB
+#10 21.32     numpy-base-2.5.4           |  py313h5cadfd5_0         8.3 MB
+#10 21.32     openssl-3.5.10             |       h1b28b03_0         5.7 MB
+#10 21.32     packaging-26.3             |  py313h06a4308_0         380 KB
+#10 21.32     pathos-0.3.5               |  py313h06a4308_0         116 KB
+#10 21.32     pip-26.2.2                 |     pyhc872135_0         1.1 MB
+#10 21.32     pox-0.3.7                  |  py313h06a4308_0          50 KB
+#10 21.32     ppft-1.7.8                 |  py313h06a4308_0          75 KB
+#10 21.32     pthread-stubs-0.3          |       h47b2149_2           7 KB
+#10 21.32     pybedtools-0.12.1          |  py313haa19386_0        12.0 MB  bioconda
+#10 21.32     pysam-0.23.3               |  py313haee4d61_0         5.2 MB
+#10 21.32     python-3.13.18             |h3ef32e2_100_cp313        31.9 MB
+#10 21.32     python_abi-3.13            |          5_cp313           5 KB
+#10 21.32     readline-8.3               |       hc2a1206_0         471 KB
+#10 21.32     scikit-learn-1.9.1         |  py313h973aee8_1         9.4 MB
+#10 21.32     scipy-1.18.1               |  py313ha0ec031_1        24.1 MB
+#10 21.32     setuptools-84.2.1          |  py313h06a4308_0         1.3 MB
+#10 21.32     sqlite-3.54.1              |       h795bf6d_0         1.3 MB
+#10 21.32     threadpoolctl-3.8.0        |  py313h6fa48dc_0          79 KB
+#10 21.32     tk-8.6.15                  |       h54e0aa7_0         3.4 MB
+#10 21.32     trf-4.09.1                 |       h7b50bb2_7          68 KB  bioconda
+#10 21.32     tzdata-2026c               |       he532380_0         117 KB
+#10 21.32     wheel-0.48.0               |  py313h06a4308_0          76 KB
+#10 21.32     xorg-libx11-1.8.14         |       h65de747_0         820 KB
+#10 21.32     xorg-libxau-1.0.12         |       h9b100fa_0          13 KB
+#10 21.32     xorg-libxdmcp-1.1.5        |       h9b100fa_0          19 KB
+#10 21.32     xorg-xorgproto-2025.1      |       h47b2149_0         555 KB
+#10 21.32     xz-5.8.5                   |       h82af818_0          23 KB  conda-forge
+#10 21.32     xz-gpl-tools-5.8.5         |       h82af818_0          40 KB  conda-forge
+#10 21.32     xz-tools-5.8.5             |       h7cc23a3_0          95 KB  conda-forge
+#10 21.32     zlib-1.3.2                 |       h47b2149_0          92 KB
+#10 21.32     zstd-1.5.7                 |       h11fc155_0         608 KB
+#10 21.32     ------------------------------------------------------------
+#10 21.32                                            Total:       302.2 MB
+#10 21.32 
+#10 21.32 The following NEW packages will be INSTALLED:
+#10 21.32 
+#10 21.32   _libgcc_mutex      pkgs/main/linux-64::_libgcc_mutex-0.1-main 
+#10 21.32   _openmp_mutex      pkgs/main/linux-64::_openmp_mutex-5.1-52_gnu 
+#10 21.32   bedtools           bioconda/linux-64::bedtools-2.31.1-h13024bc_3 
+#10 21.32   blas               pkgs/main/linux-64::blas-1.0-openblas 
+#10 21.32   blast              bioconda/linux-64::blast-2.5.0-hc0b0e79_3 
+#10 21.32   boost              conda-forge/linux-64::boost-1.84.0-h59e1532_7 
+#10 21.32   bzip2              pkgs/main/linux-64::bzip2-1.0.8-h5eee18b_6 
+#10 21.32   c-ares             pkgs/main/linux-64::c-ares-1.34.9-h3bbf270_0 
+#10 21.32   ca-certificates    pkgs/main/noarch::ca-certificates-2026.12.3-h59cdc77_0 
+#10 21.32   cloudpickle        pkgs/main/linux-64::cloudpickle-3.1.2-py313h06a4308_1 
+#10 21.32   dill               pkgs/main/linux-64::dill-0.4.1-py313h06a4308_1 
+#10 21.32   gettext            pkgs/main/linux-64::gettext-0.25.1-h92eb808_0 
+#10 21.32   gettext-tools      pkgs/main/linux-64::gettext-tools-0.25.1-h6a67909_0 
+#10 21.32   icu                conda-forge/linux-64::icu-75.1-he02047a_0 
+#10 21.32   jansson            pkgs/main/linux-64::jansson-2.15.0-hbcba0ee_0 
+#10 21.32   joblib             pkgs/main/linux-64::joblib-1.6.0-py313h06a4308_0 
+#10 21.32   ld_impl_linux-64   pkgs/main/linux-64::ld_impl_linux-64-2.44-h9e0c5a2_3 
+#10 21.32   libasprintf        pkgs/main/linux-64::libasprintf-0.25.1-hf2ab22a_0 
+#10 21.32   libasprintf-devel  pkgs/main/linux-64::libasprintf-devel-0.25.1-hf2ab22a_0 
+#10 21.32   libboost           conda-forge/linux-64::libboost-1.84.0-h6c02f8c_7 
+#10 21.32   libboost-devel     conda-forge/linux-64::libboost-devel-1.84.0-h1a2810e_7 
+#10 21.32   libboost-headers   conda-forge/linux-64::libboost-headers-1.84.0-ha770c72_7 
+#10 21.32   libboost-python    conda-forge/linux-64::libboost-python-1.84.0-py313hf0ab243_7 
+#10 21.32   libboost-python-d~ conda-forge/linux-64::libboost-python-devel-1.84.0-py313h59e1532_7 
+#10 21.32   libbrotlicommon    pkgs/main/linux-64::libbrotlicommon-1.2.1-hd9d9df0_1 
+#10 21.32   libbrotlidec       pkgs/main/linux-64::libbrotlidec-1.2.1-h00a96f0_1 
+#10 21.32   libbrotlienc       pkgs/main/linux-64::libbrotlienc-1.2.1-h32027a1_1 
+#10 21.32   libcurl            pkgs/main/linux-64::libcurl-8.23.0-hd8fa685_0 
+#10 21.32   libdeflate         pkgs/main/linux-64::libdeflate-1.22-h5eee18b_0 
+#10 21.32   libev              pkgs/main/linux-64::libev-4.33-h7f8727e_1 
+#10 21.32   libexpat           pkgs/main/linux-64::libexpat-2.10.0-h7354ed3_0 
+#10 21.32   libffi             pkgs/main/linux-64::libffi-3.4.8-h06d3fd0_3 
+#10 21.32   libgcc             pkgs/main/linux-64::libgcc-15.2.0-h69a1729_8 
+#10 21.32   libgcc-ng          pkgs/main/linux-64::libgcc-ng-15.2.0-h166f726_8 
+#10 21.32   libgettextpo       pkgs/main/linux-64::libgettextpo-0.25.1-hf2ab22a_0 
+#10 21.32   libgettextpo-devel pkgs/main/linux-64::libgettextpo-devel-0.25.1-hf2ab22a_0 
+#10 21.32   libgfortran        pkgs/main/linux-64::libgfortran-15.2.0-h166f726_8 
+#10 21.32   libgfortran5       pkgs/main/linux-64::libgfortran5-15.2.0-hc633d37_8 
+#10 21.32   libgomp            pkgs/main/linux-64::libgomp-15.2.0-h4751f2c_8 
+#10 21.32   libiconv           pkgs/main/linux-64::libiconv-1.18-h75a1612_0 
+#10 21.32   libidn2            pkgs/main/linux-64::libidn2-2.3.8-hf80d704_0 
+#10 21.32   libkrb5            pkgs/main/linux-64::libkrb5-1.22.3-hca28aee_0 
+#10 21.32   liblzma            conda-forge/linux-64::liblzma-5.8.5-h7cc23a3_0 
+#10 21.32   liblzma-devel      conda-forge/linux-64::liblzma-devel-5.8.5-h7cc23a3_0 
+#10 21.32   libmpdec           pkgs/main/linux-64::libmpdec-4.0.1-h47b2149_0 
+#10 21.32   libnghttp2         pkgs/main/linux-64::libnghttp2-1.69.0-hc59f8b6_0 
+#10 21.32   libopenblas        pkgs/main/linux-64::libopenblas-0.3.34-hf7dbefb_0 
+#10 21.32   libssh2            pkgs/main/linux-64::libssh2-1.11.1-hfbabe93_2 
+#10 21.32   libstdcxx          pkgs/main/linux-64::libstdcxx-15.2.0-h39759b7_8 
+#10 21.32   libstdcxx-ng       pkgs/main/linux-64::libstdcxx-ng-15.2.0-hc03a8fd_8 
+#10 21.32   libunistring       pkgs/main/linux-64::libunistring-1.4.2-h34b0ebb_0 
+#10 21.32   libuuid            pkgs/main/linux-64::libuuid-1.41.5-h5eee18b_0 
+#10 21.32   libxcb             pkgs/main/linux-64::libxcb-1.17.0-h9b100fa_0 
+#10 21.32   libxml2            conda-forge/linux-64::libxml2-2.14.6-h26afc86_2 
+#10 21.32   libxml2-16         conda-forge/linux-64::libxml2-16-2.14.6-ha9997c6_2 
+#10 21.32   libzlib            pkgs/main/linux-64::libzlib-1.3.2-h47b2149_0 
+#10 21.32   lmdb               pkgs/main/linux-64::lmdb-1.0.0-hfe55579_0 
+#10 21.32   lz4-c              pkgs/main/linux-64::lz4-c-1.9.4-h7354ed3_5 
+#10 21.32   multiprocess       pkgs/main/linux-64::multiprocess-0.70.19-py313h06a4308_0 
+#10 21.32   narwhals           pkgs/main/linux-64::narwhals-2.23.0-py313h06a4308_0 
+#10 21.32   ncurses            pkgs/main/linux-64::ncurses-6.6-hfaaeb4e_0 
+#10 21.32   numpy              pkgs/main/linux-64::numpy-2.5.4-py313ha0ec031_0 
+#10 21.32   numpy-base         pkgs/main/linux-64::numpy-base-2.5.4-py313h5cadfd5_0 
+#10 21.32   openssl            pkgs/main/linux-64::openssl-3.5.10-h1b28b03_0 
+#10 21.32   packaging          pkgs/main/linux-64::packaging-26.3-py313h06a4308_0 
+#10 21.32   pathos             pkgs/main/linux-64::pathos-0.3.5-py313h06a4308_0 
+#10 21.32   pip                pkgs/main/noarch::pip-26.2.2-pyhc872135_0 
+#10 21.32   pox                pkgs/main/linux-64::pox-0.3.7-py313h06a4308_0 
+#10 21.32   ppft               pkgs/main/linux-64::ppft-1.7.8-py313h06a4308_0 
+#10 21.32   pthread-stubs      pkgs/main/linux-64::pthread-stubs-0.3-h47b2149_2 
+#10 21.32   pybedtools         bioconda/linux-64::pybedtools-0.12.1-py313haa19386_0 
+#10 21.32   pysam              pkgs/main/linux-64::pysam-0.23.3-py313haee4d61_0 
+#10 21.32   python             pkgs/main/linux-64::python-3.13.18-h3ef32e2_100_cp313 
+#10 21.32   python_abi         pkgs/main/linux-64::python_abi-3.13-5_cp313 
+#10 21.32   readline           pkgs/main/linux-64::readline-8.3-hc2a1206_0 
+#10 21.32   scikit-learn       pkgs/main/linux-64::scikit-learn-1.9.1-py313h973aee8_1 
+#10 21.32   scipy              pkgs/main/linux-64::scipy-1.18.1-py313ha0ec031_1 
+#10 21.32   setuptools         pkgs/main/linux-64::setuptools-84.2.1-py313h06a4308_0 
+#10 21.32   sqlite             pkgs/main/linux-64::sqlite-3.54.1-h795bf6d_0 
+#10 21.32   threadpoolctl      pkgs/main/linux-64::threadpoolctl-3.8.0-py313h6fa48dc_0 
+#10 21.32   tk                 pkgs/main/linux-64::tk-8.6.15-h54e0aa7_0 
+#10 21.32   trf                bioconda/linux-64::trf-4.09.1-h7b50bb2_7 
+#10 21.32   tzdata             pkgs/main/noarch::tzdata-2026c-he532380_0 
+#10 21.32   wheel              pkgs/main/linux-64::wheel-0.48.0-py313h06a4308_0 
+#10 21.32   xorg-libx11        pkgs/main/linux-64::xorg-libx11-1.8.14-h65de747_0 
+#10 21.32   xorg-libxau        pkgs/main/linux-64::xorg-libxau-1.0.12-h9b100fa_0 
+#10 21.32   xorg-libxdmcp      pkgs/main/linux-64::xorg-libxdmcp-1.1.5-h9b100fa_0 
+#10 21.32   xorg-xorgproto     pkgs/main/linux-64::xorg-xorgproto-2025.1-h47b2149_0 
+#10 21.32   xz                 conda-forge/linux-64::xz-5.8.5-h82af818_0 
+#10 21.32   xz-gpl-tools       conda-forge/linux-64::xz-gpl-tools-5.8.5-h82af818_0 
+#10 21.32   xz-tools           conda-forge/linux-64::xz-tools-5.8.5-h7cc23a3_0 
+#10 21.32   zlib               pkgs/main/linux-64::zlib-1.3.2-h47b2149_0 
+#10 21.32   zstd               pkgs/main/linux-64::zstd-1.5.7-h11fc155_0 
+#10 21.32 
+#10 21.32 
+#10 21.32 
+#10 21.32 Downloading and Extracting Packages: ...working... done
+#10 43.66 Preparing transaction: ...working... done
+#10 44.29 Verifying transaction: ...working... done
+#10 48.09 Executing transaction: ...working... done
+#10 54.13 WARNING conda.conda_pypi.main:notify_conda_pypi_tip(158): 
+#10 54.13   Did you know? You can install many PyPI packages with conda
+#10 54.13   using conda-pypi. Get started:
+#10 54.13     https://bit.ly/4xXYt0B
+#10 54.13 
+#10 54.15 #
+#10 54.15 # To activate this environment, use
+#10 54.15 #
+#10 54.15 #     $ conda activate straglr
+#10 54.15 #
+#10 54.15 # To deactivate an active environment, use
+#10 54.15 #
+#10 54.15 #     $ conda deactivate
+#10 54.15 
+#10 55.33 Processing ./.
+#10 55.33   Installing build dependencies: started
+#10 55.92   Installing build dependencies: finished with status 'done'
+#10 55.92   Getting requirements to build wheel: started
+#10 56.25   Getting requirements to build wheel: finished with status 'done'
+#10 56.25   Preparing metadata (pyproject.toml): started
+#10 56.43   Preparing metadata (pyproject.toml): finished with status 'done'
+#10 56.43 Building wheels for collected packages: straglr
+#10 56.43   Building wheel for straglr (pyproject.toml): started
+#10 56.66   Building wheel for straglr (pyproject.toml): finished with status 'done'
+#10 56.66   Created wheel for straglr: filename=straglr-1.5.6-py3-none-any.whl size=47456 sha256=5feaa3721b80bf7172cf9534ff70a8db89a9f2f4ad6ccb0dbb4e559f170dedc1
+#10 56.66   Stored in directory: /tmp/pip-ephem-wheel-cache-n_oh5dic/wheels/37/27/3d/30fcb8602a211d0e04f7a363a415ff84e6da1e1b47af58b819
+#10 56.66 Successfully built straglr
+#10 56.67 Installing collected packages: straglr
+#10 56.71 Successfully installed straglr-1.5.6
+#10 56.71 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#10 DONE 57.8s
+
+#11 [7/8] RUN ["bash", "-c", "echo 'conda activate straglr' > /etc/profile.d/zz-strhub-env.sh"]
+#11 DONE 0.1s
+
+#12 [8/8] RUN ["bash", "-c", "echo 'export PATH="/opt/conda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/tool:/opt/tool/bin:/opt/tool/build:/opt/tool/build/bin"' >> /etc/profile.d/zz-strhub-path.sh"]
+#12 DONE 0.2s
+
+#13 exporting to image
+#13 exporting layers
+#13 exporting layers 14.5s done
+#13 writing image sha256:7f09ba1762a2f413a6e5cd6cb88b890a27ae0c2fccdf8fcd50647b09c987413a done
+#13 naming to docker.io/library/toolimg:ci-assisted done
+#13 DONE 14.5s
+
+[exit 0]

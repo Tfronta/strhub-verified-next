@@ -1,0 +1,1766 @@
+{
+  "schema": "strhub-verified/1",
+  "mode": "publish",
+  "tool": {
+    "name": "straglr",
+    "version": "v1.5.6",
+    "contact": "https://github.com/bcgsc/straglr/issues"
+  },
+  "submission": {
+    "by": "third_party"
+  },
+  "source": {
+    "repo": "https://github.com/bcgsc/straglr",
+    "ref": "edfa209c79290475fbeb2d74edb2a68f0df8c99d",
+    "ref_resolved": "edfa209c79290475fbeb2d74edb2a68f0df8c99d",
+    "committed": "2025-11-24T02:21:08Z"
+  },
+  "environment": {
+    "dockerfile": "Dockerfile",
+    "os": [
+      "ubuntu-22.04"
+    ],
+    "source": "documented"
+  },
+  "generated": "2026-12-17T12:35:49+00:00",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50053341625",
+  "run": {
+    "cmd": "straglr.py /data/in/input.bam /data/ref/hg38.fa batch0001 --genotype_in_size --min_support 2 --loci /data/in/regions.bed --max_str_len 100 --max_num_clusters 2 --nprocs 32",
+    "cwd": ".",
+    "effective_cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; straglr.py /data/in/input.bam /data/ref/hg38.fa batch0001 --genotype_in_size --min_support 2 --loci /data/in/regions.bed --max_str_len 100 --max_num_clusters 2 --nprocs 32 ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
+    "step_outcome": "failure"
+  },
+  "instrument": "documented",
+  "recipe": {
+    "origin": "proposed"
+  },
+  "gates": {
+    "available": true,
+    "installs": true,
+    "runs": false,
+    "io": false,
+    "content": false
+  },
+  "input_contract": {
+    "type": "ont-bam-hg38",
+    "regions": "motif"
+  },
+  "level": "installs",
+  "io_detail": {
+    "gate": "io",
+    "passed": false,
+    "outputs": [
+      {
+        "path": "**/*.t[sx][vt]",
+        "format": "tsv",
+        "checks": {
+          "confined": true,
+          "exists": false
+        },
+        "passed": false
+      }
+    ]
+  },
+  "content_detail": {
+    "gate": "content",
+    "applicable": true,
+    "passed": false,
+    "outputs": [
+      {
+        "path": "**/*.t[sx][vt]",
+        "passed": false,
+        "error": "output not found"
+      }
+    ]
+  },
+  "example_detail": null,
+  "datasets": [
+    {
+      "leg": "external",
+      "label": "External data",
+      "available": true,
+      "type": "ont-bam-hg38",
+      "dataset": "1000 Genomes ONT, hg38 CODIS slice (R10 SUP)",
+      "io": false,
+      "content": false,
+      "passed": false
+    },
+    {
+      "leg": "example",
+      "label": "Tool's own example",
+      "available": false,
+      "io": false,
+      "content": null,
+      "passed": false,
+      "matches_expected": null,
+      "produced_count": null
+    }
+  ],
+  "scope": "Assessment of documented execution in the stated environment and output format. Concerns reproducible execution only; no claim of accuracy, casework fitness, or regulatory validation.",
+  "upstream": {
+    "checked": "2026-12-17T12:35:49+00:00",
+    "repo_exists": true,
+    "ref_exists": true,
+    "default_branch": "master",
+    "status": "ahead",
+    "behind_by": 1
+  },
+  "needed_beyond_repo": [
+    "Test data: no sample from the repository was used, so a public reference sample stood in.",
+    "Base environment and assisted adjustments: STRhub ran the assisted verification on Ubuntu 22.04 with Python package installation in the active environment. Unpinned system and package versions can vary over time.",
+    "A reference genome (GRCh38 / hg38): the command names one, and STRhub supplied the public reference copy.",
+    "A target-regions catalog (motif layout): the documented command reads a locus definition file, and STRhub mounted its shared reference panel catalog matching the documented schema."
+  ],
+  "evidence": [
+    {
+      "claim": "install_method",
+      "kind": "tree",
+      "path": "environment.yaml",
+      "text": "conda",
+      "url": "https://github.com/bcgsc/straglr/blob/edfa209c79290475fbeb2d74edb2a68f0df8c99d/environment.yaml"
+    },
+    {
+      "claim": "run_command",
+      "kind": "readme",
+      "path": "README.md",
+      "line": 88,
+      "text": "straglr.py sample.mm2.bam hg38.fa batch0001 --genotype_in_size --min_support 2 --loci batch0001.bed --max_str_len 100 --max_num_clusters 2 --nprocs 32",
+      "url": "https://github.com/bcgsc/straglr/blob/edfa209c79290475fbeb2d74edb2a68f0df8c99d/README.md#L88"
+    },
+    {
+      "claim": "example_data",
+      "kind": "tree",
+      "path": "test/test.bed",
+      "text": "bed",
+      "url": "https://github.com/bcgsc/straglr/blob/edfa209c79290475fbeb2d74edb2a68f0df8c99d/test/test.bed"
+    },
+    {
+      "claim": "example_data",
+      "kind": "tree",
+      "path": "test/genome_scan.bed",
+      "text": "bed",
+      "url": "https://github.com/bcgsc/straglr/blob/edfa209c79290475fbeb2d74edb2a68f0df8c99d/test/genome_scan.bed"
+    },
+    {
+      "claim": "example_data",
+      "kind": "tree",
+      "path": "test/genotype.bed",
+      "text": "bed",
+      "url": "https://github.com/bcgsc/straglr/blob/edfa209c79290475fbeb2d74edb2a68f0df8c99d/test/genotype.bed"
+    },
+    {
+      "claim": "example_data",
+      "kind": "tree",
+      "path": "test/genotype.vcf",
+      "text": "vcf",
+      "url": "https://github.com/bcgsc/straglr/blob/edfa209c79290475fbeb2d74edb2a68f0df8c99d/test/genotype.vcf"
+    },
+    {
+      "claim": "example_data",
+      "kind": "tree",
+      "path": "test/genome_scan.vcf",
+      "text": "vcf",
+      "url": "https://github.com/bcgsc/straglr/blob/edfa209c79290475fbeb2d74edb2a68f0df8c99d/test/genome_scan.vcf"
+    },
+    {
+      "claim": "documented_input",
+      "kind": "readme",
+      "path": "README.md",
+      "line": 25,
+      "text": "Long read alignments sorted by genomic coordinates in BAM format against the reference genome.",
+      "url": "https://github.com/bcgsc/straglr/blob/edfa209c79290475fbeb2d74edb2a68f0df8c99d/README.md#L25"
+    }
+  ],
+  "repo_test_data": {
+    "known": true,
+    "present": true,
+    "count": 7,
+    "examples": [
+      "test/test.bed",
+      "test/genome_scan.bed",
+      "test/genotype.bed",
+      "test/genotype.vcf",
+      "test/genome_scan.vcf"
+    ]
+  },
+  "caveats": {
+    "source": "detect_recipe",
+    "items": [
+      "Environment: documented install transcribed unchanged into STRhub's carrier (constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv; Miniforge 26.9.4-2 (bbaf16b3897d)).",
+      "Input: the README documents BAM (line 25); this plan selects STRhub's ont-bam-hg38 reference data. The documentation states long reads and names no sequencing platform; ont-bam-hg38 is the dataset registry's long-read default.",
+      "Regions catalog: STRhub supplied its shared 'motif' locus catalog (/data/in/regions.*) matching the schema documented by upstream.",
+      "read_path: sample.mm2.bam -> /data/in/input.bam.",
+      "reference_path: hg38.fa -> /data/ref/hg38.fa.",
+      "regions_path: batch0001.bed -> /data/in/regions.bed.",
+      "Run command: the README's own command, rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes."
+    ]
+  },
+  "logs": {
+    "external": "straglr-ont.log-external.txt",
+    "build": "straglr-ont.log-build.txt",
+    "assisted-build": "straglr-ont.log-assisted-build.txt"
+  },
+  "terminals": {
+    "external": "straglr-ont.terminal-external.txt",
+    "build": "straglr-ont.terminal-build.txt",
+    "assisted-build": "straglr-ont.terminal-assisted-build.txt",
+    "assisted-external": "straglr-ont.terminal-assisted-external.txt",
+    "assisted-run-1": "straglr-ont.terminal-assisted-run-1-ont-bam-hg38.txt"
+  },
+  "diagnostics": {
+    "external": [
+      {
+        "id": "cmd_not_found",
+        "severity": "error",
+        "title": "Command not found: straglr.py",
+        "count": 1,
+        "examples": [
+          "straglr.py"
+        ],
+        "suggestion": "Observed: 'straglr.py' was not found on PATH after running the documented installation steps. Declare the package providing 'straglr.py' or add its install directory to PATH in the installation instructions."
+      }
+    ]
+  },
+  "procedure_review": {
+    "may_say_runs": true,
+    "status_code": "VERIFIED_PROCEDURE_READY",
+    "basis": "gates",
+    "attribution": "tool",
+    "blocker": "ready",
+    "reason": "The repository states how to install (conda) and STRhub holds the sample. The container is that install, packaged. If the documented command then fails, the failure is that command's.",
+    "amendments": [],
+    "inferences": {
+      "install": {
+        "evidence_source": "README.md:L12-L20",
+        "verified": true
+      },
+      "run_command": {
+        "evidence_source": "README.md:L88",
+        "verified": true,
+        "kind": "doc",
+        "path": "README.md",
+        "document_sha256": "cb1335d93f3c65f448db6ac86c1600a03c788f266523e803f303fdd346e64b43"
+      },
+      "input_type": {
+        "verified": true,
+        "kind": "doc",
+        "path": "README.md",
+        "line": 25,
+        "end_line": 25,
+        "document_sha256": "cb1335d93f3c65f448db6ac86c1600a03c788f266523e803f303fdd346e64b43",
+        "evidence_source": "README.md:L25",
+        "upstream_input_kind": "bam",
+        "selected_dataset": "ont-bam-hg38"
+      },
+      "platform": {
+        "verified": true,
+        "kind": "doc",
+        "path": "README.md",
+        "line": 3,
+        "end_line": 3,
+        "document_sha256": "cb1335d93f3c65f448db6ac86c1600a03c788f266523e803f303fdd346e64b43",
+        "evidence_source": "README.md:L3",
+        "selected": "ont",
+        "selection_basis": "registry_modality_default",
+        "modality": "long",
+        "supported_platforms": [
+          "ont"
+        ]
+      },
+      "regions": {
+        "verified": true,
+        "kind": "doc",
+        "path": "README.md",
+        "line": 34,
+        "end_line": 34,
+        "document_sha256": "cb1335d93f3c65f448db6ac86c1600a03c788f266523e803f303fdd346e64b43",
+        "evidence_source": "README.md:L34"
+      },
+      "output": {
+        "verified": true,
+        "kind": "doc",
+        "path": "README.md",
+        "line": 92,
+        "end_line": 92,
+        "document_sha256": "cb1335d93f3c65f448db6ac86c1600a03c788f266523e803f303fdd346e64b43",
+        "evidence_source": "README.md:L92"
+      }
+    },
+    "unbacked_inferences": [],
+    "provenance": {
+      "from_upstream": {
+        "install": {
+          "method": "conda",
+          "evidence_source": "README.md:L12-L20"
+        },
+        "command": {
+          "value": "straglr.py sample.mm2.bam hg38.fa batch0001 --genotype_in_size --min_support 2 --loci batch0001.bed --max_str_len 100 --max_num_clusters 2 --nprocs 32",
+          "evidence_source": "README.md:L88"
+        },
+        "input_kind": {
+          "value": "bam",
+          "evidence_source": "README.md:L25"
+        },
+        "supported_platforms": [
+          {
+            "platform": "ont",
+            "evidence_source": "README.md:L3"
+          }
+        ],
+        "assembly": {
+          "declared": "hg38",
+          "evidence_source": "README.md:L69"
+        },
+        "regions_schema": {
+          "format": "motif",
+          "evidence_source": "README.md:L34"
+        },
+        "output_format": {
+          "glob": "**/*.t[sx][vt]",
+          "evidence_source": "README.md:L92"
+        }
+      },
+      "derived": {
+        "command_rewrites": [
+          {
+            "role": "read_path",
+            "original": "sample.mm2.bam",
+            "replacement": "/data/in/input.bam",
+            "basis": "declared dataset mount",
+            "dataset": "ont-bam-hg38"
+          },
+          {
+            "role": "reference_path",
+            "original": "hg38.fa",
+            "replacement": "/data/ref/hg38.fa",
+            "basis": "registered reference genome mount"
+          },
+          {
+            "role": "regions_path",
+            "original": "batch0001.bed",
+            "replacement": "/data/in/regions.bed",
+            "basis": "registered regions file (motif)"
+          }
+        ],
+        "regions_layout_binding": {
+          "documented_schema": "motif",
+          "evidence_source": "README.md:L34",
+          "strhub_regions_layout": "motif"
+        },
+        "single_sample_adaptation": null
+      },
+      "harness_choices": {
+        "dataset": {
+          "selected": "ont-bam-hg38",
+          "reason": "STRhub selected 'ont-bam-hg38' as compatible with upstream input 'bam' and platform 'ont'"
+        },
+        "platform": {
+          "selected": "ont",
+          "basis": "registry_modality_default",
+          "supported_platforms": [
+            "ont"
+          ],
+          "modality": "long",
+          "dataset": "ont-bam-hg38",
+          "registered_alternates": [
+            "pacbio-hifi-bam-hg38"
+          ]
+        },
+        "assembly": {
+          "selected": "hg38",
+          "basis": "upstream_stated",
+          "note": null
+        },
+        "regions_layout": "motif",
+        "base_environment": {
+          "image": "ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb",
+          "description": "constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv; Miniforge 26.9.4-2 (bbaf16b3897d)",
+          "added_packages": [
+            "ca-certificates",
+            "curl",
+            "git",
+            "build-essential",
+            "python3",
+            "python3-pip",
+            "python3-venv"
+          ],
+          "miniforge": true,
+          "submodules": false
+        }
+      }
+    },
+    "install_method": "conda",
+    "citable_install": true,
+    "input_type": "ont-bam-hg38",
+    "output_glob": "**/*.t[sx][vt]",
+    "profile": "strhub-upstream-procedure/1",
+    "install_ready": true,
+    "example_ready": false,
+    "installation": {
+      "profile": "strhub-documented-install/1",
+      "ready": true,
+      "method": "conda",
+      "reason": "Transcribe the installation commands the repository documents, unchanged and in order, into a constant evaluator baseline carrier; no adaptive step, dependency, option or choice was added.",
+      "repo": "https://github.com/bcgsc/straglr",
+      "ref": "edfa209c79290475fbeb2d74edb2a68f0df8c99d",
+      "documents": [
+        {
+          "path": "README.md",
+          "sha256": "cb1335d93f3c65f448db6ac86c1600a03c788f266523e803f303fdd346e64b43"
+        }
+      ],
+      "commands": [
+        {
+          "file": "README.md",
+          "line": 12,
+          "text": "conda env create --name straglr --file=environment.yaml",
+          "argv": [
+            "conda",
+            "env",
+            "create",
+            "--name",
+            "straglr",
+            "--file=environment.yaml"
+          ]
+        },
+        {
+          "file": "README.md",
+          "line": 20,
+          "text": "conda activate straglr",
+          "argv": [
+            "conda",
+            "activate",
+            "straglr"
+          ]
+        }
+      ],
+      "published_alternatives": [
+        {
+          "file": "README.md",
+          "line": 16,
+          "text": "pip install git+https://github.com/bcgsc/straglr.git@v1.3.0#egg=straglr"
+        }
+      ],
+      "conda_environment": "straglr",
+      "base_condition": {
+        "image": "ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb",
+        "description": "constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv; Miniforge 26.9.4-2 (bbaf16b3897d)",
+        "role": "constant evaluator baseline",
+        "baseline": {
+          "env": {
+            "DEBIAN_FRONTEND": "noninteractive"
+          },
+          "apt_assume_yes": true,
+          "apt_update": true,
+          "packages": [
+            "ca-certificates",
+            "curl",
+            "git",
+            "build-essential",
+            "python3",
+            "python3-pip",
+            "python3-venv"
+          ],
+          "miniforge": {
+            "version": "26.9.4-2",
+            "url": "https://github.com/conda-forge/miniforge/releases/download/26.9.4-2/Miniforge3-Linux-x86_64.sh",
+            "sha256": "bbaf16b3897da24c4be50315934ba74848f617b4495982841d6a0a60e0edbbdf"
+          }
+        },
+        "added_packages": [
+          "ca-certificates",
+          "curl",
+          "git",
+          "build-essential",
+          "python3",
+          "python3-pip",
+          "python3-venv"
+        ],
+        "miniforge": true,
+        "submodules": false
+      },
+      "citation": {
+        "repo": "https://github.com/bcgsc/straglr",
+        "ref": "edfa209c79290475fbeb2d74edb2a68f0df8c99d",
+        "path": "README.md",
+        "line": 12,
+        "end_line": 20,
+        "verified": true,
+        "document_sha256": "cb1335d93f3c65f448db6ac86c1600a03c788f266523e803f303fdd346e64b43"
+      },
+      "carrier_dockerfile": "# Evaluator carrier: strhub-documented-install/1; not an upstream Dockerfile.\nFROM ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb\nENV DEBIAN_FRONTEND=noninteractive\nRUN [\"bash\", \"-c\", \"echo 'APT::Get::Assume-Yes \\\"true\\\";' > /etc/apt/apt.conf.d/90strhub && apt-get update && apt-get install --no-install-recommends ca-certificates curl git build-essential python3 python3-pip python3-venv\"]\nRUN [\"bash\", \"-c\", \"curl -fsSL https://github.com/conda-forge/miniforge/releases/download/26.9.4-2/Miniforge3-Linux-x86_64.sh -o /tmp/miniforge.sh && echo 'bbaf16b3897da24c4be50315934ba74848f617b4495982841d6a0a60e0edbbdf  /tmp/miniforge.sh' | sha256sum -c - && bash /tmp/miniforge.sh -b -p /opt/conda && rm /tmp/miniforge.sh && echo 'export PATH=/opt/conda/bin:$PATH' > /etc/profile.d/00-strhub-conda.sh && ln -s /opt/conda/etc/profile.d/conda.sh /etc/profile.d/conda.sh\"]\nENV PATH=/opt/conda/bin:$PATH\nCOPY [\".\", \"/opt/tool\"]\nWORKDIR /opt/tool\nRUN [\"bash\", \"-lc\", \"set -eo pipefail\\nconda env create --name straglr --file=environment.yaml\\nconda activate straglr\\n\"]\nRUN [\"bash\", \"-c\", \"echo 'conda activate straglr' > /etc/profile.d/zz-strhub-env.sh\"]\nENTRYPOINT [\"/bin/bash\", \"-lc\"]\n",
+      "carrier_sha256": "4ccca0b31931c40bc5f9ace320c64d1dbc63029ff7760bcfafefb4be308983e8"
+    },
+    "command_review": {
+      "profile": "strhub-upstream-procedure/1",
+      "cited": "straglr.py sample.mm2.bam hg38.fa batch0001 --genotype_in_size --min_support 2 --loci batch0001.bed --max_str_len 100 --max_num_clusters 2 --nprocs 32",
+      "command": "straglr.py /data/in/input.bam /data/ref/hg38.fa batch0001 --genotype_in_size --min_support 2 --loci /data/in/regions.bed --max_str_len 100 --max_num_clusters 2 --nprocs 32",
+      "substitutions": [
+        {
+          "token": 1,
+          "original": "sample.mm2.bam",
+          "replacement": "/data/in/input.bam",
+          "role": "read_path",
+          "basis": "declared dataset mount"
+        },
+        {
+          "token": 2,
+          "original": "hg38.fa",
+          "replacement": "/data/ref/hg38.fa",
+          "role": "reference_path",
+          "basis": "registered reference genome mount"
+        },
+        {
+          "token": 8,
+          "original": "batch0001.bed",
+          "replacement": "/data/in/regions.bed",
+          "role": "regions_path",
+          "basis": "registered regions file (motif)"
+        }
+      ],
+      "read_bindings": [
+        {
+          "token": 1,
+          "original": "sample.mm2.bam",
+          "target": "/data/in/input.bam"
+        }
+      ],
+      "limitations": [],
+      "expected": "straglr.py /data/in/input.bam /data/ref/hg38.fa batch0001 --genotype_in_size --min_support 2 --loci /data/in/regions.bed --max_str_len 100 --max_num_clusters 2 --nprocs 32",
+      "executed": "straglr.py /data/in/input.bam /data/ref/hg38.fa batch0001 --genotype_in_size --min_support 2 --loci /data/in/regions.bed --max_str_len 100 --max_num_clusters 2 --nprocs 32",
+      "cited_sha256": "83cfcb413a1beb206cfe0643618672e919f2b8fc9ac6cc74631c2096d703f52b",
+      "executed_sha256": "e83f7950c78ead9c512656081ce411980dd2853750c8f640cc629b28640e29b5",
+      "citations": [
+        {
+          "repo": "https://github.com/bcgsc/straglr",
+          "ref": "edfa209c79290475fbeb2d74edb2a68f0df8c99d",
+          "path": "README.md",
+          "line": 88,
+          "verified": true,
+          "document_sha256": "cb1335d93f3c65f448db6ac86c1600a03c788f266523e803f303fdd346e64b43",
+          "command_sha256": "83cfcb413a1beb206cfe0643618672e919f2b8fc9ac6cc74631c2096d703f52b"
+        }
+      ]
+    },
+    "manifest_sha256": "7ee4464c3ad920eefbd837df27e5a4f7f6d86c80cef5242eecf14af07cb41906",
+    "evidence_sha256": "7bda5a389e1d7142d0703d8effef0841e2686a2780b0dfb4bcb12538d8b207b0",
+    "evidence": {
+      "schema": "strhub-procedure-evidence/1",
+      "manifest": {
+        "caveats": {
+          "items": [
+            "Environment: documented install transcribed unchanged into STRhub's carrier (constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv; Miniforge 26.9.4-2 (bbaf16b3897d)).",
+            "Input: the README documents BAM (line 25); this plan selects STRhub's ont-bam-hg38 reference data. The documentation states long reads and names no sequencing platform; ont-bam-hg38 is the dataset registry's long-read default.",
+            "Regions catalog: STRhub supplied its shared 'motif' locus catalog (/data/in/regions.*) matching the schema documented by upstream.",
+            "read_path: sample.mm2.bam -> /data/in/input.bam.",
+            "reference_path: hg38.fa -> /data/ref/hg38.fa.",
+            "regions_path: batch0001.bed -> /data/in/regions.bed.",
+            "Run command: the README's own command, rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes."
+          ],
+          "source": "detect_recipe"
+        },
+        "environment": {
+          "dockerfile": "Dockerfile",
+          "os": [
+            "ubuntu-22.04"
+          ],
+          "source": "documented"
+        },
+        "inputs": {
+          "regions": "motif",
+          "type": "ont-bam-hg38"
+        },
+        "outputs": [
+          {
+            "format": "tsv",
+            "min_records": 1,
+            "path": "**/*.t[sx][vt]"
+          }
+        ],
+        "recipe": {
+          "origin": "proposed"
+        },
+        "report": {
+          "slug": "straglr-ont"
+        },
+        "run": {
+          "cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; straglr.py /data/in/input.bam /data/ref/hg38.fa batch0001 --genotype_in_size --min_support 2 --loci /data/in/regions.bed --max_str_len 100 --max_num_clusters 2 --nprocs 32 ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
+          "timeout_minutes": 20
+        },
+        "source": {
+          "ref": "edfa209c79290475fbeb2d74edb2a68f0df8c99d",
+          "repo": "https://github.com/bcgsc/straglr"
+        },
+        "submission": {
+          "by": "third_party"
+        },
+        "tool": {
+          "contact": "https://github.com/bcgsc/straglr/issues",
+          "name": "straglr",
+          "version": "v1.5.6"
+        }
+      },
+      "proposal": {
+        "build": {
+          "also_published": null,
+          "asset": null,
+          "candidates": [
+            {
+              "file": "environment.yaml",
+              "method": "conda"
+            },
+            {
+              "file": "setup.py",
+              "method": "pip"
+            },
+            {
+              "file": "requirements.txt",
+              "method": "pip"
+            }
+          ],
+          "digest": null,
+          "dir": null,
+          "evidence_source": "repo_file:environment.yaml",
+          "file": "environment.yaml",
+          "image": null,
+          "method": "conda",
+          "package": null,
+          "readme_install_lines": [
+            "conda env create --name straglr --file=environment.yaml",
+            "pip install git+https://github.com/bcgsc/straglr.git@v1.3.0#egg=straglr"
+          ],
+          "readme_line": null,
+          "spec_list": false,
+          "ssh_urls_in": [],
+          "tag": null,
+          "then": [],
+          "url": null
+        },
+        "commands": [
+          {
+            "cmd": "straglr.py sample.mm2.bam hg38.fa batch0001 --genotype_in_size --min_support 2 --loci batch0001.bed --max_str_len 100 --max_num_clusters 2 --nprocs 32",
+            "cohort_cmd": false,
+            "entry_point": true,
+            "evidence_source": "README.md:L88",
+            "file": "README.md",
+            "has_input_flag": true,
+            "has_output_flag": false,
+            "help_only": false,
+            "invokes": "straglr.py",
+            "line": 88,
+            "main_verb": false,
+            "multi_sample_reads": false,
+            "named_in_tree": true,
+            "needs_external_aux": false,
+            "origin": "readme",
+            "piped": false,
+            "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": true,
+            "source_rank": 0,
+            "subcommand": null,
+            "synopsis": false
+          },
+          {
+            "cmd": "straglr.py sample.mm2.bam hg38.fa straglr_scan --min_str_len 2 --max_str_len 100 --min_ins_size 100 --genotype_in_size --exclude hg38.exclude.bed --min_support 2 --max_num_clusters 2 --nprocs 32",
+            "cohort_cmd": false,
+            "entry_point": true,
+            "evidence_source": "README.md:L69",
+            "file": "README.md",
+            "has_input_flag": true,
+            "has_output_flag": false,
+            "help_only": false,
+            "invokes": "straglr.py",
+            "line": 69,
+            "main_verb": false,
+            "multi_sample_reads": false,
+            "named_in_tree": true,
+            "needs_external_aux": true,
+            "origin": "readme",
+            "piped": false,
+            "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": true,
+            "source_rank": 0,
+            "subcommand": null,
+            "synopsis": false
+          },
+          {
+            "cmd": "python straglr.py <mm2.bam> <reference_fasta> <output_prefix> [--loci loci.bed] [--exclude skip_regions.bed] [--chroms chr] [--regions regions.bed] [--min_support N] [--min_ins_size N] [--min_str_len N] [--max_str_len N] [--nprocs N] [--genotype_in_size] [--max_num_clusters N] [--min_cluster_size N] [--working_dir] [--tmpdir] [--debug]",
+            "cohort_cmd": false,
+            "entry_point": true,
+            "evidence_source": "README.md:L29",
+            "file": "README.md",
+            "has_input_flag": true,
+            "has_output_flag": false,
+            "help_only": false,
+            "invokes": "straglr.py",
+            "line": 29,
+            "main_verb": false,
+            "multi_sample_reads": false,
+            "named_in_tree": true,
+            "needs_external_aux": false,
+            "origin": "readme",
+            "piped": false,
+            "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": true,
+            "source_rank": 0,
+            "subcommand": null,
+            "synopsis": true
+          },
+          {
+            "cmd": "./straglr.py",
+            "cohort_cmd": false,
+            "entry_point": true,
+            "evidence_source": "README.md:L21",
+            "file": "README.md",
+            "has_input_flag": false,
+            "has_output_flag": false,
+            "help_only": false,
+            "invokes": "straglr.py",
+            "line": 21,
+            "main_verb": false,
+            "multi_sample_reads": false,
+            "named_in_tree": true,
+            "needs_external_aux": false,
+            "origin": "readme",
+            "piped": false,
+            "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
+            "source_rank": 0,
+            "subcommand": null,
+            "synopsis": false
+          },
+          {
+            "cmd": "straglr_compare.py <test_straglr.tsv> <control_straglr.tsv> [control_straglr.tsv ...]",
+            "cohort_cmd": false,
+            "entry_point": true,
+            "evidence_source": "docs/straglr_compare.md:L14",
+            "file": "docs/straglr_compare.md",
+            "has_input_flag": false,
+            "has_output_flag": false,
+            "help_only": true,
+            "invokes": "straglr_compare.py",
+            "line": 14,
+            "main_verb": false,
+            "multi_sample_reads": false,
+            "named_in_tree": true,
+            "needs_external_aux": false,
+            "origin": "repo",
+            "piped": false,
+            "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
+            "source_rank": 2,
+            "subcommand": null,
+            "synopsis": false
+          },
+          {
+            "cmd": "(cut -f1-3 hg38.segdups.bed;awk '$3-$2>=10000' hg38.simple_repeats.bed | cut -f1-3;cat hg38.centromeres.bed hg38_gaps.bed) | bedtools sort -i - | bedtools merge -i - -d 1000 > hg38.exclude.bed",
+            "cohort_cmd": false,
+            "entry_point": false,
+            "evidence_source": "README.md:L73",
+            "file": "README.md",
+            "has_input_flag": true,
+            "has_output_flag": true,
+            "help_only": true,
+            "invokes": "bedtools",
+            "line": 73,
+            "main_verb": false,
+            "multi_sample_reads": true,
+            "named_in_tree": false,
+            "needs_external_aux": true,
+            "origin": "readme",
+            "piped": true,
+            "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
+            "source_rank": 0,
+            "subcommand": "sort",
+            "synopsis": false
+          }
+        ],
+        "dockerfile": null,
+        "docs_read": [
+          {
+            "origin": "repo",
+            "path": "docs/vcf.md"
+          },
+          {
+            "origin": "repo",
+            "path": "docs/straglr_compare.md"
+          },
+          {
+            "origin": "repo",
+            "path": "docs/clustering.md"
+          }
+        ],
+        "docs_text": "## VCF output from Straglr\n- [VCFv4.5 specification](https://samtools.github.io/hts-specs/VCFv4.5.pdf) followed\n- Sample name (`--sample`) must be provided (otherwise `.` will be used as sample name)\n- `<CNV:TR>` will be used for all ATL alleles, no `<CNV:TR>` will be reported for REF alleles\n- `RUS` reported for STRs (motif length 2-6bp) and `RUL` for VNTRs, following v4.5 recommendation\n- `RB` (allele length) will be reported if `--genotype_in_size` was specified, otherwise `RUC` (copy number)  will be reported\n- `SVLEN` equals length (bp) of the reference allele, not the difference between start and end coordinate\n- `RUS_REF` and `RUL_REF` added to `INFO` fields to indicate motif sequence (for STRs) and motif lengths (for VNTRs), as variants may exhibit different motifs\n- `CIRUB` and `CIRB` were based on minimum and maximum values detected in all support reads for each allele (reported in TSV file)\n- currently `RN` is always 1 as complex TRs are not supported\n\n## FILTER\nLoci requested for genotyping (specified in `--loci`) may fail and one of the filters (besides `PASS`) was assigned\n| Name | Description |\n| ------ | ------ |\n| PASS | All filters passed |\n| UNMATCHED_MOTIF | motif detected is not the same as the specified motif |\n| PARTIAL_SPAN | repeat detected not spanning majority (90%) locus |\n| INVALID_MOTIF | motif detected outside motif size range |\n| CLUSTERING_FAILED | clustering failed to formulate genotype |\n\n## INFO\n| Field | Description |\n| ------ | ------ |\n| LOCUS | Locus ID: fourth column (after chrom, statrt, end, motif) in BED file from parameter `--loci` e.g. gene name |\n| RUS_REF | Motif sequence detected by TRF on reference sequence if STR reported |\n| RUL_REF | Motif length (bp) detected by TRF on reference sequence if VNTR reported |\n| SVLEN | Allele length of reference sequence as determined by TRF |\n| RN | Number of motifs in each allele, currently always 1 as complex motifs are not supported |\n| RUS | Motif sequences of each allele, currently alway one sequence for each allele |\n| RUL | Length of motif sequences reported in RUS |\n| RUC | Copy number of each motif in RUS, reported when `--genotype_in_size` is not used |\n| RB | Number of bases for each motif in RUS, reported when `--genotype_in_size` is used |\n| CIRUC | Differences between lower and upper bounds in all support reads from RUC in each RUS |\n| CIRB | Differences between lower and upper bounds in all support reads from RB in each RUS |\n\n## FORMAT\n| Field | Description |\n| ------ | ------ |\n| GT | Genotype: reference (`0`) assigned when reference size (determined by TRF, not SVLEN) is within size range (10% added to boundaries) of allele closest in size to reference |\n| DP | Read depth: number of reads spanning locus (= `coverage` column in TSV output) |\n| AD | Allelic depths: number of support reads for each allele |\n\n\n## Comparing Straglr results\n\n`straglr_compare.py` is provided to compare Straglr results from test sample against parent(s) or normal control(s) for detection of _de novo_ expansions:\n* corresponding alleles between test and control are found by intersecting their Straglr `.tsv` outputs using BEDTools. Loci that overlap at least 90% with each other are considered the sa\nme\n* actual sizes or copy numbers (`actual_repeat` column in `.tsv`) detected in each supporting read for each test allele are compared against their counterparts in the control using a 2-sam\nple t-test\n* test alleles deemed to be larger than their counterparts in all control(s) by t-test are reported\n* expanded alleles only reported in the test sample but not the control(s) are also reported in the output\n* annotation file (GTF) and promoter/enhancer coordinates (BED) can be provided by user so that only expansions overlapping the provided features are reported\n\n### Usage\n```\nstraglr_compare.py <test_straglr.tsv> <control_straglr.tsv> [control_straglr.tsv ...] \n```\n| optional parameter  | description  | Default | \n| ---------- | - | - |\n| use_copy_number   | use copy number instead of size | False (i.e. size used)\n| min_expansion | minimum expansion | 100 |\n| min_support | minimum number of support reads in sample event | 4 |\n| skip_chroms | skip results from chromosomes specified (e.g. chrY) | None\n| pval_cutoff |  p-value cutoff for testing T-test hypothesis | 0.001 |\n| gtf | GTF file of annotation | None |\n| promoters | BED file of promoters | None |\n| enhancers | BED file of enhancers | None |\n| old_version | results from original version (v1.0) of Straglr used (`tsv` output different) | False |\n\n### Output\n| column | description |\n| ------- | - |\n|  chrom  | chromosome of test allele |\n|  start  | start coordinate of test allele |\n|  end  | end coordinate of test allele |\n|  repeat  | repeat motif of test allele |\n|  ref_size  | reference size (`start` - `end` + 1) |\n|  test_allele  | allele size (or copy number) in test sample |\n|  test_allele_support  | number of support reads for test allele in sample |\n|  expansion  | `test_allele` - `ref_size` + 1 |\n|  control_alleles  | control allele size(s)/copy numbers(s) e.g. c1a,c1b;c2a,c2b where c1a and c2a are alleles from control1; c2a,c2b are alleles from control2, etc. \"-\" if test allele no\nt found in control(s) |\n|  pvals  | t-test p-val of test allele against every control allele. Output format the same as `control_alleles`. \"-\" if test allele not found in control(s) |\n\n\nClustering:\n- always use sizes, not copy numbers (more separation in numbers)\n- GMM will try `--max_num_clusters` + 4 components (higher than target number of clusters sometimes needed for optimum results)\n- find best GMM cluster using AIC\n- remove clusters of size <= 5 (`--max_bad_cluster_size`) where difference between mean and median differ by 10% of either so that large alleles with less supports are kept\n- merge clusters separated by 10 (`--min_cluster_d`)\n- merge singleton to clusters when the singleton is within 10% of closest member of cluster\n- remove singletons\n- merge clusters so that final clustering has `--max_num_clusters` - closest clusters merged first\n- remove clusters less than `--min_cluster_size` unless median cluster size >= 5kb (`--max_check_size`)\n-- `--min_cluster_size` can be fractional (<1.0) or integers\n\n",
+        "evidence": [
+          {
+            "claim": "install_method",
+            "kind": "tree",
+            "path": "environment.yaml",
+            "text": "conda",
+            "url": "https://github.com/bcgsc/straglr/blob/edfa209c79290475fbeb2d74edb2a68f0df8c99d/environment.yaml"
+          },
+          {
+            "claim": "run_command",
+            "kind": "readme",
+            "line": 88,
+            "path": "README.md",
+            "text": "straglr.py sample.mm2.bam hg38.fa batch0001 --genotype_in_size --min_support 2 --loci batch0001.bed --max_str_len 100 --max_num_clusters 2 --nprocs 32",
+            "url": "https://github.com/bcgsc/straglr/blob/edfa209c79290475fbeb2d74edb2a68f0df8c99d/README.md#L88"
+          },
+          {
+            "claim": "example_data",
+            "kind": "tree",
+            "path": "test/test.bed",
+            "text": "bed",
+            "url": "https://github.com/bcgsc/straglr/blob/edfa209c79290475fbeb2d74edb2a68f0df8c99d/test/test.bed"
+          },
+          {
+            "claim": "example_data",
+            "kind": "tree",
+            "path": "test/genome_scan.bed",
+            "text": "bed",
+            "url": "https://github.com/bcgsc/straglr/blob/edfa209c79290475fbeb2d74edb2a68f0df8c99d/test/genome_scan.bed"
+          },
+          {
+            "claim": "example_data",
+            "kind": "tree",
+            "path": "test/genotype.bed",
+            "text": "bed",
+            "url": "https://github.com/bcgsc/straglr/blob/edfa209c79290475fbeb2d74edb2a68f0df8c99d/test/genotype.bed"
+          },
+          {
+            "claim": "example_data",
+            "kind": "tree",
+            "path": "test/genotype.vcf",
+            "text": "vcf",
+            "url": "https://github.com/bcgsc/straglr/blob/edfa209c79290475fbeb2d74edb2a68f0df8c99d/test/genotype.vcf"
+          },
+          {
+            "claim": "example_data",
+            "kind": "tree",
+            "path": "test/genome_scan.vcf",
+            "text": "vcf",
+            "url": "https://github.com/bcgsc/straglr/blob/edfa209c79290475fbeb2d74edb2a68f0df8c99d/test/genome_scan.vcf"
+          },
+          {
+            "claim": "documented_input",
+            "kind": "readme",
+            "line": 25,
+            "path": "README.md",
+            "text": "Long read alignments sorted by genomic coordinates in BAM format against the reference genome.",
+            "url": "https://github.com/bcgsc/straglr/blob/edfa209c79290475fbeb2d74edb2a68f0df8c99d/README.md#L25"
+          }
+        ],
+        "example": null,
+        "example_data": [
+          {
+            "in_example_dir": true,
+            "kind": "bed",
+            "looks_like_output": false,
+            "path": "test/test.bed",
+            "size": 30
+          },
+          {
+            "in_example_dir": true,
+            "kind": "bed",
+            "looks_like_output": false,
+            "path": "test/genome_scan.bed",
+            "size": 187
+          },
+          {
+            "in_example_dir": true,
+            "kind": "bed",
+            "looks_like_output": false,
+            "path": "test/genotype.bed",
+            "size": 187
+          },
+          {
+            "in_example_dir": true,
+            "kind": "vcf",
+            "looks_like_output": false,
+            "path": "test/genotype.vcf",
+            "size": 1942
+          },
+          {
+            "in_example_dir": true,
+            "kind": "vcf",
+            "looks_like_output": false,
+            "path": "test/genome_scan.vcf",
+            "size": 1943
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fasta",
+            "looks_like_output": false,
+            "path": "test/test.fa.gz",
+            "size": 52405
+          },
+          {
+            "in_example_dir": true,
+            "kind": "bam",
+            "looks_like_output": false,
+            "path": "test/test.bam",
+            "size": 122020
+          }
+        ],
+        "inferences": {
+          "build": "repo_file:environment.yaml",
+          "example": null,
+          "input_type": "README.md:L25",
+          "output": "README.md:L92",
+          "platform": "README.md:L3",
+          "regions": "README.md:L34",
+          "run_command": "README.md:L88",
+          "single_sample_bams": null
+        },
+        "input_type": {
+          "assembly": {
+            "against_hg38": null,
+            "declared": "hg38",
+            "evidence_source": "README.md:L69",
+            "hg19_evidence_source": null,
+            "hg19_hits": 0,
+            "hg38_evidence_source": "README.md:L69",
+            "hg38_hits": 7,
+            "incompatible_with_hg38": false
+          },
+          "best": "ont-bam-hg38",
+          "candidates": [
+            "ont-bam-hg38"
+          ],
+          "evidence_source": "README.md:L25",
+          "how": "read",
+          "modality": "long",
+          "modality_evidence_source": "README.md:L3",
+          "platform": "ont",
+          "platform_basis": "modality",
+          "platform_evidence_source": "README.md:L3",
+          "platform_how": "stated",
+          "signals": {
+            "bam": 4,
+            "ce": 0,
+            "fastq": 0,
+            "hg19": 0,
+            "hg38": 7,
+            "illumina": 0,
+            "long": 6,
+            "ont": 0,
+            "pacbio": 0,
+            "short": 0,
+            "snp": 0,
+            "ystr": 0
+          },
+          "statements": {
+            "against": [],
+            "determined": true,
+            "inputs": [
+              {
+                "kind": "bam",
+                "line": 25,
+                "text": "Long read alignments sorted by genomic coordinates in BAM format against the reference genome."
+              }
+            ],
+            "modality": [
+              {
+                "historical": false,
+                "line": 3,
+                "modality": "long",
+                "text": "Straglr is a tool that can be used for genome-wide scans for tandem repeat(TR) expansions or targeted genotyping using long-read alignments."
+              }
+            ],
+            "platform": [],
+            "recommendation": null
+          },
+          "statements_file": null,
+          "supported_platforms": [
+            {
+              "basis": "modality",
+              "evidence_source": "README.md:L3",
+              "historical": false,
+              "line": 3,
+              "modality": "long",
+              "platform": "ont",
+              "text": "Straglr is a tool that can be used for genome-wide scans for tandem repeat(TR) expansions or targeted genotyping using long-read alignments."
+            }
+          ],
+          "unsupported": null,
+          "warnings": []
+        },
+        "install_scripts": {},
+        "known_issues": [],
+        "limitations": [],
+        "option_roles": [
+          {
+            "evidence_source": "README.md:L34",
+            "flag": "--loci",
+            "role": "regions",
+            "text": "`--loci`: a BED file containing loci to be genotyped. 4 column BED format: chromosome start end repeat"
+          },
+          {
+            "evidence_source": "README.md:L40",
+            "flag": "--regions",
+            "role": "regions",
+            "text": "`--regions`: a BED file containing regions to be used only in genome-scan"
+          }
+        ],
+        "output": {
+          "evidence_source": "README.md:L92",
+          "format": "tsv",
+          "signals": {
+            "csv": 0,
+            "json": 0,
+            "tsv": 10,
+            "vcf": 3
+          }
+        },
+        "packaging": {
+          "executables": [
+            "straglr.py",
+            "straglr_compare.py"
+          ],
+          "packages": [
+            "straglr"
+          ]
+        },
+        "readme": {
+          "gaps": [],
+          "name": "README.md",
+          "sufficient_to_attempt": true
+        },
+        "readme_name": "README.md",
+        "readme_text": "# Straglr - *S*hort-*t*andem *r*epe*a*t *g*enotyping using *l*ong *r*eads\n\nStraglr is a tool that can be used for genome-wide scans for tandem repeat(TR) expansions or targeted genotyping using long-read alignments.\n\n## Installation\nStraglr is implemented in Python 3.8 and has been tested in Linux environment.\n\nStraglr depends on [Tandem Repeat Finder(TRF)](https://tandem.bu.edu/trf/trf.html) for identifying TRs and [blastn](https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/LATEST/) for motif matching. (TRF and blastn executables must be in `$PATH`). Other Python dependencies are listed in `requirements.txt`.\n\nThe file `environment.yaml` can by used by conda to create an environment with all dependencies installed:\n```\nconda env create --name straglr --file=environment.yaml\n```\nStraglr can be added to the environment via `pip`,\n```\npip install git+https://github.com/bcgsc/straglr.git@v1.3.0#egg=straglr\n```\n(for example to install v1.3.0), or run directly from the cloned repository:\n```\nconda activate straglr\n./straglr.py\n```\n\n## Input\nLong read alignments sorted by genomic coordinates in BAM format against the reference genome. Suggested aligner: [Minimap2](https://github.com/lh3/minimap2) **-- Please use the option `-Y` to enable soft-clipping so that read sequences can be assessed directly from the BAM file.** \n\n## Usage\n```\npython straglr.py <mm2.bam> <reference_fasta> <output_prefix> [--loci loci.bed] [--exclude skip_regions.bed] [--chroms chr] [--regions regions.bed] [--min_support N] [--min_ins_size N] [--min_str_len N] [--max_str_len N] [--nprocs N] [--genotype_in_size] [--max_num_clusters N] [--min_cluster_size N] [--working_dir] [--tmpdir] [--debug]\n```\n\nSome common parameters:\n\n`--loci`: a BED file containing loci to be genotyped. 4 column BED format: chromosome start end repeat\n\n`--exclude`: a BED file containing regions to be skipped in genome-scan (e.g. long segmental duplications or pericentromeric regions) \n\n`--chroms`: space-separated list of specific chromosomes for genome-scan\n\n`--regions`: a BED file containing regions to be used only in genome-scan\n\n`--include_alt_chroms`: include ALT chromosomes (chromosomes with \"_\" in names)  in genome scan (Default: NOT included)\n\n`--use_unpaired_clips`: include examination of unpaired clipped alignments in genome scan to detect expansion beyond read size (Default:NOT used)\n\n`--min_support`: minimum number of support reads for an expansion to be captured in genome-scan (Default:2)\n\n`--min_ins_size`: minimum increase in size (relative to the reference genome) for an expansion to be captured in genome-scan (Default:100)\n\n`--min_str_len`: minimum length of repeat-motif for an expansion to be captured in genome-scan (Default:2)\n\n`--max_str_len`: maximum length of repeat-motif for an expansion to be captured in genome-scan (Default:50)\n\n`--nprocs`: number of processes to use in Python's multiprocessing (Default:1)\n\n`--genotype_in_size`: report genotype (column 5 of TSV output) in terms of allele sizes instead of copy numbers\n\n`--max_num_clusters`: maximum number of clusters to be tried in Gaussian Mixture Model (GMM) clustering (Default:2)\n\n`--min_cluster_size`: minimum number of reads required to constitute a cluster (allele) in GMM clustering (Default:2)\n\n`--trf_args`: TRF arguments (Default:2 5 5 80 10 10 500)\n\n`--tmpdir`: user-specified directory for holding temporary files\n\n#### Example application: genome scan to detect TRs longer than the reference genome by 100bp:\nThe most common use of Straglr is for detecting TR expansions over the reference genome by a defined size threshold. This will save computations spent on genotyping the majority of TRs in the human genome with no substantial change in lengths. The identified expanded alleles can then be screened for pathogenicity by comparing against known TR polymorphisms. A sample Straglr run to detect expansions larger than the reference alleles by 100 bp on TR loci 2-100bp in motif length:\n```\nstraglr.py sample.mm2.bam hg38.fa straglr_scan --min_str_len 2 --max_str_len 100 --min_ins_size 100 --genotype_in_size --exclude hg38.exclude.bed --min_support 2 --max_num_clusters 2 --nprocs 32\n```\nHighly repetitive genomic regions may be problematic for aligners and give rise to questionable genotyping results. They can be skipped over in Straglr's genome scan. To generate a bed file that contains all segmental duplications, centromeric and gap regions for exclusion from a Straglr run:\n```\n(cut -f1-3 hg38.segdups.bed;awk '$3-$2>=10000' hg38.simple_repeats.bed | cut -f1-3;cat hg38.centromeres.bed hg38_gaps.bed) | bedtools sort -i - | bedtools merge -i - -d 1000 > hg38.exclude.bed\n```\n\n#### Example application: genome-wide genotyping\n1. Download UCSC Simple Repeats track in output format `all fields from selected table` using the online `Table Browser` tool\n2. Convert downloaded table into bed format, skipping all homopolymers, with last field specifying motif sequence, e.g.:\n\t```\n\tgrep -v '^#' simple_repeats.downloaded.tsv | awk -vOFS='\\t' 'length($17)>1 {print $2,$3,$4,$17}' > simple_repeats.bed\n\t```\n3. Split whole-genome `bed` file into batches with smaller numbers of loci (e.g. 10,000), e.g.:\n\t```\n\tsplit -l 10000 -d -a 4 --additional-suffix=.bed simple_repeats.bed batch\n\t```\n4. Run Straglr on Minimap2 alignments for each batch of TR loci in parallel on, for example, computing cluster, e.g.:\n\t```\n\tstraglr.py sample.mm2.bam hg38.fa batch0001 --genotype_in_size --min_support 2 --loci batch0001.bed --max_str_len 100 --max_num_clusters 2 --nprocs 32\n\t```\n\n## Output\n1. \\<output_prefix>.tsv - detailed output one support read per line \n\t* chrom - chromosome name\n\t* start - start coordinate of locus\n\t* end - end coordinate of locus\n\t* target_repeat - consensus(shortest) repeat motif from genome scan or target motif in genotyping\n\t* locus - locus in UCSC format (chrom:start-end)\n\t* coverage - coverage depth of locus\n\t* genotype - copy numbers (default) or sizes (`--genotype_in_size`) of each allele detected for given locus, separate by semi-colon(\";\") if multiple alleles detected, with number of support reads in bracket following each allele copy number/size. An example of a heterozygous allele in size: `990.8(10);30.9(10)` (Alleles preceded by `>` indicate minimum values, as full alleles are not captured in any support reads)\n\t* actual_repeat - actual repeat motif detected in mapped read\n\t* read_name - mapped read name\n\t* copy_number - number of copies of repeat in allele\n\t* size - size of allele\n\t* read_start - start position of repeat in support read\n\t* strand - strand of reference genome from which read originates\n\t* allele - allele to which support read is assigned\n\t* read_status - classification of mapped read\n\t\t* \"full\": read captures entire repeat (counted as support read)\n\t\t* \"partial\": read does not capture entire repeat (counted as support read)\n\t\t* \"skipped\": \"not_spanning\" - read does not span across locus (NOT counted as support read)\n\t\t* \"failed\" - read not used for genotyping (NOT counted as support read). Reasons are indicated with following descriptors:\n\t\t\n\t\t| Descriptor | Explanation |\n\t\t| --- | :--- |\n\t\t| cannot_extract_sequence | cannot extract repeat sequence, could be because the repeat is deleted for the read in question, or regions flanking motif are deleted |\n\t\t| motif_size_out_of_range | motif size detected outside specified size range |\n\t\t| insufficient_repeat_coverage | repeat detected does not cover enough (50%) of expansion/insertion sequence |\n\t\t| partial_and_insufficient_span | repeat not covering enough (90%) query minus flanking sequences |\n\t\t| unmatched_motif | no repeat found matching target motif |\n\n2. \\<output_prefix>.bed - summarized genotypes one locus per line\n\t* chrom - chromosome name\n\t* start - start coordinate of locus\n\t* end - end coordinate of locus\n\t* repeat_unit - repeat motifi\n\t* allele\\<N>.size, where N={1,2,3...} depending on `--max_num_clusters` e.g. N={1,2} if `--max_num_clusters`==2 (default)\n\t* allele\\<N>.copy_number\n\t* allele\\<N>.support\n\n3.  [\\<output_prefix>.vcf](docs/vcf.md) \n\n## Utilities\n\n- `straglr_compare.py`: [compare Straglr's results](docs/straglr_compare.md)\n- `extract_repeats.py`: extract repeat sequences from alignment BAM given Straglr's TSV output\n\n## Contact\n[Readman Chiu](mailto:rchiu@bcgsc.ca)\n\n## Citation\nChiu R, Rajan-Babu IS, Friedman JM, Birol I. Straglr: discovering and genotyping tandem repeat expansions using whole genome long-read sequences. *Genome Biol* 22, 224 (2021). https://doi.org/10.1186/s13059-021-02447-3\n\n",
+        "ref": "edfa209c79290475fbeb2d74edb2a68f0df8c99d",
+        "regions": {
+          "ambiguous": false,
+          "candidates": [
+            {
+              "end_line": 34,
+              "evidence_source": "README.md:L34",
+              "file": "README.md",
+              "format": "motif",
+              "line": 34,
+              "text": "`--loci`: a BED file containing loci to be genotyped. 4 column BED format: chromosome start end repeat"
+            }
+          ],
+          "end_line": 34,
+          "evidence_source": "README.md:L34",
+          "file": "README.md",
+          "format": "motif",
+          "line": 34,
+          "text": "`--loci`: a BED file containing loci to be genotyped. 4 column BED format: chromosome start end repeat"
+        },
+        "registry": {
+          "bioconda": {
+            "straglr": {
+              "has_tag_version": true,
+              "latest": "1.5.6",
+              "versions": 12
+            }
+          },
+          "documented": []
+        },
+        "remote_requirements": {},
+        "repo": "https://github.com/bcgsc/straglr",
+        "schema": "strhub-verified/recipe-proposal/1",
+        "single_sample_bams": {
+          "allowed": false,
+          "evidence_source": null,
+          "file": null,
+          "line": null,
+          "multi_sample_required": false,
+          "paired_flags": [],
+          "text": null
+        },
+        "source_documents": [
+          {
+            "file": "README.md",
+            "origin": "readme",
+            "text": "# Straglr - *S*hort-*t*andem *r*epe*a*t *g*enotyping using *l*ong *r*eads\n\nStraglr is a tool that can be used for genome-wide scans for tandem repeat(TR) expansions or targeted genotyping using long-read alignments.\n\n## Installation\nStraglr is implemented in Python 3.8 and has been tested in Linux environment.\n\nStraglr depends on [Tandem Repeat Finder(TRF)](https://tandem.bu.edu/trf/trf.html) for identifying TRs and [blastn](https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/LATEST/) for motif matching. (TRF and blastn executables must be in `$PATH`). Other Python dependencies are listed in `requirements.txt`.\n\nThe file `environment.yaml` can by used by conda to create an environment with all dependencies installed:\n```\nconda env create --name straglr --file=environment.yaml\n```\nStraglr can be added to the environment via `pip`,\n```\npip install git+https://github.com/bcgsc/straglr.git@v1.3.0#egg=straglr\n```\n(for example to install v1.3.0), or run directly from the cloned repository:\n```\nconda activate straglr\n./straglr.py\n```\n\n## Input\nLong read alignments sorted by genomic coordinates in BAM format against the reference genome. Suggested aligner: [Minimap2](https://github.com/lh3/minimap2) **-- Please use the option `-Y` to enable soft-clipping so that read sequences can be assessed directly from the BAM file.** \n\n## Usage\n```\npython straglr.py <mm2.bam> <reference_fasta> <output_prefix> [--loci loci.bed] [--exclude skip_regions.bed] [--chroms chr] [--regions regions.bed] [--min_support N] [--min_ins_size N] [--min_str_len N] [--max_str_len N] [--nprocs N] [--genotype_in_size] [--max_num_clusters N] [--min_cluster_size N] [--working_dir] [--tmpdir] [--debug]\n```\n\nSome common parameters:\n\n`--loci`: a BED file containing loci to be genotyped. 4 column BED format: chromosome start end repeat\n\n`--exclude`: a BED file containing regions to be skipped in genome-scan (e.g. long segmental duplications or pericentromeric regions) \n\n`--chroms`: space-separated list of specific chromosomes for genome-scan\n\n`--regions`: a BED file containing regions to be used only in genome-scan\n\n`--include_alt_chroms`: include ALT chromosomes (chromosomes with \"_\" in names)  in genome scan (Default: NOT included)\n\n`--use_unpaired_clips`: include examination of unpaired clipped alignments in genome scan to detect expansion beyond read size (Default:NOT used)\n\n`--min_support`: minimum number of support reads for an expansion to be captured in genome-scan (Default:2)\n\n`--min_ins_size`: minimum increase in size (relative to the reference genome) for an expansion to be captured in genome-scan (Default:100)\n\n`--min_str_len`: minimum length of repeat-motif for an expansion to be captured in genome-scan (Default:2)\n\n`--max_str_len`: maximum length of repeat-motif for an expansion to be captured in genome-scan (Default:50)\n\n`--nprocs`: number of processes to use in Python's multiprocessing (Default:1)\n\n`--genotype_in_size`: report genotype (column 5 of TSV output) in terms of allele sizes instead of copy numbers\n\n`--max_num_clusters`: maximum number of clusters to be tried in Gaussian Mixture Model (GMM) clustering (Default:2)\n\n`--min_cluster_size`: minimum number of reads required to constitute a cluster (allele) in GMM clustering (Default:2)\n\n`--trf_args`: TRF arguments (Default:2 5 5 80 10 10 500)\n\n`--tmpdir`: user-specified directory for holding temporary files\n\n#### Example application: genome scan to detect TRs longer than the reference genome by 100bp:\nThe most common use of Straglr is for detecting TR expansions over the reference genome by a defined size threshold. This will save computations spent on genotyping the majority of TRs in the human genome with no substantial change in lengths. The identified expanded alleles can then be screened for pathogenicity by comparing against known TR polymorphisms. A sample Straglr run to detect expansions larger than the reference alleles by 100 bp on TR loci 2-100bp in motif length:\n```\nstraglr.py sample.mm2.bam hg38.fa straglr_scan --min_str_len 2 --max_str_len 100 --min_ins_size 100 --genotype_in_size --exclude hg38.exclude.bed --min_support 2 --max_num_clusters 2 --nprocs 32\n```\nHighly repetitive genomic regions may be problematic for aligners and give rise to questionable genotyping results. They can be skipped over in Straglr's genome scan. To generate a bed file that contains all segmental duplications, centromeric and gap regions for exclusion from a Straglr run:\n```\n(cut -f1-3 hg38.segdups.bed;awk '$3-$2>=10000' hg38.simple_repeats.bed | cut -f1-3;cat hg38.centromeres.bed hg38_gaps.bed) | bedtools sort -i - | bedtools merge -i - -d 1000 > hg38.exclude.bed\n```\n\n#### Example application: genome-wide genotyping\n1. Download UCSC Simple Repeats track in output format `all fields from selected table` using the online `Table Browser` tool\n2. Convert downloaded table into bed format, skipping all homopolymers, with last field specifying motif sequence, e.g.:\n\t```\n\tgrep -v '^#' simple_repeats.downloaded.tsv | awk -vOFS='\\t' 'length($17)>1 {print $2,$3,$4,$17}' > simple_repeats.bed\n\t```\n3. Split whole-genome `bed` file into batches with smaller numbers of loci (e.g. 10,000), e.g.:\n\t```\n\tsplit -l 10000 -d -a 4 --additional-suffix=.bed simple_repeats.bed batch\n\t```\n4. Run Straglr on Minimap2 alignments for each batch of TR loci in parallel on, for example, computing cluster, e.g.:\n\t```\n\tstraglr.py sample.mm2.bam hg38.fa batch0001 --genotype_in_size --min_support 2 --loci batch0001.bed --max_str_len 100 --max_num_clusters 2 --nprocs 32\n\t```\n\n## Output\n1. \\<output_prefix>.tsv - detailed output one support read per line \n\t* chrom - chromosome name\n\t* start - start coordinate of locus\n\t* end - end coordinate of locus\n\t* target_repeat - consensus(shortest) repeat motif from genome scan or target motif in genotyping\n\t* locus - locus in UCSC format (chrom:start-end)\n\t* coverage - coverage depth of locus\n\t* genotype - copy numbers (default) or sizes (`--genotype_in_size`) of each allele detected for given locus, separate by semi-colon(\";\") if multiple alleles detected, with number of support reads in bracket following each allele copy number/size. An example of a heterozygous allele in size: `990.8(10);30.9(10)` (Alleles preceded by `>` indicate minimum values, as full alleles are not captured in any support reads)\n\t* actual_repeat - actual repeat motif detected in mapped read\n\t* read_name - mapped read name\n\t* copy_number - number of copies of repeat in allele\n\t* size - size of allele\n\t* read_start - start position of repeat in support read\n\t* strand - strand of reference genome from which read originates\n\t* allele - allele to which support read is assigned\n\t* read_status - classification of mapped read\n\t\t* \"full\": read captures entire repeat (counted as support read)\n\t\t* \"partial\": read does not capture entire repeat (counted as support read)\n\t\t* \"skipped\": \"not_spanning\" - read does not span across locus (NOT counted as support read)\n\t\t* \"failed\" - read not used for genotyping (NOT counted as support read). Reasons are indicated with following descriptors:\n\t\t\n\t\t| Descriptor | Explanation |\n\t\t| --- | :--- |\n\t\t| cannot_extract_sequence | cannot extract repeat sequence, could be because the repeat is deleted for the read in question, or regions flanking motif are deleted |\n\t\t| motif_size_out_of_range | motif size detected outside specified size range |\n\t\t| insufficient_repeat_coverage | repeat detected does not cover enough (50%) of expansion/insertion sequence |\n\t\t| partial_and_insufficient_span | repeat not covering enough (90%) query minus flanking sequences |\n\t\t| unmatched_motif | no repeat found matching target motif |\n\n2. \\<output_prefix>.bed - summarized genotypes one locus per line\n\t* chrom - chromosome name\n\t* start - start coordinate of locus\n\t* end - end coordinate of locus\n\t* repeat_unit - repeat motifi\n\t* allele\\<N>.size, where N={1,2,3...} depending on `--max_num_clusters` e.g. N={1,2} if `--max_num_clusters`==2 (default)\n\t* allele\\<N>.copy_number\n\t* allele\\<N>.support\n\n3.  [\\<output_prefix>.vcf](docs/vcf.md) \n\n## Utilities\n\n- `straglr_compare.py`: [compare Straglr's results](docs/straglr_compare.md)\n- `extract_repeats.py`: extract repeat sequences from alignment BAM given Straglr's TSV output\n\n## Contact\n[Readman Chiu](mailto:rchiu@bcgsc.ca)\n\n## Citation\nChiu R, Rajan-Babu IS, Friedman JM, Birol I. Straglr: discovering and genotyping tandem repeat expansions using whole genome long-read sequences. *Genome Biol* 22, 224 (2021). https://doi.org/10.1186/s13059-021-02447-3\n\n"
+          },
+          {
+            "file": "docs/vcf.md",
+            "origin": "repo",
+            "text": "## VCF output from Straglr\n- [VCFv4.5 specification](https://samtools.github.io/hts-specs/VCFv4.5.pdf) followed\n- Sample name (`--sample`) must be provided (otherwise `.` will be used as sample name)\n- `<CNV:TR>` will be used for all ATL alleles, no `<CNV:TR>` will be reported for REF alleles\n- `RUS` reported for STRs (motif length 2-6bp) and `RUL` for VNTRs, following v4.5 recommendation\n- `RB` (allele length) will be reported if `--genotype_in_size` was specified, otherwise `RUC` (copy number)  will be reported\n- `SVLEN` equals length (bp) of the reference allele, not the difference between start and end coordinate\n- `RUS_REF` and `RUL_REF` added to `INFO` fields to indicate motif sequence (for STRs) and motif lengths (for VNTRs), as variants may exhibit different motifs\n- `CIRUB` and `CIRB` were based on minimum and maximum values detected in all support reads for each allele (reported in TSV file)\n- currently `RN` is always 1 as complex TRs are not supported\n\n## FILTER\nLoci requested for genotyping (specified in `--loci`) may fail and one of the filters (besides `PASS`) was assigned\n| Name | Description |\n| ------ | ------ |\n| PASS | All filters passed |\n| UNMATCHED_MOTIF | motif detected is not the same as the specified motif |\n| PARTIAL_SPAN | repeat detected not spanning majority (90%) locus |\n| INVALID_MOTIF | motif detected outside motif size range |\n| CLUSTERING_FAILED | clustering failed to formulate genotype |\n\n## INFO\n| Field | Description |\n| ------ | ------ |\n| LOCUS | Locus ID: fourth column (after chrom, statrt, end, motif) in BED file from parameter `--loci` e.g. gene name |\n| RUS_REF | Motif sequence detected by TRF on reference sequence if STR reported |\n| RUL_REF | Motif length (bp) detected by TRF on reference sequence if VNTR reported |\n| SVLEN | Allele length of reference sequence as determined by TRF |\n| RN | Number of motifs in each allele, currently always 1 as complex motifs are not supported |\n| RUS | Motif sequences of each allele, currently alway one sequence for each allele |\n| RUL | Length of motif sequences reported in RUS |\n| RUC | Copy number of each motif in RUS, reported when `--genotype_in_size` is not used |\n| RB | Number of bases for each motif in RUS, reported when `--genotype_in_size` is used |\n| CIRUC | Differences between lower and upper bounds in all support reads from RUC in each RUS |\n| CIRB | Differences between lower and upper bounds in all support reads from RB in each RUS |\n\n## FORMAT\n| Field | Description |\n| ------ | ------ |\n| GT | Genotype: reference (`0`) assigned when reference size (determined by TRF, not SVLEN) is within size range (10% added to boundaries) of allele closest in size to reference |\n| DP | Read depth: number of reads spanning locus (= `coverage` column in TSV output) |\n| AD | Allelic depths: number of support reads for each allele |\n\n"
+          },
+          {
+            "file": "docs/straglr_compare.md",
+            "origin": "repo",
+            "text": "## Comparing Straglr results\n\n`straglr_compare.py` is provided to compare Straglr results from test sample against parent(s) or normal control(s) for detection of _de novo_ expansions:\n* corresponding alleles between test and control are found by intersecting their Straglr `.tsv` outputs using BEDTools. Loci that overlap at least 90% with each other are considered the sa\nme\n* actual sizes or copy numbers (`actual_repeat` column in `.tsv`) detected in each supporting read for each test allele are compared against their counterparts in the control using a 2-sam\nple t-test\n* test alleles deemed to be larger than their counterparts in all control(s) by t-test are reported\n* expanded alleles only reported in the test sample but not the control(s) are also reported in the output\n* annotation file (GTF) and promoter/enhancer coordinates (BED) can be provided by user so that only expansions overlapping the provided features are reported\n\n### Usage\n```\nstraglr_compare.py <test_straglr.tsv> <control_straglr.tsv> [control_straglr.tsv ...] \n```\n| optional parameter  | description  | Default | \n| ---------- | - | - |\n| use_copy_number   | use copy number instead of size | False (i.e. size used)\n| min_expansion | minimum expansion | 100 |\n| min_support | minimum number of support reads in sample event | 4 |\n| skip_chroms | skip results from chromosomes specified (e.g. chrY) | None\n| pval_cutoff |  p-value cutoff for testing T-test hypothesis | 0.001 |\n| gtf | GTF file of annotation | None |\n| promoters | BED file of promoters | None |\n| enhancers | BED file of enhancers | None |\n| old_version | results from original version (v1.0) of Straglr used (`tsv` output different) | False |\n\n### Output\n| column | description |\n| ------- | - |\n|  chrom  | chromosome of test allele |\n|  start  | start coordinate of test allele |\n|  end  | end coordinate of test allele |\n|  repeat  | repeat motif of test allele |\n|  ref_size  | reference size (`start` - `end` + 1) |\n|  test_allele  | allele size (or copy number) in test sample |\n|  test_allele_support  | number of support reads for test allele in sample |\n|  expansion  | `test_allele` - `ref_size` + 1 |\n|  control_alleles  | control allele size(s)/copy numbers(s) e.g. c1a,c1b;c2a,c2b where c1a and c2a are alleles from control1; c2a,c2b are alleles from control2, etc. \"-\" if test allele no\nt found in control(s) |\n|  pvals  | t-test p-val of test allele against every control allele. Output format the same as `control_alleles`. \"-\" if test allele not found in control(s) |\n\n"
+          },
+          {
+            "file": "docs/clustering.md",
+            "origin": "repo",
+            "text": "Clustering:\n- always use sizes, not copy numbers (more separation in numbers)\n- GMM will try `--max_num_clusters` + 4 components (higher than target number of clusters sometimes needed for optimum results)\n- find best GMM cluster using AIC\n- remove clusters of size <= 5 (`--max_bad_cluster_size`) where difference between mean and median differ by 10% of either so that large alleles with less supports are kept\n- merge clusters separated by 10 (`--min_cluster_d`)\n- merge singleton to clusters when the singleton is within 10% of closest member of cluster\n- remove singletons\n- merge clusters so that final clustering has `--max_num_clusters` - closest clusters merged first\n- remove clusters less than `--min_cluster_size` unless median cluster size >= 5kb (`--max_check_size`)\n-- `--min_cluster_size` can be fractional (<1.0) or integers\n\n"
+          }
+        ],
+        "tool_names": [
+          "LICENSE",
+          "cluster",
+          "cluster.py",
+          "extract_repeats",
+          "extract_repeats.py",
+          "ins",
+          "ins.py",
+          "straglr",
+          "straglr.py",
+          "straglr_compare",
+          "straglr_compare.py",
+          "tre",
+          "tre.py",
+          "utils",
+          "utils.py",
+          "variant",
+          "variant.py",
+          "vcf",
+          "vcf.py",
+          "version",
+          "version.py"
+        ],
+        "tree_paths": [
+          "CHANGES.md",
+          "LICENSE",
+          "README.md",
+          "docs/clustering.md",
+          "docs/straglr_compare.md",
+          "docs/vcf.md",
+          "environment.yaml",
+          "extract_repeats.py",
+          "requirements.txt",
+          "setup.py",
+          "src/__init__.py",
+          "src/cluster.py",
+          "src/ins.py",
+          "src/tre.py",
+          "src/utils.py",
+          "src/variant.py",
+          "src/vcf.py",
+          "src/version.py",
+          "straglr.py",
+          "straglr_compare.py",
+          "test/README.md",
+          "test/genome_scan.bed",
+          "test/genome_scan.tsv",
+          "test/genome_scan.vcf",
+          "test/genotype.bed",
+          "test/genotype.tsv",
+          "test/genotype.vcf",
+          "test/test.bam",
+          "test/test.bam.bai",
+          "test/test.bed",
+          "test/test.fa.gz",
+          "test/test.fa.gz.fai",
+          "test/test.fa.gz.gzi"
+        ],
+        "tree_truncated": false,
+        "upstream_files": {
+          "environment.yaml": "name: straglr\nchannels:\n  - defaults\n  - bioconda\n  - conda-forge\ndependencies:\n  - python>=3.8.13\n  - pysam>=0.14.0\n  - pybedtools>=0.9.0\n  - numpy>=1.22.3\n  - pathos>=0.2.3\n  - scikit-learn>=1.1\n  - scipy>=1.8.0\n  - trf=4.09.1\n  - blast=2.5.0\n"
+        }
+      },
+      "limitations": [],
+      "caveat_items": [
+        "Environment: documented install transcribed unchanged into STRhub's carrier (constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv; Miniforge 26.9.4-2 (bbaf16b3897d)).",
+        "Input: the README documents BAM (line 25); this plan selects STRhub's ont-bam-hg38 reference data. The documentation states long reads and names no sequencing platform; ont-bam-hg38 is the dataset registry's long-read default.",
+        "Regions catalog: STRhub supplied its shared 'motif' locus catalog (/data/in/regions.*) matching the schema documented by upstream.",
+        "read_path: sample.mm2.bam -> /data/in/input.bam.",
+        "reference_path: hg38.fa -> /data/ref/hg38.fa.",
+        "regions_path: batch0001.bed -> /data/in/regions.bed.",
+        "Run command: the README's own command, rewritten to STRhub's mounts; the capture wrapper is planned only if the procedure review passes."
+      ]
+    }
+  },
+  "provenance": {
+    "from_upstream": {
+      "install": {
+        "method": "conda",
+        "evidence_source": "README.md:L12-L20"
+      },
+      "command": {
+        "value": "straglr.py sample.mm2.bam hg38.fa batch0001 --genotype_in_size --min_support 2 --loci batch0001.bed --max_str_len 100 --max_num_clusters 2 --nprocs 32",
+        "evidence_source": "README.md:L88"
+      },
+      "input_kind": {
+        "value": "bam",
+        "evidence_source": "README.md:L25"
+      },
+      "supported_platforms": [
+        {
+          "platform": "ont",
+          "evidence_source": "README.md:L3"
+        }
+      ],
+      "assembly": {
+        "declared": "hg38",
+        "evidence_source": "README.md:L69"
+      },
+      "regions_schema": {
+        "format": "motif",
+        "evidence_source": "README.md:L34"
+      },
+      "output_format": {
+        "glob": "**/*.t[sx][vt]",
+        "evidence_source": "README.md:L92"
+      }
+    },
+    "derived": {
+      "command_rewrites": [
+        {
+          "role": "read_path",
+          "original": "sample.mm2.bam",
+          "replacement": "/data/in/input.bam",
+          "basis": "declared dataset mount",
+          "dataset": "ont-bam-hg38"
+        },
+        {
+          "role": "reference_path",
+          "original": "hg38.fa",
+          "replacement": "/data/ref/hg38.fa",
+          "basis": "registered reference genome mount"
+        },
+        {
+          "role": "regions_path",
+          "original": "batch0001.bed",
+          "replacement": "/data/in/regions.bed",
+          "basis": "registered regions file (motif)"
+        }
+      ],
+      "regions_layout_binding": {
+        "documented_schema": "motif",
+        "evidence_source": "README.md:L34",
+        "strhub_regions_layout": "motif"
+      },
+      "single_sample_adaptation": null
+    },
+    "harness_choices": {
+      "dataset": {
+        "selected": "ont-bam-hg38",
+        "reason": "STRhub selected 'ont-bam-hg38' as compatible with upstream input 'bam' and platform 'ont'"
+      },
+      "platform": {
+        "selected": "ont",
+        "basis": "registry_modality_default",
+        "supported_platforms": [
+          "ont"
+        ],
+        "modality": "long",
+        "dataset": "ont-bam-hg38",
+        "registered_alternates": [
+          "pacbio-hifi-bam-hg38"
+        ]
+      },
+      "assembly": {
+        "selected": "hg38",
+        "basis": "upstream_stated",
+        "note": null
+      },
+      "regions_layout": "motif",
+      "base_environment": {
+        "image": "ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb",
+        "description": "constant baseline ubuntu:22.04@b000e69a50ff, noninteractive apt-get update, ca-certificates, curl, git, build-essential, python3, python3-pip, python3-venv; Miniforge 26.9.4-2 (bbaf16b3897d)",
+        "added_packages": [
+          "ca-certificates",
+          "curl",
+          "git",
+          "build-essential",
+          "python3",
+          "python3-pip",
+          "python3-venv"
+        ],
+        "miniforge": true,
+        "submodules": false
+      }
+    }
+  },
+  "procedure_validation": {
+    "schema": "strhub-procedure-evidence/1",
+    "valid": true,
+    "reason": "Procedure evidence matches the effective manifest and recomputed decision."
+  },
+  "mounted_inputs": {
+    "schema": "strhub-mounted-inputs/1",
+    "leg": "external",
+    "evaluator_commit": "c49e83abffd117e41d28e93df74fc10f92645aa1",
+    "dataset_registry": "datasets/index.json",
+    "input_type": "ont-bam-hg38",
+    "dataset": "1000 Genomes ONT, hg38 CODIS slice (R10 SUP)",
+    "assembly": "hg38",
+    "source": "https://s3.amazonaws.com/1000g-ont/index.html?prefix=PROCESSED_DATA/ALIGNED_TO_HG38/MINIMAP2_ALIGNED_BAMS/",
+    "procedure_evidence_sha256": "7bda5a389e1d7142d0703d8effef0841e2686a2780b0dfb4bcb12538d8b207b0",
+    "files": [
+      {
+        "mount_path": "/data/in/input.bam",
+        "sha256": "b98007bcd87e543d05ed4f5e99ca40659d921c8e7976e41b8bc9c5eea3aa5c3d",
+        "size_bytes": 31276691,
+        "source_path": "ont_slices/HG00113.codis.bam",
+        "source_sha256": "b98007bcd87e543d05ed4f5e99ca40659d921c8e7976e41b8bc9c5eea3aa5c3d",
+        "transformation": "none"
+      },
+      {
+        "mount_path": "/data/in/input.bam.bai",
+        "sha256": "b488aff60888979ca92db09609cd3be215fc83515b2f4fb8ca5b026026394fe9",
+        "size_bytes": 769152,
+        "source_path": "ont_slices/HG00113.codis.bam.bai",
+        "source_sha256": "b488aff60888979ca92db09609cd3be215fc83515b2f4fb8ca5b026026394fe9",
+        "transformation": "none"
+      },
+      {
+        "mount_path": "/data/in/regions.bed",
+        "sha256": "b4938e1b7d9df8b71a8574c84eda87d6279caf53d1e0d330f1c30320c4e23686",
+        "size_bytes": 577,
+        "source_path": "datasets/ont-bam-hg38/regions/motif.bed",
+        "source_sha256": "b4938e1b7d9df8b71a8574c84eda87d6279caf53d1e0d330f1c30320c4e23686",
+        "transformation": "none"
+      }
+    ],
+    "reference": {
+      "mount_path": "/data/ref/hg38.fa",
+      "index_mount_path": "/data/ref/hg38.fa.fai",
+      "assembly": "GRCh38 / hg38",
+      "source_url": "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.fa.gz",
+      "sha256": "5be01555d98347fdb3714dc84c6f77c9d8bc774adcf32c6f7a8fa06f5baf5e51",
+      "size_bytes": 3273481150,
+      "transformation": "gunzip; samtools faidx"
+    }
+  },
+  "verdict": {
+    "code": "undetermined",
+    "title": "Could not be determined",
+    "basis": "recipe",
+    "reason": "The proposed way of running this tool did not work (cmd_not_found). That may be STRhub's reading of the README rather than the tool.",
+    "readme_gaps": [],
+    "status_code": "UNVERIFIED_INSUFFICIENT_DOCS",
+    "failure_phase": "pre_execution",
+    "content_verified": false,
+    "output_status": "no_output",
+    "blockers": [
+      {
+        "code": "run_failed",
+        "what": "The tool was installed but exited with an error when run.",
+        "ask_owner": {
+          "title": "Documented command fails on a public reference sample",
+          "body": "STRhub Verified installed the tool from a clean checkout at the pinned commit and ran the command the README documents on a public hg38 reference sample; it exited with an error. The log is linked from the run."
+        }
+      }
+    ]
+  },
+  "output_verification": {
+    "io_passed": false,
+    "content_verified": false,
+    "status": "no_output",
+    "note": "No verified output file produced in this run.",
+    "note_es": "No se gener\u00f3 archivo de salida verificado en esta corrida."
+  },
+  "slice_scope_note": "Reference sample scope: STRhub's standard reference dataset is a bounded genomic slice on GRCh38/hg38 covering a defined subset of STR panel loci rather than a whole-genome alignment. Programs targeting loci outside that slice, or requiring genome-wide background depth distributions, may emit zero calls or unverified content on this sample without implying a software defect.",
+  "assisted_run": {
+    "schema": "strhub-assisted-remediation/1",
+    "attempted": true,
+    "evaluated": true,
+    "passed": true,
+    "selection_mode": "single_run",
+    "level": "content",
+    "content_verified": true,
+    "gates": {
+      "available": true,
+      "installs": true,
+      "runs": true,
+      "io": true,
+      "content": true
+    },
+    "adjustments": [
+      {
+        "rule_id": "standard_manifest_in_root",
+        "category": "environment",
+        "what_failed_strict": "Conda environment commands installed dependencies without installing the repository's root Python package (`setup.py`), leaving CLI scripts off `$PATH`.",
+        "adjustment_applied": "Installed the verified commit's Python package into the Conda environment (`python -m pip install --no-deps .`).",
+        "author_fix": "Add `pip install --no-deps .` after `conda activate` in README.md (or prefix `./` when invoking scripts from the cloned directory)."
+      },
+      {
+        "rule_id": "positional_reads_arg",
+        "category": "cli_invocation",
+        "what_failed_strict": "Positional read-file argument `sample.mm2.bam` has no explicit input flag, so the literal profile refused to guess it.",
+        "adjustment_applied": "Bound positional read-file token `sample.mm2.bam` to `/data/in/input.bam`.",
+        "author_fix": "Document an explicit input flag (e.g. `--bam` / `-i`) if supported, or ship a small example file at `sample.mm2.bam` in the repository so the documented command runs verbatim."
+      }
+    ],
+    "execution_trace": {
+      "build": {
+        "planned": [
+          "conda env create --name straglr --file=environment.yaml",
+          "conda activate straglr",
+          "python -m pip install --no-deps ."
+        ],
+        "executed": true,
+        "reused_stage1_image": false,
+        "exit_code": 0,
+        "passed": true
+      },
+      "run": {
+        "planned": "straglr.py /data/in/input.bam /data/ref/hg38.fa batch0001 --genotype_in_size --min_support 2 --loci /data/in/regions.bed --max_str_len 100 --max_num_clusters 2 --nprocs 32",
+        "executed": true,
+        "exit_code": 0,
+        "passed": true,
+        "container_invocations": 1,
+        "attempts": [
+          {
+            "dataset": "ont-bam-hg38",
+            "command": "straglr.py /data/in/input.bam /data/ref/hg38.fa batch0001 --genotype_in_size --min_support 2 --loci /data/in/regions.bed --max_str_len 100 --max_num_clusters 2 --nprocs 32",
+            "exit_code": 0,
+            "runs": true,
+            "io_passed": true,
+            "content_passed": true,
+            "adopted": true,
+            "terminal": "straglr-ont.terminal-assisted-run-1-ont-bam-hg38.txt"
+          }
+        ]
+      },
+      "io_verified": true,
+      "content_verified": true
+    },
+    "source_integrity": {
+      "tree_sha256_before": "73f422a49c7264358a40c8ebe02bc77a2c01e96ca2570bad4596e8317cffd0c5",
+      "tree_sha256_after": "73f422a49c7264358a40c8ebe02bc77a2c01e96ca2570bad4596e8317cffd0c5",
+      "checkout_unmodified": true,
+      "carrier_origin": "strhub_deterministic_dockerfile",
+      "scope": "host_checkout_only",
+      "strhub_source_patches_applied": false
+    },
+    "verified_commands": {
+      "extra_apt": [],
+      "git_https_rewrite": false,
+      "init_submodules": false,
+      "install": [
+        "conda env create --name straglr --file=environment.yaml",
+        "conda activate straglr",
+        "python -m pip install --no-deps ."
+      ],
+      "mkdir_dirs": [],
+      "run": "straglr.py /data/in/input.bam /data/ref/hg38.fa batch0001 --genotype_in_size --min_support 2 --loci /data/in/regions.bed --max_str_len 100 --max_num_clusters 2 --nprocs 32",
+      "dockerfile": "# Assisted remediation carrier: strhub-assisted-remediation/1 (Track 2 rehearsal).\nFROM ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb\nENV DEBIAN_FRONTEND=noninteractive\nRUN [\"bash\", \"-c\", \"echo 'APT::Get::Assume-Yes \\\"true\\\";' > /etc/apt/apt.conf.d/90strhub && apt-get update && apt-get install --no-install-recommends ca-certificates curl git build-essential python3 python3-pip python3-venv\"]\nRUN [\"bash\", \"-c\", \"curl -fsSL https://github.com/conda-forge/miniforge/releases/download/26.9.4-2/Miniforge3-Linux-x86_64.sh -o /tmp/miniforge.sh && echo 'bbaf16b3897da24c4be50315934ba74848f617b4495982841d6a0a60e0edbbdf  /tmp/miniforge.sh' | sha256sum -c - && bash /tmp/miniforge.sh -b -p /opt/conda && rm /tmp/miniforge.sh && echo 'export PATH=/opt/conda/bin:$PATH' > /etc/profile.d/00-strhub-conda.sh && ln -s /opt/conda/etc/profile.d/conda.sh /etc/profile.d/conda.sh\"]\nENV PATH=/opt/conda/bin:$PATH\nCOPY [\".\", \"/opt/tool\"]\nWORKDIR /opt/tool\nRUN [\"bash\", \"-lc\", \"set -eo pipefail\\nconda env create --name straglr --file=environment.yaml\\nconda activate straglr\\npython -m pip install --no-deps .\\n\"]\nRUN [\"bash\", \"-c\", \"echo 'conda activate straglr' > /etc/profile.d/zz-strhub-env.sh\"]\nRUN [\"bash\", \"-c\", \"echo 'export PATH=\\\"$PATH:/opt/tool:/opt/tool/bin:/opt/tool/build:/opt/tool/build/bin\\\"' >> /etc/profile.d/zz-strhub-path.sh\"]\nENTRYPOINT [\"/bin/bash\", \"-lc\"]\n"
+    },
+    "readme_suggestion": "## Installation\n\n```bash\ngit clone https://github.com/bcgsc/straglr\ncd straglr\nconda env create --name straglr --file=environment.yaml\nconda activate straglr\npython -m pip install --no-deps .\n```\n\n## Usage\n\n```bash\nstraglr.py sample.bam hg38.fa batch0001 --genotype_in_size --min_support 2 --loci regions.bed --max_str_len 100 --max_num_clusters 2 --nprocs 32\n```",
+    "dataset_used": "ont-bam-hg38",
+    "io_detail": {
+      "gate": "io",
+      "passed": true,
+      "outputs": [
+        {
+          "path": "**/*.t[sx][vt]",
+          "format": "tsv",
+          "checks": {
+            "confined": true,
+            "exists": true,
+            "non_empty": true,
+            "parses_as_tsv": true,
+            "min_records": true
+          },
+          "resolved": "batch0001.tsv",
+          "records": 703,
+          "passed": true
+        }
+      ]
+    },
+    "content_detail": {
+      "gate": "content",
+      "applicable": true,
+      "passed": true,
+      "outputs": [
+        {
+          "path": "**/*.t[sx][vt]",
+          "resolved": "batch0001.tsv",
+          "mode": "auto",
+          "checks": {
+            "records_present": true,
+            "genomic_coords_and_motif": true,
+            "calls_or_counts_present": true,
+            "loci_recognised": true
+          },
+          "stats": {
+            "rows": 701,
+            "header_row_dropped": false,
+            "malformed_rows": 0,
+            "dna_invalid_rows": 0,
+            "count_invalid_rows": 0,
+            "distinct_loci": 20,
+            "distinct_str_loci": 20,
+            "distinct_snp_markers": 0,
+            "loci": [
+              "chr10:129294244-129294295",
+              "chr11:2171088-2171115",
+              "chr12:12297020-12297095",
+              "chr12:5983969-5984044",
+              "chr13:82148025-82148068",
+              "chr16:86352702-86352745",
+              "chr18:63281667-63281738",
+              "chr19:29926235-29926298",
+              "chr1:230769616-230769683",
+              "chr21:19181973-19182099",
+              "chr22:37140287-37140337",
+              "chr2:1489653-1489684",
+              "chr2:218014859-218014950",
+              "chr2:68011947-68011994",
+              "chr3:45540739-45540802",
+              "chr4:154587736-154587823",
+              "chr5:123775556-123775599",
+              "chr5:150076324-150076375",
+              "chr7:84160226-84160277",
+              "chr8:124894865-124894916"
+            ],
+            "str_loci": [
+              "chr10:129294244-129294295",
+              "chr11:2171088-2171115",
+              "chr12:12297020-12297095",
+              "chr12:5983969-5984044",
+              "chr13:82148025-82148068",
+              "chr16:86352702-86352745",
+              "chr18:63281667-63281738",
+              "chr19:29926235-29926298",
+              "chr1:230769616-230769683",
+              "chr21:19181973-19182099",
+              "chr22:37140287-37140337",
+              "chr2:1489653-1489684",
+              "chr2:218014859-218014950",
+              "chr2:68011947-68011994",
+              "chr3:45540739-45540802",
+              "chr4:154587736-154587823",
+              "chr5:123775556-123775599",
+              "chr5:150076324-150076375",
+              "chr7:84160226-84160277",
+              "chr8:124894865-124894916"
+            ],
+            "snp_markers": [],
+            "total_reads": 26471,
+            "max_sequence_depth": 48,
+            "top_loci_by_depth": [
+              [
+                "chr19:29926235-29926298",
+                2115
+              ],
+              [
+                "chr2:1489653-1489684",
+                2024
+              ],
+              [
+                "chr2:68011947-68011994",
+                2016
+              ],
+              [
+                "chr4:154587736-154587823",
+                1935
+              ],
+              [
+                "chr12:5983969-5984044",
+                1680
+              ],
+              [
+                "chr16:86352702-86352745",
+                1482
+              ],
+              [
+                "chr10:129294244-129294295",
+                1480
+              ],
+              [
+                "chr18:63281667-63281738",
+                1444
+              ],
+              [
+                "chr12:12297020-12297095",
+                1406
+              ],
+              [
+                "chr5:123775556-123775599",
+                1406
+              ],
+              [
+                "chr3:45540739-45540802",
+                1369
+              ],
+              [
+                "chr5:150076324-150076375",
+                1296
+              ],
+              [
+                "chr7:84160226-84160277",
+                1056
+              ],
+              [
+                "chr21:19181973-19182099",
+                992
+              ],
+              [
+                "chr1:230769616-230769683",
+                899
+              ],
+              [
+                "chr22:37140287-37140337",
+                870
+              ],
+              [
+                "chr8:124894865-124894916",
+                840
+              ],
+              [
+                "chr13:82148025-82148068",
+                783
+              ],
+              [
+                "chr2:218014859-218014950",
+                728
+              ],
+              [
+                "chr11:2171088-2171115",
+                650
+              ]
+            ],
+            "genomic_str_table": true,
+            "locus_column_found": true,
+            "dna_columns": [
+              3,
+              8
+            ],
+            "count_columns": [
+              5,
+              10,
+              11
+            ],
+            "regions_given": 0,
+            "regions_hit": 20
+          },
+          "passed": true
+        }
+      ]
+    },
+    "output_preview": {
+      "leg": "assisted",
+      "file": "batch0001.tsv",
+      "size_bytes": 93457,
+      "binary": false,
+      "truncated": true,
+      "lines": [
+        "#2026-12-17_12:35:47 /opt/conda/envs/straglr/bin/straglr.py /data/in/input.bam /data/ref/hg38.fa batch0001 --genotype_in_size --min_support 2 --loci /data/in/regions.bed --max_str_len 100 --max_num_clusters 2 --nprocs 32",
+        "#chrom\tstart\tend\ttarget_repeat\tlocus\tcoverage\tgenotype\tread_name\tactual_repeat\tcopy_number\tsize\tread_start\tstrand\tallele\tread_status",
+        "chr1\t230769616\t230769683\tCTAT\tchr1:230769616-230769683\t31\t48.0(29)\tdbfa9ea3-9d40-4208-bc27-361e2f5fad9a\tCTAT\t14.0\t56\t32380\t+\t48.0\tfull",
+        "chr1\t230769616\t230769683\tCTAT\tchr1:230769616-230769683\t31\t48.0(29)\t972a9dde-1b34-4e5b-b316-f53cfdfef3b7\tCTAT\t14.0\t56\t5633\t-\t48.0\tfull",
+        "chr1\t230769616\t230769683\tCTAT\tchr1:230769616-230769683\t31\t48.0(29)\tccadfb55-70f7-4558-a986-f9452943936b\tCTAT\t13.0\t52\t53149\t+\t48.0\tfull",
+        "chr1\t230769616\t230769683\tCTAT\tchr1:230769616-230769683\t31\t48.0(29)\t65f8dbba-e139-4aae-965a-c1842bb01f24\tCTAT\t13.0\t52\t5319\t-\t48.0\tfull",
+        "chr1\t230769616\t230769683\tCTAT\tchr1:230769616-230769683\t31\t48.0(29)\tabaea58b-feed-4179-b04a-3ba14f3f57c9\tCTAT\t13.0\t52\t48224\t+\t48.0\tfull",
+        "chr1\t230769616\t230769683\tCTAT\tchr1:230769616-230769683\t31\t48.0(29)\te65bcb5d-215d-496e-8ab2-b140e7f3c93f\tCTAT\t13.0\t52\t46542\t-\t48.0\tfull",
+        "chr1\t230769616\t230769683\tCTAT\tchr1:230769616-230769683\t31\t48.0(29)\t68817558-0b2e-43ac-aceb-1b6264bfbe40\tCTAT\t13.0\t52\t20306\t+\t48.0\tfull",
+        "chr1\t230769616\t230769683\tCTAT\tchr1:230769616-230769683\t31\t48.0(29)\t7a13a285-a5bd-4d06-8ae6-eb55d4e01ab7\tCTAT\t13.0\t52\t6231\t+\t48.0\tfull",
+        "chr1\t230769616\t230769683\tCTAT\tchr1:230769616-230769683\t31\t48.0(29)\tc66dac53-6953-4a97-8258-8d66ddbbaae5\tCTAT\t13.0\t52\t5763\t+\t48.0\tfull",
+        "chr1\t230769616\t230769683\tCTAT\tchr1:230769616-230769683\t31\t48.0(29)\ta6c908b9-d011-4786-8384-0d1d81cf7a62\tCTAT\t13.0\t52\t16263\t-\t48.0\tfull",
+        "chr1\t230769616\t230769683\tCTAT\tchr1:230769616-230769683\t31\t48.0(29)\tacd65e7c-51f5-4719-be55-5ee0a4b366e0\tCTAT\t13.0\t52\t764\t-\t48.0\tfull",
+        "chr1\t230769616\t230769683\tCTAT\tchr1:230769616-230769683\t31\t48.0(29)\t0e088d17-8a30-4321-a5e0-eb650aa3bf41\tCTAT\t13.0\t52\t1538\t+\t48.0\tfull",
+        "chr1\t230769616\t230769683\tCTAT\tchr1:230769616-230769683\t31\t48.0(29)\tcdc3e3f9-3e0f-42b3-a6b3-278fb1f74d2d\tCTAT\t13.0\t52\t1123\t+\t48.0\tfull",
+        "chr1\t230769616\t230769683\tCTAT\tchr1:230769616-230769683\t31\t48.0(29)\ta1650ccd-4aaa-4e3c-bb64-bf101ade6274\tCTAT\t12.0\t48\t18865\t-\t48.0\tfull",
+        "chr1\t230769616\t230769683\tCTAT\tchr1:230769616-230769683\t31\t48.0(29)\t9500e763-5bd6-405a-b30f-6d58a0c76300\tCTAT\t12.0\t48\t4027\t-\t48.0\tfull",
+        "chr1\t230769616\t230769683\tCTAT\tchr1:230769616-230769683\t31\t48.0(29)\t3d6a172a-9a64-4d9c-9886-1a70e7e38f70\tCTAT\t11.0\t44\t1101\t-\t48.0\tfull"
+      ]
+    },
+    "logs": {
+      "assisted-build": "straglr-ont.log-assisted-build.txt"
+    },
+    "terminals": {
+      "assisted-build": "straglr-ont.terminal-assisted-build.txt",
+      "assisted-external": "straglr-ont.terminal-assisted-external.txt"
+    }
+  },
+  "step1": {
+    "code": "cannot_tell",
+    "headline": "The documented installation succeeded; the example command could not run unamended.",
+    "body": "The proposed way of running this tool did not work (cmd_not_found). That may be STRhub's reading of the README rather than the tool. The documented installation completed cleanly in an isolated container, and the runtime command was not executed. That does not mean the tool does not work: running the documented command unamended requires inputs or details not bundled in the repository checkout at this commit. We suggest adding it so you can try the link again on the new commit.",
+    "missing": [],
+    "missing_text": [],
+    "guide": "docs/GUIA-PASO-1.md"
+  },
+  "certificate": {
+    "schema": "strhub-verified/certificate/1",
+    "label": "Runs with adjustments",
+    "reached": "Installs",
+    "stages": [
+      {
+        "key": "available",
+        "label": "Source available",
+        "status": "PASS"
+      },
+      {
+        "key": "installs",
+        "label": "Installation",
+        "status": "PASS"
+      },
+      {
+        "key": "runs",
+        "label": "End-to-end execution",
+        "status": "NOT ATTEMPTED"
+      },
+      {
+        "key": "output",
+        "label": "Output generated",
+        "status": "NOT ATTEMPTED"
+      },
+      {
+        "key": "content",
+        "label": "Plausible output",
+        "status": "NOT ATTEMPTED"
+      }
+    ],
+    "summary": {
+      "purpose": "Evaluate whether the tool installs, runs end-to-end, and produces structurally valid output.",
+      "result": "Runs with adjustments",
+      "reached": "Installs, 2/5 gates passed",
+      "why": "The proposed way of running this tool did not work (cmd_not_found). That may be STRhub's reading of the README rather than the tool.",
+      "scope": "Installation, execution, and output structure evaluation.",
+      "not_evaluated": [
+        "Genotype accuracy",
+        "Concordance",
+        "Forensic validity",
+        "Regulatory compliance"
+      ]
+    },
+    "conclusion": [
+      {
+        "title": "Procedure not established",
+        "body": "The recorded gate observations do not establish whether the documented procedure succeeded or failed."
+      },
+      {
+        "title": "Observations retained",
+        "body": "The supplied run and output observations remain in the report; they do not replace procedure evidence."
+      },
+      {
+        "title": "Verdict: Could not be determined",
+        "body": "The proposed way of running this tool did not work (cmd_not_found). That may be STRhub's reading of the README rather than the tool."
+      },
+      {
+        "title": "Automated verification with adjustments",
+        "body": "Although the literal documented procedure did not complete unchanged, the automated assisted track executed the pinned commit end-to-end (with no source patches applied by STRhub) using 2 standard environment/CLI adjustment(s) and produced structurally valid output."
+      }
+    ],
+    "out_of_scope": [
+      "Interactive R or Python library packages without a standalone CLI executable",
+      "Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software",
+      "Comparative benchmarking or performance ranking across competing tools",
+      "Genotype correctness, allele calling accuracy, or concordance against truth sets",
+      "Sensitivity, specificity, stutter modeling, or mixture deconvolution",
+      "Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)"
+    ],
+    "limitations": [
+      "Single reference dataset slice per input type (not a multi-dataset benchmark)",
+      "Single containerized environment (Docker / ubuntu-22.04)",
+      "No comparative benchmarking or performance ranking across competing tools",
+      "No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment",
+      "No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)",
+      "Long-read sequencing characteristics apply (basecalling accuracy, homopolymers, unphased reads, or extreme repeat expansions can affect allele resolution)"
+    ],
+    "scope": {
+      "statement": "Independent evaluation of reproducible execution for Linux command-line (CLI) STR profiling and genotyping tools on MPS/NGS sequencing reads (FASTQ, BAM, CRAM). It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized CPU container.",
+      "not": "This is not a comparative benchmark or an analytical validation. Interactive R or Python library packages without a standalone CLI, desktop graphical interfaces (GUI), capillary electrophoresis (.fsa/.hid) software, and analytical laboratory claims (genotype accuracy, concordance, forensic casework suitability, or SWGDAM/ISFG/ISO 17025 accreditation) are out of scope.",
+      "disclaimer": "Each result is a dated snapshot, verified on the tool's public repository at a pinned commit. STRhub does not store tool source code."
+    }
+  }
+}

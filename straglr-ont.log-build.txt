@@ -1,0 +1,1357 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from source-install.Dockerfile
+#1 transferring dockerfile: 1.27kB done
+#1 DONE 0.0s
+
+#2 [auth] library/ubuntu:pull token for registry-1.docker.io
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+#3 DONE 0.5s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 1.22MB 0.0s done
+#5 DONE 0.0s
+
+#6 [1/7] FROM docker.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+#6 resolve docker.io/library/ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb done
+#6 sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb 6.69kB / 6.69kB done
+#6 sha256:b682e31336cc8e0a73ed91ab32b7a95e32591c5ff09994490a20accf9b3600f9 424B / 424B done
+#6 sha256:4c738ec33362ed21d54f5e6ca4eadc9f2707fd6516cd7eb5be2a772dfdfaa938 2.05kB / 2.05kB done
+#6 sha256:ba082564e6605eeb2e1abc91a762985d2e8afea393433de08e798c1eee36d028 23.07MB / 30.07MB 0.1s
+#6 sha256:ba082564e6605eeb2e1abc91a762985d2e8afea393433de08e798c1eee36d028 30.07MB / 30.07MB 0.1s done
+#6 extracting sha256:ba082564e6605eeb2e1abc91a762985d2e8afea393433de08e798c1eee36d028 0.1s
+#6 extracting sha256:ba082564e6605eeb2e1abc91a762985d2e8afea393433de08e798c1eee36d028 0.9s done
+#6 DONE 1.1s
+
+#7 [2/7] RUN ["bash", "-c", "echo 'APT::Get::Assume-Yes "true";' > /etc/apt/apt.conf.d/90strhub && apt-get update && apt-get install --no-install-recommends ca-certificates curl git build-essential python3 python3-pip python3-venv"]
+#7 0.361 Get:1 http://security.ubuntu.com/ubuntu jammy-security InRelease [129 kB]
+#7 0.452 Get:2 http://archive.ubuntu.com/ubuntu jammy InRelease [270 kB]
+#7 0.849 Get:3 http://security.ubuntu.com/ubuntu jammy-security/universe amd64 Packages [1382 kB]
+#7 0.947 Get:4 http://archive.ubuntu.com/ubuntu jammy-updates InRelease [128 kB]
+#7 1.062 Get:5 http://archive.ubuntu.com/ubuntu jammy-backports InRelease [127 kB]
+#7 1.182 Get:6 http://archive.ubuntu.com/ubuntu jammy/multiverse amd64 Packages [266 kB]
+#7 1.247 Get:7 http://archive.ubuntu.com/ubuntu jammy/universe amd64 Packages [17.5 MB]
+#7 1.289 Get:8 http://security.ubuntu.com/ubuntu jammy-security/restricted amd64 Packages [8311 kB]
+#7 1.573 Get:9 http://security.ubuntu.com/ubuntu jammy-security/multiverse amd64 Packages [110 kB]
+#7 1.574 Get:10 http://security.ubuntu.com/ubuntu jammy-security/main amd64 Packages [4663 kB]
+#7 1.982 Get:11 http://archive.ubuntu.com/ubuntu jammy/main amd64 Packages [1792 kB]
+#7 2.073 Get:12 http://archive.ubuntu.com/ubuntu jammy/restricted amd64 Packages [164 kB]
+#7 2.074 Get:13 http://archive.ubuntu.com/ubuntu jammy-updates/universe amd64 Packages [1679 kB]
+#7 2.279 Get:14 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 Packages [4978 kB]
+#7 2.530 Get:15 http://archive.ubuntu.com/ubuntu jammy-updates/multiverse amd64 Packages [104 kB]
+#7 2.532 Get:16 http://archive.ubuntu.com/ubuntu jammy-updates/restricted amd64 Packages [8613 kB]
+#7 2.725 Get:17 http://archive.ubuntu.com/ubuntu jammy-backports/universe amd64 Packages [35.6 kB]
+#7 2.725 Get:18 http://archive.ubuntu.com/ubuntu jammy-backports/main amd64 Packages [82.9 kB]
+#7 3.411 Fetched 50.3 MB in 3s (15.6 MB/s)
+#7 3.411 Reading package lists...
+#7 4.613 Reading package lists...
+#7 5.762 Building dependency tree...
+#7 6.012 Reading state information...
+#7 6.242 The following additional packages will be installed:
+#7 6.242   binutils binutils-common binutils-x86-64-linux-gnu bzip2 cpp cpp-11 dpkg-dev
+#7 6.242   g++ g++-11 gcc gcc-11 gcc-11-base gcc-12-base git-man libasan6 libatomic1
+#7 6.242   libbinutils libbrotli1 libc-dev-bin libc6 libc6-dev libcc1-0 libcrypt-dev
+#7 6.242   libctf-nobfd0 libctf0 libcurl3-gnutls libcurl4 libdpkg-perl liberror-perl
+#7 6.242   libexpat1 libgcc-11-dev libgcc-s1 libgdbm-compat4 libgdbm6 libgomp1 libisl23
+#7 6.242   libitm1 libldap-2.5-0 liblsan0 libmpc3 libmpdec3 libmpfr6 libnghttp2-14
+#7 6.242   libnsl-dev libperl5.34 libpsl5 libpython3-stdlib libpython3.10-minimal
+#7 6.242   libpython3.10-stdlib libquadmath0 libreadline8 librtmp1 libsasl2-2
+#7 6.242   libsasl2-modules-db libsqlite3-0 libssh-4 libstdc++-11-dev libstdc++6
+#7 6.242   libtirpc-dev libtsan0 libubsan1 linux-libc-dev lto-disabled-list make
+#7 6.244   media-types openssl patch perl perl-base perl-modules-5.34 python3-distutils
+#7 6.244   python3-lib2to3 python3-minimal python3-pip-whl python3-pkg-resources
+#7 6.244   python3-setuptools python3-setuptools-whl python3-wheel python3.10
+#7 6.244   python3.10-minimal python3.10-venv readline-common rpcsvc-proto xz-utils
+#7 6.244 Suggested packages:
+#7 6.244   binutils-doc bzip2-doc cpp-doc gcc-11-locales debian-keyring g++-multilib
+#7 6.244   g++-11-multilib gcc-11-doc gcc-multilib manpages-dev autoconf automake
+#7 6.244   libtool flex bison gdb gcc-doc gcc-11-multilib gettext-base git-daemon-run
+#7 6.244   | git-daemon-sysvinit git-doc git-email git-gui gitk gitweb git-cvs
+#7 6.244   git-mediawiki git-svn glibc-doc locales gnupg bzr gdbm-l10n libstdc++-11-doc
+#7 6.244   make-doc ed diffutils-doc perl-doc libterm-readline-gnu-perl
+#7 6.244   | libterm-readline-perl-perl libtap-harness-archive-perl python3-doc
+#7 6.244   python3-tk python-setuptools-doc python3.10-doc binfmt-support readline-doc
+#7 6.244 Recommended packages:
+#7 6.244   fakeroot gnupg libalgorithm-merge-perl less ssh-client manpages manpages-dev
+#7 6.244   libc-devtools libnss-nis libnss-nisplus libfile-fcntllock-perl
+#7 6.244   liblocale-gettext-perl libldap-common publicsuffix libsasl2-modules netbase
+#7 6.244   python3-dev
+#7 6.554 The following NEW packages will be installed:
+#7 6.554   binutils binutils-common binutils-x86-64-linux-gnu build-essential bzip2
+#7 6.554   ca-certificates cpp cpp-11 curl dpkg-dev g++ g++-11 gcc gcc-11 gcc-11-base
+#7 6.554   git git-man libasan6 libatomic1 libbinutils libbrotli1 libc-dev-bin
+#7 6.554   libc6-dev libcc1-0 libcrypt-dev libctf-nobfd0 libctf0 libcurl3-gnutls
+#7 6.554   libcurl4 libdpkg-perl liberror-perl libexpat1 libgcc-11-dev libgdbm-compat4
+#7 6.554   libgdbm6 libgomp1 libisl23 libitm1 libldap-2.5-0 liblsan0 libmpc3 libmpdec3
+#7 6.554   libmpfr6 libnghttp2-14 libnsl-dev libperl5.34 libpsl5 libpython3-stdlib
+#7 6.554   libpython3.10-minimal libpython3.10-stdlib libquadmath0 libreadline8
+#7 6.555   librtmp1 libsasl2-2 libsasl2-modules-db libsqlite3-0 libssh-4
+#7 6.555   libstdc++-11-dev libtirpc-dev libtsan0 libubsan1 linux-libc-dev
+#7 6.555   lto-disabled-list make media-types openssl patch perl perl-modules-5.34
+#7 6.556   python3 python3-distutils python3-lib2to3 python3-minimal python3-pip
+#7 6.556   python3-pip-whl python3-pkg-resources python3-setuptools
+#7 6.556   python3-setuptools-whl python3-venv python3-wheel python3.10
+#7 6.556   python3.10-minimal python3.10-venv readline-common rpcsvc-proto xz-utils
+#7 6.556 The following packages will be upgraded:
+#7 6.557   gcc-12-base libc6 libgcc-s1 libstdc++6 perl-base
+#7 6.891 5 upgraded, 86 newly installed, 0 to remove and 15 not upgraded.
+#7 6.891 Need to get 96.5 MB of archives.
+#7 6.891 After this operation, 329 MB of additional disk space will be used.
+#7 6.891 Get:1 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 perl-base amd64 5.34.0-3ubuntu1.12 [1764 kB]
+#7 7.811 Get:2 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 gcc-12-base amd64 12.3.0-1ubuntu1~22.04.5 [20.8 kB]
+#7 7.811 Get:3 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libgcc-s1 amd64 12.3.0-1ubuntu1~22.04.5 [53.9 kB]
+#7 7.813 Get:4 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libstdc++6 amd64 12.3.0-1ubuntu1~22.04.5 [700 kB]
+#7 7.844 Get:5 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libc6 amd64 2.35-0ubuntu3.19 [3235 kB]
+#7 8.013 Get:6 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libpython3.10-minimal amd64 3.10.12-1~22.04.19 [817 kB]
+#7 8.041 Get:7 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libexpat1 amd64 2.4.7-1ubuntu0.13 [104 kB]
+#7 8.043 Get:8 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 python3.10-minimal amd64 3.10.12-1~22.04.19 [2270 kB]
+#7 8.138 Get:9 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 python3-minimal amd64 3.10.6-1~22.04.1 [24.3 kB]
+#7 8.139 Get:10 http://archive.ubuntu.com/ubuntu jammy/main amd64 media-types all 7.0.0 [25.5 kB]
+#7 8.139 Get:11 http://archive.ubuntu.com/ubuntu jammy/main amd64 libmpdec3 amd64 2.5.1-2build2 [86.8 kB]
+#7 8.140 Get:12 http://archive.ubuntu.com/ubuntu jammy/main amd64 readline-common all 8.1.2-1 [53.5 kB]
+#7 8.141 Get:13 http://archive.ubuntu.com/ubuntu jammy/main amd64 libreadline8 amd64 8.1.2-1 [153 kB]
+#7 8.150 Get:14 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libsqlite3-0 amd64 3.37.2-2ubuntu0.10 [645 kB]
+#7 8.168 Get:15 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libpython3.10-stdlib amd64 3.10.12-1~22.04.19 [1851 kB]
+#7 8.251 Get:16 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 python3.10 amd64 3.10.12-1~22.04.19 [508 kB]
+#7 8.262 Get:17 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libpython3-stdlib amd64 3.10.6-1~22.04.1 [6812 B]
+#7 8.263 Get:18 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 python3 amd64 3.10.6-1~22.04.1 [22.8 kB]
+#7 8.263 Get:19 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 perl-modules-5.34 all 5.34.0-3ubuntu1.12 [2977 kB]
+#7 8.375 Get:20 http://archive.ubuntu.com/ubuntu jammy/main amd64 libgdbm6 amd64 1.23-1 [33.9 kB]
+#7 8.376 Get:21 http://archive.ubuntu.com/ubuntu jammy/main amd64 libgdbm-compat4 amd64 1.23-1 [6606 B]
+#7 8.377 Get:22 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libperl5.34 amd64 5.34.0-3ubuntu1.12 [4830 kB]
+#7 8.567 Get:23 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 perl amd64 5.34.0-3ubuntu1.12 [232 kB]
+#7 8.568 Get:24 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 openssl amd64 3.0.2-0ubuntu1.31 [1185 kB]
+#7 8.603 Get:25 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 ca-certificates all 20261130ubuntu0.22.04.1 [131 kB]
+#7 8.614 Get:26 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 python3-pkg-resources all 59.6.0-1.2ubuntu0.22.04.4 [133 kB]
+#7 8.615 Get:27 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libnghttp2-14 amd64 1.43.0-1ubuntu0.5 [77.0 kB]
+#7 8.616 Get:28 http://archive.ubuntu.com/ubuntu jammy/main amd64 libpsl5 amd64 0.21.0-1.2build2 [58.4 kB]
+#7 8.617 Get:29 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 xz-utils amd64 5.2.5-2ubuntu1.2 [84.8 kB]
+#7 8.632 Get:30 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 binutils-common amd64 2.38-4ubuntu2.14 [223 kB]
+#7 8.634 Get:31 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libbinutils amd64 2.38-4ubuntu2.14 [663 kB]
+#7 8.697 Get:32 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libctf-nobfd0 amd64 2.38-4ubuntu2.14 [109 kB]
+#7 8.698 Get:33 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libctf0 amd64 2.38-4ubuntu2.14 [103 kB]
+#7 8.807 Get:34 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 binutils-x86-64-linux-gnu amd64 2.38-4ubuntu2.14 [2328 kB]
+#7 8.836 Get:35 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 binutils amd64 2.38-4ubuntu2.14 [3192 B]
+#7 8.837 Get:36 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libc-dev-bin amd64 2.35-0ubuntu3.19 [20.3 kB]
+#7 8.837 Get:37 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 linux-libc-dev amd64 5.15.0-208.218 [1415 kB]
+#7 8.928 Get:38 http://archive.ubuntu.com/ubuntu jammy/main amd64 libcrypt-dev amd64 1:4.4.27-1 [112 kB]
+#7 8.930 Get:39 http://archive.ubuntu.com/ubuntu jammy/main amd64 rpcsvc-proto amd64 1.4.2-0ubuntu6 [68.5 kB]
+#7 8.931 Get:40 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libtirpc-dev amd64 1.3.2-2ubuntu0.1 [192 kB]
+#7 8.933 Get:41 http://archive.ubuntu.com/ubuntu jammy/main amd64 libnsl-dev amd64 1.3.0-2build2 [71.3 kB]
+#7 8.934 Get:42 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libc6-dev amd64 2.35-0ubuntu3.19 [2100 kB]
+#7 9.035 Get:43 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 gcc-11-base amd64 11.4.0-1ubuntu1~22.04.5 [20.6 kB]
+#7 9.035 Get:44 http://archive.ubuntu.com/ubuntu jammy/main amd64 libisl23 amd64 0.24-2build1 [727 kB]
+#7 9.044 Get:45 http://archive.ubuntu.com/ubuntu jammy/main amd64 libmpfr6 amd64 4.1.0-3build3 [1425 kB]
+#7 9.062 Get:46 http://archive.ubuntu.com/ubuntu jammy/main amd64 libmpc3 amd64 1.2.1-2build1 [46.9 kB]
+#7 9.137 Get:47 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 cpp-11 amd64 11.4.0-1ubuntu1~22.04.5 [10000 kB]
+#7 9.488 Get:48 http://archive.ubuntu.com/ubuntu jammy/main amd64 cpp amd64 4:11.2.0-1ubuntu1 [27.7 kB]
+#7 9.488 Get:49 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libcc1-0 amd64 12.3.0-1ubuntu1~22.04.5 [48.3 kB]
+#7 9.489 Get:50 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libgomp1 amd64 12.3.0-1ubuntu1~22.04.5 [127 kB]
+#7 9.491 Get:51 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libitm1 amd64 12.3.0-1ubuntu1~22.04.5 [30.1 kB]
+#7 9.491 Get:52 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libatomic1 amd64 12.3.0-1ubuntu1~22.04.5 [10.4 kB]
+#7 9.492 Get:53 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libasan6 amd64 11.4.0-1ubuntu1~22.04.5 [2283 kB]
+#7 9.592 Get:54 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 liblsan0 amd64 12.3.0-1ubuntu1~22.04.5 [1069 kB]
+#7 9.607 Get:55 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libtsan0 amd64 11.4.0-1ubuntu1~22.04.5 [2259 kB]
+#7 9.710 Get:56 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libubsan1 amd64 12.3.0-1ubuntu1~22.04.5 [976 kB]
+#7 9.722 Get:57 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libquadmath0 amd64 12.3.0-1ubuntu1~22.04.5 [154 kB]
+#7 9.723 Get:58 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libgcc-11-dev amd64 11.4.0-1ubuntu1~22.04.5 [2517 kB]
+#7 9.830 Get:59 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 gcc-11 amd64 11.4.0-1ubuntu1~22.04.5 [20.1 MB]
+#7 10.61 Get:60 http://archive.ubuntu.com/ubuntu jammy/main amd64 gcc amd64 4:11.2.0-1ubuntu1 [5112 B]
+#7 10.61 Get:61 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libstdc++-11-dev amd64 11.4.0-1ubuntu1~22.04.5 [2101 kB]
+#7 10.70 Get:62 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 g++-11 amd64 11.4.0-1ubuntu1~22.04.5 [11.4 MB]
+#7 11.15 Get:63 http://archive.ubuntu.com/ubuntu jammy/main amd64 g++ amd64 4:11.2.0-1ubuntu1 [1412 B]
+#7 11.15 Get:64 http://archive.ubuntu.com/ubuntu jammy/main amd64 make amd64 4.3-4.1build1 [180 kB]
+#7 11.15 Get:65 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libdpkg-perl all 1.21.1ubuntu2.7 [237 kB]
+#7 11.15 Get:66 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 bzip2 amd64 1.0.8-5ubuntu0.1 [34.8 kB]
+#7 11.15 Get:67 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 patch amd64 2.7.6-7ubuntu0.22.04.2 [109 kB]
+#7 11.15 Get:68 http://archive.ubuntu.com/ubuntu jammy/main amd64 lto-disabled-list all 24 [12.5 kB]
+#7 11.15 Get:69 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 dpkg-dev all 1.21.1ubuntu2.7 [922 kB]
+#7 11.16 Get:70 http://archive.ubuntu.com/ubuntu jammy/main amd64 build-essential amd64 12.9ubuntu3 [4744 B]
+#7 11.16 Get:71 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libbrotli1 amd64 1.0.9-2ubuntu0.1 [315 kB]
+#7 11.26 Get:72 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libsasl2-modules-db amd64 2.1.27+dfsg2-3ubuntu1.4 [20.6 kB]
+#7 11.26 Get:73 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libsasl2-2 amd64 2.1.27+dfsg2-3ubuntu1.4 [53.8 kB]
+#7 11.37 Get:74 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libldap-2.5-0 amd64 2.5.20+dfsg-0ubuntu0.22.04.1 [184 kB]
+#7 11.37 Get:75 http://archive.ubuntu.com/ubuntu jammy/main amd64 librtmp1 amd64 2.4+20151223.gitfa8646d.1-2build4 [58.2 kB]
+#7 11.37 Get:76 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libssh-4 amd64 0.9.6-2ubuntu0.22.04.9 [188 kB]
+#7 11.37 Get:77 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libcurl4 amd64 7.81.0-1ubuntu1.30 [293 kB]
+#7 11.38 Get:78 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 curl amd64 7.81.0-1ubuntu1.30 [194 kB]
+#7 11.38 Get:79 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libcurl3-gnutls amd64 7.81.0-1ubuntu1.30 [287 kB]
+#7 11.38 Get:80 http://archive.ubuntu.com/ubuntu jammy/main amd64 liberror-perl all 0.17029-1 [26.5 kB]
+#7 11.38 Get:81 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 git-man all 1:2.34.1-1ubuntu1.20 [954 kB]
+#7 11.48 Get:82 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 git amd64 1:2.34.1-1ubuntu1.20 [3177 kB]
+#7 11.59 Get:83 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 python3-lib2to3 all 3.10.8-1~22.04 [77.6 kB]
+#7 11.59 Get:84 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 python3-distutils all 3.10.8-1~22.04 [139 kB]
+#7 11.59 Get:85 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 python3-setuptools all 59.6.0-1.2ubuntu0.22.04.4 [341 kB]
+#7 11.60 Get:86 http://archive.ubuntu.com/ubuntu jammy-updates/universe amd64 python3-wheel all 0.37.1-2ubuntu0.22.04.1 [32.0 kB]
+#7 11.60 Get:87 http://archive.ubuntu.com/ubuntu jammy-updates/universe amd64 python3-pip all 22.0.2+dfsg-1ubuntu0.7 [1306 kB]
+#7 11.61 Get:88 http://archive.ubuntu.com/ubuntu jammy-updates/universe amd64 python3-pip-whl all 22.0.2+dfsg-1ubuntu0.7 [1683 kB]
+#7 11.71 Get:89 http://archive.ubuntu.com/ubuntu jammy-updates/universe amd64 python3-setuptools-whl all 59.6.0-1.2ubuntu0.22.04.4 [790 kB]
+#7 11.72 Get:90 http://archive.ubuntu.com/ubuntu jammy-updates/universe amd64 python3.10-venv amd64 3.10.12-1~22.04.19 [5726 B]
+#7 11.72 Get:91 http://archive.ubuntu.com/ubuntu jammy-updates/universe amd64 python3-venv amd64 3.10.6-1~22.04.1 [1042 B]
+#7 11.85 debconf: delaying package configuration, since apt-utils is not installed
+#7 11.88 Fetched 96.5 MB in 5s (18.7 MB/s)
+#7 11.90 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4393 files and directories currently installed.)
+#7 11.90 Preparing to unpack .../perl-base_5.34.0-3ubuntu1.12_amd64.deb ...
+#7 11.91 Unpacking perl-base (5.34.0-3ubuntu1.12) over (5.34.0-3ubuntu1.10) ...
+#7 12.40 Setting up perl-base (5.34.0-3ubuntu1.12) ...
+#7 12.42 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4393 files and directories currently installed.)
+#7 12.43 Preparing to unpack .../gcc-12-base_12.3.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 12.43 Unpacking gcc-12-base:amd64 (12.3.0-1ubuntu1~22.04.5) over (12.3.0-1ubuntu1~22.04.3) ...
+#7 12.45 Setting up gcc-12-base:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 12.46 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4393 files and directories currently installed.)
+#7 12.47 Preparing to unpack .../libgcc-s1_12.3.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 12.47 Unpacking libgcc-s1:amd64 (12.3.0-1ubuntu1~22.04.5) over (12.3.0-1ubuntu1~22.04.3) ...
+#7 12.49 Setting up libgcc-s1:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 12.51 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4393 files and directories currently installed.)
+#7 12.51 Preparing to unpack .../libstdc++6_12.3.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 12.53 Unpacking libstdc++6:amd64 (12.3.0-1ubuntu1~22.04.5) over (12.3.0-1ubuntu1~22.04.3) ...
+#7 12.56 Setting up libstdc++6:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 12.58 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4393 files and directories currently installed.)
+#7 12.58 Preparing to unpack .../libc6_2.35-0ubuntu3.19_amd64.deb ...
+#7 12.67 Unpacking libc6:amd64 (2.35-0ubuntu3.19) over (2.35-0ubuntu3.18) ...
+#7 12.94 Setting up libc6:amd64 (2.35-0ubuntu3.19) ...
+#7 14.04 Selecting previously unselected package libpython3.10-minimal:amd64.
+#7 14.04 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4393 files and directories currently installed.)
+#7 14.05 Preparing to unpack .../libpython3.10-minimal_3.10.12-1~22.04.19_amd64.deb ...
+#7 14.05 Unpacking libpython3.10-minimal:amd64 (3.10.12-1~22.04.19) ...
+#7 14.16 Selecting previously unselected package libexpat1:amd64.
+#7 14.16 Preparing to unpack .../libexpat1_2.4.7-1ubuntu0.13_amd64.deb ...
+#7 14.16 Unpacking libexpat1:amd64 (2.4.7-1ubuntu0.13) ...
+#7 14.18 Selecting previously unselected package python3.10-minimal.
+#7 14.18 Preparing to unpack .../python3.10-minimal_3.10.12-1~22.04.19_amd64.deb ...
+#7 14.18 Unpacking python3.10-minimal (3.10.12-1~22.04.19) ...
+#7 14.23 Setting up libpython3.10-minimal:amd64 (3.10.12-1~22.04.19) ...
+#7 14.23 Setting up libexpat1:amd64 (2.4.7-1ubuntu0.13) ...
+#7 14.23 Setting up python3.10-minimal (3.10.12-1~22.04.19) ...
+#7 14.78 Selecting previously unselected package python3-minimal.
+#7 14.78 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 4697 files and directories currently installed.)
+#7 14.78 Preparing to unpack .../0-python3-minimal_3.10.6-1~22.04.1_amd64.deb ...
+#7 14.83 Unpacking python3-minimal (3.10.6-1~22.04.1) ...
+#7 14.84 Selecting previously unselected package media-types.
+#7 14.84 Preparing to unpack .../1-media-types_7.0.0_all.deb ...
+#7 14.84 Unpacking media-types (7.0.0) ...
+#7 14.86 Selecting previously unselected package libmpdec3:amd64.
+#7 14.86 Preparing to unpack .../2-libmpdec3_2.5.1-2build2_amd64.deb ...
+#7 14.86 Unpacking libmpdec3:amd64 (2.5.1-2build2) ...
+#7 14.87 Selecting previously unselected package readline-common.
+#7 14.87 Preparing to unpack .../3-readline-common_8.1.2-1_all.deb ...
+#7 14.87 Unpacking readline-common (8.1.2-1) ...
+#7 14.89 Selecting previously unselected package libreadline8:amd64.
+#7 14.89 Preparing to unpack .../4-libreadline8_8.1.2-1_amd64.deb ...
+#7 14.89 Unpacking libreadline8:amd64 (8.1.2-1) ...
+#7 14.90 Selecting previously unselected package libsqlite3-0:amd64.
+#7 14.91 Preparing to unpack .../5-libsqlite3-0_3.37.2-2ubuntu0.10_amd64.deb ...
+#7 14.91 Unpacking libsqlite3-0:amd64 (3.37.2-2ubuntu0.10) ...
+#7 14.92 Selecting previously unselected package libpython3.10-stdlib:amd64.
+#7 14.93 Preparing to unpack .../6-libpython3.10-stdlib_3.10.12-1~22.04.19_amd64.deb ...
+#7 14.93 Unpacking libpython3.10-stdlib:amd64 (3.10.12-1~22.04.19) ...
+#7 15.02 Selecting previously unselected package python3.10.
+#7 15.02 Preparing to unpack .../7-python3.10_3.10.12-1~22.04.19_amd64.deb ...
+#7 15.02 Unpacking python3.10 (3.10.12-1~22.04.19) ...
+#7 15.03 Selecting previously unselected package libpython3-stdlib:amd64.
+#7 15.03 Preparing to unpack .../8-libpython3-stdlib_3.10.6-1~22.04.1_amd64.deb ...
+#7 15.03 Unpacking libpython3-stdlib:amd64 (3.10.6-1~22.04.1) ...
+#7 15.05 Setting up python3-minimal (3.10.6-1~22.04.1) ...
+#7 15.18 Selecting previously unselected package python3.
+#7 15.18 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 5127 files and directories currently installed.)
+#7 15.19 Preparing to unpack .../00-python3_3.10.6-1~22.04.1_amd64.deb ...
+#7 15.19 Unpacking python3 (3.10.6-1~22.04.1) ...
+#7 15.21 Selecting previously unselected package perl-modules-5.34.
+#7 15.21 Preparing to unpack .../01-perl-modules-5.34_5.34.0-3ubuntu1.12_all.deb ...
+#7 15.21 Unpacking perl-modules-5.34 (5.34.0-3ubuntu1.12) ...
+#7 15.49 Selecting previously unselected package libgdbm6:amd64.
+#7 15.49 Preparing to unpack .../02-libgdbm6_1.23-1_amd64.deb ...
+#7 15.49 Unpacking libgdbm6:amd64 (1.23-1) ...
+#7 15.50 Selecting previously unselected package libgdbm-compat4:amd64.
+#7 15.51 Preparing to unpack .../03-libgdbm-compat4_1.23-1_amd64.deb ...
+#7 15.51 Unpacking libgdbm-compat4:amd64 (1.23-1) ...
+#7 15.52 Selecting previously unselected package libperl5.34:amd64.
+#7 15.52 Preparing to unpack .../04-libperl5.34_5.34.0-3ubuntu1.12_amd64.deb ...
+#7 15.52 Unpacking libperl5.34:amd64 (5.34.0-3ubuntu1.12) ...
+#7 15.70 Selecting previously unselected package perl.
+#7 15.70 Preparing to unpack .../05-perl_5.34.0-3ubuntu1.12_amd64.deb ...
+#7 15.71 Unpacking perl (5.34.0-3ubuntu1.12) ...
+#7 15.73 Selecting previously unselected package openssl.
+#7 15.73 Preparing to unpack .../06-openssl_3.0.2-0ubuntu1.31_amd64.deb ...
+#7 15.73 Unpacking openssl (3.0.2-0ubuntu1.31) ...
+#7 15.77 Selecting previously unselected package ca-certificates.
+#7 15.77 Preparing to unpack .../07-ca-certificates_20261130ubuntu0.22.04.1_all.deb ...
+#7 15.77 Unpacking ca-certificates (20261130ubuntu0.22.04.1) ...
+#7 15.81 Selecting previously unselected package python3-pkg-resources.
+#7 15.81 Preparing to unpack .../08-python3-pkg-resources_59.6.0-1.2ubuntu0.22.04.4_all.deb ...
+#7 15.81 Unpacking python3-pkg-resources (59.6.0-1.2ubuntu0.22.04.4) ...
+#7 15.83 Selecting previously unselected package libnghttp2-14:amd64.
+#7 15.83 Preparing to unpack .../09-libnghttp2-14_1.43.0-1ubuntu0.5_amd64.deb ...
+#7 15.83 Unpacking libnghttp2-14:amd64 (1.43.0-1ubuntu0.5) ...
+#7 15.84 Selecting previously unselected package libpsl5:amd64.
+#7 15.85 Preparing to unpack .../10-libpsl5_0.21.0-1.2build2_amd64.deb ...
+#7 15.85 Unpacking libpsl5:amd64 (0.21.0-1.2build2) ...
+#7 15.86 Selecting previously unselected package xz-utils.
+#7 15.86 Preparing to unpack .../11-xz-utils_5.2.5-2ubuntu1.2_amd64.deb ...
+#7 15.86 Unpacking xz-utils (5.2.5-2ubuntu1.2) ...
+#7 15.88 Selecting previously unselected package binutils-common:amd64.
+#7 15.88 Preparing to unpack .../12-binutils-common_2.38-4ubuntu2.14_amd64.deb ...
+#7 15.88 Unpacking binutils-common:amd64 (2.38-4ubuntu2.14) ...
+#7 15.90 Selecting previously unselected package libbinutils:amd64.
+#7 15.90 Preparing to unpack .../13-libbinutils_2.38-4ubuntu2.14_amd64.deb ...
+#7 15.90 Unpacking libbinutils:amd64 (2.38-4ubuntu2.14) ...
+#7 15.92 Selecting previously unselected package libctf-nobfd0:amd64.
+#7 15.92 Preparing to unpack .../14-libctf-nobfd0_2.38-4ubuntu2.14_amd64.deb ...
+#7 15.92 Unpacking libctf-nobfd0:amd64 (2.38-4ubuntu2.14) ...
+#7 15.94 Selecting previously unselected package libctf0:amd64.
+#7 15.94 Preparing to unpack .../15-libctf0_2.38-4ubuntu2.14_amd64.deb ...
+#7 15.94 Unpacking libctf0:amd64 (2.38-4ubuntu2.14) ...
+#7 15.95 Selecting previously unselected package binutils-x86-64-linux-gnu.
+#7 15.95 Preparing to unpack .../16-binutils-x86-64-linux-gnu_2.38-4ubuntu2.14_amd64.deb ...
+#7 15.96 Unpacking binutils-x86-64-linux-gnu (2.38-4ubuntu2.14) ...
+#7 16.04 Selecting previously unselected package binutils.
+#7 16.04 Preparing to unpack .../17-binutils_2.38-4ubuntu2.14_amd64.deb ...
+#7 16.04 Unpacking binutils (2.38-4ubuntu2.14) ...
+#7 16.05 Selecting previously unselected package libc-dev-bin.
+#7 16.06 Preparing to unpack .../18-libc-dev-bin_2.35-0ubuntu3.19_amd64.deb ...
+#7 16.06 Unpacking libc-dev-bin (2.35-0ubuntu3.19) ...
+#7 16.07 Selecting previously unselected package linux-libc-dev:amd64.
+#7 16.07 Preparing to unpack .../19-linux-libc-dev_5.15.0-208.218_amd64.deb ...
+#7 16.07 Unpacking linux-libc-dev:amd64 (5.15.0-208.218) ...
+#7 16.27 Selecting previously unselected package libcrypt-dev:amd64.
+#7 16.27 Preparing to unpack .../20-libcrypt-dev_1%3a4.4.27-1_amd64.deb ...
+#7 16.27 Unpacking libcrypt-dev:amd64 (1:4.4.27-1) ...
+#7 16.29 Selecting previously unselected package rpcsvc-proto.
+#7 16.29 Preparing to unpack .../21-rpcsvc-proto_1.4.2-0ubuntu6_amd64.deb ...
+#7 16.29 Unpacking rpcsvc-proto (1.4.2-0ubuntu6) ...
+#7 16.31 Selecting previously unselected package libtirpc-dev:amd64.
+#7 16.31 Preparing to unpack .../22-libtirpc-dev_1.3.2-2ubuntu0.1_amd64.deb ...
+#7 16.31 Unpacking libtirpc-dev:amd64 (1.3.2-2ubuntu0.1) ...
+#7 16.33 Selecting previously unselected package libnsl-dev:amd64.
+#7 16.33 Preparing to unpack .../23-libnsl-dev_1.3.0-2build2_amd64.deb ...
+#7 16.34 Unpacking libnsl-dev:amd64 (1.3.0-2build2) ...
+#7 16.35 Selecting previously unselected package libc6-dev:amd64.
+#7 16.35 Preparing to unpack .../24-libc6-dev_2.35-0ubuntu3.19_amd64.deb ...
+#7 16.35 Unpacking libc6-dev:amd64 (2.35-0ubuntu3.19) ...
+#7 16.49 Selecting previously unselected package gcc-11-base:amd64.
+#7 16.49 Preparing to unpack .../25-gcc-11-base_11.4.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 16.49 Unpacking gcc-11-base:amd64 (11.4.0-1ubuntu1~22.04.5) ...
+#7 16.51 Selecting previously unselected package libisl23:amd64.
+#7 16.51 Preparing to unpack .../26-libisl23_0.24-2build1_amd64.deb ...
+#7 16.51 Unpacking libisl23:amd64 (0.24-2build1) ...
+#7 16.53 Selecting previously unselected package libmpfr6:amd64.
+#7 16.53 Preparing to unpack .../27-libmpfr6_4.1.0-3build3_amd64.deb ...
+#7 16.53 Unpacking libmpfr6:amd64 (4.1.0-3build3) ...
+#7 16.56 Selecting previously unselected package libmpc3:amd64.
+#7 16.56 Preparing to unpack .../28-libmpc3_1.2.1-2build1_amd64.deb ...
+#7 16.56 Unpacking libmpc3:amd64 (1.2.1-2build1) ...
+#7 16.57 Selecting previously unselected package cpp-11.
+#7 16.57 Preparing to unpack .../29-cpp-11_11.4.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 16.57 Unpacking cpp-11 (11.4.0-1ubuntu1~22.04.5) ...
+#7 16.70 Selecting previously unselected package cpp.
+#7 16.70 Preparing to unpack .../30-cpp_4%3a11.2.0-1ubuntu1_amd64.deb ...
+#7 16.70 Unpacking cpp (4:11.2.0-1ubuntu1) ...
+#7 16.72 Selecting previously unselected package libcc1-0:amd64.
+#7 16.72 Preparing to unpack .../31-libcc1-0_12.3.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 16.72 Unpacking libcc1-0:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 16.73 Selecting previously unselected package libgomp1:amd64.
+#7 16.73 Preparing to unpack .../32-libgomp1_12.3.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 16.73 Unpacking libgomp1:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 16.75 Selecting previously unselected package libitm1:amd64.
+#7 16.75 Preparing to unpack .../33-libitm1_12.3.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 16.75 Unpacking libitm1:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 16.76 Selecting previously unselected package libatomic1:amd64.
+#7 16.76 Preparing to unpack .../34-libatomic1_12.3.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 16.77 Unpacking libatomic1:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 16.78 Selecting previously unselected package libasan6:amd64.
+#7 16.78 Preparing to unpack .../35-libasan6_11.4.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 16.78 Unpacking libasan6:amd64 (11.4.0-1ubuntu1~22.04.5) ...
+#7 16.82 Selecting previously unselected package liblsan0:amd64.
+#7 16.83 Preparing to unpack .../36-liblsan0_12.3.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 16.83 Unpacking liblsan0:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 16.85 Selecting previously unselected package libtsan0:amd64.
+#7 16.85 Preparing to unpack .../37-libtsan0_11.4.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 16.85 Unpacking libtsan0:amd64 (11.4.0-1ubuntu1~22.04.5) ...
+#7 16.90 Selecting previously unselected package libubsan1:amd64.
+#7 16.91 Preparing to unpack .../38-libubsan1_12.3.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 16.91 Unpacking libubsan1:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 16.93 Selecting previously unselected package libquadmath0:amd64.
+#7 16.93 Preparing to unpack .../39-libquadmath0_12.3.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 16.93 Unpacking libquadmath0:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 16.95 Selecting previously unselected package libgcc-11-dev:amd64.
+#7 16.95 Preparing to unpack .../40-libgcc-11-dev_11.4.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 16.95 Unpacking libgcc-11-dev:amd64 (11.4.0-1ubuntu1~22.04.5) ...
+#7 17.04 Selecting previously unselected package gcc-11.
+#7 17.04 Preparing to unpack .../41-gcc-11_11.4.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 17.04 Unpacking gcc-11 (11.4.0-1ubuntu1~22.04.5) ...
+#7 17.26 Selecting previously unselected package gcc.
+#7 17.27 Preparing to unpack .../42-gcc_4%3a11.2.0-1ubuntu1_amd64.deb ...
+#7 17.27 Unpacking gcc (4:11.2.0-1ubuntu1) ...
+#7 17.28 Selecting previously unselected package libstdc++-11-dev:amd64.
+#7 17.28 Preparing to unpack .../43-libstdc++-11-dev_11.4.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 17.28 Unpacking libstdc++-11-dev:amd64 (11.4.0-1ubuntu1~22.04.5) ...
+#7 17.50 Selecting previously unselected package g++-11.
+#7 17.50 Preparing to unpack .../44-g++-11_11.4.0-1ubuntu1~22.04.5_amd64.deb ...
+#7 17.50 Unpacking g++-11 (11.4.0-1ubuntu1~22.04.5) ...
+#7 17.64 Selecting previously unselected package g++.
+#7 17.64 Preparing to unpack .../45-g++_4%3a11.2.0-1ubuntu1_amd64.deb ...
+#7 17.64 Unpacking g++ (4:11.2.0-1ubuntu1) ...
+#7 17.66 Selecting previously unselected package make.
+#7 17.66 Preparing to unpack .../46-make_4.3-4.1build1_amd64.deb ...
+#7 17.66 Unpacking make (4.3-4.1build1) ...
+#7 17.67 Selecting previously unselected package libdpkg-perl.
+#7 17.67 Preparing to unpack .../47-libdpkg-perl_1.21.1ubuntu2.7_all.deb ...
+#7 17.68 Unpacking libdpkg-perl (1.21.1ubuntu2.7) ...
+#7 17.71 Selecting previously unselected package bzip2.
+#7 17.71 Preparing to unpack .../48-bzip2_1.0.8-5ubuntu0.1_amd64.deb ...
+#7 17.71 Unpacking bzip2 (1.0.8-5ubuntu0.1) ...
+#7 17.72 Selecting previously unselected package patch.
+#7 17.73 Preparing to unpack .../49-patch_2.7.6-7ubuntu0.22.04.2_amd64.deb ...
+#7 17.73 Unpacking patch (2.7.6-7ubuntu0.22.04.2) ...
+#7 17.74 Selecting previously unselected package lto-disabled-list.
+#7 17.74 Preparing to unpack .../50-lto-disabled-list_24_all.deb ...
+#7 17.74 Unpacking lto-disabled-list (24) ...
+#7 17.75 Selecting previously unselected package dpkg-dev.
+#7 17.76 Preparing to unpack .../51-dpkg-dev_1.21.1ubuntu2.7_all.deb ...
+#7 17.76 Unpacking dpkg-dev (1.21.1ubuntu2.7) ...
+#7 17.79 Selecting previously unselected package build-essential.
+#7 17.79 Preparing to unpack .../52-build-essential_12.9ubuntu3_amd64.deb ...
+#7 17.79 Unpacking build-essential (12.9ubuntu3) ...
+#7 17.81 Selecting previously unselected package libbrotli1:amd64.
+#7 17.81 Preparing to unpack .../53-libbrotli1_1.0.9-2ubuntu0.1_amd64.deb ...
+#7 17.81 Unpacking libbrotli1:amd64 (1.0.9-2ubuntu0.1) ...
+#7 17.83 Selecting previously unselected package libsasl2-modules-db:amd64.
+#7 17.83 Preparing to unpack .../54-libsasl2-modules-db_2.1.27+dfsg2-3ubuntu1.4_amd64.deb ...
+#7 17.83 Unpacking libsasl2-modules-db:amd64 (2.1.27+dfsg2-3ubuntu1.4) ...
+#7 17.84 Selecting previously unselected package libsasl2-2:amd64.
+#7 17.84 Preparing to unpack .../55-libsasl2-2_2.1.27+dfsg2-3ubuntu1.4_amd64.deb ...
+#7 17.84 Unpacking libsasl2-2:amd64 (2.1.27+dfsg2-3ubuntu1.4) ...
+#7 17.86 Selecting previously unselected package libldap-2.5-0:amd64.
+#7 17.86 Preparing to unpack .../56-libldap-2.5-0_2.5.20+dfsg-0ubuntu0.22.04.1_amd64.deb ...
+#7 17.86 Unpacking libldap-2.5-0:amd64 (2.5.20+dfsg-0ubuntu0.22.04.1) ...
+#7 17.88 Selecting previously unselected package librtmp1:amd64.
+#7 17.88 Preparing to unpack .../57-librtmp1_2.4+20151223.gitfa8646d.1-2build4_amd64.deb ...
+#7 17.88 Unpacking librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2build4) ...
+#7 17.89 Selecting previously unselected package libssh-4:amd64.
+#7 17.90 Preparing to unpack .../58-libssh-4_0.9.6-2ubuntu0.22.04.9_amd64.deb ...
+#7 17.90 Unpacking libssh-4:amd64 (0.9.6-2ubuntu0.22.04.9) ...
+#7 17.91 Selecting previously unselected package libcurl4:amd64.
+#7 17.91 Preparing to unpack .../59-libcurl4_7.81.0-1ubuntu1.30_amd64.deb ...
+#7 17.91 Unpacking libcurl4:amd64 (7.81.0-1ubuntu1.30) ...
+#7 17.93 Selecting previously unselected package curl.
+#7 17.93 Preparing to unpack .../60-curl_7.81.0-1ubuntu1.30_amd64.deb ...
+#7 17.93 Unpacking curl (7.81.0-1ubuntu1.30) ...
+#7 17.95 Selecting previously unselected package libcurl3-gnutls:amd64.
+#7 17.95 Preparing to unpack .../61-libcurl3-gnutls_7.81.0-1ubuntu1.30_amd64.deb ...
+#7 17.95 Unpacking libcurl3-gnutls:amd64 (7.81.0-1ubuntu1.30) ...
+#7 17.97 Selecting previously unselected package liberror-perl.
+#7 17.97 Preparing to unpack .../62-liberror-perl_0.17029-1_all.deb ...
+#7 17.97 Unpacking liberror-perl (0.17029-1) ...
+#7 17.98 Selecting previously unselected package git-man.
+#7 17.98 Preparing to unpack .../63-git-man_1%3a2.34.1-1ubuntu1.20_all.deb ...
+#7 17.98 Unpacking git-man (1:2.34.1-1ubuntu1.20) ...
+#7 18.01 Selecting previously unselected package git.
+#7 18.01 Preparing to unpack .../64-git_1%3a2.34.1-1ubuntu1.20_amd64.deb ...
+#7 18.02 Unpacking git (1:2.34.1-1ubuntu1.20) ...
+#7 18.15 Selecting previously unselected package python3-lib2to3.
+#7 18.16 Preparing to unpack .../65-python3-lib2to3_3.10.8-1~22.04_all.deb ...
+#7 18.16 Unpacking python3-lib2to3 (3.10.8-1~22.04) ...
+#7 18.20 Selecting previously unselected package python3-distutils.
+#7 18.20 Preparing to unpack .../66-python3-distutils_3.10.8-1~22.04_all.deb ...
+#7 18.20 Unpacking python3-distutils (3.10.8-1~22.04) ...
+#7 18.23 Selecting previously unselected package python3-setuptools.
+#7 18.23 Preparing to unpack .../67-python3-setuptools_59.6.0-1.2ubuntu0.22.04.4_all.deb ...
+#7 18.23 Unpacking python3-setuptools (59.6.0-1.2ubuntu0.22.04.4) ...
+#7 18.27 Selecting previously unselected package python3-wheel.
+#7 18.28 Preparing to unpack .../68-python3-wheel_0.37.1-2ubuntu0.22.04.1_all.deb ...
+#7 18.28 Unpacking python3-wheel (0.37.1-2ubuntu0.22.04.1) ...
+#7 18.29 Selecting previously unselected package python3-pip.
+#7 18.30 Preparing to unpack .../69-python3-pip_22.0.2+dfsg-1ubuntu0.7_all.deb ...
+#7 18.30 Unpacking python3-pip (22.0.2+dfsg-1ubuntu0.7) ...
+#7 18.43 Selecting previously unselected package python3-pip-whl.
+#7 18.43 Preparing to unpack .../70-python3-pip-whl_22.0.2+dfsg-1ubuntu0.7_all.deb ...
+#7 18.43 Unpacking python3-pip-whl (22.0.2+dfsg-1ubuntu0.7) ...
+#7 18.45 Selecting previously unselected package python3-setuptools-whl.
+#7 18.45 Preparing to unpack .../71-python3-setuptools-whl_59.6.0-1.2ubuntu0.22.04.4_all.deb ...
+#7 18.46 Unpacking python3-setuptools-whl (59.6.0-1.2ubuntu0.22.04.4) ...
+#7 18.47 Selecting previously unselected package python3.10-venv.
+#7 18.47 Preparing to unpack .../72-python3.10-venv_3.10.12-1~22.04.19_amd64.deb ...
+#7 18.47 Unpacking python3.10-venv (3.10.12-1~22.04.19) ...
+#7 18.49 Selecting previously unselected package python3-venv.
+#7 18.49 Preparing to unpack .../73-python3-venv_3.10.6-1~22.04.1_amd64.deb ...
+#7 18.49 Unpacking python3-venv (3.10.6-1~22.04.1) ...
+#7 18.52 Setting up media-types (7.0.0) ...
+#7 18.53 Setting up gcc-11-base:amd64 (11.4.0-1ubuntu1~22.04.5) ...
+#7 18.53 Setting up python3-setuptools-whl (59.6.0-1.2ubuntu0.22.04.4) ...
+#7 18.53 Setting up lto-disabled-list (24) ...
+#7 18.53 Setting up libpsl5:amd64 (0.21.0-1.2build2) ...
+#7 18.53 Setting up libbrotli1:amd64 (1.0.9-2ubuntu0.1) ...
+#7 18.53 Setting up libsqlite3-0:amd64 (3.37.2-2ubuntu0.10) ...
+#7 18.54 Setting up binutils-common:amd64 (2.38-4ubuntu2.14) ...
+#7 18.54 Setting up libnghttp2-14:amd64 (1.43.0-1ubuntu0.5) ...
+#7 18.54 Setting up linux-libc-dev:amd64 (5.15.0-208.218) ...
+#7 18.54 Setting up libctf-nobfd0:amd64 (2.38-4ubuntu2.14) ...
+#7 18.54 Setting up libgomp1:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 18.54 Setting up perl-modules-5.34 (5.34.0-3ubuntu1.12) ...
+#7 18.55 Setting up bzip2 (1.0.8-5ubuntu0.1) ...
+#7 18.55 Setting up libasan6:amd64 (11.4.0-1ubuntu1~22.04.5) ...
+#7 18.55 Setting up libsasl2-modules-db:amd64 (2.1.27+dfsg2-3ubuntu1.4) ...
+#7 18.55 Setting up libtirpc-dev:amd64 (1.3.2-2ubuntu0.1) ...
+#7 18.55 Setting up rpcsvc-proto (1.4.2-0ubuntu6) ...
+#7 18.55 Setting up make (4.3-4.1build1) ...
+#7 18.56 Setting up libmpfr6:amd64 (4.1.0-3build3) ...
+#7 18.56 Setting up librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2build4) ...
+#7 18.56 Setting up xz-utils (5.2.5-2ubuntu1.2) ...
+#7 18.56 update-alternatives: using /usr/bin/xz to provide /usr/bin/lzma (lzma) in auto mode
+#7 18.56 update-alternatives: warning: skip creation of /usr/share/man/man1/lzma.1.gz because associated file /usr/share/man/man1/xz.1.gz (of link group lzma) doesn't exist
+#7 18.56 update-alternatives: warning: skip creation of /usr/share/man/man1/unlzma.1.gz because associated file /usr/share/man/man1/unxz.1.gz (of link group lzma) doesn't exist
+#7 18.56 update-alternatives: warning: skip creation of /usr/share/man/man1/lzcat.1.gz because associated file /usr/share/man/man1/xzcat.1.gz (of link group lzma) doesn't exist
+#7 18.56 update-alternatives: warning: skip creation of /usr/share/man/man1/lzmore.1.gz because associated file /usr/share/man/man1/xzmore.1.gz (of link group lzma) doesn't exist
+#7 18.56 update-alternatives: warning: skip creation of /usr/share/man/man1/lzless.1.gz because associated file /usr/share/man/man1/xzless.1.gz (of link group lzma) doesn't exist
+#7 18.56 update-alternatives: warning: skip creation of /usr/share/man/man1/lzdiff.1.gz because associated file /usr/share/man/man1/xzdiff.1.gz (of link group lzma) doesn't exist
+#7 18.56 update-alternatives: warning: skip creation of /usr/share/man/man1/lzcmp.1.gz because associated file /usr/share/man/man1/xzcmp.1.gz (of link group lzma) doesn't exist
+#7 18.56 update-alternatives: warning: skip creation of /usr/share/man/man1/lzgrep.1.gz because associated file /usr/share/man/man1/xzgrep.1.gz (of link group lzma) doesn't exist
+#7 18.56 update-alternatives: warning: skip creation of /usr/share/man/man1/lzegrep.1.gz because associated file /usr/share/man/man1/xzegrep.1.gz (of link group lzma) doesn't exist
+#7 18.56 update-alternatives: warning: skip creation of /usr/share/man/man1/lzfgrep.1.gz because associated file /usr/share/man/man1/xzfgrep.1.gz (of link group lzma) doesn't exist
+#7 18.57 Setting up libquadmath0:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 18.57 Setting up libmpc3:amd64 (1.2.1-2build1) ...
+#7 18.57 Setting up libatomic1:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 18.57 Setting up patch (2.7.6-7ubuntu0.22.04.2) ...
+#7 18.57 Setting up libsasl2-2:amd64 (2.1.27+dfsg2-3ubuntu1.4) ...
+#7 18.58 Setting up libssh-4:amd64 (0.9.6-2ubuntu0.22.04.9) ...
+#7 18.58 Setting up libubsan1:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 18.58 Setting up libnsl-dev:amd64 (1.3.0-2build2) ...
+#7 18.58 Setting up libcrypt-dev:amd64 (1:4.4.27-1) ...
+#7 18.58 Setting up libmpdec3:amd64 (2.5.1-2build2) ...
+#7 18.58 Setting up git-man (1:2.34.1-1ubuntu1.20) ...
+#7 18.59 Setting up libbinutils:amd64 (2.38-4ubuntu2.14) ...
+#7 18.59 Setting up libisl23:amd64 (0.24-2build1) ...
+#7 18.59 Setting up libc-dev-bin (2.35-0ubuntu3.19) ...
+#7 18.59 Setting up openssl (3.0.2-0ubuntu1.31) ...
+#7 18.59 Setting up readline-common (8.1.2-1) ...
+#7 18.60 Setting up libcc1-0:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 18.60 Setting up liblsan0:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 18.60 Setting up libitm1:amd64 (12.3.0-1ubuntu1~22.04.5) ...
+#7 18.60 Setting up libgdbm6:amd64 (1.23-1) ...
+#7 18.61 Setting up libtsan0:amd64 (11.4.0-1ubuntu1~22.04.5) ...
+#7 18.61 Setting up libctf0:amd64 (2.38-4ubuntu2.14) ...
+#7 18.61 Setting up cpp-11 (11.4.0-1ubuntu1~22.04.5) ...
+#7 18.61 Setting up libreadline8:amd64 (8.1.2-1) ...
+#7 18.61 Setting up libldap-2.5-0:amd64 (2.5.20+dfsg-0ubuntu0.22.04.1) ...
+#7 18.61 Setting up libpython3.10-stdlib:amd64 (3.10.12-1~22.04.19) ...
+#7 18.62 Setting up ca-certificates (20261130ubuntu0.22.04.1) ...
+#7 19.01 Clearing symlinks in /etc/ssl/certs...
+#7 19.01 done.
+#7 19.01 Updating certificates in /etc/ssl/certs...
+#7 19.51 112 added, 0 removed; done.
+#7 19.53 Setting up libgdbm-compat4:amd64 (1.23-1) ...
+#7 19.53 Setting up libgcc-11-dev:amd64 (11.4.0-1ubuntu1~22.04.5) ...
+#7 19.53 Setting up cpp (4:11.2.0-1ubuntu1) ...
+#7 19.53 Setting up libcurl4:amd64 (7.81.0-1ubuntu1.30) ...
+#7 19.53 Setting up libc6-dev:amd64 (2.35-0ubuntu3.19) ...
+#7 19.54 Setting up curl (7.81.0-1ubuntu1.30) ...
+#7 19.54 Setting up libpython3-stdlib:amd64 (3.10.6-1~22.04.1) ...
+#7 19.54 Setting up binutils-x86-64-linux-gnu (2.38-4ubuntu2.14) ...
+#7 19.54 Setting up libperl5.34:amd64 (5.34.0-3ubuntu1.12) ...
+#7 19.54 Setting up python3.10 (3.10.12-1~22.04.19) ...
+#7 20.10 Setting up python3-pip-whl (22.0.2+dfsg-1ubuntu0.7) ...
+#7 20.10 Setting up libcurl3-gnutls:amd64 (7.81.0-1ubuntu1.30) ...
+#7 20.10 Setting up python3 (3.10.6-1~22.04.1) ...
+#7 20.18 Setting up binutils (2.38-4ubuntu2.14) ...
+#7 20.19 Setting up perl (5.34.0-3ubuntu1.12) ...
+#7 20.20 Setting up libdpkg-perl (1.21.1ubuntu2.7) ...
+#7 20.20 Setting up libstdc++-11-dev:amd64 (11.4.0-1ubuntu1~22.04.5) ...
+#7 20.20 Setting up gcc-11 (11.4.0-1ubuntu1~22.04.5) ...
+#7 20.20 Setting up python3-lib2to3 (3.10.8-1~22.04) ...
+#7 20.29 Setting up python3-pkg-resources (59.6.0-1.2ubuntu0.22.04.4) ...
+#7 20.45 Setting up python3-distutils (3.10.8-1~22.04) ...
+#7 20.55 Setting up python3.10-venv (3.10.12-1~22.04.19) ...
+#7 20.60 Setting up python3-setuptools (59.6.0-1.2ubuntu0.22.04.4) ...
+#7 20.88 Setting up g++-11 (11.4.0-1ubuntu1~22.04.5) ...
+#7 20.89 Setting up python3-wheel (0.37.1-2ubuntu0.22.04.1) ...
+#7 21.00 Setting up gcc (4:11.2.0-1ubuntu1) ...
+#7 21.01 Setting up dpkg-dev (1.21.1ubuntu2.7) ...
+#7 21.01 Setting up liberror-perl (0.17029-1) ...
+#7 21.02 Setting up python3-venv (3.10.6-1~22.04.1) ...
+#7 21.02 Setting up git (1:2.34.1-1ubuntu1.20) ...
+#7 21.02 Setting up python3-pip (22.0.2+dfsg-1ubuntu0.7) ...
+#7 21.95 Setting up g++ (4:11.2.0-1ubuntu1) ...
+#7 21.97 update-alternatives: using /usr/bin/g++ to provide /usr/bin/c++ (c++) in auto mode
+#7 21.97 update-alternatives: warning: skip creation of /usr/share/man/man1/c++.1.gz because associated file /usr/share/man/man1/g++.1.gz (of link group c++) doesn't exist
+#7 21.97 Setting up build-essential (12.9ubuntu3) ...
+#7 21.99 Processing triggers for libc-bin (2.35-0ubuntu3.18) ...
+#7 22.01 Processing triggers for ca-certificates (20261130ubuntu0.22.04.1) ...
+#7 22.01 Updating certificates in /etc/ssl/certs...
+#7 22.41 0 added, 0 removed; done.
+#7 22.41 Running hooks in /etc/ca-certificates/update.d...
+#7 22.41 done.
+#7 DONE 23.1s
+
+#8 [3/7] RUN ["bash", "-c", "curl -fsSL https://github.com/conda-forge/miniforge/releases/download/26.9.4-2/Miniforge3-Linux-x86_64.sh -o /tmp/miniforge.sh && echo 'bbaf16b3897da24c4be50315934ba74848f617b4495982841d6a0a60e0edbbdf  /tmp/miniforge.sh' | sha256sum -c - && bash /tmp/miniforge.sh -b -p /opt/conda && rm /tmp/miniforge.sh && echo 'export PATH=/opt/conda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' > /etc/profile.d/00-strhub-conda.sh && ln -s /opt/conda/etc/profile.d/conda.sh /etc/profile.d/conda.sh"]
+#8 1.138 /tmp/miniforge.sh: OK
+#8 1.161 PREFIX=/opt/conda
+#8 1.484 Unpacking bootstrapper...
+#8 1.602 Unpacking payload...
+#8 2.015 Extracting ca-certificates-2026.10.23-hbd8a1cb_0.conda
+#8 2.021 Extracting libgomp-16.2.0-he0feb66_7.conda
+#8 2.054 Extracting libzlib-1.3.2-h25fd6f3_3.conda
+#8 2.056 Extracting nlohmann_json-abi-3.12.0-h0f90c79_2.conda
+#8 2.058 Extracting pybind11-abi-11-hc364b38_1.conda
+#8 2.060 Extracting python_abi-3.14-9_cp314.conda
+#8 2.061 Extracting tzdata-2026e-h5d301ff_0.conda
+#8 2.110 Extracting _openmp_mutex-4.5-20_gnu.conda
+#8 2.115 Extracting zstd-1.5.7-hb78ec9c_7.conda
+#8 2.122 Extracting ld_impl_linux-64-2.46.1-default_hbd61a6d_103.conda
+#8 2.134 Extracting libgcc-16.2.0-ha9f2e26_7.conda
+#8 2.151 Extracting bzip2-1.0.8-hda65f42_10.conda
+#8 2.157 Extracting c-ares-1.34.9-hebe6cf0_0.conda
+#8 2.173 Extracting keyutils-1.6.3-h7cc23a3_1.conda
+#8 2.181 Extracting libev-4.33-h280c20c_3.conda
+#8 2.183 Extracting libexpat-2.9.0-hd2095e1_0.conda
+#8 2.185 Extracting libffi-3.7.0-h81df57d_1.conda
+#8 2.188 Extracting libiconv-1.18-h0cb94f2_3.conda
+#8 2.205 Extracting liblzma-5.8.3-hb03c661_1.conda
+#8 2.208 Extracting libmpdec-4.0.0-hb03c661_2.conda
+#8 2.211 Extracting libpython-3.14.10-hd51c5da_100_cp314.conda
+#8 2.320 Extracting libstdcxx-16.2.0-h934c35e_7.conda
+#8 2.390 Extracting libuuid-2.42.4-hcfc3c73_1.conda
+#8 2.392 Extracting lzo-2.10-hebe6cf0_1003.conda
+#8 2.397 Extracting ncurses-6.6-hdb14827_1.conda
+#8 2.646 Extracting openssl-3.6.5-h781a0a9_0.conda
+#8 2.688 Extracting reproc-14.2.8.post0-hee9eb32_0.conda
+#8 2.692 Extracting tk-8.6.13-noxft_h1df4ec4_4.conda
+#8 2.755 Extracting cpp-expected-1.3.1-h171cf75_1.conda
+#8 2.758 Extracting fmt-12.1.0-h76c4fd7_1.conda
+#8 2.763 Extracting icu-78.3-py310h44b86e0_2.conda
+#8 2.880 Extracting libedit-3.1.20260512-pl5321h373387f_0.conda
+#8 2.886 Extracting libmsgpack-c-6.1.0-h54a6638_7.conda
+#8 2.889 Extracting libnghttp2-1.71.0-hc5e5977_0.conda
+#8 2.897 Extracting libsolv-0.7.41-h72ddc62_0.conda
+#8 2.906 Extracting libssh2-1.11.1-h6154650_1.conda
+#8 2.928 Extracting lz4-c-1.10.0-hee9eb32_2.conda
+#8 2.933 Extracting readline-8.3-hd6e31c0_1.conda
+#8 2.940 Extracting reproc-cpp-14.2.8.post0-h1c70be6_0.conda
+#8 2.944 Extracting simdjson-5.0.6-h4dbf13b_0.conda
+#8 2.958 Extracting yaml-cpp-0.8.0-h54a6638_1.conda
+#8 2.965 Extracting krb5-1.22.2-hbc21106_2.conda
+#8 2.992 Extracting libpsl-0.23.1-hd9e3e90_1.conda
+#8 2.994 Extracting libsqlite-3.54.1-h13e7031_0.conda
+#8 3.003 Extracting libxml2-16-2.15.4-hf3af7cc_1.conda
+#8 3.009 Extracting spdlog-1.17.0-hb6aa676_2.conda
+#8 3.021 Extracting libcurl-8.23.0-ha042cf0_0.conda
+#8 3.027 Extracting libxml2-2.15.4-h7df9aa5_1.conda
+#8 3.030 Extracting python-3.14.10-hcd007b5_100_cp314.conda
+#8 3.458 Extracting libarchive-3.8.11-gpl_h3152399_100.conda
+#8 3.475 Extracting tomli-2.5.0-pyh5ded981_0.conda
+#8 3.478 Extracting tomli-w-1.2.0-pyhd8ed1ab_0.conda
+#8 3.480 Extracting libmamba-2.9.0-py314h6ba947b_3.conda
+#8 3.513 Extracting menuinst-2.5.2-pyhba3e0a1_4.conda
+#8 3.520 Extracting archspec-0.2.6-pyhd8ed1ab_0.conda
+#8 3.530 Extracting backports.zstd-1.8.0-py314h723298c_1.conda
+#8 3.531 Extracting boltons-26.2.0-pyhd8ed1ab_0.conda
+#8 3.544 Extracting brotli-python-1.2.1-py314hcd2bdb6_0.conda
+#8 3.550 Extracting cached_property-2.0.1-pyhcf101f3_0.conda
+#8 3.553 Extracting certifi-2026.10.23-pyhd8ed1ab_3.conda
+#8 3.556 Extracting colorama-0.4.6-pyhd8ed1ab_1.conda
+#8 3.559 Extracting cpython-3.14.10-py314hd8ed1ab_100.conda
+#8 3.566 Extracting distro-1.9.0-pyhd8ed1ab_1.conda
+#8 3.592 Extracting frozendict-2.5.0-pyhb5810a6_0.conda
+#8 3.598 Extracting hpack-4.2.0-pyhd8ed1ab_0.conda
+#8 3.601 Extracting hyperframe-6.1.0-pyhd8ed1ab_0.conda
+#8 3.603 Extracting idna-3.20-pyh5ded981_0.conda
+#8 3.610 Extracting libmamba-spdlog-2.9.0-h340cb06_3.conda
+#8 3.612 Extracting mamba-2.9.0-h323ee07_3.conda
+#8 3.618 Extracting markupsafe-3.0.4-py314h93e9acf_4.conda
+#8 3.621 Extracting msgpack-python-1.2.4-py314h5383ef5_0.conda
+#8 3.625 Extracting packaging-26.3-pyhc364b38_0.conda
+#8 3.630 Extracting pip-26.2.2-pyh145f28c_2.conda
+#8 3.689 Extracting platformdirs-4.14.5-pyh5ded981_0.conda
+#8 3.692 Extracting pluggy-1.7.0-pyh5ded981_0.conda
+#8 3.695 Extracting pycosat-0.6.6-py314h89acca1_6.conda
+#8 3.699 Extracting pyproject_hooks-1.3.3-pyhd8ed1ab_0.conda
+#8 3.702 Extracting pysocks-1.7.1-pyha55dd90_7.conda
+#8 3.704 Extracting python-installer-1.1.0-pyhe730653_0.conda
+#8 3.710 Extracting ruamel.yaml.clib-0.2.15-py314hfe1a184_5.conda
+#8 3.713 Extracting setuptools-84.2.1-pyhe730653_0.conda
+#8 3.753 Extracting tqdm-4.70.1-pyhfa0c392_0.conda
+#8 3.760 Extracting truststore-0.10.5-pyh5ded981_0.conda
+#8 3.762 Extracting typing_extensions-4.16.0-pyhcf101f3_0.conda
+#8 3.765 Extracting zipp-4.1.2-pyh5ded981_0.conda
+#8 3.769 Extracting anyio-4.16.0-pyh5ded981_1.conda
+#8 3.780 Extracting cached-property-2.0.1-pyhcf101f3_0.conda
+#8 3.781 Extracting conda-package-streaming-0.13.0-pyhd8ed1ab_0.conda
+#8 3.784 Extracting h11-0.16.0-pyhcf101f3_1.conda
+#8 3.787 Extracting h2-4.4.1-pyhcf101f3_0.conda
+#8 3.794 Extracting importlib-metadata-10.0.0-pyh5ded981_0.conda
+#8 3.797 Extracting jinja2-3.1.6-pyhcf101f3_1.conda
+#8 3.802 Extracting libmambapy-2.9.0-py314h6226ee1_3.conda
+#8 3.813 Extracting python-gil-3.14.10-h4df99d1_100.conda
+#8 3.819 Extracting ruamel.yaml-0.19.1-pyhcf101f3_0.conda
+#8 3.825 Extracting typing-extensions-4.16.0-h69aa097_0.conda
+#8 3.827 Extracting typing-inspection-0.4.5-pyh5ded981_0.conda
+#8 3.829 Extracting _python_abi3_support-1.0-hd8ed1ab_3.conda
+#8 3.832 Extracting annotated-types-0.8.0-pyhd8ed1ab_0.conda
+#8 3.834 Extracting conda-libmamba-solver-26.10.0-pyh5ded981_0.conda
+#8 3.837 Extracting httpcore2-2.16.0-pyh5ded981_0.conda
+#8 3.842 Extracting pydantic-core-2.50.4-py314h7e8cd81_0.conda
+#8 3.858 Extracting python-build-1.6.1-pyhc364b38_0.conda
+#8 3.861 Extracting urllib3-2.8.0-pyhd8ed1ab_0.conda
+#8 3.867 Extracting charset-normalizer-3.5.2-h1114479_0.conda
+#8 3.872 Extracting httpx2-2.16.0-pyh4fe4dc5_0.conda
+#8 3.877 Extracting py-rattler-0.28.1-py311hc91d8b8_0.conda
+#8 3.984 Extracting pydantic-2.14.3-pyh5ded981_0.conda
+#8 3.997 Extracting requests-2.34.2-pyhcf101f3_0.conda
+#8 4.001 Extracting conda-package-handling-2.6.0-pyh5ded981_0.conda
+#8 4.006 Extracting unearth-0.19.0-pyhd8ed1ab_0.conda
+#8 4.013 Extracting conda-index-0.13.0-pyh5ded981_0.conda
+#8 4.031 Extracting conda-pypi-0.13.0-pyh5ded981_1.conda
+#8 4.039 Extracting conda-lockfiles-0.2.2-pyhd8ed1ab_0.conda
+#8 4.042 Extracting conda-rattler-solver-26.10.2-pyh5ded981_0.conda
+#8 4.045 Extracting conda-26.9.4-py314h9e666f3_0.conda
+#8 4.112 Extracting conda-self-0.3.0-pyhd8ed1ab_0.conda
+#8 4.125 
+#8 4.125 Installing base environment...
+#8 4.125 
+#8 4.136 Transaction
+#8 4.136 
+#8 4.136   Prefix: /opt/conda
+#8 4.136 
+#8 4.136   Updating specs:
+#8 4.136 
+#8 4.136    - ca-certificates==2026.10.23=hbd8a1cb_0
+#8 4.136    - libgomp==16.2.0=he0feb66_7
+#8 4.136    - libzlib==1.3.2=h25fd6f3_3
+#8 4.136    - nlohmann_json-abi==3.12.0=h0f90c79_2
+#8 4.136    - pybind11-abi==11=hc364b38_1
+#8 4.136    - python_abi==3.14=9_cp314
+#8 4.136    - tzdata==2026e=h5d301ff_0
+#8 4.136    - _openmp_mutex==4.5=20_gnu
+#8 4.136    - zstd==1.5.7=hb78ec9c_7
+#8 4.136    - ld_impl_linux-64==2.46.1=default_hbd61a6d_103
+#8 4.136    - libgcc==16.2.0=ha9f2e26_7
+#8 4.136    - bzip2==1.0.8=hda65f42_10
+#8 4.136    - c-ares==1.34.9=hebe6cf0_0
+#8 4.136    - keyutils==1.6.3=h7cc23a3_1
+#8 4.136    - libev==4.33=h280c20c_3
+#8 4.136    - libexpat==2.9.0=hd2095e1_0
+#8 4.136    - libffi==3.7.0=h81df57d_1
+#8 4.136    - libiconv==1.18=h0cb94f2_3
+#8 4.136    - liblzma==5.8.3=hb03c661_1
+#8 4.136    - libmpdec==4.0.0=hb03c661_2
+#8 4.136    - libpython==3.14.10=hd51c5da_100_cp314
+#8 4.136    - libstdcxx==16.2.0=h934c35e_7
+#8 4.136    - libuuid==2.42.4=hcfc3c73_1
+#8 4.136    - lzo==2.10=hebe6cf0_1003
+#8 4.136    - ncurses==6.6=hdb14827_1
+#8 4.136    - openssl==3.6.5=h781a0a9_0
+#8 4.136    - reproc==14.2.8.post0=hee9eb32_0
+#8 4.136    - tk==8.6.13=noxft_h1df4ec4_4
+#8 4.136    - cpp-expected==1.3.1=h171cf75_1
+#8 4.136    - fmt==12.1.0=h76c4fd7_1
+#8 4.136    - icu==78.3=py310h44b86e0_2
+#8 4.136    - libedit==3.1.20260512=pl5321h373387f_0
+#8 4.136    - libmsgpack-c==6.1.0=h54a6638_7
+#8 4.136    - libnghttp2==1.71.0=hc5e5977_0
+#8 4.136    - libsolv==0.7.41=h72ddc62_0
+#8 4.136    - libssh2==1.11.1=h6154650_1
+#8 4.136    - lz4-c==1.10.0=hee9eb32_2
+#8 4.136    - readline==8.3=hd6e31c0_1
+#8 4.137    - reproc-cpp==14.2.8.post0=h1c70be6_0
+#8 4.137    - simdjson==5.0.6=h4dbf13b_0
+#8 4.137    - yaml-cpp==0.8.0=h54a6638_1
+#8 4.137    - krb5==1.22.2=hbc21106_2
+#8 4.137    - libpsl==0.23.1=hd9e3e90_1
+#8 4.137    - libsqlite==3.54.1=h13e7031_0
+#8 4.137    - libxml2-16==2.15.4=hf3af7cc_1
+#8 4.137    - spdlog==1.17.0=hb6aa676_2
+#8 4.137    - libcurl==8.23.0=ha042cf0_0
+#8 4.137    - libxml2==2.15.4=h7df9aa5_1
+#8 4.137    - python==3.14.10=hcd007b5_100_cp314
+#8 4.137    - libarchive==3.8.11=gpl_h3152399_100
+#8 4.137    - tomli==2.5.0=pyh5ded981_0
+#8 4.137    - tomli-w==1.2.0=pyhd8ed1ab_0
+#8 4.137    - libmamba==2.9.0=py314h6ba947b_3
+#8 4.137    - menuinst==2.5.2=pyhba3e0a1_4
+#8 4.137    - archspec==0.2.6=pyhd8ed1ab_0
+#8 4.137    - backports.zstd==1.8.0=py314h723298c_1
+#8 4.137    - boltons==26.2.0=pyhd8ed1ab_0
+#8 4.137    - brotli-python==1.2.1=py314hcd2bdb6_0
+#8 4.137    - cached_property==2.0.1=pyhcf101f3_0
+#8 4.137    - certifi==2026.10.23=pyhd8ed1ab_3
+#8 4.137    - colorama==0.4.6=pyhd8ed1ab_1
+#8 4.137    - cpython==3.14.10=py314hd8ed1ab_100
+#8 4.137    - distro==1.9.0=pyhd8ed1ab_1
+#8 4.137    - frozendict==2.5.0=pyhb5810a6_0
+#8 4.137    - hpack==4.2.0=pyhd8ed1ab_0
+#8 4.137    - hyperframe==6.1.0=pyhd8ed1ab_0
+#8 4.137    - idna==3.20=pyh5ded981_0
+#8 4.137    - libmamba-spdlog==2.9.0=h340cb06_3
+#8 4.137    - mamba==2.9.0=h323ee07_3
+#8 4.137    - markupsafe==3.0.4=py314h93e9acf_4
+#8 4.137    - msgpack-python==1.2.4=py314h5383ef5_0
+#8 4.137    - packaging==26.3=pyhc364b38_0
+#8 4.137    - pip==26.2.2=pyh145f28c_2
+#8 4.137    - platformdirs==4.14.5=pyh5ded981_0
+#8 4.137    - pluggy==1.7.0=pyh5ded981_0
+#8 4.137    - pycosat==0.6.6=py314h89acca1_6
+#8 4.137    - pyproject_hooks==1.3.3=pyhd8ed1ab_0
+#8 4.137    - pysocks==1.7.1=pyha55dd90_7
+#8 4.137    - python-installer==1.1.0=pyhe730653_0
+#8 4.137    - ruamel.yaml.clib==0.2.15=py314hfe1a184_5
+#8 4.137    - setuptools==84.2.1=pyhe730653_0
+#8 4.137    - tqdm==4.70.1=pyhfa0c392_0
+#8 4.137    - truststore==0.10.5=pyh5ded981_0
+#8 4.137    - typing_extensions==4.16.0=pyhcf101f3_0
+#8 4.137    - zipp==4.1.2=pyh5ded981_0
+#8 4.137    - anyio==4.16.0=pyh5ded981_1
+#8 4.137    - cached-property==2.0.1=pyhcf101f3_0
+#8 4.137    - conda-package-streaming==0.13.0=pyhd8ed1ab_0
+#8 4.137    - h11==0.16.0=pyhcf101f3_1
+#8 4.137    - h2==4.4.1=pyhcf101f3_0
+#8 4.137    - importlib-metadata==10.0.0=pyh5ded981_0
+#8 4.137    - jinja2==3.1.6=pyhcf101f3_1
+#8 4.137    - libmambapy==2.9.0=py314h6226ee1_3
+#8 4.137    - python-gil==3.14.10=h4df99d1_100
+#8 4.137    - ruamel.yaml==0.19.1=pyhcf101f3_0
+#8 4.137    - typing-extensions==4.16.0=h69aa097_0
+#8 4.137    - typing-inspection==0.4.5=pyh5ded981_0
+#8 4.137    - _python_abi3_support==1.0=hd8ed1ab_3
+#8 4.137    - annotated-types==0.8.0=pyhd8ed1ab_0
+#8 4.137    - conda-libmamba-solver==26.10.0=pyh5ded981_0
+#8 4.137    - httpcore2==2.16.0=pyh5ded981_0
+#8 4.137    - pydantic-core==2.50.4=py314h7e8cd81_0
+#8 4.137    - python-build==1.6.1=pyhc364b38_0
+#8 4.137    - urllib3==2.8.0=pyhd8ed1ab_0
+#8 4.137    - charset-normalizer==3.5.2=h1114479_0
+#8 4.137    - httpx2==2.16.0=pyh4fe4dc5_0
+#8 4.137    - py-rattler==0.28.1=py311hc91d8b8_0
+#8 4.137    - pydantic==2.14.3=pyh5ded981_0
+#8 4.137    - requests==2.34.2=pyhcf101f3_0
+#8 4.137    - conda-package-handling==2.6.0=pyh5ded981_0
+#8 4.137    - unearth==0.19.0=pyhd8ed1ab_0
+#8 4.137    - conda-index==0.13.0=pyh5ded981_0
+#8 4.137    - conda-pypi==0.13.0=pyh5ded981_1
+#8 4.137    - conda-lockfiles==0.2.2=pyhd8ed1ab_0
+#8 4.137    - conda-rattler-solver==26.10.2=pyh5ded981_0
+#8 4.137    - conda==26.9.4=py314h9e666f3_0
+#8 4.137    - conda-self==0.3.0=pyhd8ed1ab_0
+#8 4.137 
+#8 4.137 
+#8 4.138   Package                         Version  Build                 Channel         Size
+#8 4.138 ───────────────────────────────────────────────────────────────────────────────────────
+#8 4.138   Install:
+#8 4.138 ───────────────────────────────────────────────────────────────────────────────────────
+#8 4.138 
+#8 4.138   + _openmp_mutex                     4.5  20_gnu                conda-forge         
+#8 4.138   + _python_abi3_support              1.0  hd8ed1ab_3            conda-forge         
+#8 4.138   + annotated-types                 0.8.0  pyhd8ed1ab_0          conda-forge         
+#8 4.138   + anyio                          4.16.0  pyh5ded981_1          conda-forge         
+#8 4.138   + archspec                        0.2.6  pyhd8ed1ab_0          conda-forge         
+#8 4.138   + backports.zstd                  1.8.0  py314h723298c_1       conda-forge         
+#8 4.138   + boltons                        26.2.0  pyhd8ed1ab_0          conda-forge         
+#8 4.138   + brotli-python                   1.2.1  py314hcd2bdb6_0       conda-forge         
+#8 4.138   + bzip2                           1.0.8  hda65f42_10           conda-forge         
+#8 4.138   + c-ares                         1.34.9  hebe6cf0_0            conda-forge         
+#8 4.138   + ca-certificates            2026.10.23  hbd8a1cb_0            conda-forge         
+#8 4.138   + cached-property                 2.0.1  pyhcf101f3_0          conda-forge         
+#8 4.138   + cached_property                 2.0.1  pyhcf101f3_0          conda-forge         
+#8 4.138   + certifi                    2026.10.23  pyhd8ed1ab_3          conda-forge         
+#8 4.138   + charset-normalizer              3.5.2  h1114479_0            conda-forge         
+#8 4.138   + colorama                        0.4.6  pyhd8ed1ab_1          conda-forge         
+#8 4.138   + conda                          26.9.4  py314h9e666f3_0       conda-forge         
+#8 4.138   + conda-index                    0.13.0  pyh5ded981_0          conda-forge         
+#8 4.138   + conda-libmamba-solver         26.10.0  pyh5ded981_0          conda-forge         
+#8 4.138   + conda-lockfiles                 0.2.2  pyhd8ed1ab_0          conda-forge         
+#8 4.138   + conda-package-handling          2.6.0  pyh5ded981_0          conda-forge         
+#8 4.138   + conda-package-streaming        0.13.0  pyhd8ed1ab_0          conda-forge         
+#8 4.138   + conda-pypi                     0.13.0  pyh5ded981_1          conda-forge         
+#8 4.138   + conda-rattler-solver          26.10.2  pyh5ded981_0          conda-forge         
+#8 4.138   + conda-self                      0.3.0  pyhd8ed1ab_0          conda-forge         
+#8 4.138   + cpp-expected                    1.3.1  h171cf75_1            conda-forge         
+#8 4.138   + cpython                       3.14.10  py314hd8ed1ab_100     conda-forge         
+#8 4.138   + distro                          1.9.0  pyhd8ed1ab_1          conda-forge         
+#8 4.138   + fmt                            12.1.0  h76c4fd7_1            conda-forge         
+#8 4.138   + frozendict                      2.5.0  pyhb5810a6_0          conda-forge         
+#8 4.138   + h11                            0.16.0  pyhcf101f3_1          conda-forge         
+#8 4.138   + h2                              4.4.1  pyhcf101f3_0          conda-forge         
+#8 4.138   + hpack                           4.2.0  pyhd8ed1ab_0          conda-forge         
+#8 4.138   + httpcore2                      2.16.0  pyh5ded981_0          conda-forge         
+#8 4.138   + httpx2                         2.16.0  pyh4fe4dc5_0          conda-forge         
+#8 4.138   + hyperframe                      6.1.0  pyhd8ed1ab_0          conda-forge         
+#8 4.138   + icu                              78.3  py310h44b86e0_2       conda-forge         
+#8 4.138   + idna                             3.20  pyh5ded981_0          conda-forge         
+#8 4.138   + importlib-metadata             10.0.0  pyh5ded981_0          conda-forge         
+#8 4.138   + jinja2                          3.1.6  pyhcf101f3_1          conda-forge         
+#8 4.138   + keyutils                        1.6.3  h7cc23a3_1            conda-forge         
+#8 4.138   + krb5                           1.22.2  hbc21106_2            conda-forge         
+#8 4.138   + ld_impl_linux-64               2.46.1  default_hbd61a6d_103  conda-forge         
+#8 4.138   + libarchive                     3.8.11  gpl_h3152399_100      conda-forge         
+#8 4.138   + libcurl                        8.23.0  ha042cf0_0            conda-forge         
+#8 4.138   + libedit                  3.1.20260512  pl5321h373387f_0      conda-forge         
+#8 4.138   + libev                            4.33  h280c20c_3            conda-forge         
+#8 4.138   + libexpat                        2.9.0  hd2095e1_0            conda-forge         
+#8 4.138   + libffi                          3.7.0  h81df57d_1            conda-forge         
+#8 4.138   + libgcc                         16.2.0  ha9f2e26_7            conda-forge         
+#8 4.138   + libgomp                        16.2.0  he0feb66_7            conda-forge         
+#8 4.138   + libiconv                         1.18  h0cb94f2_3            conda-forge         
+#8 4.138   + liblzma                         5.8.3  hb03c661_1            conda-forge         
+#8 4.138   + libmamba                        2.9.0  py314h6ba947b_3       conda-forge         
+#8 4.138   + libmamba-spdlog                 2.9.0  h340cb06_3            conda-forge         
+#8 4.138   + libmambapy                      2.9.0  py314h6226ee1_3       conda-forge         
+#8 4.138   + libmpdec                        4.0.0  hb03c661_2            conda-forge         
+#8 4.138   + libmsgpack-c                    6.1.0  h54a6638_7            conda-forge         
+#8 4.138   + libnghttp2                     1.71.0  hc5e5977_0            conda-forge         
+#8 4.138   + libpsl                         0.23.1  hd9e3e90_1            conda-forge         
+#8 4.138   + libpython                     3.14.10  hd51c5da_100_cp314    conda-forge         
+#8 4.138   + libsolv                        0.7.41  h72ddc62_0            conda-forge         
+#8 4.138   + libsqlite                      3.54.1  h13e7031_0            conda-forge         
+#8 4.138   + libssh2                        1.11.1  h6154650_1            conda-forge         
+#8 4.138   + libstdcxx                      16.2.0  h934c35e_7            conda-forge         
+#8 4.138   + libuuid                        2.42.4  hcfc3c73_1            conda-forge         
+#8 4.138   + libxml2                        2.15.4  h7df9aa5_1            conda-forge         
+#8 4.138   + libxml2-16                     2.15.4  hf3af7cc_1            conda-forge         
+#8 4.138   + libzlib                         1.3.2  h25fd6f3_3            conda-forge         
+#8 4.138   + lz4-c                          1.10.0  hee9eb32_2            conda-forge         
+#8 4.138   + lzo                              2.10  hebe6cf0_1003         conda-forge         
+#8 4.138   + mamba                           2.9.0  h323ee07_3            conda-forge         
+#8 4.138   + markupsafe                      3.0.4  py314h93e9acf_4       conda-forge         
+#8 4.138   + menuinst                        2.5.2  pyhba3e0a1_4          conda-forge         
+#8 4.138   + msgpack-python                  1.2.4  py314h5383ef5_0       conda-forge         
+#8 4.138   + ncurses                           6.6  hdb14827_1            conda-forge         
+#8 4.138   + nlohmann_json-abi              3.12.0  h0f90c79_2            conda-forge         
+#8 4.138   + openssl                         3.6.5  h781a0a9_0            conda-forge         
+#8 4.138   + packaging                        26.3  pyhc364b38_0          conda-forge         
+#8 4.138   + pip                            26.2.2  pyh145f28c_2          conda-forge         
+#8 4.138   + platformdirs                   4.14.5  pyh5ded981_0          conda-forge         
+#8 4.138   + pluggy                          1.7.0  pyh5ded981_0          conda-forge         
+#8 4.138   + py-rattler                     0.28.1  py311hc91d8b8_0       conda-forge         
+#8 4.138   + pybind11-abi                       11  hc364b38_1            conda-forge         
+#8 4.138   + pycosat                         0.6.6  py314h89acca1_6       conda-forge         
+#8 4.138   + pydantic                       2.14.3  pyh5ded981_0          conda-forge         
+#8 4.138   + pydantic-core                  2.50.4  py314h7e8cd81_0       conda-forge         
+#8 4.138   + pyproject_hooks                 1.3.3  pyhd8ed1ab_0          conda-forge         
+#8 4.138   + pysocks                         1.7.1  pyha55dd90_7          conda-forge         
+#8 4.138   + python                        3.14.10  hcd007b5_100_cp314    conda-forge         
+#8 4.138   + python-build                    1.6.1  pyhc364b38_0          conda-forge         
+#8 4.138   + python-gil                    3.14.10  h4df99d1_100          conda-forge         
+#8 4.138   + python-installer                1.1.0  pyhe730653_0          conda-forge         
+#8 4.138   + python_abi                       3.14  9_cp314               conda-forge         
+#8 4.138   + readline                          8.3  hd6e31c0_1            conda-forge         
+#8 4.138   + reproc                   14.2.8.post0  hee9eb32_0            conda-forge         
+#8 4.138   + reproc-cpp               14.2.8.post0  h1c70be6_0            conda-forge         
+#8 4.138   + requests                       2.34.2  pyhcf101f3_0          conda-forge         
+#8 4.138   + ruamel.yaml                    0.19.1  pyhcf101f3_0          conda-forge         
+#8 4.138   + ruamel.yaml.clib               0.2.15  py314hfe1a184_5       conda-forge         
+#8 4.138   + setuptools                     84.2.1  pyhe730653_0          conda-forge         
+#8 4.138   + simdjson                        5.0.6  h4dbf13b_0            conda-forge         
+#8 4.138   + spdlog                         1.17.0  hb6aa676_2            conda-forge         
+#8 4.138   + tk                             8.6.13  noxft_h1df4ec4_4      conda-forge         
+#8 4.138   + tomli                           2.5.0  pyh5ded981_0          conda-forge         
+#8 4.138   + tomli-w                         1.2.0  pyhd8ed1ab_0          conda-forge         
+#8 4.138   + tqdm                           4.70.1  pyhfa0c392_0          conda-forge         
+#8 4.138   + truststore                     0.10.5  pyh5ded981_0          conda-forge         
+#8 4.138   + typing-extensions              4.16.0  h69aa097_0            conda-forge         
+#8 4.138   + typing-inspection               0.4.5  pyh5ded981_0          conda-forge         
+#8 4.138   + typing_extensions              4.16.0  pyhcf101f3_0          conda-forge         
+#8 4.138   + tzdata                          2026e  h5d301ff_0            conda-forge         
+#8 4.138   + unearth                        0.19.0  pyhd8ed1ab_0          conda-forge         
+#8 4.138   + urllib3                         2.8.0  pyhd8ed1ab_0          conda-forge         
+#8 4.138   + yaml-cpp                        0.8.0  h54a6638_1            conda-forge         
+#8 4.138   + zipp                            4.1.2  pyh5ded981_0          conda-forge         
+#8 4.138   + zstd                            1.5.7  hb78ec9c_7            conda-forge         
+#8 4.138 
+#8 4.138   Summary:
+#8 4.138 
+#8 4.138   Install: 117 packages
+#8 4.138 
+#8 4.138   Total download: 0 B
+#8 4.138 
+#8 4.138 ───────────────────────────────────────────────────────────────────────────────────────
+#8 4.138 
+#8 4.138 
+#8 4.138 warning  libmamba Security Warning: This transaction includes executing package scripts (pre/post-link/unlink) if present. These scripts can contain arbitrary code. Please ensure you trust the package sources.
+#8 4.139 
+#8 4.139 Transaction starting
+#8 4.188 Linking ca-certificates-2026.10.23-hbd8a1cb_0
+#8 4.189 Linking libgomp-16.2.0-he0feb66_7
+#8 4.190 Linking libzlib-1.3.2-h25fd6f3_3
+#8 4.191 Linking nlohmann_json-abi-3.12.0-h0f90c79_2
+#8 4.192 Linking pybind11-abi-11-hc364b38_1
+#8 4.193 Linking python_abi-3.14-9_cp314
+#8 4.194 Linking tzdata-2026e-h5d301ff_0
+#8 4.228 Linking _openmp_mutex-4.5-20_gnu
+#8 4.232 Linking zstd-1.5.7-hb78ec9c_7
+#8 4.235 Linking ld_impl_linux-64-2.46.1-default_hbd61a6d_103
+#8 4.254 Linking libgcc-16.2.0-ha9f2e26_7
+#8 4.256 Linking bzip2-1.0.8-hda65f42_10
+#8 4.258 Linking c-ares-1.34.9-hebe6cf0_0
+#8 4.269 Linking keyutils-1.6.3-h7cc23a3_1
+#8 4.274 Linking libev-4.33-h280c20c_3
+#8 4.275 Linking libexpat-2.9.0-hd2095e1_0
+#8 4.276 Linking libffi-3.7.0-h81df57d_1
+#8 4.277 Linking libiconv-1.18-h0cb94f2_3
+#8 4.284 Linking liblzma-5.8.3-hb03c661_1
+#8 4.285 Linking libmpdec-4.0.0-hb03c661_2
+#8 4.286 Linking libpython-3.14.10-hd51c5da_100_cp314
+#8 4.374 Linking libstdcxx-16.2.0-h934c35e_7
+#8 4.376 Linking libuuid-2.42.4-hcfc3c73_1
+#8 4.377 Linking lzo-2.10-hebe6cf0_1003
+#8 4.380 Linking ncurses-6.6-hdb14827_1
+#8 5.416 Linking openssl-3.6.5-h781a0a9_0
+#8 5.443 Linking reproc-14.2.8.post0-hee9eb32_0
+#8 5.445 Linking tk-8.6.13-noxft_h1df4ec4_4
+#8 5.478 Linking cpp-expected-1.3.1-h171cf75_1
+#8 5.479 Linking fmt-12.1.0-h76c4fd7_1
+#8 5.482 Linking icu-78.3-py310h44b86e0_2
+#8 5.500 Linking libedit-3.1.20260512-pl5321h373387f_0
+#8 5.506 Linking libmsgpack-c-6.1.0-h54a6638_7
+#8 5.508 Linking libnghttp2-1.71.0-hc5e5977_0
+#8 5.510 Linking libsolv-0.7.41-h72ddc62_0
+#8 5.514 Linking libssh2-1.11.1-h6154650_1
+#8 5.528 Linking lz4-c-1.10.0-hee9eb32_2
+#8 5.530 Linking readline-8.3-hd6e31c0_1
+#8 5.533 Linking reproc-cpp-14.2.8.post0-h1c70be6_0
+#8 5.535 Linking simdjson-5.0.6-h4dbf13b_0
+#8 5.537 Linking yaml-cpp-0.8.0-h54a6638_1
+#8 5.541 Linking krb5-1.22.2-hbc21106_2
+#8 5.559 Linking libpsl-0.23.1-hd9e3e90_1
+#8 5.560 Linking libsqlite-3.54.1-h13e7031_0
+#8 5.561 Linking libxml2-16-2.15.4-hf3af7cc_1
+#8 5.565 Linking spdlog-1.17.0-hb6aa676_2
+#8 5.571 Linking libcurl-8.23.0-ha042cf0_0
+#8 5.575 Linking libxml2-2.15.4-h7df9aa5_1
+#8 5.576 Linking python-3.14.10-hcd007b5_100_cp314
+#8 5.801 Linking libarchive-3.8.11-gpl_h3152399_100
+#8 5.806 Linking tomli-2.5.0-pyh5ded981_0
+#8 5.814 Linking tomli-w-1.2.0-pyhd8ed1ab_0
+#8 5.815 Linking libmamba-2.9.0-py314h6ba947b_3
+#8 5.825 Linking menuinst-2.5.2-pyhba3e0a1_4
+#8 5.830 Linking archspec-0.2.6-pyhd8ed1ab_0
+#8 5.837 Linking backports.zstd-1.8.0-py314h723298c_1
+#8 5.838 Linking boltons-26.2.0-pyhd8ed1ab_0
+#8 5.841 Linking brotli-python-1.2.1-py314hcd2bdb6_0
+#8 5.843 Linking cached_property-2.0.1-pyhcf101f3_0
+#8 5.845 Linking certifi-2026.10.23-pyhd8ed1ab_3
+#8 5.847 Linking colorama-0.4.6-pyhd8ed1ab_1
+#8 5.849 Linking cpython-3.14.10-py314hd8ed1ab_100
+#8 5.850 Linking distro-1.9.0-pyhd8ed1ab_1
+#8 5.852 Linking frozendict-2.5.0-pyhb5810a6_0
+#8 5.856 Linking hpack-4.2.0-pyhd8ed1ab_0
+#8 5.858 Linking hyperframe-6.1.0-pyhd8ed1ab_0
+#8 5.859 Linking idna-3.20-pyh5ded981_0
+#8 5.862 Linking libmamba-spdlog-2.9.0-h340cb06_3
+#8 5.864 Linking mamba-2.9.0-h323ee07_3
+#8 5.870 Linking markupsafe-3.0.4-py314h93e9acf_4
+#8 5.872 Linking msgpack-python-1.2.4-py314h5383ef5_0
+#8 5.874 Linking packaging-26.3-pyhc364b38_0
+#8 5.877 Linking pip-26.2.2-pyh145f28c_2
+#8 5.918 Linking platformdirs-4.14.5-pyh5ded981_0
+#8 5.920 Linking pluggy-1.7.0-pyh5ded981_0
+#8 5.923 Linking pycosat-0.6.6-py314h89acca1_6
+#8 5.924 Linking pyproject_hooks-1.3.3-pyhd8ed1ab_0
+#8 5.926 Linking pysocks-1.7.1-pyha55dd90_7
+#8 5.928 Linking python-installer-1.1.0-pyhe730653_0
+#8 5.930 Linking ruamel.yaml.clib-0.2.15-py314hfe1a184_5
+#8 5.932 Linking setuptools-84.2.1-pyhe730653_0
+#8 5.959 Linking tqdm-4.70.1-pyhfa0c392_0
+#8 5.965 Linking truststore-0.10.5-pyh5ded981_0
+#8 5.967 Linking typing_extensions-4.16.0-pyhcf101f3_0
+#8 5.968 Linking zipp-4.1.2-pyh5ded981_0
+#8 5.971 Linking anyio-4.16.0-pyh5ded981_1
+#8 5.978 Linking cached-property-2.0.1-pyhcf101f3_0
+#8 5.979 Linking conda-package-streaming-0.13.0-pyhd8ed1ab_0
+#8 5.981 Linking h11-0.16.0-pyhcf101f3_1
+#8 5.983 Linking h2-4.4.1-pyhcf101f3_0
+#8 5.987 Linking importlib-metadata-10.0.0-pyh5ded981_0
+#8 5.990 Linking jinja2-3.1.6-pyhcf101f3_1
+#8 5.994 Linking libmambapy-2.9.0-py314h6226ee1_3
+#8 6.009 Linking python-gil-3.14.10-h4df99d1_100
+#8 6.013 Linking ruamel.yaml-0.19.1-pyhcf101f3_0
+#8 6.023 Linking typing-extensions-4.16.0-h69aa097_0
+#8 6.025 Linking typing-inspection-0.4.5-pyh5ded981_0
+#8 6.028 Linking _python_abi3_support-1.0-hd8ed1ab_3
+#8 6.029 Linking annotated-types-0.8.0-pyhd8ed1ab_0
+#8 6.031 Linking conda-libmamba-solver-26.10.0-pyh5ded981_0
+#8 6.034 Linking httpcore2-2.16.0-pyh5ded981_0
+#8 6.040 Linking pydantic-core-2.50.4-py314h7e8cd81_0
+#8 6.043 Linking python-build-1.6.1-pyhc364b38_0
+#8 6.047 Linking urllib3-2.8.0-pyhd8ed1ab_0
+#8 6.053 Linking charset-normalizer-3.5.2-h1114479_0
+#8 6.059 Linking httpx2-2.16.0-pyh4fe4dc5_0
+#8 6.065 Linking py-rattler-0.28.1-py311hc91d8b8_0
+#8 6.075 Linking pydantic-2.14.3-pyh5ded981_0
+#8 6.090 Linking requests-2.34.2-pyhcf101f3_0
+#8 6.095 Linking conda-package-handling-2.6.0-pyh5ded981_0
+#8 6.101 Linking unearth-0.19.0-pyhd8ed1ab_0
+#8 6.106 Linking conda-index-0.13.0-pyh5ded981_0
+#8 6.125 Linking conda-pypi-0.13.0-pyh5ded981_1
+#8 6.131 Linking conda-lockfiles-0.2.2-pyhd8ed1ab_0
+#8 6.135 Linking conda-rattler-solver-26.10.2-pyh5ded981_0
+#8 6.139 Linking conda-26.9.4-py314h9e666f3_0
+#8 6.194 Linking conda-self-0.3.0-pyhd8ed1ab_0
+#8 7.217 
+#8 7.217 Transaction finished
+#8 7.217 
+#8 7.354 installation finished.
+#8 DONE 8.7s
+
+#9 [4/7] COPY [., /opt/tool]
+#9 DONE 0.0s
+
+#10 [5/7] WORKDIR /opt/tool
+#10 DONE 0.0s
+
+#11 [6/7] RUN ["bash", "-lc", "set -eo pipefail\nconda env create --name straglr --file=environment.yaml\nconda activate straglr\n"]
+#11 0.634 Retrieving notices: ...working... done
+#11 0.941 Channels:
+#11 0.941  - defaults
+#11 0.941  - bioconda
+#11 0.941  - conda-forge
+#11 0.941 Platform: linux-64
+#11 0.941 Collecting package metadata (repodata.json): ...working... done
+#11 7.049 Solving environment: ...working... done
+#11 21.89 
+#11 21.89 ## Package Plan ##
+#11 21.89 
+#11 21.89   environment location: /opt/conda/envs/straglr
+#11 21.89 
+#11 21.89   added / updated specs:
+#11 21.89     - blast=2.5.0
+#11 21.89     - numpy[version='>=1.22.3']
+#11 21.89     - pathos[version='>=0.2.3']
+#11 21.89     - pybedtools[version='>=0.9.0']
+#11 21.89     - pysam[version='>=0.14.0']
+#11 21.89     - python[version='>=3.8.13']
+#11 21.89     - scikit-learn[version='>=1.1']
+#11 21.89     - scipy[version='>=1.8.0']
+#11 21.89     - trf=4.09.1
+#11 21.89 
+#11 21.89 
+#11 21.89 The following packages will be downloaded:
+#11 21.89 
+#11 21.89     package                    |            build
+#11 21.89     ---------------------------|-----------------
+#11 21.89     _libgcc_mutex-0.1          |             main           3 KB
+#11 21.89     _openmp_mutex-5.1          |           52_gnu           7 KB
+#11 21.89     bedtools-2.31.1            |       h13024bc_3         1.5 MB  bioconda
+#11 21.89     blas-1.0                   |         openblas          46 KB
+#11 21.89     blast-2.5.0                |       hc0b0e79_3       137.8 MB  bioconda
+#11 21.89     boost-1.84.0               |       h59e1532_7          17 KB  conda-forge
+#11 21.89     bzip2-1.0.8                |       h5eee18b_6         262 KB
+#11 21.89     c-ares-1.34.9              |       h3bbf270_0         210 KB
+#11 21.89     ca-certificates-2026.12.3  |       h59cdc77_0         110 KB
+#11 21.89     cloudpickle-3.1.2          |  py313h06a4308_1          75 KB
+#11 21.89     dill-0.4.1                 |  py313h06a4308_1         305 KB
+#11 21.89     gettext-0.25.1             |       h92eb808_0         523 KB
+#11 21.89     gettext-tools-0.25.1       |       h6a67909_0         3.6 MB
+#11 21.89     icu-75.1                   |       he02047a_0        11.6 MB  conda-forge
+#11 21.89     jansson-2.15.0             |       hbcba0ee_0          65 KB
+#11 21.89     joblib-1.6.0               |  py313h06a4308_0         518 KB
+#11 21.89     ld_impl_linux-64-2.44      |       h9e0c5a2_3         725 KB
+#11 21.89     libasprintf-0.25.1         |       hf2ab22a_0          51 KB
+#11 21.89     libasprintf-devel-0.25.1   |       hf2ab22a_0          33 KB
+#11 21.89     libboost-1.84.0            |       h6c02f8c_7         2.7 MB  conda-forge
+#11 21.89     libboost-devel-1.84.0      |       h1a2810e_7          38 KB  conda-forge
+#11 21.89     libboost-headers-1.84.0    |       ha770c72_7        13.1 MB  conda-forge
+#11 21.89     libboost-python-1.84.0     |  py313hf0ab243_7         123 KB  conda-forge
+#11 21.89     libboost-python-devel-1.84.0|  py313h59e1532_7          20 KB  conda-forge
+#11 21.89     libbrotlicommon-1.2.1      |       hd9d9df0_1          78 KB
+#11 21.89     libbrotlidec-1.2.1         |       h00a96f0_1          34 KB
+#11 21.89     libbrotlienc-1.2.1         |       h32027a1_1         291 KB
+#11 21.89     libcurl-8.23.0             |       hd8fa685_0         524 KB
+#11 21.89     libdeflate-1.22            |       h5eee18b_0          68 KB
+#11 21.89     libev-4.33                 |       h7f8727e_1         111 KB
+#11 21.89     libexpat-2.10.0            |       h7354ed3_0         132 KB
+#11 21.89     libffi-3.4.8               |       h06d3fd0_3         137 KB
+#11 21.89     libgcc-15.2.0              |       h69a1729_8         803 KB
+#11 21.89     libgcc-ng-15.2.0           |       h166f726_8          28 KB
+#11 21.89     libgettextpo-0.25.1        |       hf2ab22a_0         186 KB
+#11 21.89     libgettextpo-devel-0.25.1  |       hf2ab22a_0          35 KB
+#11 21.89     libgfortran-15.2.0         |       h166f726_8          28 KB
+#11 21.89     libgfortran5-15.2.0        |       hc633d37_8         1.5 MB
+#11 21.89     libgomp-15.2.0             |       h4751f2c_8         437 KB
+#11 21.89     libiconv-1.18              |       h75a1612_0         771 KB
+#11 21.89     libidn2-2.3.8              |       hf80d704_0          80 KB
+#11 21.89     libkrb5-1.22.3             |       hca28aee_0         789 KB
+#11 21.89     liblzma-5.8.5              |       h7cc23a3_0         113 KB  conda-forge
+#11 21.89     liblzma-devel-5.8.5        |       h7cc23a3_0         558 KB  conda-forge
+#11 21.89     libmpdec-4.0.1             |       h47b2149_0          88 KB
+#11 21.89     libnghttp2-1.69.0          |       hc59f8b6_0         647 KB
+#11 21.89     libopenblas-0.3.34         |       hf7dbefb_0         5.7 MB
+#11 21.89     libssh2-1.11.1             |       hfbabe93_2         302 KB
+#11 21.89     libstdcxx-15.2.0           |       h39759b7_8         3.7 MB
+#11 21.89     libstdcxx-ng-15.2.0        |       hc03a8fd_8          28 KB
+#11 21.89     libunistring-1.4.2         |       h34b0ebb_0         656 KB
+#11 21.89     libuuid-1.41.5             |       h5eee18b_0          27 KB
+#11 21.89     libxcb-1.17.0              |       h9b100fa_0         430 KB
+#11 21.89     libxml2-2.14.6             |       h26afc86_2          46 KB  conda-forge
+#11 21.89     libxml2-16-2.14.6          |       ha9997c6_2         553 KB  conda-forge
+#11 21.89     libzlib-1.3.2              |       h47b2149_0          60 KB
+#11 21.89     lmdb-1.0.0                 |       hfe55579_0         518 KB
+#11 21.89     lz4-c-1.9.4                |       h7354ed3_5         144 KB
+#11 21.89     multiprocess-0.70.19       |  py313h06a4308_0         356 KB
+#11 21.89     narwhals-2.23.0            |  py313h06a4308_0         825 KB
+#11 21.89     ncurses-6.6                |       hfaaeb4e_0         893 KB
+#11 21.89     numpy-2.5.4                |  py313ha0ec031_0          20 KB
+#11 21.89     numpy-base-2.5.4           |  py313h5cadfd5_0         8.3 MB
+#11 21.89     openssl-3.5.10             |       h1b28b03_0         5.7 MB
+#11 21.89     packaging-26.3             |  py313h06a4308_0         380 KB
+#11 21.89     pathos-0.3.5               |  py313h06a4308_0         116 KB
+#11 21.89     pip-26.2.2                 |     pyhc872135_0         1.1 MB
+#11 21.89     pox-0.3.7                  |  py313h06a4308_0          50 KB
+#11 21.89     ppft-1.7.8                 |  py313h06a4308_0          75 KB
+#11 21.89     pthread-stubs-0.3          |       h47b2149_2           7 KB
+#11 21.89     pybedtools-0.12.1          |  py313haa19386_0        12.0 MB  bioconda
+#11 21.89     pysam-0.23.3               |  py313haee4d61_0         5.2 MB
+#11 21.89     python-3.13.18             |h3ef32e2_100_cp313        31.9 MB
+#11 21.89     python_abi-3.13            |          5_cp313           5 KB
+#11 21.89     readline-8.3               |       hc2a1206_0         471 KB
+#11 21.89     scikit-learn-1.9.1         |  py313h973aee8_1         9.4 MB
+#11 21.89     scipy-1.18.1               |  py313ha0ec031_1        24.1 MB
+#11 21.89     setuptools-84.2.1          |  py313h06a4308_0         1.3 MB
+#11 21.89     sqlite-3.54.1              |       h795bf6d_0         1.3 MB
+#11 21.89     threadpoolctl-3.8.0        |  py313h6fa48dc_0          79 KB
+#11 21.89     tk-8.6.15                  |       h54e0aa7_0         3.4 MB
+#11 21.89     trf-4.09.1                 |       h7b50bb2_7          68 KB  bioconda
+#11 21.89     tzdata-2026c               |       he532380_0         117 KB
+#11 21.89     wheel-0.48.0               |  py313h06a4308_0          76 KB
+#11 21.89     xorg-libx11-1.8.14         |       h65de747_0         820 KB
+#11 21.89     xorg-libxau-1.0.12         |       h9b100fa_0          13 KB
+#11 21.89     xorg-libxdmcp-1.1.5        |       h9b100fa_0          19 KB
+#11 21.89     xorg-xorgproto-2025.1      |       h47b2149_0         555 KB
+#11 21.89     xz-5.8.5                   |       h82af818_0          23 KB  conda-forge
+#11 21.89     xz-gpl-tools-5.8.5         |       h82af818_0          40 KB  conda-forge
+#11 21.89     xz-tools-5.8.5             |       h7cc23a3_0          95 KB  conda-forge
+#11 21.89     zlib-1.3.2                 |       h47b2149_0          92 KB
+#11 21.89     zstd-1.5.7                 |       h11fc155_0         608 KB
+#11 21.89     ------------------------------------------------------------
+#11 21.89                                            Total:       302.2 MB
+#11 21.89 
+#11 21.89 The following NEW packages will be INSTALLED:
+#11 21.89 
+#11 21.89   _libgcc_mutex      pkgs/main/linux-64::_libgcc_mutex-0.1-main 
+#11 21.89   _openmp_mutex      pkgs/main/linux-64::_openmp_mutex-5.1-52_gnu 
+#11 21.89   bedtools           bioconda/linux-64::bedtools-2.31.1-h13024bc_3 
+#11 21.89   blas               pkgs/main/linux-64::blas-1.0-openblas 
+#11 21.89   blast              bioconda/linux-64::blast-2.5.0-hc0b0e79_3 
+#11 21.89   boost              conda-forge/linux-64::boost-1.84.0-h59e1532_7 
+#11 21.89   bzip2              pkgs/main/linux-64::bzip2-1.0.8-h5eee18b_6 
+#11 21.89   c-ares             pkgs/main/linux-64::c-ares-1.34.9-h3bbf270_0 
+#11 21.89   ca-certificates    pkgs/main/noarch::ca-certificates-2026.12.3-h59cdc77_0 
+#11 21.89   cloudpickle        pkgs/main/linux-64::cloudpickle-3.1.2-py313h06a4308_1 
+#11 21.89   dill               pkgs/main/linux-64::dill-0.4.1-py313h06a4308_1 
+#11 21.89   gettext            pkgs/main/linux-64::gettext-0.25.1-h92eb808_0 
+#11 21.89   gettext-tools      pkgs/main/linux-64::gettext-tools-0.25.1-h6a67909_0 
+#11 21.89   icu                conda-forge/linux-64::icu-75.1-he02047a_0 
+#11 21.89   jansson            pkgs/main/linux-64::jansson-2.15.0-hbcba0ee_0 
+#11 21.89   joblib             pkgs/main/linux-64::joblib-1.6.0-py313h06a4308_0 
+#11 21.89   ld_impl_linux-64   pkgs/main/linux-64::ld_impl_linux-64-2.44-h9e0c5a2_3 
+#11 21.89   libasprintf        pkgs/main/linux-64::libasprintf-0.25.1-hf2ab22a_0 
+#11 21.89   libasprintf-devel  pkgs/main/linux-64::libasprintf-devel-0.25.1-hf2ab22a_0 
+#11 21.89   libboost           conda-forge/linux-64::libboost-1.84.0-h6c02f8c_7 
+#11 21.89   libboost-devel     conda-forge/linux-64::libboost-devel-1.84.0-h1a2810e_7 
+#11 21.89   libboost-headers   conda-forge/linux-64::libboost-headers-1.84.0-ha770c72_7 
+#11 21.89   libboost-python    conda-forge/linux-64::libboost-python-1.84.0-py313hf0ab243_7 
+#11 21.89   libboost-python-d~ conda-forge/linux-64::libboost-python-devel-1.84.0-py313h59e1532_7 
+#11 21.89   libbrotlicommon    pkgs/main/linux-64::libbrotlicommon-1.2.1-hd9d9df0_1 
+#11 21.89   libbrotlidec       pkgs/main/linux-64::libbrotlidec-1.2.1-h00a96f0_1 
+#11 21.89   libbrotlienc       pkgs/main/linux-64::libbrotlienc-1.2.1-h32027a1_1 
+#11 21.89   libcurl            pkgs/main/linux-64::libcurl-8.23.0-hd8fa685_0 
+#11 21.89   libdeflate         pkgs/main/linux-64::libdeflate-1.22-h5eee18b_0 
+#11 21.89   libev              pkgs/main/linux-64::libev-4.33-h7f8727e_1 
+#11 21.89   libexpat           pkgs/main/linux-64::libexpat-2.10.0-h7354ed3_0 
+#11 21.89   libffi             pkgs/main/linux-64::libffi-3.4.8-h06d3fd0_3 
+#11 21.89   libgcc             pkgs/main/linux-64::libgcc-15.2.0-h69a1729_8 
+#11 21.89   libgcc-ng          pkgs/main/linux-64::libgcc-ng-15.2.0-h166f726_8 
+#11 21.89   libgettextpo       pkgs/main/linux-64::libgettextpo-0.25.1-hf2ab22a_0 
+#11 21.89   libgettextpo-devel pkgs/main/linux-64::libgettextpo-devel-0.25.1-hf2ab22a_0 
+#11 21.89   libgfortran        pkgs/main/linux-64::libgfortran-15.2.0-h166f726_8 
+#11 21.89   libgfortran5       pkgs/main/linux-64::libgfortran5-15.2.0-hc633d37_8 
+#11 21.89   libgomp            pkgs/main/linux-64::libgomp-15.2.0-h4751f2c_8 
+#11 21.89   libiconv           pkgs/main/linux-64::libiconv-1.18-h75a1612_0 
+#11 21.89   libidn2            pkgs/main/linux-64::libidn2-2.3.8-hf80d704_0 
+#11 21.89   libkrb5            pkgs/main/linux-64::libkrb5-1.22.3-hca28aee_0 
+#11 21.89   liblzma            conda-forge/linux-64::liblzma-5.8.5-h7cc23a3_0 
+#11 21.89   liblzma-devel      conda-forge/linux-64::liblzma-devel-5.8.5-h7cc23a3_0 
+#11 21.89   libmpdec           pkgs/main/linux-64::libmpdec-4.0.1-h47b2149_0 
+#11 21.89   libnghttp2         pkgs/main/linux-64::libnghttp2-1.69.0-hc59f8b6_0 
+#11 21.89   libopenblas        pkgs/main/linux-64::libopenblas-0.3.34-hf7dbefb_0 
+#11 21.89   libssh2            pkgs/main/linux-64::libssh2-1.11.1-hfbabe93_2 
+#11 21.89   libstdcxx          pkgs/main/linux-64::libstdcxx-15.2.0-h39759b7_8 
+#11 21.89   libstdcxx-ng       pkgs/main/linux-64::libstdcxx-ng-15.2.0-hc03a8fd_8 
+#11 21.89   libunistring       pkgs/main/linux-64::libunistring-1.4.2-h34b0ebb_0 
+#11 21.89   libuuid            pkgs/main/linux-64::libuuid-1.41.5-h5eee18b_0 
+#11 21.89   libxcb             pkgs/main/linux-64::libxcb-1.17.0-h9b100fa_0 
+#11 21.89   libxml2            conda-forge/linux-64::libxml2-2.14.6-h26afc86_2 
+#11 21.89   libxml2-16         conda-forge/linux-64::libxml2-16-2.14.6-ha9997c6_2 
+#11 21.89   libzlib            pkgs/main/linux-64::libzlib-1.3.2-h47b2149_0 
+#11 21.89   lmdb               pkgs/main/linux-64::lmdb-1.0.0-hfe55579_0 
+#11 21.89   lz4-c              pkgs/main/linux-64::lz4-c-1.9.4-h7354ed3_5 
+#11 21.89   multiprocess       pkgs/main/linux-64::multiprocess-0.70.19-py313h06a4308_0 
+#11 21.89   narwhals           pkgs/main/linux-64::narwhals-2.23.0-py313h06a4308_0 
+#11 21.89   ncurses            pkgs/main/linux-64::ncurses-6.6-hfaaeb4e_0 
+#11 21.89   numpy              pkgs/main/linux-64::numpy-2.5.4-py313ha0ec031_0 
+#11 21.89   numpy-base         pkgs/main/linux-64::numpy-base-2.5.4-py313h5cadfd5_0 
+#11 21.89   openssl            pkgs/main/linux-64::openssl-3.5.10-h1b28b03_0 
+#11 21.89   packaging          pkgs/main/linux-64::packaging-26.3-py313h06a4308_0 
+#11 21.89   pathos             pkgs/main/linux-64::pathos-0.3.5-py313h06a4308_0 
+#11 21.89   pip                pkgs/main/noarch::pip-26.2.2-pyhc872135_0 
+#11 21.89   pox                pkgs/main/linux-64::pox-0.3.7-py313h06a4308_0 
+#11 21.89   ppft               pkgs/main/linux-64::ppft-1.7.8-py313h06a4308_0 
+#11 21.89   pthread-stubs      pkgs/main/linux-64::pthread-stubs-0.3-h47b2149_2 
+#11 21.89   pybedtools         bioconda/linux-64::pybedtools-0.12.1-py313haa19386_0 
+#11 21.89   pysam              pkgs/main/linux-64::pysam-0.23.3-py313haee4d61_0 
+#11 21.89   python             pkgs/main/linux-64::python-3.13.18-h3ef32e2_100_cp313 
+#11 21.89   python_abi         pkgs/main/linux-64::python_abi-3.13-5_cp313 
+#11 21.89   readline           pkgs/main/linux-64::readline-8.3-hc2a1206_0 
+#11 21.89   scikit-learn       pkgs/main/linux-64::scikit-learn-1.9.1-py313h973aee8_1 
+#11 21.89   scipy              pkgs/main/linux-64::scipy-1.18.1-py313ha0ec031_1 
+#11 21.89   setuptools         pkgs/main/linux-64::setuptools-84.2.1-py313h06a4308_0 
+#11 21.89   sqlite             pkgs/main/linux-64::sqlite-3.54.1-h795bf6d_0 
+#11 21.89   threadpoolctl      pkgs/main/linux-64::threadpoolctl-3.8.0-py313h6fa48dc_0 
+#11 21.89   tk                 pkgs/main/linux-64::tk-8.6.15-h54e0aa7_0 
+#11 21.89   trf                bioconda/linux-64::trf-4.09.1-h7b50bb2_7 
+#11 21.89   tzdata             pkgs/main/noarch::tzdata-2026c-he532380_0 
+#11 21.89   wheel              pkgs/main/linux-64::wheel-0.48.0-py313h06a4308_0 
+#11 21.89   xorg-libx11        pkgs/main/linux-64::xorg-libx11-1.8.14-h65de747_0 
+#11 21.89   xorg-libxau        pkgs/main/linux-64::xorg-libxau-1.0.12-h9b100fa_0 
+#11 21.89   xorg-libxdmcp      pkgs/main/linux-64::xorg-libxdmcp-1.1.5-h9b100fa_0 
+#11 21.89   xorg-xorgproto     pkgs/main/linux-64::xorg-xorgproto-2025.1-h47b2149_0 
+#11 21.89   xz                 conda-forge/linux-64::xz-5.8.5-h82af818_0 
+#11 21.89   xz-gpl-tools       conda-forge/linux-64::xz-gpl-tools-5.8.5-h82af818_0 
+#11 21.89   xz-tools           conda-forge/linux-64::xz-tools-5.8.5-h7cc23a3_0 
+#11 21.89   zlib               pkgs/main/linux-64::zlib-1.3.2-h47b2149_0 
+#11 21.89   zstd               pkgs/main/linux-64::zstd-1.5.7-h11fc155_0 
+#11 21.89 
+#11 21.89 
+#11 21.89 
+#11 21.89 Downloading and Extracting Packages: ...working... done
+#11 43.30 Preparing transaction: ...working... done
+#11 43.94 Verifying transaction: ...working... done
+#11 47.62 Executing transaction: ...working... done
+#11 53.27 WARNING conda.conda_pypi.main:notify_conda_pypi_tip(158): 
+#11 53.27   Did you know? You can install many PyPI packages with conda
+#11 53.27   using conda-pypi. Get started:
+#11 53.27     https://bit.ly/4xXYt0B
+#11 53.27 
+#11 53.29 #
+#11 53.29 # To activate this environment, use
+#11 53.29 #
+#11 53.29 #     $ conda activate straglr
+#11 53.29 #
+#11 53.29 # To deactivate an active environment, use
+#11 53.29 #
+#11 53.29 #     $ conda deactivate
+#11 53.29 
+#11 DONE 55.8s
+
+#12 [7/7] RUN ["bash", "-c", "echo 'conda activate straglr' > /etc/profile.d/zz-strhub-env.sh"]
+#12 DONE 0.2s
+
+#13 exporting to image
+#13 exporting layers
+#13 exporting layers 14.5s done
+#13 writing image sha256:0142b9093a604fe72970f63f420b6ddaacda0ca75c83d5aec23a1f865016a61b done
+#13 naming to docker.io/library/toolimg:ci done
+#13 DONE 14.5s

@@ -1,7 +1,7 @@
 {
   "schema": "strhub-verified/index/3",
-  "generated": "2026-12-17T12:32:53+00:00",
-  "count": 25,
+  "generated": "2026-12-17T12:36:18+00:00",
+  "count": 26,
   "tools": [
     {
       "slug": "constrain",
@@ -824,6 +824,64 @@
           "report": "repeathmm-ont/fa6c108fa0cc8ab344577147e52a8fcc3adde990-curated/repeathmm-ont.json",
           "page": "repeathmm-ont/fa6c108fa0cc8ab344577147e52a8fcc3adde990-curated/repeathmm-ont.html",
           "pdf": "repeathmm-ont/fa6c108fa0cc8ab344577147e52a8fcc3adde990-curated/repeathmm-ont.pdf"
+        }
+      ]
+    },
+    {
+      "slug": "straglr-ont",
+      "name": "straglr",
+      "version": "v1.5.6",
+      "variant": null,
+      "sha": "edfa209c79290475fbeb2d74edb2a68f0df8c99d",
+      "committed": "2025-11-24T02:21:08Z",
+      "instrument": "documented",
+      "level": "installs",
+      "label": "Runs with adjustments",
+      "verdict": "undetermined",
+      "verdict_basis": "recipe",
+      "assisted_attempted": true,
+      "assisted_runs": true,
+      "assisted_level": "content",
+      "out_of_scope": false,
+      "cli_mapping_paused": false,
+      "content_verified": true,
+      "errors_reported": true,
+      "generated": "2026-12-17T12:35:49+00:00",
+      "source_repo": "https://github.com/bcgsc/straglr",
+      "source_ref": "edfa209c79290475fbeb2d74edb2a68f0df8c99d",
+      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50053341625",
+      "distinct_str_loci": null,
+      "distinct_snp_markers": null,
+      "total_reads": null,
+      "external_state": "fail",
+      "dataset_types": [
+        "ont-bam-hg38"
+      ],
+      "report": "straglr-ont.json",
+      "page": "straglr-ont.html",
+      "versions": [
+        {
+          "sha": "edfa209c79290475fbeb2d74edb2a68f0df8c99d",
+          "instrument": "documented",
+          "version": "v1.5.6",
+          "variant": null,
+          "committed": "2025-11-24T02:21:08Z",
+          "generated": "2026-12-17T12:35:49+00:00",
+          "level": "installs",
+          "label": "Runs with adjustments",
+          "verdict": "undetermined",
+          "verdict_basis": "recipe",
+          "assisted_attempted": true,
+          "assisted_runs": true,
+          "assisted_level": "content",
+          "out_of_scope": false,
+          "cli_mapping_paused": false,
+          "content_verified": true,
+          "errors_reported": true,
+          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50053341625",
+          "report": "straglr-ont/edfa209c79290475fbeb2d74edb2a68f0df8c99d/straglr-ont.json",
+          "page": "straglr-ont/edfa209c79290475fbeb2d74edb2a68f0df8c99d/straglr-ont.html",
+          "pdf": "straglr-ont/edfa209c79290475fbeb2d74edb2a68f0df8c99d/straglr-ont.pdf"
         }
       ]
     },
