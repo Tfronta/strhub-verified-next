@@ -58,7 +58,8 @@ def _generate_auxiliary_input(kind: str, spec: dict, dataset_dir: pathlib.Path, 
     named_regions = content_auto.name_regions(content_auto.read_regions(motif_bed), loci_bed)
 
     if kind == "constrain_bed5":
-        # BED3+2: chrom, start, end, period, repeat_unit
+        # BED3+2 (0-based half-open): chrom, start0, end, period, repeat_unit
+        # ConSTRain panics if (end - start0) is not an exact integer multiple of period.
         lines: list[str] = []
         for raw in motif_bed.read_text(encoding="utf-8").splitlines():
             s = raw.strip()
@@ -67,7 +68,11 @@ def _generate_auxiliary_input(kind: str, spec: dict, dataset_dir: pathlib.Path, 
             cols = s.split("\t")
             if len(cols) >= 4:
                 motif = cols[3].strip()
-                lines.append(f"{cols[0]}\t{cols[1]}\t{cols[2]}\t{len(motif)}\t{motif}")
+                period = len(motif)
+                start0 = int(cols[1]) - 1
+                end = int(cols[2])
+                if period > 0 and end > start0 and (end - start0) % period == 0:
+                    lines.append(f"{cols[0]}\t{start0}\t{end}\t{period}\t{motif}")
         dst.write_text("\n".join(lines) + "\n", encoding="utf-8")
         return
 

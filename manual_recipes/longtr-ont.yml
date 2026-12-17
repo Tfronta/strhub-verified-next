@@ -40,7 +40,7 @@ base: Ubuntu 22.04 LTS (x86_64) C++ toolchain (`g++ 11.4`, `make`, `autoconf`, `
 stage_inputs:
   data_as: input.bam
   need_ref: true
-  regions_src: datasets/ont-bam-hg38/regions/hipstr.bed
+  regions_src: datasets/ont-bam-hg38/regions/motif.bed
   regions_dst: regions.bed
 output_glob: '*.vcf.gz'
 setup_script: 'apt-get update -qq

@@ -19,8 +19,8 @@ regions_file: datasets/illumina-bam-hg38/loci.bed
 output_glob: '*.vcf'
 setup_script: 'apt-get update -qq
 
-  apt-get install -y -qq --no-install-recommends build-essential autoconf automake libtool pkg-config libfftw3-dev
-  libboost-dev libcppunit-dev zlib1g-dev libgsl-dev bedtools ca-certificates curl bzip2 git
+  apt-get install -y -qq --no-install-recommends build-essential autoconf automake libtool libtool-bin pkg-config
+  libfftw3-dev libboost-dev libcppunit-dev zlib1g-dev libgsl-dev bedtools ca-certificates curl bzip2 git
 
   curl -fsSL https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh -o /tmp/mf.sh
 

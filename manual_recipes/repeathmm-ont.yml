@@ -9,12 +9,11 @@ without_preparation: Automated verification stopped before installation (`UNVERI
   `README.md` delegates installation to `docs/Install.md`, where the documented build path contains a directory
   typo (`cd bin/scripts/UnsymmetricPairAlignment` instead of `bin/RepeatHMM_scripts/UnsymmetricPairAlignment`) and
   `environment.yml` pins Linux-only glibc package build hashes (`_libgcc_mutex`, `libgcc-ng`) for Python 2.7.
-summary: Built unmodified upstream RepeatHMM v2.0.3 (`fa6c108`) in an isolated `linux-64` Python 2.7 conda environment
-  (compiling the SWIG C extension `_UnsymmetricPairAlignment.so` in a separate build copy with zero upstream source
-  modifications) and ran `repeatHMM.py BAMinput --SeqTech Nanopore --SplitAndReAlign 0 --repeatName all` against
-  the HG00113 Oxford Nanopore R10 SUP CODIS reference slice (`ont-bam-hg38`, 20 autosomal CODIS loci in RepeatHMM
-  `.pa` pattern format) and local `hg38.fa`. Execution completed cleanly in ~18 s (exit 0), producing `logbam/RepBAM_all*.log`
-  with diploid repeat-count calls across all 20/20 CODIS loci (720 total supporting reads).
+summary: Compiled the SWIG C extension `_UnsymmetricPairAlignment.so` inside an isolated Ubuntu 22.04 Conda `linux-64`
+  Python 2.7 environment and ran unmodified RepeatHMM v2.0.3 (`fa6c108`) `BAMinput --SeqTech Nanopore --SplitAndReAlign
+  0` on the HG00113 ONT R10 SUP CODIS slice (`ont-bam-hg38`), producing calls across all 20 CODIS loci in `logbam/RepBAM_*.log`
+  (`4/5` gates; `Expected IO` passed, while `Plausible Output` requires a structured VCF or rectangular TSV/CSV
+  table rather than RepeatHMM's free-form Python log format).
 plain_summary: RepeatHMM v2.0.3 compiles its SWIG alignment extension cleanly in a Python 2.7 conda environment
   and calls all 20/20 CODIS loci on the ONT R10 SUP reference slice with zero source modifications.
 recommendations:
@@ -89,6 +88,11 @@ i18n:
     - Alinear el valor por defecto de `--SplitAndReAlign` en `bin/repeatHMM.py` con `docs/Usage.md` (`default=0`
       para BAMs ya alineados) para que `BAMinput` corra sin exigir un índice BWA cuando se proveen un BAM ordenado
       y `hg38.fa`.
+    reason: Compilando la extensión C SWIG `_UnsymmetricPairAlignment.so` en un entorno Conda `linux-64` Python
+      2.7 sobre Ubuntu 22.04 y ejecutando RepeatHMM v2.0.3 (`fa6c108`) sin cambios sobre el slice CODIS ONT HG00113
+      (`ont-bam-hg38`), generó llamadas para los 20 loci CODIS en `logbam/RepBAM_*.log` (`4/5` compuertas; pasa
+      `Expected IO`, mientras que `Plausible Output` exige VCF o tabla rectangular TSV/CSV en lugar de texto libre
+      de log).
   pt:
     plain_why: RepeatHMM v2.0.3 compila limpamente sua extensão SWIG de alinhamento em um ambiente conda Python
       2.7 e genotipa todos os 20/20 loci CODIS no recorte de referência ONT R10 SUP sem modificações no código-fonte.
@@ -108,3 +112,7 @@ i18n:
     - Alinhar o padrão de `--SplitAndReAlign` em `bin/repeatHMM.py` com `docs/Usage.md` (`default=0` para BAMs já
       alinhados) para que `BAMinput` funcione diretamente sem exigir um índice BWA quando um BAM ordenado e `hg38.fa`
       são fornecidos.
+    reason: Compilando a extensão C SWIG `_UnsymmetricPairAlignment.so` em um ambiente Conda `linux-64` Python 2.7
+      no Ubuntu 22.04 e executando o RepeatHMM v2.0.3 (`fa6c108`) sem alterações no recorte CODIS ONT HG00113 (`ont-bam-hg38`),
+      produziu chamadas para os 20 loci CODIS em `logbam/RepBAM_*.log` (`4/5` gates; passa em `Expected IO`, enquanto
+      `Plausible Output` exige VCF ou tabela retangular TSV/CSV em vez de log em texto livre).

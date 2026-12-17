@@ -31,42 +31,6 @@ base: Ubuntu 22.04 LTS (x86_64) plus Miniforge (`conda env create -f setup/STRsp
 stage_inputs:
   data_as: input.bam
   need_ref: false
-allow_untracked:
-- config/UserInputConfig.txt
-- config/UserToolsConfig.txt
-untracked_work_files:
-- path: config/UserInputConfig.txt
-  content: 'INPUT_DIR=/data/in
-
-    BAM_FASTA=bam
-
-    READ_TYPE=ont
-
-    STR_FASTA=db-v2/STRspy2.0-DB-fixed
-
-    STR_BED=db-v2/STRspy2.0-DB-fixed
-
-    REGION_BED=db-v2/STRspy_v2.DB.sort.bed
-
-    NORM_CUTOFF=0.4
-
-    OUTPUT_DIR=/data/out
-
-    THREADS=4
-
-    '
-- path: config/UserToolsConfig.txt
-  content: 'MINIMAP2=/usr/local/bin/minimap2
-
-    SAMTOOLS=/usr/local/bin/samtools
-
-    BEDTOOLS=/usr/local/bin/bedtools
-
-    XATLAS=/usr/local/bin/xatlas
-
-    PARALLEL=/usr/local/bin/parallel
-
-    '
 setup_script: "apt-get update -qq\napt-get install -y -qq --no-install-recommends ca-certificates curl bzip2 parallel\n\
   curl -fsSL https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh -o /tmp/mf.sh\n\
   bash /tmp/mf.sh -b -p /opt/conda && rm -f /tmp/mf.sh\n/opt/conda/bin/mamba create -y -q -n strspy_env -c conda-forge\
@@ -76,8 +40,8 @@ setup_script: "apt-get update -qq\napt-get install -y -qq --no-install-recommend
 steps:
 - mamba env create -f setup/STRspy_2.0_env.yml
 - conda activate strspy_env
-cmd: bash ./STRspy_run_v2.0_Args.sh -i config/UserInputConfig.txt -t config/UserToolsConfig.txt -j normal
-run_cmd: bash ./STRspy_run_v2.0_Args.sh -i config/UserInputConfig.txt -t config/UserToolsConfig.txt -j normal
+cmd: bash ./STRspy_run_v2.0_Args.sh -i /tmp/InputConfig.txt -t /tmp/ToolsConfig.txt -j normal
+run_cmd: bash ./STRspy_run_v2.0_Args.sh -i /tmp/InputConfig.txt -t /tmp/ToolsConfig.txt -j normal
 files:
 - path: STRspy_run_v2.0_Args.sh and src/STRspy_Normal_v2.0_Args.sh
   replaces: fixes `src/` path check on lines 180 and 193, accepts single-file `-i` BAM input, creates `-o` directory
@@ -164,3 +128,40 @@ i18n:
     - path: setup/STRspy_2.0_env.yml
       replaces: fixa `python>=3.9` e `samtools>=1.12` para evitar uma compilação quebrada do samtools com OpenSSL
         1.0
+pre_run_script: 'cat > /tmp/InputConfig.txt <<''CFG''
+
+  INPUT_DIR=/data/in
+
+  BAM_FASTA=bam
+
+  READ_TYPE=ont
+
+  STR_FASTA=db-v2/STRspy2.0-DB-fixed
+
+  STR_BED=db-v2/STRspy2.0-DB-fixed
+
+  REGION_BED=db-v2/STRspy_v2.DB.sort.bed
+
+  NORM_CUTOFF=0.4
+
+  OUTPUT_DIR=/data/out
+
+  THREADS=4
+
+  CFG
+
+  cat > /tmp/ToolsConfig.txt <<''CFG''
+
+  MINIMAP2=/usr/local/bin/minimap2
+
+  SAMTOOLS=/usr/local/bin/samtools
+
+  BEDTOOLS=/usr/local/bin/bedtools
+
+  XATLAS=/usr/local/bin/xatlas
+
+  PARALLEL=/usr/local/bin/parallel
+
+  CFG
+
+  '

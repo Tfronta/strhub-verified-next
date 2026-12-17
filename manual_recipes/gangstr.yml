@@ -18,7 +18,11 @@ output_glob: '*.vcf'
 setup_script: 'apt-get update -qq
 
   apt-get install -y -qq --no-install-recommends build-essential cmake git ca-certificates autoconf automake libtool
-  pkg-config zlib1g-dev libbz2-dev liblzma-dev libcurl4-openssl-dev libssl-dev
+  libtool-bin pkg-config zlib1g-dev libbz2-dev liblzma-dev libcurl4-openssl-dev libssl-dev
+
+  printf ''#!/bin/sh\nexec /usr/bin/autoreconf --install "$@"\n'' > /usr/local/bin/autoreconf
+
+  chmod +x /usr/local/bin/autoreconf
 
   mkdir -p /tmp/gangstr-build && cd /tmp/gangstr-build
 
@@ -28,7 +32,7 @@ setup_script: 'apt-get update -qq
 
   cmake --install . --prefix /usr/local
 
-  rm -rf /tmp/gangstr-build
+  rm -rf /tmp/gangstr-build /usr/local/bin/autoreconf
 
   '
 steps:

@@ -53,9 +53,7 @@ pre_run_script: 'export PATH="/opt/src/tools/bin:/opt/conda/envs/stretch_env/bin
 
   python /opt/src/scripts/decoy_STR.py --length 2000 > /tmp/stretch_ref/STRdecoys.fasta
 
-  awk ''!/^#/{print $1}'' /data/in/motif.bed | sort -u > /tmp/stretch_ref/chroms.txt
-
-  samtools faidx /data/in/hg38.fa $(tr ''\n'' '' '' < /tmp/stretch_ref/chroms.txt) > /tmp/stretch_ref/sub_hg38.fa
+  samtools faidx /data/in/hg38.fa chr13 chr19 chr22 > /tmp/stretch_ref/sub_hg38.fa
 
   cat /tmp/stretch_ref/sub_hg38.fa /tmp/stretch_ref/STRdecoys.fasta > /tmp/stretch_ref/hg38.STRdecoys.raw.fa
 
@@ -72,11 +70,15 @@ pre_run_script: 'export PATH="/opt/src/tools/bin:/opt/conda/envs/stretch_env/bin
 
   cut -f1,2 /tmp/stretch_ref/hg38.STRdecoys.sorted.fasta.fai > /tmp/stretch_ref/hg38.STRdecoys.sorted.fasta.genome
 
-  awk -v OFS=''\t'' ''!/^#/{len=length($4); if(len>=1 && len<=6) printf "%s\t%d\t%d\t%s\t%.1f\n", $1, $2, $3, $4,
-  ($3-$2)/len}'' /data/in/motif.bed | bedtools sort -i - > /tmp/stretch_ref/str_loci.bed
+  awk -v OFS=''\t'' ''($1=="chr13"||$1=="chr19"||$1=="chr22"){len=length($4); if(len>=1 && len<=6) printf "%s\t%d\t%d\t%s\t%.1f\n",
+  $1, $2, $3, $4, ($3-$2)/len}'' /data/in/motif.bed | bedtools sort -i - > /tmp/stretch_ref/str_loci.bed
 
   awk -v OFS=''\t'' ''{s=$2-500; if(s<0) s=0; print $1, s, $3+500}'' /tmp/stretch_ref/str_loci.bed | bedtools sort
   -i - | bedtools merge -i - > /tmp/stretch_ref/targets.bed
+
+  samtools view -b /data/in/input.bam chr13 chr19 chr22 -o /tmp/stretch_ref/sample.bam
+
+  samtools index /tmp/stretch_ref/sample.bam
 
   cat > /opt/src/pipelines/pipeline_config.groovy <<''GROOVY''
 
@@ -132,7 +134,7 @@ steps:
 - python scripts/decoy_STR.py --length 2000 > STRdecoys.fasta
 - bpipe run -p input_regions=targets.bed pipelines/STRetch_exome_bam_pipeline.groovy input.bam
 cmd: /opt/src/tools/bin/bpipe run -y -p input_regions=/tmp/stretch_ref/targets.bed -p EXOME_TARGET=/tmp/stretch_ref/targets.bed
-  /opt/src/pipelines/STRetch_exome_bam_pipeline.groovy /data/in/input.bam
+  /opt/src/pipelines/STRetch_exome_bam_pipeline.groovy /tmp/stretch_ref/sample.bam
 run_cmd: bpipe run -p input_regions=targets.bed -p EXOME_TARGET=targets.bed pipelines/STRetch_exome_bam_pipeline.groovy
   /data/in/input.bam
 without_preparation: Automated verification stopped before installation because `README.md` delegates all instructions

@@ -28,7 +28,7 @@ setup_script: 'apt-get update -qq
 
   git clone -q --depth 1 https://github.com/sparsehash/sparsehash.git src/sparsehash
 
-  make && make install
+  make CFLAGS="-O3 -Wno-implicit-fallthrough -Wno-error" && make install
 
   '
 steps:

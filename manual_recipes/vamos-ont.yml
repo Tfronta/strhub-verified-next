@@ -52,11 +52,8 @@ setup_script: 'apt-get update -qq
   bash /tmp/mf.sh -b -p /opt/conda && rm -f /tmp/mf.sh
 
   /opt/conda/bin/mamba create -y -q -n vamos_env -c conda-forge -c bioconda htslib boost-cpp libdeflate zlib bzip2
-  cmake make compilers
 
   export CONDA_PREFIX=/opt/conda/envs/vamos_env
-
-  export PATH="$CONDA_PREFIX/bin:$PATH"
 
   export LIBRARY_PATH="$CONDA_PREFIX/lib"
 
@@ -64,15 +61,10 @@ setup_script: 'apt-get update -qq
 
   export CPATH="$CONDA_PREFIX/include"
 
-  cd /opt/src/src && CMAKE_POLICY_VERSION_MINIMUM=3.5 make
+  cd /opt/src/src && CMAKE_POLICY_VERSION_MINIMUM=3.5 make CC=/usr/bin/gcc CXX=/usr/bin/g++
 
-  printf ''#!/bin/sh
-
-  export LD_LIBRARY_PATH=/opt/conda/envs/vamos_env/lib:$LD_LIBRARY_PATH
-
-  exec /opt/src/src/vamos "$@"
-
-  '' > /usr/local/bin/vamos
+  printf ''#!/bin/sh\nexport LD_LIBRARY_PATH=/opt/conda/envs/vamos_env/lib:$LD_LIBRARY_PATH\nexec /opt/src/src/vamos
+  "$@"\n'' > /usr/local/bin/vamos
 
   chmod +x /usr/local/bin/vamos
 

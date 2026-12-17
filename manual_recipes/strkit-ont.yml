@@ -23,9 +23,9 @@ recommendations:
 - Document a minimal, self-contained `strkit call` example without optional external catalogs (`--incorporate-snvs`
   dbSNP VCF and `--annotation-file` GFF3) so first-time users and automated runners can smoke-test the caller with
   only a BAM, reference FASTA, and 4-column BED.
-os: Ubuntu 22.04 LTS (x86_64 container, isolated Python 3.10 virtualenv from unmodified commit c6b6ef1)
-base: Ubuntu 22.04 LTS (x86_64) isolated Python 3.10 virtual environment with unmodified upstream STRkit v0.25.0
-  installed from source (`pip install .`)
+os: Ubuntu 22.04 LTS (x86_64 container, Miniforge Python 3.12 virtualenv from unmodified commit c6b6ef1)
+base: Ubuntu 22.04 LTS (x86_64) isolated Python 3.12 environment (`strkit` requires `python>=3.11`) with unmodified
+  upstream STRkit v0.25.0 installed from source (`pip install .`)
 stage_inputs:
   data_as: sample.bam
   need_ref: true
@@ -34,16 +34,18 @@ stage_inputs:
 output_glob: sample.vcf
 setup_script: 'apt-get update -qq
 
-  apt-get install -y -qq --no-install-recommends python3 python3-venv python3-pip python3-dev build-essential zlib1g-dev
-  libbz2-dev liblzma-dev libcurl4-openssl-dev libssl-dev ca-certificates
+  apt-get install -y -qq --no-install-recommends ca-certificates curl bzip2 build-essential zlib1g-dev libbz2-dev
+  liblzma-dev libcurl4-openssl-dev libssl-dev
 
-  python3 -m venv /opt/venv
+  curl -fsSL https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh -o /tmp/mf.sh
 
-  /opt/venv/bin/pip install -q --upgrade pip setuptools wheel
+  bash /tmp/mf.sh -b -p /opt/conda && rm -f /tmp/mf.sh
 
-  /opt/venv/bin/pip install -q /opt/src
+  /opt/conda/bin/mamba create -y -q -n strkit_env -c conda-forge python=3.12 pip
 
-  ln -sf /opt/venv/bin/strkit /usr/local/bin/strkit
+  /opt/conda/envs/strkit_env/bin/pip install -q /opt/src
+
+  ln -sf /opt/conda/envs/strkit_env/bin/strkit /usr/local/bin/strkit
 
   '
 steps:
@@ -61,8 +63,8 @@ i18n:
     without_preparation: La verificación automática se detuvo antes de la instalación (`UNVERIFIED_INSUFFICIENT_DOCS`)
       porque `README.md` solo documenta la instalación vía PyPI (`python -m pip install strkit`) o Docker (`ghcr.io/davidlougheed/strkit:latest`),
       sin un comando copiable de instalación desde el repositorio clonado (`pip install .`).
-    base: Ubuntu 22.04 LTS (x86_64) con entorno virtual aislado Python 3.10 e instalación desde código fuente inalterado
-      de STRkit v0.25.0 (`pip install .`)
+    base: Ubuntu 22.04 LTS (x86_64) con entorno aislado Python 3.12 (`strkit` requiere `python>=3.11`) e instalación
+      desde código fuente inalterado de STRkit v0.25.0 (`pip install .`)
     recommendations:
     - Agregar un bloque breve de instalación desde el código fuente en `README.md` (por ejemplo `python -m pip install
       .` tras clonar el repositorio) junto a las instrucciones de PyPI y Docker para que los verificadores automáticos
@@ -76,8 +78,8 @@ i18n:
     without_preparation: A verificação automática parou antes da instalação (`UNVERIFIED_INSUFFICIENT_DOCS`) porque
       o `README.md` documenta apenas a instalação via PyPI (`python -m pip install strkit`) ou Docker (`ghcr.io/davidlougheed/strkit:latest`),
       sem um comando copiável de instalação a partir do repositório clonado (`pip install .`).
-    base: Ubuntu 22.04 LTS (x86_64) com ambiente virtual isolado Python 3.10 e instalação a partir do código-fonte
-      inalterado do STRkit v0.25.0 (`pip install .`)
+    base: Ubuntu 22.04 LTS (x86_64) com ambiente isolado Python 3.12 (`strkit` requer `python>=3.11`) e instalação
+      a partir do código-fonte inalterado do STRkit v0.25.0 (`pip install .`)
     recommendations:
     - Adicionar um bloco curto de instalação a partir do código-fonte no `README.md` (por exemplo `python -m pip
       install .` após clonar) ao lado das instruções de PyPI e Docker para que verificadores automáticos e revisores
