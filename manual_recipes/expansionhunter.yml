@@ -1,0 +1,102 @@
+slug: expansionhunter
+tool_name: ExpansionHunter
+version: v5.0.0
+repo: https://github.com/Illumina/ExpansionHunter
+sha: 9f5db1d4ab72016b2d93330b9792842d71582622
+dataset_type: illumina-bam-hg38
+dataset_label: Illumina BAM (hg38), NA12878 (autosomal, female)
+without_preparation: Automated verification builds from source following `docs/02_Installation.md` (line 19), which
+  lists `zlib1g` instead of `zlib1g-dev` on Ubuntu, causing CMake to stop before compilation. In addition, even
+  with all development headers present, `CMakeLists.txt` (line 44) hardcodes the retired `boostorg.jfrog.io` URL
+  for Boost 1.73.0, which now returns an HTML redirect instead of a tarball.
+summary: Using the official precompiled ExpansionHunter v5.0.0 release binary documented in `docs/02_Installation.md`
+  (lines 3-5) with zero modifications to upstream code, ExpansionHunter ran end-to-end on the GIAB NA12878 autosomal
+  Illumina BAM slice (hg38) and genotyped all 24/24 forensic STR loci in the reference panel with PASS status.
+plain_summary: Automated verification failed to compile from source because the Ubuntu install instructions omit
+  `zlib1g-dev` and `CMakeLists.txt` points to a retired Boost download URL. In manual verification, using the official
+  precompiled v5.0.0 binary documented by the authors (without modifying any code), ExpansionHunter ran end-to-end
+  and called all 24 forensic STR loci (see Section 4 for exact steps).
+recommendations:
+- In `docs/02_Installation.md` (line 19), replace `zlib1g` with `zlib1g-dev` so Ubuntu/Debian source builds have
+  the required ZLIB development headers.
+- In `CMakeLists.txt` (line 44), replace the retired `https://boostorg.jfrog.io/artifactory/main/release/1.73.0/source/boost_1_73_0.tar.bz2`
+  URL with the official Boost archive (`https://archives.boost.io/release/1.73.0/source/boost_1_73_0.tar.bz2`) so
+  clean source builds succeed again.
+- Add a copyable installation command for the official GitHub Release tarball (or Bioconda `expansionhunter=5.0.0`)
+  directly in `README.md` so automated evaluators can run v5.0.0 without compiling Boost from source.
+os: Ubuntu 22.04 LTS (x86_64 container, official v5.0.0 Linux release binary)
+base: Ubuntu 22.04 LTS (x86_64) with official ExpansionHunter v5.0.0 Linux release binary (documented in `docs/02_Installation.md`)
+stage_inputs:
+  data_as: input.bam
+  need_ref: true
+  regions_src: datasets/illumina-bam-hg38/regions/eh_catalog.json
+  regions_dst: regions.json
+output_glob: '*.vcf'
+setup_script: 'apt-get update -qq
+
+  apt-get install -y -qq --no-install-recommends ca-certificates curl tar libgomp1 zlib1g libbz2-1.0 liblzma5
+
+  curl -fsSL https://github.com/Illumina/ExpansionHunter/releases/download/v5.0.0/ExpansionHunter-v5.0.0-linux_x86_64.tar.gz
+  | tar -xz -C /opt
+
+  ln -sf /opt/ExpansionHunter-v5.0.0-linux_x86_64/bin/ExpansionHunter /usr/local/bin/ExpansionHunter
+
+  '
+steps:
+- curl -fsSLO https://github.com/Illumina/ExpansionHunter/releases/download/v5.0.0/ExpansionHunter-v5.0.0-linux_x86_64.tar.gz
+- tar -xzf ExpansionHunter-v5.0.0-linux_x86_64.tar.gz
+- export PATH="$PWD/ExpansionHunter-v5.0.0-linux_x86_64/bin:$PATH"
+cmd: ExpansionHunter --reads /data/in/input.bam --reference /data/in/hg38.fa --variant-catalog /data/in/regions.json
+  --output-prefix /data/out/sample
+run_cmd: ExpansionHunter --reads /data/in/input.bam --reference /data/in/hg38.fa --variant-catalog /data/in/regions.json
+  --output-prefix /data/out/sample
+i18n:
+  es:
+    plain_why: La verificación automática falló al compilar desde fuente porque las instrucciones de Ubuntu omiten
+      `zlib1g-dev` y `CMakeLists.txt` apunta a una URL retirada de Boost. En verificación manual, usando el binario
+      oficial precompilado v5.0.0 documentado por los autores (sin modificar código), ExpansionHunter corrió de
+      principio a fin y genotipó los 24 loci STR forenses (ver Sección 4 para los pasos exactos).
+    without_preparation: La verificación automática compila desde código fuente siguiendo `docs/02_Installation.md`
+      (línea 19), que lista `zlib1g` en lugar de `zlib1g-dev` en Ubuntu, por lo que CMake se detiene antes de compilar.
+      Además, incluso con todas las cabeceras de desarrollo instaladas, `CMakeLists.txt` (línea 44) apunta a la
+      URL retirada `boostorg.jfrog.io` para Boost 1.73.0, que devuelve una redirección HTML en lugar del archivo
+      `.tar.bz2`.
+    reason: Usando el binario oficial precompilado del release ExpansionHunter v5.0.0 documentado en `docs/02_Installation.md`
+      (líneas 3-5) y sin modificar una sola línea del código original, ExpansionHunter corrió de principio a fin
+      sobre el recorte autosómico Illumina BAM de GIAB NA12878 (`hg38`) y genotipó los 24/24 loci STR forenses del
+      panel de referencia con estado PASS.
+    base: Ubuntu 22.04 LTS (x86_64) con el binario oficial precompilado de ExpansionHunter v5.0.0 (documentado en
+      `docs/02_Installation.md`)
+    recommendations:
+    - En `docs/02_Installation.md` (línea 19), reemplazar `zlib1g` por `zlib1g-dev` para que las compilaciones desde
+      fuente en Ubuntu/Debian cuenten con las cabeceras de desarrollo de ZLIB.
+    - En `CMakeLists.txt` (línea 44), reemplazar la URL retirada `https://boostorg.jfrog.io/artifactory/main/release/1.73.0/source/boost_1_73_0.tar.bz2`
+      por el archivo oficial de Boost (`https://archives.boost.io/release/1.73.0/source/boost_1_73_0.tar.bz2`) para
+      que la compilación desde cero vuelva a funcionar.
+    - Agregar un comando copiable de instalación para el tarball oficial de GitHub Releases (o Bioconda `expansionhunter=5.0.0`)
+      directamente en `README.md` para que evaluadores automáticos puedan correr v5.0.0 sin compilar Boost desde
+      fuente.
+  pt:
+    plain_why: A verificação automática falhou ao compilar a partir do código-fonte porque as instruções do Ubuntu
+      omitem `zlib1g-dev` e o `CMakeLists.txt` aponta para uma URL desativada do Boost. Na verificação manual, usando
+      o binário oficial pré-compilado v5.0.0 documentado pelos autores (sem modificar código), o ExpansionHunter
+      rodou de ponta a ponta e chamou todos os 24 loci STR forenses (veja a Seção 4 para os passos exatos).
+    without_preparation: A verificação automática compila a partir do código-fonte seguindo `docs/02_Installation.md`
+      (linha 19), que lista `zlib1g` em vez de `zlib1g-dev` no Ubuntu, fazendo o CMake parar antes da compilação.
+      Além disso, mesmo com todos os cabeçalhos de desenvolvimento instalados, `CMakeLists.txt` (linha 44) aponta
+      para a URL desativada `boostorg.jfrog.io` do Boost 1.73.0, que retorna um redirecionamento HTML em vez do
+      `.tar.bz2`.
+    reason: Usando o binário oficial pré-compilado da release ExpansionHunter v5.0.0 documentado em `docs/02_Installation.md`
+      (linhas 3-5) e sem modificar o código original, o ExpansionHunter executou de ponta a ponta no recorte autossômico
+      Illumina BAM do GIAB NA12878 (`hg38`) e genotipou todos os 24/24 loci STR forenses do painel de referência
+      com status PASS.
+    base: Ubuntu 22.04 LTS (x86_64) com o binário oficial pré-compilado do ExpansionHunter v5.0.0 (documentado em
+      `docs/02_Installation.md`)
+    recommendations:
+    - Em `docs/02_Installation.md` (linha 19), substituir `zlib1g` por `zlib1g-dev` para que compilações a partir
+      do código-fonte no Ubuntu/Debian tenham os cabeçalhos de desenvolvimento da ZLIB.
+    - Em `CMakeLists.txt` (linha 44), substituir a URL desativada `https://boostorg.jfrog.io/artifactory/main/release/1.73.0/source/boost_1_73_0.tar.bz2`
+      pelo arquivo oficial do Boost (`https://archives.boost.io/release/1.73.0/source/boost_1_73_0.tar.bz2`) para
+      restaurar a compilação limpa.
+    - Adicionar um comando copiável de instalação do tarball oficial do GitHub Releases (ou Bioconda `expansionhunter=5.0.0`)
+      diretamente no `README.md` para que avaliadores automáticos executem a v5.0.0 sem compilar o Boost do zero.

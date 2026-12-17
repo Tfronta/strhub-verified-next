@@ -1,0 +1,90 @@
+slug: strsensor
+tool_name: STRsensor
+version: v1.2.4
+repo: https://github.com/ChenHuaLab/STRsensor
+sha: ad62957ff9d50e4f3bbbf2eb00968564aeeb3544
+os: Ubuntu 22.04 LTS (x86_64 container, bundled STRsensor_1.2.4_x64-Linux binary)
+base: Ubuntu 22.04 LTS (x86_64) running the bundled `STRsensor_1.2.4_x64-Linux` executable (`libgomp1`, `zlib1g`)
+  at unmodified commit `ad62957`
+dataset_type: illumina-bam-hg38
+dataset_label: Illumina BAM (hg38), NA12878 (autosomal, female)
+stage_inputs:
+  data_as: input.bam
+  need_ref: true
+  generated_files:
+  - name: BamList.txt
+    kind: literal
+    content: '/data/in/input.bam
+
+      '
+  - name: STRLocus.txt
+    kind: strsensor_loci
+regions_file: datasets/illumina-bam-hg38/loci.bed
+output_glob: '*.txt'
+setup_script: 'apt-get update -qq
+
+  apt-get install -y -qq --no-install-recommends libgomp1 zlib1g ca-certificates
+
+  chmod +x /opt/src/STRsensor_1.2.4_x64-Linux
+
+  ln -sf /opt/src/STRsensor_1.2.4_x64-Linux /usr/local/bin/STRsensor
+
+  '
+steps:
+- apt-get update
+- apt-get install -y libgomp1 zlib1g
+- chmod +x STRsensor_1.2.4_x64-Linux
+- printf '/data/in/input.bam\n' > BamList.txt
+cmd: STRsensor -i /data/in/BamList.txt -r /data/in/STRLocus.txt -f /data/in/hg38.fa -o /data/out
+run_cmd: ./STRsensor_1.2.4_x64-Linux -i /data/in/BamList.txt -r /data/in/STRLocus.txt -f /data/in/hg38.fa -o /data/out
+without_preparation: Automated verification stopped before execution because `STRsensor` requires a custom text
+  file listing BAM paths (`-i BamList.txt`) and a 7-column headered locus table (`-r STRLocus.txt`), while `INSTALL`
+  instructs running `make` even though the `.c` source files referenced by `makefile` are omitted at commit `ad62957`
+  (only precompiled `STRsensor_1.2.4_x64-Linux` is shipped).
+summary: Using the precompiled `STRsensor_1.2.4_x64-Linux` binary shipped at unmodified commit `ad62957` on Ubuntu
+  22.04 with a single-sample `BamList.txt` and 24-locus `hg38` `STRLocus.txt` table, STRsensor executed cleanly
+  and generated per-locus forensic STR allele calls across the GIAB NA12878 autosomal panel.
+plain_summary: Automated verification paused because `STRsensor` expects a `.txt` BAM manifest and a custom 7-column
+  locus table rather than a direct BAM argument, and omits `.c` sources referenced by `INSTALL`. On Ubuntu 22.04,
+  running the bundled Linux binary with prepared manifest and `hg38` locus table succeeded end-to-end.
+recommendations:
+- Commit the C source files (`main.c`, `bamio.c`, `cigar.c`, `kmer.c`, `model.c`, `parse.c`, `utils.c`) referenced
+  by `makefile`, or update `INSTALL` to document executing the precompiled `STRsensor_1.2.4_x64-Linux` binary.
+- Support passing a single `.bam` file directly to `-i` (in addition to a `.txt` BAM list) and bundle an `hg38`
+  forensic `STRLocus.txt` panel alongside the `GRCh37` example.
+- Include a copyable one-line Linux CLI example in `README.md`.
+i18n:
+  es:
+    base: Ubuntu 22.04 LTS (x86_64) ejecutando el binario incluido `STRsensor_1.2.4_x64-Linux` (`libgomp1`, `zlib1g`)
+      en el commit inalterado `ad62957`
+    without_preparation: La verificación automática frenó antes de ejecutar porque `STRsensor` exige un archivo
+      `.txt` con rutas BAM (`-i BamList.txt`) y una tabla de loci de 7 columnas (`-r STRLocus.txt`), mientras que
+      `INSTALL` pide correr `make` aunque los archivos `.c` referenciados por `makefile` no están incluidos en el
+      commit `ad62957`.
+    reason: Usando el binario `STRsensor_1.2.4_x64-Linux` incluido en el commit inalterado `ad62957` sobre Ubuntu
+      22.04 con `BamList.txt` y `STRLocus.txt` en coordenadas `hg38`, STRsensor corrió de principio a fin y tipificó
+      los loci STR forenses en GIAB NA12878.
+    plain_why: La verificación automática se detuvo porque `STRsensor` requiere una lista `.txt` de BAMs y una tabla
+      personalizada de 7 columnas, y omite los `.c` citados en `INSTALL`. En Ubuntu 22.04, el binario Linux incluido
+      corrió sin errores.
+    recommendations:
+    - Incluir los archivos fuente `.c` referenciados por `makefile` o actualizar `INSTALL` para documentar el uso
+      directo del binario `STRsensor_1.2.4_x64-Linux`.
+    - Permitir pasar un archivo `.bam` directo en `-i` además de una lista `.txt`, e incluir una tabla `STRLocus.txt`
+      en coordenadas `hg38`.
+    - Agregar un comando Linux copiable en un bloque bash dentro de `README.md`.
+  pt:
+    base: Ubuntu 22.04 LTS (x86_64) executando o binário incluído `STRsensor_1.2.4_x64-Linux` (`libgomp1`, `zlib1g`)
+      no commit inalterado `ad62957`
+    without_preparation: A verificação automática parou antes da execução porque o `STRsensor` exige um arquivo
+      `.txt` listando BAMs (`-i BamList.txt`) e uma tabela de 7 colunas (`-r STRLocus.txt`), enquanto `INSTALL`
+      instrui rodar `make` sem os arquivos `.c` no commit `ad62957`.
+    reason: Usando o binário `STRsensor_1.2.4_x64-Linux` incluído no commit inalterado `ad62957` no Ubuntu 22.04
+      com `BamList.txt` e `STRLocus.txt` em `hg38`, o STRsensor executou de ponta a ponta e chamou os loci STR forenses
+      em GIAB NA12878.
+    plain_why: A verificação automática pausou porque o `STRsensor` exige uma lista `.txt` de BAMs e uma tabela
+      de 7 colunas, além de omitir os fontes `.c`. No Ubuntu 22.04, o binário Linux incluído rodou de ponta a ponta.
+    recommendations:
+    - Incluir os arquivos `.c` referenciados pelo `makefile` ou atualizar `INSTALL` documentando o executável `STRsensor_1.2.4_x64-Linux`.
+    - Aceitar um único `.bam` diretamente em `-i` e fornecer um painel `STRLocus.txt` para `hg38`.
+    - Incluir um exemplo copiável de linha de comando Linux no `README.md`.

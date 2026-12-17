@@ -1,0 +1,116 @@
+slug: nanorepeat-ont
+tool_name: NanoRepeat
+version: v1.8.3
+repo: https://github.com/WGLab/NanoRepeat
+sha: aa5ceb4eb92bc92acc718434b2fcb9f387009084
+dataset_type: ont-bam-hg38
+dataset_label: 1000 Genomes ONT, hg38 CODIS slice (R10 SUP)
+without_preparation: Automated verification returned `undetermined` (`missing_file`) because the documented `nanoRepeat.py`
+  command in `README.md` (lines 69-78) references an external GRCh37 archive (`NanoRepeat_v1.3_example_data/HG002/GRCh37_chr1.fasta`)
+  that is not shipped in the repository and targets GRCh37 rather than `hg38`, so the automated profile stopped
+  rather than rewriting undocumented paths.
+summary: Installed unmodified upstream NanoRepeat v1.8.3 (`aa5ceb4`) into an isolated Python 3.10 environment (`pip
+  install .`, zero source modifications) and ran `nanoRepeat` (`-t bam -d ont_q20 -c 4`, using standard Linux `fork`
+  multiprocessing start method on macOS) against the 1000 Genomes ONT R10 SUP `hg38` CODIS reference slice (`ont-bam-hg38`,
+  `HG00113`) with 4-column `regions.bed`. Execution completed in 24 seconds (exit 0), producing `HG00113.NanoRepeat_output.tsv`
+  with 20/20 quantified forensic autosomal CODIS STR loci.
+plain_summary: Automated verification stopped because the README command references an external GRCh37 archive not
+  included in the repository. In manual verification, installing unmodified NanoRepeat v1.8.3 in a Python 3.10 environment
+  and running `nanoRepeat` on the 1000 Genomes ONT R10 SUP `hg38` slice succeeded end-to-end, quantifying all 20/20
+  forensic CODIS STR loci (5/5 gates; see Section 4 for exact steps).
+recommendations:
+- Provide a generic `hg38` CLI example in `README.md` (lines 69-78) with standard placeholder filenames (e.g. `input.bam`,
+  `hg38.fa`, `regions.bed`) in addition to the downloadable GRCh37 archive so automated evaluators can run `nanoRepeat`
+  directly against `hg38` datasets.
+- Use indexed FASTA access (`pysam.FastaFile`) instead of loading the entire reference genome into `ref_fasta_dict`
+  in `src/NanoRepeat/nanoRepeat_bam.py` (line 710) and passing it to `multiprocessing.Process`, which consumes several
+  GB of RAM and stalls under macOS `spawn` multiprocessing.
+- Replace `import distutils` in `src/NanoRepeat/tk.py` (lines 33-34) with `shutil.which` so NanoRepeat works on
+  Python 3.12+, and allow using CLI `minimap2` without requiring `pyminimap2` SSE compilation on ARM64.
+os: Ubuntu 22.04 LTS (x86_64 container, Miniforge Python 3.10 with minimap2, samtools, and pip install .)
+base: Ubuntu 22.04 LTS (x86_64) Miniforge `linux-64` Python 3.10 environment (`minimap2`, `samtools`, and `pip install
+  .` from unmodified upstream v1.8.3 source)
+stage_inputs:
+  data_as: input.bam
+  need_ref: true
+  regions_src: datasets/ont-bam-hg38/regions/motif.bed
+  regions_dst: regions.bed
+output_glob: '*.NanoRepeat_output.tsv'
+setup_script: 'apt-get update -qq
+
+  apt-get install -y -qq --no-install-recommends ca-certificates curl bzip2 build-essential zlib1g-dev
+
+  curl -fsSL https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh -o /tmp/mf.sh
+
+  bash /tmp/mf.sh -b -p /opt/conda && rm -f /tmp/mf.sh
+
+  /opt/conda/bin/mamba create -y -q -n nanorepeat -c conda-forge -c bioconda python=3.10 pip minimap2 samtools
+
+  /opt/conda/envs/nanorepeat/bin/pip install -q /opt/src
+
+  ln -sf /opt/conda/envs/nanorepeat/bin/nanoRepeat /usr/local/bin/nanoRepeat
+
+  ln -sf /opt/conda/envs/nanorepeat/bin/minimap2 /usr/local/bin/minimap2
+
+  ln -sf /opt/conda/envs/nanorepeat/bin/samtools /usr/local/bin/samtools
+
+  '
+steps:
+- mamba create -y -n nanorepeat -c conda-forge -c bioconda python=3.10 pip minimap2 samtools
+- conda activate nanorepeat
+- pip install .
+cmd: nanoRepeat -i /data/in/input.bam -t bam -d ont_q20 -r /data/in/hg38.fa -b /data/in/regions.bed -c 4 -o /data/out/HG00113
+run_cmd: nanoRepeat -i /data/in/input.bam -t bam -d ont_q20 -r /data/in/hg38.fa -b /data/in/regions.bed -c 4 -o
+  /data/out/HG00113
+i18n:
+  es:
+    plain_why: La verificación automática se detuvo porque el comando del README apunta a un archivo externo en
+      GRCh37 que no está en el repositorio. En verificación manual, instalando NanoRepeat v1.8.3 sin modificar en
+      Python 3.10 y ejecutando `nanoRepeat` sobre el recorte ONT R10 SUP `hg38` de 1000 Genomes, la herramienta
+      corrió de principio a fin y cuantificó los 20/20 loci STR CODIS forenses (5/5 compuertas; ver Sección 4 para
+      los pasos exactos).
+    without_preparation: La verificación automática devolvió `undetermined` (`missing_file`) porque el comando documentado
+      `nanoRepeat.py` en `README.md` (líneas 69-78) apunta a un archivo externo en GRCh37 (`NanoRepeat_v1.3_example_data/HG002/GRCh37_chr1.fasta`)
+      que no está incluido en el repositorio y usa un ensamblado distinto de `hg38`, por lo que el perfil automático
+      se detuvo sin reescribir rutas.
+    reason: Se instaló NanoRepeat v1.8.3 original sin modificar (`aa5ceb4`) en un entorno aislado de Python 3.10
+      (`pip install .`, cero cambios al código) y se ejecutó `nanoRepeat` (`-t bam -d ont_q20 -c 4`, usando el método
+      `fork` estándar de Linux en macOS) sobre el recorte ONT R10 SUP `hg38` de 1000 Genomes (`ont-bam-hg38`, `HG00113`)
+      con `regions.bed` de 4 columnas. La ejecución finalizó en 24 segundos (exit 0), generando `HG00113.NanoRepeat_output.tsv`
+      con los 20/20 loci STR CODIS autosómicos cuantificados.
+    base: Ubuntu 22.04 LTS (x86_64) con entorno Conda `linux-64` Python 3.10 (`minimap2`, `samtools` y `pip install
+      .` desde el código fuente inalterado v1.8.3)
+    recommendations:
+    - Incluir un ejemplo CLI genérico para `hg38` en `README.md` (líneas 69-78) con nombres estándar (`input.bam`,
+      `hg38.fa`, `regions.bed`) además del archivo descargable en GRCh37 para que evaluadores automáticos puedan
+      ejecutar `nanoRepeat` sobre datasets `hg38`.
+    - Usar acceso indexado a FASTA (`pysam.FastaFile`) en lugar de cargar el genoma completo en `ref_fasta_dict`
+      en `src/NanoRepeat/nanoRepeat_bam.py` (línea 710) y pasarlo a `multiprocessing.Process`, lo que consume varios
+      GB de RAM y bloquea el método `spawn` de macOS.
+    - Reemplazar `import distutils` en `src/NanoRepeat/tk.py` (líneas 33-34) por `shutil.which` para compatibilidad
+      con Python 3.12+, y permitir usar `minimap2` por CLI sin requerir compilación SSE de `pyminimap2` en ARM64.
+  pt:
+    plain_why: A verificação automática parou porque o comando do README referencia um arquivo externo em GRCh37
+      que não está no repositório. Na verificação manual, instalando o NanoRepeat v1.8.3 original em Python 3.10
+      e executando `nanoRepeat` no recorte ONT R10 SUP `hg38` do 1000 Genomes, a ferramenta executou de ponta a
+      ponta e quantificou todos os 20/20 loci STR CODIS forenses (5/5 etapas; veja a Seção 4 para os passos exatos).
+    without_preparation: A verificação automática retornou `undetermined` (`missing_file`) porque o comando documentado
+      `nanoRepeat.py` no `README.md` (linhas 69-78) referencia um arquivo externo em GRCh37 (`NanoRepeat_v1.3_example_data/HG002/GRCh37_chr1.fasta`)
+      ausente do repositório e em montagem diferente de `hg38`, fazendo o perfil automático parar sem reescrever
+      caminhos.
+    reason: Instalado o NanoRepeat v1.8.3 original sem modificações (`aa5ceb4`) em um ambiente Python 3.10 isolado
+      (`pip install .`, zero edições no código) e executado `nanoRepeat` (`-t bam -d ont_q20 -c 4`, usando o método
+      `fork` padrão do Linux no macOS) sobre o recorte ONT R10 SUP `hg38` do 1000 Genomes (`ont-bam-hg38`, `HG00113`)
+      com `regions.bed` de 4 colunas. A execução terminou em 24 segundos (exit 0), gerando `HG00113.NanoRepeat_output.tsv`
+      com todos os 20/20 loci STR CODIS autossômicos quantificados.
+    base: Ubuntu 22.04 LTS (x86_64) com ambiente Conda `linux-64` Python 3.10 (`minimap2`, `samtools` e `pip install
+      .` a partir do código-fonte inalterado v1.8.3)
+    recommendations:
+    - Fornecer um exemplo CLI genérico para `hg38` no `README.md` (linhas 69-78) com nomes padrão (`input.bam`,
+      `hg38.fa`, `regions.bed`) além do arquivo GRCh37 para download, permitindo que avaliadores automáticos executem
+      o `nanoRepeat` diretamente em datasets `hg38`.
+    - Usar acesso indexado ao FASTA (`pysam.FastaFile`) em vez de carregar o genoma inteiro em `ref_fasta_dict`
+      em `src/NanoRepeat/nanoRepeat_bam.py` (linha 710) e passá-lo ao `multiprocessing.Process`, o que consome vários
+      GB de RAM e trava o modo `spawn` no macOS.
+    - Substituir `import distutils` em `src/NanoRepeat/tk.py` (linhas 33-34) por `shutil.which` para compatibilidade
+      com Python 3.12+, e permitir o uso do `minimap2` via CLI sem exigir compilação SSE do `pyminimap2` em ARM64.

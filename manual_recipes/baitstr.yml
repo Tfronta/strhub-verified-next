@@ -1,0 +1,94 @@
+slug: baitstr
+tool_name: BaitSTR
+version: e0c75d4
+repo: https://github.com/ratan-lab/BaitSTR
+sha: e0c75d4f3554c69c4099048fdc13a775daeb1522
+os: Ubuntu 22.04 LTS (x86_64 container, GCC 11 + Conda Python 2.7/Cython + sparsehash submodule)
+base: Ubuntu 22.04 LTS (x86_64) with `gcc`/`g++`, `zlib1g-dev`, initialized `src/sparsehash` submodule, and Conda
+  `linux-64` Python 2.7 + Cython 0.29 compiling unmodified commit `e0c75d4`
+dataset_type: illumina-str-fastq
+dataset_label: NIST mds2-2157, Illumina STR (ForenSeq slice, donor NTD01)
+stage_inputs:
+  data_as: sample.fastq
+  need_ref: false
+output_glob: contigs.str.fa
+setup_script: 'apt-get update -qq
+
+  apt-get install -y -qq --no-install-recommends build-essential git ca-certificates curl bzip2 zlib1g-dev
+
+  curl -fsSL https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh -o /tmp/mf.sh
+
+  bash /tmp/mf.sh -b -p /opt/conda && rm -f /tmp/mf.sh
+
+  /opt/conda/bin/mamba create -y -q -n py27 -c conda-forge python=2.7 cython=0.29.14
+
+  export PATH="/opt/conda/envs/py27/bin:$PATH"
+
+  cd /opt/src
+
+  git clone -q --depth 1 https://github.com/sparsehash/sparsehash.git src/sparsehash
+
+  make && make install
+
+  '
+steps:
+- mamba create -y -n py27 -c conda-forge python=2.7 cython=0.29.14
+- conda activate py27
+- git submodule update --init --recursive
+- make
+- make install
+cmd: export PATH=/opt/src/bin:/opt/conda/envs/py27/bin:$PATH && select_STR_reads -n 3 -f 29 /data/in/sample.fastq
+  > /data/out/reads.str.fq && merge_STR_reads --all 27 /data/out/reads.str.fq > /data/out/merged.reads.str.fq &&
+  extend_STR_reads 100000 27 /data/out/merged.reads.str.fq /data/in/sample.fastq > /data/out/contigs.str.fa
+run_cmd: select_STR_reads -n 3 -f 29 /data/in/sample.fastq > /data/out/reads.str.fq && merge_STR_reads --all 27
+  /data/out/reads.str.fq > /data/out/merged.reads.str.fq && extend_STR_reads 100000 27 /data/out/merged.reads.str.fq
+  /data/in/sample.fastq > /data/out/contigs.str.fa
+without_preparation: Automated verification stopped because `BaitSTR` requires initializing the `src/sparsehash`
+  Git submodule (`git clone --recursive`), compiling Cython extensions under legacy Python 2.7 (`select_STR_reads`
+  uses Python 2 syntax), and chaining three separate executables (`select_STR_reads`, `merge_STR_reads`, `extend_STR_reads`).
+summary: Initialized the `src/sparsehash` submodule and built unmodified BaitSTR (`e0c75d4`) on Ubuntu 22.04 with
+  GCC 11 and a Conda Python 2.7 + Cython environment, then ran the 3-step `select_STR_reads` -> `merge_STR_reads`
+  -> `extend_STR_reads` discovery pipeline on NIST Illumina ForenSeq FASTQ reads (`illumina-str-fastq`), producing
+  valid FASTA STR mini-contigs (`4/5` gates; reference-free FASTA discovery contigs carry no genomic chromosome
+  coordinates or named forensic loci).
+plain_summary: Automated verification failed to build because BaitSTR depends on an uninitialized `sparsehash` submodule
+  and Python 2.7 Cython extensions. On Ubuntu 22.04 with Python 2.7 and `sparsehash` initialized, all three pipeline
+  stages compiled and produced valid FASTA STR contigs.
+recommendations:
+- Port `src/select_STR_reads` and `src/setup.py` from Python 2.7 (`distutils`) to Python 3 (`setuptools` and `cython>=3`),
+  and remove `-Werror` or legacy casts in `src/Makefile` for modern GCC compatibility.
+- Document `git submodule update --init --recursive` alongside `make` in a fenced bash block, and provide a single
+  wrapper command that chains `select_STR_reads`, `merge_STR_reads`, and `extend_STR_reads`.
+i18n:
+  es:
+    base: Ubuntu 22.04 LTS (x86_64) con `gcc`/`g++`, `zlib1g-dev`, submódulo `src/sparsehash` inicializado y entorno
+      Conda `linux-64` Python 2.7 + Cython 0.29 compilando el commit `e0c75d4`
+    without_preparation: La verificación automática se detuvo porque `BaitSTR` requiere inicializar el submódulo
+      `src/sparsehash`, compilar extensiones Cython en Python 2.7 y encadenar tres binarios separados (`select_STR_reads`,
+      `merge_STR_reads` y `extend_STR_reads`).
+    reason: Inicializando `src/sparsehash` y compilando BaitSTR (`e0c75d4`) sin cambios en Ubuntu 22.04 con GCC
+      11 y Python 2.7 + Cython, la cadena de 3 pasos corrió de principio a fin sobre lecturas FASTQ Illumina NIST
+      (`illumina-str-fastq`) y generó mini-contigs STR válidos en formato FASTA (`4/5` compuertas; al ser descubrimiento
+      de novo sin referencia no emite coordenadas genómicas ni nombres de loci).
+    plain_why: La compilación automática falló porque BaitSTR requiere el submódulo `sparsehash` y Python 2.7 con
+      Cython. En Ubuntu 22.04 con ese entorno preparado, los tres módulos compilaron y generaron contigs FASTA válidos.
+    recommendations:
+    - Migrar `src/select_STR_reads` y `src/setup.py` de Python 2.7 a Python 3.
+    - Documentar `git submodule update --init --recursive` en un bloque bash copiable y ofrecer un comando único
+      que encadene los tres pasos.
+  pt:
+    base: Ubuntu 22.04 LTS (x86_64) com `gcc`/`g++`, `zlib1g-dev`, submódulo `src/sparsehash` inicializado e ambiente
+      Conda `linux-64` Python 2.7 + Cython 0.29 compilando o commit `e0c75d4`
+    without_preparation: A verificação automática parou porque o `BaitSTR` exige inicializar o submódulo `src/sparsehash`,
+      compilar extensões Cython em Python 2.7 e encadear três executáveis (`select_STR_reads`, `merge_STR_reads`
+      e `extend_STR_reads`).
+    reason: Inicializando `src/sparsehash` e compilando o BaitSTR (`e0c75d4`) sem alterações no Ubuntu 22.04 com
+      GCC 11 e Python 2.7 + Cython, o pipeline de 3 etapas executou nas leituras FASTQ Illumina NIST (`illumina-str-fastq`)
+      e gerou mini-contigs STR válidos em FASTA (`4/5` gates; por ser descoberta de novo sem genoma de referência,
+      não emite coordenadas genômicas nem nomes de loci).
+    plain_why: A compilação automática falhou porque o BaitSTR requer o submódulo `sparsehash` e Python 2.7 com
+      Cython. No Ubuntu 22.04 com esse ambiente preparado, os três módulos compilaram e geraram contigs FASTA válidos.
+    recommendations:
+    - Migrar `src/select_STR_reads` e `src/setup.py` de Python 2.7 para Python 3.
+    - Documentar `git submodule update --init --recursive` em um bloco bash copiável e fornecer um wrapper único
+      para os três passos.

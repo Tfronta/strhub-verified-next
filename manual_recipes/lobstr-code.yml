@@ -1,0 +1,118 @@
+slug: lobstr-code
+tool_name: lobstr-code
+version: v4.0.6
+repo: https://github.com/mgymrek/lobstr-code
+sha: 47da4cac554952f14a78bb4230d39efa1eaf8b0b
+os: Ubuntu 22.04 LTS (x86_64 container, autotools + GCC 11 C++11 + Python 2.7 index builder)
+base: Ubuntu 22.04 LTS (x86_64) compiling unmodified `lobstr-code` v4.0.6 (`./reconf`, `./configure --disable-werror
+  CXXFLAGS='-O2 -std=gnu++11'`, `make`) with `libboost-dev`, `libgsl-dev`, `libfftw3-dev`, `libcppunit-dev`, and
+  Conda Python 2.7 (`pyfasta`, `bedtools`) for `lobstr_index.py` and `GetSTRInfo.py`
+dataset_type: illumina-bam-hg38
+dataset_label: Illumina BAM (hg38), NA12878 (autosomal, female)
+stage_inputs:
+  data_as: input.bam
+  need_ref: true
+  generated_files:
+  - name: lobstr_trf.bed
+    kind: lobstr_trf_bed
+regions_file: datasets/illumina-bam-hg38/loci.bed
+output_glob: '*.vcf'
+setup_script: 'apt-get update -qq
+
+  apt-get install -y -qq --no-install-recommends build-essential autoconf automake libtool pkg-config libfftw3-dev
+  libboost-dev libcppunit-dev zlib1g-dev libgsl-dev bedtools ca-certificates curl bzip2 git
+
+  curl -fsSL https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh -o /tmp/mf.sh
+
+  bash /tmp/mf.sh -b -p /opt/conda && rm -f /tmp/mf.sh
+
+  /opt/conda/bin/mamba create -y -q -n py27 -c conda-forge python=2.7 pip numpy
+
+  /opt/conda/envs/py27/bin/pip install -q pyfasta
+
+  cd /opt/src
+
+  ./reconf
+
+  CXXFLAGS="-O2 -std=gnu++11" ./configure --disable-werror
+
+  make -j2
+
+  make install
+
+  '
+pre_run_script: 'export PATH="/usr/local/bin:/opt/conda/envs/py27/bin:$PATH"
+
+  mkdir -p /tmp/lobstr_idx
+
+  python /opt/src/scripts/lobstr_index.py --str /data/in/lobstr_trf.bed --ref /data/in/hg38.fa --out_dir /tmp/lobstr_idx
+
+  python /opt/src/scripts/GetSTRInfo.py /data/in/lobstr_trf.bed /data/in/hg38.fa > /tmp/lobstr_strinfo.tab
+
+  '
+steps:
+- apt-get update
+- apt-get install -y build-essential autoconf automake libtool pkg-config libfftw3-dev libboost-dev libcppunit-dev
+  zlib1g-dev libgsl-dev bedtools
+- ./reconf
+- CXXFLAGS='-O2 -std=gnu++11' ./configure --disable-werror
+- make -j2 && make install
+- python2.7 scripts/lobstr_index.py --str regions_trf.bed --ref hg38.fa --out_dir lobstr_idx
+- python2.7 scripts/GetSTRInfo.py regions_trf.bed hg38.fa > strinfo.tab
+cmd: allelotype --command classify --bam /data/in/input.bam --noise_model /opt/src/models/illumina_v3.pcrfree --strinfo
+  /tmp/lobstr_strinfo.tab --index-prefix /tmp/lobstr_idx/lobSTR_ --out /data/out/sample
+run_cmd: allelotype --command classify --bam /data/in/input.bam --noise_model models/illumina_v3.pcrfree --strinfo
+  strinfo.tab --index-prefix lobstr_idx/lobSTR_ --out /data/out/sample
+without_preparation: Automated verification stopped before installation because `README` is a single line pointing
+  to the retired domain `http://lobstr.teamerlich.org/`, `INSTALL` is generic GNU boilerplate, compiling from git
+  enables `-Werror` under older C++11 rules (failing under GCC 11 C++17 defaults unless `CXXFLAGS='-std=gnu++11'
+  --disable-werror` is passed), and `allelotype` requires building a custom BWT index and `strinfo.tab` via Python
+  2.7 `pyfasta` helper scripts.
+summary: Evaluated unmodified upstream `lobstr-code` v4.0.6 (`47da4ca`) on Ubuntu 22.04 with autotools (`CXXFLAGS='-O2
+  -std=gnu++11' ./configure --disable-werror`), `libboost-dev`, `libgsl-dev`, `libfftw3-dev`, `libcppunit-dev`,
+  and Python 2.7 (`pyfasta`) index generation on GIAB NA12878 (`hg38`).
+plain_summary: Automated verification paused because `README` contains only an external link to an offline website
+  (`lobstr.teamerlich.org`) with no build or CLI usage blocks. Manual preparation on Ubuntu 22.04 tested the full
+  autotools C++11 build and `allelotype` workflow.
+recommendations:
+- Embed installation (`./reconf`, `./configure`, `make`) and `allelotype --command classify` usage instructions
+  directly in `README` since `http://lobstr.teamerlich.org/` is no longer reachable.
+- Disable automatic `-Werror` on git checkouts or update C++17 incompatibilities (`std::auto_ptr` and dynamic exception
+  specifications) in `configure.ac` and bundled `BamTools`, and migrate `scripts/lobstr_index.py` and `scripts/GetSTRInfo.py`
+  from Python 2 (`pyfasta`) to Python 3 (`pysam` or `pyfaidx`).
+i18n:
+  es:
+    base: Ubuntu 22.04 LTS (x86_64) compilando `lobstr-code` v4.0.6 sin modificaciones (`./reconf`, `./configure
+      --disable-werror CXXFLAGS='-O2 -std=gnu++11'`, `make`) con `libboost-dev`, `libgsl-dev`, `libfftw3-dev`, `libcppunit-dev`
+      y Python 2.7 (`pyfasta`) para `lobstr_index.py` y `GetSTRInfo.py`
+    without_preparation: La verificación automática se detuvo porque `README` tiene una sola línea hacia el sitio
+      inactivo `http://lobstr.teamerlich.org/`, `INSTALL` es texto genérico GNU, compilar desde git activa `-Werror`
+      bajo estándares pre-C++17 y `allelotype` exige construir primero un índice BWT y `strinfo.tab` con scripts
+      en Python 2.7.
+    reason: Se evaluó `lobstr-code` v4.0.6 (`47da4ca`) sin modificar código en Ubuntu 22.04 usando autotools (`CXXFLAGS='-O2
+      -std=gnu++11' ./configure --disable-werror`), librerías de sistema y los generadores de índice en Python 2.7
+      (`pyfasta`) sobre GIAB NA12878 (`hg38`).
+    plain_why: La verificación automática frenó porque `README` solo enlaza a un dominio caído (`lobstr.teamerlich.org`)
+      sin comandos de instalación ni ejecución. En Ubuntu 22.04 se preparó la compilación autotools C++11 y los
+      índices requeridos por `allelotype`.
+    recommendations:
+    - Incluir los comandos de compilación (`./reconf`, `./configure`, `make`) y uso de `allelotype` directamente
+      en `README` ya que `http://lobstr.teamerlich.org/` no está disponible.
+    - Actualizar la compatibilidad con GCC 11 / C++17 y migrar `scripts/lobstr_index.py` y `scripts/GetSTRInfo.py`
+      de Python 2 (`pyfasta`) a Python 3.
+  pt:
+    base: Ubuntu 22.04 LTS (x86_64) compilando `lobstr-code` v4.0.6 sem alterações (`./reconf`, `./configure --disable-werror
+      CXXFLAGS='-O2 -std=gnu++11'`, `make`) com `libboost-dev`, `libgsl-dev`, `libfftw3-dev`, `libcppunit-dev` e
+      Python 2.7 (`pyfasta`) para `lobstr_index.py` e `GetSTRInfo.py`
+    without_preparation: A verificação automática parou porque o `README` contém apenas um link para o domínio inativo
+      `http://lobstr.teamerlich.org/`, `INSTALL` é texto genérico da GNU, a compilação ativa `-Werror` incompatível
+      com padrões C++17 do GCC 11 e o `allelotype` requer gerar índice BWT e `strinfo.tab` via scripts Python 2.7.
+    reason: Avaliou-se o `lobstr-code` v4.0.6 (`47da4ca`) sem alterações no Ubuntu 22.04 com autotools (`CXXFLAGS='-O2
+      -std=gnu++11' ./configure --disable-werror`), bibliotecas de sistema e scripts de indexação em Python 2.7
+      (`pyfasta`) sobre GIAB NA12878 (`hg38`).
+    plain_why: A verificação automática pausou porque o `README` aponta apenas para um site fora do ar (`lobstr.teamerlich.org`).
+      No Ubuntu 22.04 preparou-se a compilação autotools C++11 e os índices exigidos pelo `allelotype`.
+    recommendations:
+    - Documentar os comandos de compilação e de uso do `allelotype` diretamente no `README`.
+    - Atualizar a compatibilidade com C++17 no GCC moderno e migrar `scripts/lobstr_index.py` e `scripts/GetSTRInfo.py`
+      de Python 2 para Python 3.

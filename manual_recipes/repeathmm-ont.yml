@@ -1,0 +1,110 @@
+slug: repeathmm-ont
+tool_name: RepeatHMM
+version: v2.0.3
+repo: https://github.com/WGLab/RepeatHMM
+sha: fa6c108fa0cc8ab344577147e52a8fcc3adde990
+dataset_type: ont-bam-hg38
+dataset_label: HG00113 ONT R10 SUP CODIS slice (20 loci)
+without_preparation: Automated verification stopped before installation (`UNVERIFIED_INSUFFICIENT_DOCS`) because
+  `README.md` delegates installation to `docs/Install.md`, where the documented build path contains a directory
+  typo (`cd bin/scripts/UnsymmetricPairAlignment` instead of `bin/RepeatHMM_scripts/UnsymmetricPairAlignment`) and
+  `environment.yml` pins Linux-only glibc package build hashes (`_libgcc_mutex`, `libgcc-ng`) for Python 2.7.
+summary: Built unmodified upstream RepeatHMM v2.0.3 (`fa6c108`) in an isolated `linux-64` Python 2.7 conda environment
+  (compiling the SWIG C extension `_UnsymmetricPairAlignment.so` in a separate build copy with zero upstream source
+  modifications) and ran `repeatHMM.py BAMinput --SeqTech Nanopore --SplitAndReAlign 0 --repeatName all` against
+  the HG00113 Oxford Nanopore R10 SUP CODIS reference slice (`ont-bam-hg38`, 20 autosomal CODIS loci in RepeatHMM
+  `.pa` pattern format) and local `hg38.fa`. Execution completed cleanly in ~18 s (exit 0), producing `logbam/RepBAM_all*.log`
+  with diploid repeat-count calls across all 20/20 CODIS loci (720 total supporting reads).
+plain_summary: RepeatHMM v2.0.3 compiles its SWIG alignment extension cleanly in a Python 2.7 conda environment
+  and calls all 20/20 CODIS loci on the ONT R10 SUP reference slice with zero source modifications.
+recommendations:
+- Fix the directory path in `docs/Install.md` (line 12) from `cd bin/scripts/UnsymmetricPairAlignment` to `cd bin/RepeatHMM_scripts/UnsymmetricPairAlignment`,
+  and include the installation block directly in `README.md`.
+- Remove OS-specific conda build hashes and `_libgcc_mutex` / `libgcc-ng` from `environment.yml` (keeping only portable
+  package version constraints such as `python=2.7`, `scikit-learn=0.19.2`, `hmmlearn=0.2.1`, `peakutils=1.1.0`,
+  `biopython`, `swig`, `samtools`, `bwa`, `trf`), or migrate the codebase to Python 3 (`dict.has_key` and `string.strip`).
+- Align the `--SplitAndReAlign` default in `bin/repeatHMM.py` with `docs/Usage.md` (`default=0` for pre-aligned
+  BAMs) so `BAMinput` runs out of the box without requiring a BWA index when a coordinate-sorted BAM and `hg38.fa`
+  are provided.
+os: Ubuntu 22.04 LTS (x86_64 container, Conda linux-64 Python 2.7 environment with compiled SWIG C extension)
+base: Ubuntu 22.04 LTS (x86_64) Conda `linux-64` Python 2.7 environment (`biopython 1.76`, `numpy 1.16.5`, `scipy
+  1.2.1`, `scikit-learn 0.19.2`, `hmmlearn 0.2.1`, `peakutils 1.1.0`, `swig`, `samtools`, `bwa`, `trf`) with compiled
+  `_UnsymmetricPairAlignment.so`
+stage_inputs:
+  data_as: sample.bam
+  need_ref: true
+  generated_files:
+  - name: codis.pa
+    kind: repeathmm_pa
+container_workdir: /data/out
+output_glob: logbam/RepBAM_*.log
+setup_script: 'apt-get update -qq
+
+  apt-get install -y -qq --no-install-recommends ca-certificates curl bzip2 build-essential
+
+  curl -fsSL https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh -o /tmp/mf.sh
+
+  bash /tmp/mf.sh -b -p /opt/conda && rm -f /tmp/mf.sh
+
+  /opt/conda/bin/mamba create -y -q -n repeathmm -c conda-forge -c bioconda python=2.7 pip numpy=1.16.5 scipy=1.2.1
+  scikit-learn=0.19.2 biopython=1.76 swig=4.0.2 samtools bwa trf
+
+  /opt/conda/envs/repeathmm/bin/pip install -q "hmmlearn==0.2.1" "peakutils==1.1.0"
+
+  export PATH="/opt/conda/envs/repeathmm/bin:$PATH"
+
+  cd /opt/src/bin/RepeatHMM_scripts/UnsymmetricPairAlignment && make
+
+  '
+steps:
+- mamba create -y -n repeathmm -c conda-forge -c bioconda python=2.7 pip numpy=1.16.5 scipy=1.2.1 scikit-learn=0.19.2
+  biopython=1.76 swig=4.0.2 samtools bwa trf
+- conda activate repeathmm
+- pip install hmmlearn==0.2.1 peakutils==1.1.0
+- cd bin/RepeatHMM_scripts/UnsymmetricPairAlignment
+- make
+cmd: PATH=/opt/conda/envs/repeathmm/bin:$PATH python /opt/src/bin/repeatHMM.py BAMinput --Onebamfile /data/in/sample.bam
+  --hg hg38 --hgfile /data/in/hg38.fa --Patternfile /data/in/codis.pa --SeqTech Nanopore --SplitAndReAlign 0 --repeatName
+  all --outFolder /data/out/align
+run_cmd: python bin/repeatHMM.py BAMinput --Onebamfile /data/in/sample.bam --hg hg38 --hgfile /data/in/hg38.fa --Patternfile
+  /data/in/codis.pa --SeqTech Nanopore --SplitAndReAlign 0 --repeatName all --outFolder /data/out/align
+i18n:
+  es:
+    plain_why: RepeatHMM v2.0.3 compila limpiamente su extensión SWIG de alineamiento en un entorno conda con Python
+      2.7 y genotipifica los 20/20 loci CODIS del slice de referencia ONT R10 SUP sin modificaciones al código fuente.
+    without_preparation: La verificación automática se detuvo antes de la instalación (`UNVERIFIED_INSUFFICIENT_DOCS`)
+      porque `README.md` delega la instalación a `docs/Install.md`, donde la ruta de compilación tiene un error
+      tipográfico (`cd bin/scripts/UnsymmetricPairAlignment` en lugar de `bin/RepeatHMM_scripts/UnsymmetricPairAlignment`)
+      y `environment.yml` fija hashes de paquetes exclusivos de Linux (`_libgcc_mutex`, `libgcc-ng`) para Python
+      2.7.
+    base: Ubuntu 22.04 LTS (x86_64) con entorno Conda `linux-64` Python 2.7 (`biopython 1.76`, `numpy 1.16.5`, `scipy
+      1.2.1`, `scikit-learn 0.19.2`, `hmmlearn 0.2.1`, `peakutils 1.1.0`, `swig`, `samtools`, `bwa`, `trf`) y extensión
+      C SWIG compilada `_UnsymmetricPairAlignment.so`
+    recommendations:
+    - Corregir la ruta en `docs/Install.md` (línea 12) de `cd bin/scripts/UnsymmetricPairAlignment` a `cd bin/RepeatHMM_scripts/UnsymmetricPairAlignment`
+      e incluir el bloque de instalación directamente en `README.md`.
+    - Quitar los hashes de compilación específicos de sistema operativo y `_libgcc_mutex` / `libgcc-ng` de `environment.yml`
+      (dejando solo versiones portables como `python=2.7`, `scikit-learn=0.19.2`, `hmmlearn=0.2.1`, `peakutils=1.1.0`,
+      `biopython`, `swig`, `samtools`, `bwa`, `trf`), o migrar el código a Python 3 (`dict.has_key` y `string.strip`).
+    - Alinear el valor por defecto de `--SplitAndReAlign` en `bin/repeatHMM.py` con `docs/Usage.md` (`default=0`
+      para BAMs ya alineados) para que `BAMinput` corra sin exigir un índice BWA cuando se proveen un BAM ordenado
+      y `hg38.fa`.
+  pt:
+    plain_why: RepeatHMM v2.0.3 compila limpamente sua extensão SWIG de alinhamento em um ambiente conda Python
+      2.7 e genotipa todos os 20/20 loci CODIS no recorte de referência ONT R10 SUP sem modificações no código-fonte.
+    without_preparation: A verificação automática parou antes da instalação (`UNVERIFIED_INSUFFICIENT_DOCS`) porque
+      o `README.md` delega a instalação para `docs/Install.md`, onde o caminho de compilação contém um erro de diretório
+      (`cd bin/scripts/UnsymmetricPairAlignment` em vez de `bin/RepeatHMM_scripts/UnsymmetricPairAlignment`) e `environment.yml`
+      fixa hashes de pacotes exclusivos de Linux (`_libgcc_mutex`, `libgcc-ng`) para Python 2.7.
+    base: Ubuntu 22.04 LTS (x86_64) com ambiente Conda `linux-64` Python 2.7 (`biopython 1.76`, `numpy 1.16.5`,
+      `scipy 1.2.1`, `scikit-learn 0.19.2`, `hmmlearn 0.2.1`, `peakutils 1.1.0`, `swig`, `samtools`, `bwa`, `trf`)
+      e extensão C SWIG compilada `_UnsymmetricPairAlignment.so`
+    recommendations:
+    - Corrigir o caminho em `docs/Install.md` (linha 12) de `cd bin/scripts/UnsymmetricPairAlignment` para `cd bin/RepeatHMM_scripts/UnsymmetricPairAlignment`
+      e incluir o bloco de instalação diretamente no `README.md`.
+    - Remover hashes de build específicos de sistema operacional e `_libgcc_mutex` / `libgcc-ng` do `environment.yml`
+      (mantendo apenas restrições portáteis como `python=2.7`, `scikit-learn=0.19.2`, `hmmlearn=0.2.1`, `peakutils=1.1.0`,
+      `biopython`, `swig`, `samtools`, `bwa`, `trf`), ou migrar o código para Python 3 (`dict.has_key` e `string.strip`).
+    - Alinhar o padrão de `--SplitAndReAlign` em `bin/repeatHMM.py` com `docs/Usage.md` (`default=0` para BAMs já
+      alinhados) para que `BAMinput` funcione diretamente sem exigir um índice BWA quando um BAM ordenado e `hg38.fa`
+      são fornecidos.

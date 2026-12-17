@@ -241,7 +241,7 @@ def _validate_outputs(
     if not output_dir or not output_dir.exists():
         return False, False, None, None
 
-    patterns = [output_glob] if output_glob else ["**/*.vcf.gz", "**/*.vcf", "**/*.tsv", "**/*.txt", "**/*.csv"]
+    patterns = [output_glob] if output_glob else ["**/*.vcf.gz", "**/*.vcf", "**/*.tsv", "**/*.txt", "**/*.csv", "**/*.fa", "**/*.fasta"]
     matches: list[pathlib.Path] = []
     for pat in patterns:
         found = [p for p in sorted(output_dir.glob(pat)) if p.is_file() and p.stat().st_size > 0]
@@ -256,7 +256,124 @@ def _validate_outputs(
     rel = str(target.relative_to(output_dir))
     name_low = target.name.lower()
     is_vcf = name_low.endswith(".vcf") or name_low.endswith(".vcf.gz")
-    fmt = "vcf" if is_vcf else ("csv" if name_low.endswith(".csv") else "tsv")
+    is_fasta = name_low.endswith(".fa") or name_low.endswith(".fasta")
+    fmt = "vcf" if is_vcf else ("fasta" if is_fasta else ("csv" if name_low.endswith(".csv") else "tsv"))
+
+    if is_fasta:
+        text = target.read_text(encoding="utf-8", errors="replace")
+        seq_records = 0
+        valid_dna = 0
+        cur_seq: list[str] = []
+        for raw_ln in text.splitlines():
+            ln = raw_ln.strip()
+            if not ln:
+                continue
+            if ln.startswith(">"):
+                if cur_seq:
+                    joined = "".join(cur_seq)
+                    if content_auto.DNA_RE.match(joined):
+                        valid_dna += 1
+                    cur_seq = []
+                seq_records += 1
+            else:
+                cur_seq.append(ln)
+        if cur_seq:
+            joined = "".join(cur_seq)
+            if content_auto.DNA_RE.match(joined):
+                valid_dna += 1
+        io_passed = seq_records > 0 and valid_dna == seq_records
+        io_entry = {
+            "path": output_glob or "**/*.fa*",
+            "format": "fasta",
+            "resolved": rel,
+            "validation_status": "valid" if io_passed else "invalid",
+            "records": seq_records,
+            "checks": {
+                "exists": True,
+                "non_empty": True,
+                "parses_as_fasta": io_passed,
+                "min_records": seq_records > 0,
+            },
+            "passed": io_passed,
+        }
+        # Reference-free FASTA contigs do not carry genomic coordinates or named forensic loci.
+        return io_passed, False, {"gate": "io", "passed": io_passed, "outputs": [io_entry]}, None
+
+    # Multi-file per-locus directory output (e.g. one <Locus>.txt per STR marker with #Locus header).
+    regions = content_auto.read_regions(regions_file) if regions_file else []
+    panel_names = {r[3] for r in regions} if regions else set()
+    panel_low = {n.lower(): n for n in panel_names}
+    if not is_vcf and len(matches) >= 3:
+        per_locus_hits: dict[str, int] = {}
+        per_locus_rows = 0
+        for cand in matches:
+            stem = cand.stem.strip()
+            locus_name: str | None = None
+            if content_auto.STRICT_LOCUS_RE.match(stem) or stem.lower() in panel_low:
+                locus_name = panel_low.get(stem.lower(), stem)
+            cand_lines = cand.read_text(encoding="utf-8", errors="replace").splitlines()
+            data_rows = 0
+            cand_reads = 0
+            for cln in cand_lines:
+                s = cln.strip()
+                if not s:
+                    continue
+                if s.startswith("#"):
+                    parts = s.split()
+                    if len(parts) >= 2 and parts[0].lower() == "#locus":
+                        hdr_loc = parts[1].strip()
+                        if content_auto.STRICT_LOCUS_RE.match(hdr_loc) or hdr_loc.lower() in panel_low:
+                            locus_name = panel_low.get(hdr_loc.lower(), hdr_loc)
+                    continue
+                cols = s.split("\t") if "\t" in s else s.split()
+                if len(cols) >= 2:
+                    data_rows += 1
+                    for tok in cols[1:]:
+                        if content_auto.INT_RE.match(tok):
+                            cand_reads += int(tok)
+                            break
+            if locus_name and data_rows > 0:
+                per_locus_hits[locus_name] = per_locus_hits.get(locus_name, 0) + cand_reads
+                per_locus_rows += data_rows
+        if len(per_locus_hits) >= 3:
+            strs = sorted(per_locus_hits)
+            total_reads = sum(per_locus_hits.values())
+            stats = {
+                "rows": per_locus_rows,
+                "header_row_dropped": True,
+                "locus_column_found": True,
+                "distinct_loci": len(strs),
+                "distinct_str_loci": len(strs),
+                "distinct_snp_markers": 0,
+                "loci": strs,
+                "str_loci": strs,
+                "snp_markers": [],
+                "total_reads": total_reads,
+                "max_sequence_depth": max(per_locus_hits.values(), default=0),
+                "top_loci_by_depth": sorted(per_locus_hits.items(), key=lambda kv: kv[1], reverse=True),
+            }
+            checks = {
+                "records_present": per_locus_rows > 0,
+                "locus_column_found": True,
+                "loci_recognised": len(strs) >= 3,
+                "calls_or_counts_present": True,
+            }
+            io_entry = {
+                "path": output_glob or "**/*.txt",
+                "format": "tsv",
+                "resolved": f"{len(per_locus_hits)} per-locus files ({matches[0].name}, ...)",
+                "validation_status": "valid",
+                "records": per_locus_rows,
+                "checks": {"exists": True, "non_empty": True, "parses_as_tsv": True, "min_records": True},
+                "passed": True,
+            }
+            content_detail = {
+                "gate": "content",
+                "applicable": True,
+                "passed": True,
+                "outputs": [{"path": io_entry["path"], "resolved": io_entry["resolved"], "mode": "auto", "checks": checks, "stats": stats}],
+            }
+            return True, True, {"gate": "io", "passed": True, "outputs": [io_entry]}, content_detail
 
     if is_vcf:
         try:
@@ -909,6 +1026,8 @@ def record_manual_run(
     install_failed: bool = False,
     timeout_seconds: int = 1800,
     extra_redact: Iterable[str] = (),
+    pre_recorded: tuple[int, str] | None = None,
+    ci_run: str | None = None,
 ) -> dict:
     """Execute `cmd` against an unmodified verified checkout and write a clean manual report bundle."""
     verified = verify_checkout(
@@ -932,18 +1051,22 @@ def record_manual_run(
     )
 
     clean_cmd = sanitize_text(cmd, redactions)
-    proc = subprocess.run(
-        cmd,
-        shell=True,
-        cwd=str(checkout),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        errors="replace",
-        timeout=timeout_seconds,
-    )
-    rc = proc.returncode
-    clean_output = sanitize_text(proc.stdout or "", redactions)
+    if pre_recorded is not None:
+        rc, raw_stdout = pre_recorded
+        clean_output = sanitize_text(raw_stdout or "", redactions)
+    else:
+        proc = subprocess.run(
+            cmd,
+            shell=True,
+            cwd=str(checkout),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            errors="replace",
+            timeout=timeout_seconds,
+        )
+        rc = proc.returncode
+        clean_output = sanitize_text(proc.stdout or "", redactions)
     terminal_text = f"$ {clean_cmd}\n\n{clean_output.rstrip()}\n\n[exit {rc}]\n"
 
     # Mechanical gate evaluation
@@ -988,7 +1111,6 @@ def record_manual_run(
             f"at {'Installs' if not installs else ('Runs (exit ' + str(rc) + ')' if not runs else 'Expected IO')}."
         )
     )
-    reason = str(notes.get("failure_summary") or notes.get("summary") or default_reason).strip()
     default_plain_why = (
         "Automated verification could not run because the repository's installation or environment steps "
         "could not be executed automatically. In manual verification, after preparing the environment, "
@@ -1000,7 +1122,16 @@ def record_manual_run(
             "an error in its own code or environment definition (see Section 1 for details)."
         )
     )
-    plain_why = str(notes.get("plain_summary") or default_plain_why).strip()
+    if passed:
+        reason = str(notes.get("summary") or default_reason).strip()
+        plain_why = str(notes.get("plain_summary") or default_plain_why).strip()
+    else:
+        reason = str(notes.get("failure_summary") or default_reason).strip()
+        plain_why = str(
+            notes.get("failure_plain_summary")
+            or (notes.get("plain_summary") if notes.get("failure_summary") else None)
+            or default_plain_why
+        ).strip()
 
     tool_name = str(notes.get("tool_name") or verified["repo_display"].split("/")[-1])
     dataset_type = notes.get("dataset_type")
@@ -1193,8 +1324,9 @@ def record_manual_run(
         report["io_detail"] = io_detail
     if content_detail is not None:
         report["content_detail"] = content_detail
-    if notes.get("ci_run"):
-        report["ci_run"] = notes["ci_run"]
+    resolved_ci_run = ci_run or notes.get("ci_run")
+    if resolved_ci_run:
+        report["ci_run"] = resolved_ci_run
     if isinstance(notes.get("i18n"), dict):
         i18n_out: dict[str, dict] = {}
         for lang, raw_loc in notes["i18n"].items():

@@ -1,0 +1,106 @@
+slug: straitrazor
+tool_name: STRaitRazor
+version: v3.0
+repo: https://github.com/Ahhgust/STRaitRazor
+sha: b618e9345ab40f348b504083ae8de2b39abb60fa
+dataset_type: illumina-str-fastq
+dataset_label: NIST mds2-2157, Illumina STR (ForenSeq slice, donor NTD01)
+without_preparation: The STRaitRazor README focuses on Windows GUI steps (Download ZIP, 7-Zip, `batchCstr8.bat`)
+  and uses HTML `<blockquote>` blocks for Linux compilation (`make`) rather than a standard fenced install code
+  block, and leaves the kit-specific `configFile` placeholder unspecified. Because the automated profile does not
+  invent install blocks or choose between kit configs, automated verification returned `undetermined`.
+summary: Compiled from unmodified upstream C++11 source (`make`) and run against the NIST mds2-2157 Illumina ForenSeq
+  FASTQ reference slice (`illumina-str-fastq`) with the repository's own `ForenSeqv1.27.config`, STRaitRazor v3.0
+  completed in under 1 second (exit 0) and produced a valid 816-row haplotype table covering 220 distinct markers
+  (63 forensic STR loci including autosomal, X-STR, Y-STR, and Amelogenin, plus 157 identity/phenotypic SNPs).
+plain_summary: Automated verification could not run because the README does not provide a standard copyable Linux
+  install block and requires selecting a kit-specific config file. In manual verification, compiling the unmodified
+  C++11 source with `make` and supplying `ForenSeqv1.27.config` ran end-to-end and detected 63 forensic STR loci
+  and 157 SNPs (see Section 4 for exact steps).
+recommendations:
+- Add a fenced bash code block in `README.md` showing `make` (and required compiler package `g++`) so automated
+  evaluators can transcribe Linux compilation literally.
+- Provide a concrete example invocation in `README.md` using a real bundled config filename (for example `ForenSeqv1.27.config`)
+  instead of the generic `configFile` placeholder, and note that optional flags such as `-o` must appear before
+  the positional FASTQ argument.
+- Change `rm *.o` to `rm -f *.o` in `Makefile` (line 56) so `make clean` does not exit with error when no object
+  files exist yet.
+- Tag GitHub releases (e.g. `v3.0`) matching the version documented in `README.md` so users and automated evaluators
+  can pin an immutable release tag rather than `master`.
+os: Ubuntu 22.04 LTS (x86_64 container, GCC 11 compiled from unmodified C++11 Makefile)
+base: Ubuntu 22.04 LTS (x86_64) C++11 toolchain (`g++ 11.4` plus `make` and `pthreads`), compiled from unmodified
+  upstream `Makefile`
+stage_inputs:
+  data_as: sample.fastq
+  need_ref: false
+output_glob: allsequences.txt
+setup_script: 'apt-get update -qq
+
+  apt-get install -y -qq --no-install-recommends build-essential
+
+  cd /opt/src && make
+
+  cp /opt/src/str8rzr /usr/local/bin/str8rzr
+
+  '
+steps:
+- apt-get update
+- apt-get install -y build-essential
+- make
+cmd: str8rzr -p 2 -c ForenSeqv1.27.config -o /data/out/allsequences.txt /data/in/sample.fastq
+run_cmd: str8rzr -p 2 -c ForenSeqv1.27.config -o /data/out/allsequences.txt /data/in/sample.fastq
+i18n:
+  es:
+    plain_why: La verificación automática no pudo ejecutarse porque el README no incluye un bloque de código estándar
+      para compilar en Linux y requiere elegir un archivo de configuración específico del kit. En verificación manual,
+      compilando el código C++11 original con `make` y usando `ForenSeqv1.27.config`, corrió de principio a fin
+      y detectó 63 loci STR forenses y 157 SNPs (ver Sección 4 para los pasos exactos).
+    without_preparation: El `README.md` de STRaitRazor se enfoca en pasos gráficos para Windows (Download ZIP, 7-Zip,
+      `batchCstr8.bat`), coloca la compilación en Linux (`make`) dentro de etiquetas HTML `<blockquote>` en lugar
+      de un bloque de código estándar, y deja sin especificar el archivo de configuración del kit (`configFile`).
+      Como el perfil automático no inventa pasos de instalación ni elige archivos de configuración por su cuenta,
+      la verificación automática resultó en `indeterminado`.
+    reason: Compilado desde el código fuente C++11 original (`make`) y ejecutado sobre el recorte de referencia
+      Illumina ForenSeq FASTQ de NIST mds2-2157 (`illumina-str-fastq`) con el archivo `ForenSeqv1.27.config` incluido
+      en el repositorio, STRaitRazor v3.0 finalizó en menos de 1 segundo (exit 0) y generó una tabla válida de 816
+      haplotipos que cubre 220 marcadores distintos (63 loci STR forenses entre autosómicos, X-STR, Y-STR y Amelogenina,
+      más 157 SNPs de identidad y fenotipo).
+    base: Ubuntu 22.04 LTS (x86_64) con toolchain C++11 (`g++ 11.4`, `make` y `pthreads`), compilado desde el `Makefile`
+      original sin cambios
+    recommendations:
+    - Agregar un bloque de código bash estándar en `README.md` mostrando `make` (y el paquete de compilador `g++`)
+      para que evaluadores automáticos puedan transcribir la compilación en Linux literalmente.
+    - Incluir un ejemplo concreto de ejecución en `README.md` con un archivo de configuración real del repositorio
+      (por ejemplo `ForenSeqv1.27.config`) en lugar del placeholder genérico `configFile`, e indicar que las opciones
+      como `-o` deben ir antes del archivo FASTQ.
+    - Cambiar `rm *.o` por `rm -f *.o` en `Makefile` (línea 56) para que `make clean` no falle con error cuando
+      todavía no existen archivos objeto.
+    - Etiquetar releases en GitHub (por ejemplo `v3.0`) que coincidan con la versión documentada en `README.md`,
+      permitiendo fijar una versión inmutable en lugar de `master`.
+  pt:
+    plain_why: A verificação automática não pôde executar porque o README não traz um bloco de código padrão para
+      compilar no Linux e exige selecionar um arquivo de configuração específico do kit. Na verificação manual,
+      compilando o código C++11 original com `make` e informando `ForenSeqv1.27.config`, rodou de ponta a ponta
+      e detectou 63 loci STR forenses e 157 SNPs (veja a Seção 4 para os passos exatos).
+    without_preparation: O `README.md` do STRaitRazor foca em passos gráficos no Windows (Download ZIP, 7-Zip, `batchCstr8.bat`),
+      coloca a compilação no Linux (`make`) dentro de tags HTML `<blockquote>` em vez de um bloco de código padrão,
+      e deixa o arquivo de configuração do kit (`configFile`) sem especificar. Como o perfil automático não inventa
+      passos de instalação nem escolhe arquivos de configuração por conta própria, a verificação automática retornou
+      `indeterminado`.
+    reason: Compilado a partir do código-fonte C++11 original (`make`) e executado no recorte de referência Illumina
+      ForenSeq FASTQ do NIST mds2-2157 (`illumina-str-fastq`) com o arquivo `ForenSeqv1.27.config` incluído no repositório,
+      o STRaitRazor v3.0 concluiu em menos de 1 segundo (exit 0) e produziu uma tabela válida de 816 haplótipos
+      cobrindo 220 marcadores distintos (63 loci STR forenses entre autossômicos, X-STR, Y-STR e Amelogenina, além
+      de 157 SNPs de identidade e fenótipo).
+    base: Ubuntu 22.04 LTS (x86_64) com toolchain C++11 (`g++ 11.4`, `make` e `pthreads`), compilado a partir do
+      `Makefile` original sem modificações
+    recommendations:
+    - Adicionar um bloco de código bash padrão no `README.md` mostrando `make` (e o pacote de compilador `g++`)
+      para que avaliadores automáticos transcrevam a compilação no Linux literalmente.
+    - Fornecer um exemplo concreto de execução no `README.md` usando um arquivo de configuração real do repositório
+      (por exemplo `ForenSeqv1.27.config`) em vez do placeholder genérico `configFile`, e informar que flags como
+      `-o` devem vir antes do arquivo FASTQ.
+    - Alterar `rm *.o` para `rm -f *.o` no `Makefile` (linha 56) para que `make clean` não encerre com erro quando
+      ainda não houver arquivos objeto.
+    - Criar tags de release no GitHub (por exemplo `v3.0`) correspondentes à versão documentada no `README.md`,
+      permitindo fixar uma tag imutável em vez de `master`.

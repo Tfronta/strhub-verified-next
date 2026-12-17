@@ -1,0 +1,137 @@
+slug: longtr-ont
+tool_name: LongTR
+version: v1.2
+repo: https://github.com/gymrek-lab/LongTR
+sha: 2be6cf5ec0b108601719c16171a3f0099d1cb88d
+dataset_type: ont-bam-hg38
+dataset_label: 1000 Genomes ONT, hg38 CODIS slice (R10 SUP)
+without_preparation: 'Automated verification failed during installation (`cmd_not_found: autoreconf`) because `README.md`
+  only lists `gcc`, `cmake`, `googletest`, and `zlib` before running `make`, omitting `autoconf`/`automake`/`libtool`
+  and the HTSlib development headers (`libbz2-dev`, `liblzma-dev`, `libcurl4-openssl-dev`, `libssl-dev`) required
+  by `Makefile` (line 91). In addition, `Makefile` (line 96) clones `spoa` over SSH (`git@github.com:rvaser/spoa.git`),
+  which fails in clean environments without GitHub SSH keys.'
+summary: Compiled unmodified upstream LongTR v1.2 (`2be6cf5`) sequentially with `make` after provisioning autotools,
+  CMake, and the required HTSlib development headers (`CMAKE_POLICY_VERSION_MINIMUM=3.5` for CMake 4 compatibility
+  with `spoa`'s bundled `googletest`, zero source modifications). Executed the documented `LongTR` command from
+  `README.md` (lines 35-39, using `--phased-bam`) against the 1000 Genomes ONT R10 SUP `hg38` CODIS reference slice
+  (`ont-bam-hg38`, `HG00113`). Execution completed in under 3 seconds (exit 0), producing `tr_calls.vcf.gz` with
+  20/20 called forensic autosomal CODIS STR loci (626 total reads in `FORMAT/DP`, depth 21 to 44 per locus, max
+  44 at `D19S433`).
+plain_summary: Automated verification failed to compile because `README.md` omits `autoconf` (`autoreconf`) and
+  HTSlib development libraries required by `Makefile`, and `Makefile` clones `spoa` over SSH. In manual verification,
+  after provisioning those build prerequisites and compiling unmodified LongTR v1.2 from source (without editing
+  any code), LongTR ran end-to-end on the 1000 Genomes ONT R10 SUP slice and called all 20/20 forensic CODIS STR
+  loci (see Section 4 for exact steps).
+recommendations:
+- Document the full Ubuntu/Debian build dependencies in `README.md` (`autoconf`, `automake`, `libtool`, `zlib1g-dev`,
+  `libbz2-dev`, `liblzma-dev`, `libcurl4-openssl-dev`, `libssl-dev`) as a single copyable `apt-get install` block
+  before `make`, and/or document the official Bioconda package (`conda install -c bioconda longtr=1.2`).
+- 'Replace the SSH clone URLs in `Makefile` (line 96: `git@github.com:rvaser/spoa.git`) and `README.md` (line 20:
+  `git@github.com:gymrek-lab/LongTR.git`) with HTTPS URLs (`https://github.com/...`) so clean builds succeed without
+  GitHub SSH keys.'
+- Add explicit target dependencies in `Makefile` (making object files and `LongTR` wait for `HTSLIB-docker` and
+  `SPOA-docker`) so parallel builds (`make -j`) do not race ahead of `htslib` and `spoa`.
+- Pass `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` (or update `spoa`/`googletest`) in `Makefile` (line 108) for CMake 4.x
+  compatibility, and regenerate `src/version.cpp` on tagged releases (`--version` currently prints `638942f-dirty`
+  on `v1.2`).
+os: Ubuntu 22.04 LTS (x86_64 container, GCC 11 + autotools + CMake compiled from unmodified Makefile)
+base: Ubuntu 22.04 LTS (x86_64) C++ toolchain (`g++ 11.4`, `make`, `autoconf`, `automake`, `libtool`, `cmake`, `zlib1g-dev`,
+  `libbz2-dev`, `liblzma-dev`, `libcurl4-openssl-dev`, `libssl-dev`), compiled from unmodified upstream v1.2 `Makefile`
+stage_inputs:
+  data_as: input.bam
+  need_ref: true
+  regions_src: datasets/ont-bam-hg38/regions/hipstr.bed
+  regions_dst: regions.bed
+output_glob: '*.vcf.gz'
+setup_script: 'apt-get update -qq
+
+  apt-get install -y -qq --no-install-recommends build-essential git ca-certificates autoconf automake libtool cmake
+  pkg-config zlib1g-dev libbz2-dev liblzma-dev libcurl4-openssl-dev libssl-dev
+
+  git config --global url."https://github.com/".insteadOf "git@github.com:"
+
+  cd /opt/src && make
+
+  cp /opt/src/LongTR /usr/local/bin/LongTR
+
+  '
+steps:
+- apt-get update
+- apt-get install -y build-essential git ca-certificates autoconf automake libtool cmake pkg-config zlib1g-dev libbz2-dev
+  liblzma-dev libcurl4-openssl-dev libssl-dev
+- git config --global url."https://github.com/".insteadOf "git@github.com:"
+- make
+cmd: LongTR --bams /data/in/input.bam --fasta /data/in/hg38.fa --regions /data/in/regions.bed --tr-vcf /data/out/tr_calls.vcf.gz
+  --phased-bam
+run_cmd: LongTR --bams /data/in/input.bam --fasta /data/in/hg38.fa --regions /data/in/regions.bed --tr-vcf /data/out/tr_calls.vcf.gz
+  --phased-bam
+i18n:
+  es:
+    plain_why: La verificación automática falló al compilar porque `README.md` omite `autoconf` (`autoreconf`) y
+      las librerías de desarrollo de HTSlib requeridas por `Makefile`, y `Makefile` clona `spoa` por SSH. En verificación
+      manual, tras preparar esos prerrequisitos de compilación y compilar LongTR v1.2 sin modificar desde código
+      fuente (sin editar una sola línea), LongTR corrió de principio a fin sobre el recorte ONT R10 SUP de 1000
+      Genomes y genotipó los 20/20 loci STR CODIS forenses (ver Sección 4 para los pasos exactos).
+    without_preparation: 'La verificación automática falló durante la instalación (`cmd_not_found: autoreconf`)
+      porque `README.md` solo lista `gcc`, `cmake`, `googletest` y `zlib` antes de ejecutar `make`, omitiendo `autoconf`/`automake`/`libtool`
+      y las cabeceras de desarrollo de HTSlib (`libbz2-dev`, `liblzma-dev`, `libcurl4-openssl-dev`, `libssl-dev`)
+      requeridas por `Makefile` (línea 91). Además, `Makefile` (línea 96) clona `spoa` por SSH (`git@github.com:rvaser/spoa.git`),
+      lo que falla en entornos limpios sin claves SSH de GitHub.'
+    reason: Se compiló LongTR v1.2 original sin modificar (`2be6cf5`) de forma secuencial con `make` tras preparar
+      autotools, CMake y las cabeceras de desarrollo de HTSlib (`CMAKE_POLICY_VERSION_MINIMUM=3.5` para compatibilidad
+      de CMake 4 con el `googletest` incluido en `spoa`, cero modificaciones al código). Se ejecutó el comando documentado
+      de `LongTR` en `README.md` (líneas 35-39, con `--phased-bam`) sobre el recorte de referencia ONT R10 SUP `hg38`
+      de 1000 Genomes (`ont-bam-hg38`, `HG00113`). La ejecución finalizó en menos de 3 segundos (exit 0), generando
+      `tr_calls.vcf.gz` con los 20/20 loci STR CODIS autosómicos genotipados (626 lecturas totales en `FORMAT/DP`,
+      profundidad de 21 a 44 por locus, máximo 44 en `D19S433`).
+    base: Ubuntu 22.04 LTS (x86_64) con toolchain C++ (`g++ 11.4`, `make`, `autoconf`, `automake`, `libtool`, `cmake`,
+      `zlib1g-dev`, `libbz2-dev`, `liblzma-dev`, `libcurl4-openssl-dev`, `libssl-dev`), compilado desde el `Makefile`
+      original v1.2
+    recommendations:
+    - Documentar todas las dependencias de compilación en Ubuntu/Debian en `README.md` (`autoconf`, `automake`,
+      `libtool`, `zlib1g-dev`, `libbz2-dev`, `liblzma-dev`, `libcurl4-openssl-dev`, `libssl-dev`) como un bloque
+      copiable de `apt-get install` antes de `make`, y/o documentar el paquete oficial de Bioconda (`conda install
+      -c bioconda longtr=1.2`).
+    - 'Reemplazar las URLs SSH en `Makefile` (línea 96: `git@github.com:rvaser/spoa.git`) y `README.md` (línea 20:
+      `git@github.com:gymrek-lab/LongTR.git`) por URLs HTTPS (`https://github.com/...`) para que compilaciones limpias
+      funcionen sin claves SSH de GitHub.'
+    - Agregar dependencias explícitas de orden en `Makefile` (para que los archivos objeto y `LongTR` esperen a
+      `HTSLIB-docker` y `SPOA-docker`) de modo que compilaciones paralelas (`make -j`) no fallen por condición de
+      carrera.
+    - Pasar `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` (o actualizar `spoa`/`googletest`) en `Makefile` (línea 108) para
+      compatibilidad con CMake 4.x, y regenerar `src/version.cpp` en cada release etiquetado (`--version` actualmente
+      imprime `638942f-dirty` en `v1.2`).
+  pt:
+    plain_why: A verificação automática falhou na compilação porque o `README.md` omite `autoconf` (`autoreconf`)
+      e as bibliotecas de desenvolvimento da HTSlib exigidas pelo `Makefile`, e o `Makefile` clona o `spoa` via
+      SSH. Na verificação manual, após preparar esses pré-requisitos e compilar o LongTR v1.2 original a partir
+      do código-fonte (sem editar o código), o LongTR executou de ponta a ponta no recorte ONT R10 SUP do 1000 Genomes
+      e chamou todos os 20/20 loci STR CODIS forenses (veja a Seção 4 para os passos exatos).
+    without_preparation: 'A verificação automática falhou durante a instalação (`cmd_not_found: autoreconf`) porque
+      o `README.md` lista apenas `gcc`, `cmake`, `googletest` e `zlib` antes de executar `make`, omitindo `autoconf`/`automake`/`libtool`
+      e os cabeçalhos de desenvolvimento da HTSlib (`libbz2-dev`, `liblzma-dev`, `libcurl4-openssl-dev`, `libssl-dev`)
+      exigidos pelo `Makefile` (linha 91). Além disso, o `Makefile` (linha 96) clona o `spoa` via SSH (`git@github.com:rvaser/spoa.git`),
+      falhando em ambientes limpos sem chaves SSH do GitHub.'
+    reason: Compilado o LongTR v1.2 original sem modificações (`2be6cf5`) sequencialmente com `make` após preparar
+      autotools, CMake e os cabeçalhos de desenvolvimento da HTSlib (`CMAKE_POLICY_VERSION_MINIMUM=3.5` para compatibilidade
+      do CMake 4 com o `googletest` embutido no `spoa`, zero edições no código). Executado o comando documentado
+      do `LongTR` no `README.md` (linhas 35-39, com `--phased-bam`) sobre o recorte de referência ONT R10 SUP `hg38`
+      do 1000 Genomes (`ont-bam-hg38`, `HG00113`). A execução terminou em menos de 3 segundos (exit 0), gerando
+      `tr_calls.vcf.gz` com 20/20 loci STR CODIS autossômicos genotipados (626 leituras totais em `FORMAT/DP`, profundidade
+      de 21 a 44 por locus, máximo de 44 em `D19S433`).
+    base: Ubuntu 22.04 LTS (x86_64) com toolchain C++ (`g++ 11.4`, `make`, `autoconf`, `automake`, `libtool`, `cmake`,
+      `zlib1g-dev`, `libbz2-dev`, `liblzma-dev`, `libcurl4-openssl-dev`, `libssl-dev`), compilado a partir do `Makefile`
+      original v1.2
+    recommendations:
+    - Documentar todas as dependências de compilação no Ubuntu/Debian no `README.md` (`autoconf`, `automake`, `libtool`,
+      `zlib1g-dev`, `libbz2-dev`, `liblzma-dev`, `libcurl4-openssl-dev`, `libssl-dev`) como um bloco copiável de
+      `apt-get install` antes do `make`, e/ou documentar o pacote oficial no Bioconda (`conda install -c bioconda
+      longtr=1.2`).
+    - 'Substituir as URLs SSH no `Makefile` (linha 96: `git@github.com:rvaser/spoa.git`) e no `README.md` (linha
+      20: `git@github.com:gymrek-lab/LongTR.git`) por URLs HTTPS (`https://github.com/...`) para que compilações
+      limpas funcionem sem chaves SSH do GitHub.'
+    - Adicionar dependências explícitas de ordenação no `Makefile` (fazendo objetos e `LongTR` aguardarem `HTSLIB-docker`
+      e `SPOA-docker`) para que compilações paralelas (`make -j`) não falhem por corrida.
+    - Passar `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` (ou atualizar `spoa`/`googletest`) no `Makefile` (linha 108) para
+      compatibilidade com CMake 4.x, e regenerar `src/version.cpp` nas releases tagueadas (`--version` atualmente
+      imprime `638942f-dirty` na `v1.2`).

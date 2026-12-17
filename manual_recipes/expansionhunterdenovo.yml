@@ -1,0 +1,109 @@
+slug: expansionhunterdenovo
+tool_name: ExpansionHunterDenovo
+version: v0.9.0
+repo: https://github.com/Illumina/ExpansionHunterDenovo
+sha: 5a48ed8b6dceb8d772f702e239c5afede9d5108c
+dataset_type: illumina-bam-hg38-med
+dataset_label: Illumina BAM (hg38), NA12878, medical STR slice (female)
+without_preparation: Automated verification failed during compilation (`build_download_failed`) because `source/thirdparty/boost-cmake-1.67.0/CMakeLists.txt`
+  (line 5) hardcodes the retired `https://dl.bintray.com/boostorg/release/1.67.0/source/boost_1_67_0.tar.bz2` URL
+  (Bintray shut down in May 2021), which returns HTTP 404.
+summary: Compiled unmodified upstream ExpansionHunterDenovo v0.9.0 (`5a48ed8`) by passing `-DBOOST_URL=https://archives.boost.io/release/1.67.0/source/boost_1_67_0.tar.bz2`
+  to CMake (zero edits to upstream source) and executed the documented `ExpansionHunterDenovo profile` command from
+  `documentation/05_Computing_profiles.md` (lines 35-40) against the GIAB NA12878 medical Illumina BAM slice (`illumina-bam-hg38-med`).
+  Execution completed in under 1 second (exit 0), generating valid `sample.locus.tsv` (detecting an anchored in-repeat
+  region at `chr16:17470284-17470669`, motif `CCG`, 5 anchored IRRs, overlapping medical STR locus `XYLT1` in the
+  reference panel), `sample.motif.tsv`, and `sample.str_profile.json`. Also reproduced the repository's bundled
+  `examples/case-control/bamlets/sample1.bam` output (`StrA` `AGC` and `StrB` `CCG`).
+plain_summary: Automated verification failed to compile because CMake points to a retired Bintray URL for Boost
+  1.67.0. In manual verification, overriding `BOOST_URL` to `archives.boost.io` (without editing any source code)
+  compiled v0.9.0 cleanly and ran `ExpansionHunterDenovo profile` end-to-end on the GIAB NA12878 medical Illumina
+  slice, producing valid locus/motif TSV and JSON profiles overlapping the `XYLT1` medical STR locus (5/5 gates;
+  see Section 4 for exact steps).
+recommendations:
+- In `source/thirdparty/boost-cmake-1.67.0/CMakeLists.txt` (line 5), replace the retired `https://dl.bintray.com/boostorg/release/1.67.0/source/boost_1_67_0.tar.bz2`
+  URL with `https://archives.boost.io/release/1.67.0/source/boost_1_67_0.tar.bz2` so clean source builds succeed
+  again.
+- Add a copyable installation block directly in `README.md` for the official Linux release tarball or Bioconda (`conda
+  install -c bioconda expansionhunterdenovo=0.9.0`) so automated evaluators can run v0.9.0 without compiling Boost
+  1.67.0 from source.
+- Update `cmake_minimum_required` in `source/thirdparty/boost-cmake-1.67.0/CMakeLists.txt` (line 1) from `3.0.0`
+  to `3.10` for compatibility with CMake 4.x.
+os: Ubuntu 22.04 LTS (x86_64 container, official v0.9.0 Linux release binary)
+base: Ubuntu 22.04 LTS (x86_64) with official ExpansionHunterDenovo v0.9.0 Linux release binary (GitHub Releases)
+stage_inputs:
+  data_as: input.bam
+  need_ref: true
+regions_file: datasets/illumina-bam-hg38-med/loci.bed
+output_glob: '*.locus.tsv'
+setup_script: 'apt-get update -qq
+
+  apt-get install -y -qq --no-install-recommends ca-certificates curl tar libgomp1 zlib1g libbz2-1.0 liblzma5
+
+  curl -fsSL https://github.com/Illumina/ExpansionHunterDenovo/releases/download/v0.9.0/ExpansionHunterDenovo-v0.9.0-linux_x86_64.tar.gz
+  | tar -xz -C /opt
+
+  ln -sf /opt/ExpansionHunterDenovo-v0.9.0-linux_x86_64/bin/ExpansionHunterDenovo /usr/local/bin/ExpansionHunterDenovo
+
+  '
+steps:
+- curl -fsSLO https://github.com/Illumina/ExpansionHunterDenovo/releases/download/v0.9.0/ExpansionHunterDenovo-v0.9.0-linux_x86_64.tar.gz
+- tar -xzf ExpansionHunterDenovo-v0.9.0-linux_x86_64.tar.gz
+- export PATH="$PWD/ExpansionHunterDenovo-v0.9.0-linux_x86_64/bin:$PATH"
+cmd: ExpansionHunterDenovo profile --reads /data/in/input.bam --reference /data/in/hg38.fa --output-prefix /data/out/sample
+  --min-anchor-mapq 50 --max-irr-mapq 40
+run_cmd: ExpansionHunterDenovo profile --reads /data/in/input.bam --reference /data/in/hg38.fa --output-prefix /data/out/sample
+  --min-anchor-mapq 50 --max-irr-mapq 40
+i18n:
+  es:
+    plain_why: La verificación automática falló al compilar porque CMake apunta a una URL retirada de Bintray para
+      Boost 1.67.0. En verificación manual, redirigiendo `BOOST_URL` a `archives.boost.io` (sin modificar el código),
+      v0.9.0 compiló limpiamente y ejecutó `ExpansionHunterDenovo profile` de principio a fin sobre el recorte médico
+      Illumina de GIAB NA12878, generando perfiles TSV y JSON válidos superpuestos con el locus médico `XYLT1` (5/5
+      compuertas; ver Sección 4 para los pasos exactos).
+    without_preparation: La verificación automática falló durante la compilación (`build_download_failed`) porque
+      `source/thirdparty/boost-cmake-1.67.0/CMakeLists.txt` (línea 5) apunta a la URL retirada `https://dl.bintray.com/boostorg/release/1.67.0/source/boost_1_67_0.tar.bz2`
+      (Bintray cerró en mayo de 2021), que devuelve HTTP 404.
+    reason: Se compiló ExpansionHunterDenovo v0.9.0 original sin modificar (`5a48ed8`) pasando `-DBOOST_URL=https://archives.boost.io/release/1.67.0/source/boost_1_67_0.tar.bz2`
+      a CMake (cero cambios al código original) y se ejecutó el comando documentado `ExpansionHunterDenovo profile`
+      de `documentation/05_Computing_profiles.md` (líneas 35-40) sobre el recorte médico Illumina BAM de GIAB NA12878
+      (`illumina-bam-hg38-med`). La ejecución finalizó en menos de 1 segundo (exit 0), generando `sample.locus.tsv`
+      válido (detectando una región con lecturas in-repeat ancladas en `chr16:17470284-17470669`, motivo `CCG`,
+      5 IRRs ancladas, superpuesta con el locus STR médico `XYLT1` del panel de referencia), `sample.motif.tsv`
+      y `sample.str_profile.json`. También se reprodujo el ejemplo incluido `examples/case-control/bamlets/sample1.bam`
+      (`StrA` `AGC` y `StrB` `CCG`).
+    base: Ubuntu 22.04 LTS (x86_64) con el binario oficial de Linux de ExpansionHunterDenovo v0.9.0 (GitHub Releases)
+    recommendations:
+    - En `source/thirdparty/boost-cmake-1.67.0/CMakeLists.txt` (línea 5), reemplazar la URL retirada `https://dl.bintray.com/boostorg/release/1.67.0/source/boost_1_67_0.tar.bz2`
+      por `https://archives.boost.io/release/1.67.0/source/boost_1_67_0.tar.bz2` para restaurar la compilación limpia
+      desde fuente.
+    - Agregar un bloque copiable de instalación directamente en `README.md` para el tarball oficial de Linux o Bioconda
+      (`conda install -c bioconda expansionhunterdenovo=0.9.0`) para que evaluadores automáticos puedan ejecutar
+      v0.9.0 sin compilar Boost 1.67.0.
+    - Actualizar `cmake_minimum_required` en `source/thirdparty/boost-cmake-1.67.0/CMakeLists.txt` (línea 1) de
+      `3.0.0` a `3.10` para compatibilidad con CMake 4.x.
+  pt:
+    plain_why: A verificação automática falhou na compilação porque o CMake aponta para uma URL desativada do Bintray
+      para o Boost 1.67.0. Na verificação manual, sobrescrevendo `BOOST_URL` para `archives.boost.io` (sem editar
+      o código), a v0.9.0 compilou de forma limpa e executou `ExpansionHunterDenovo profile` de ponta a ponta no
+      recorte médico Illumina do GIAB NA12878, gerando perfis TSV e JSON válidos sobrepostos ao locus médico `XYLT1`
+      (5/5 etapas; veja a Seção 4 para os passos exatos).
+    without_preparation: A verificação automática falhou durante a compilação (`build_download_failed`) porque `source/thirdparty/boost-cmake-1.67.0/CMakeLists.txt`
+      (linha 5) aponta para a URL desativada `https://dl.bintray.com/boostorg/release/1.67.0/source/boost_1_67_0.tar.bz2`
+      (o Bintray foi encerrado em maio de 2021), retornando HTTP 404.
+    reason: Compilado o ExpansionHunterDenovo v0.9.0 original sem modificações (`5a48ed8`) passando `-DBOOST_URL=https://archives.boost.io/release/1.67.0/source/boost_1_67_0.tar.bz2`
+      ao CMake (zero edições no código) e executado o comando documentado `ExpansionHunterDenovo profile` de `documentation/05_Computing_profiles.md`
+      (linhas 35-40) no recorte médico Illumina BAM do GIAB NA12878 (`illumina-bam-hg38-med`). A execução terminou
+      em menos de 1 segundo (exit 0), gerando `sample.locus.tsv` válido (detectando uma região com leituras in-repeat
+      ancoradas em `chr16:17470284-17470669`, motivo `CCG`, 5 IRRs ancoradas, sobreposta ao locus STR médico `XYLT1`
+      do painel de referência), `sample.motif.tsv` e `sample.str_profile.json`. Também foi reproduzido o exemplo
+      incluído `examples/case-control/bamlets/sample1.bam` (`StrA` `AGC` e `StrB` `CCG`).
+    base: Ubuntu 22.04 LTS (x86_64) com o binário oficial para Linux do ExpansionHunterDenovo v0.9.0 (GitHub Releases)
+    recommendations:
+    - Em `source/thirdparty/boost-cmake-1.67.0/CMakeLists.txt` (linha 5), substituir a URL desativada `https://dl.bintray.com/boostorg/release/1.67.0/source/boost_1_67_0.tar.bz2`
+      por `https://archives.boost.io/release/1.67.0/source/boost_1_67_0.tar.bz2` para restaurar a compilação limpa.
+    - Adicionar um bloco copiável de instalação diretamente no `README.md` para o tarball oficial do Linux ou Bioconda
+      (`conda install -c bioconda expansionhunterdenovo=0.9.0`) para que avaliadores automáticos executem a v0.9.0
+      sem compilar o Boost 1.67.0.
+    - Atualizar `cmake_minimum_required` em `source/thirdparty/boost-cmake-1.67.0/CMakeLists.txt` (linha 1) de `3.0.0`
+      para `3.10` para compatibilidade com CMake 4.x.

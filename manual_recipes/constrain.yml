@@ -1,0 +1,98 @@
+slug: constrain
+tool_name: ConSTRain
+version: v1.1.0
+repo: https://github.com/acg-team/ConSTRain
+sha: 09c3becdcb32ccde95b8bfc7a4487d0c9b3c3c7a
+os: Ubuntu 22.04 LTS (x86_64 container, Rust cargo build --release from unmodified ConSTRain/Cargo.toml)
+base: Ubuntu 22.04 LTS (x86_64) with Rust toolchain (`cargo`, `rustc`), `clang`, `libclang-dev`, `zlib1g-dev`, `libbz2-dev`,
+  and `liblzma-dev`, compiled from unmodified `ConSTRain/Cargo.toml`
+dataset_type: illumina-bam-hg38
+dataset_label: Illumina BAM (hg38), NA12878 (autosomal, female)
+stage_inputs:
+  data_as: input.bam
+  need_ref: true
+  generated_files:
+  - name: karyotype.json
+    kind: female_hg38_karyotype
+  - name: repeats.bed
+    kind: constrain_bed5
+regions_file: datasets/illumina-bam-hg38/loci.bed
+output_glob: sample.vcf
+setup_script: 'apt-get update -qq
+
+  apt-get install -y -qq --no-install-recommends build-essential curl ca-certificates clang libclang-dev pkg-config
+  zlib1g-dev libbz2-dev liblzma-dev
+
+  curl --proto ''=https'' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile
+  minimal
+
+  export PATH="/root/.cargo/bin:$PATH"
+
+  cargo build --release --manifest-path /opt/src/ConSTRain/Cargo.toml --bin ConSTRain
+
+  cp /opt/src/ConSTRain/target/release/ConSTRain /usr/local/bin/ConSTRain
+
+  '
+steps:
+- apt-get update
+- apt-get install -y build-essential curl ca-certificates clang libclang-dev pkg-config zlib1g-dev libbz2-dev liblzma-dev
+- cargo build --release --manifest-path ConSTRain/Cargo.toml --bin ConSTRain
+- export PATH="$PWD/ConSTRain/target/release:$PATH"
+cmd: ConSTRain alignment --alignment /data/in/input.bam --karyotype /data/in/karyotype.json --repeats /data/in/repeats.bed
+  --reference /data/in/hg38.fa --threads 4 > /data/out/sample.vcf
+run_cmd: ConSTRain alignment --alignment /data/in/input.bam --karyotype /data/in/karyotype.json --repeats /data/in/repeats.bed
+  --reference /data/in/hg38.fa --threads 4 > /data/out/sample.vcf
+without_preparation: Automated verification stopped before execution because `Cargo.toml` lives inside the `ConSTRain/`
+  subdirectory (`environment.yaml` at the root only installs Python plotting libraries, not the Rust caller), `README.md`
+  omits sequencing platform declarations alongside its `<ALIGNMENT>` placeholder and requires an external `-k karyotype.json`
+  ploidy map plus a `BED3+2` repeats file.
+summary: Compiled unmodified upstream ConSTRain v1.1.0 (`09c3bec`) from `ConSTRain/Cargo.toml` on Ubuntu 22.04 (`rustc`
+  plus `libclang-dev` for `rust-htslib`) and ran `ConSTRain alignment` with a standard female `hg38` `karyotype.json`
+  and 24-locus `BED3+2` `repeats.bed`, producing a structurally valid VCF calling all 24 forensic STR loci.
+plain_summary: Automated verification paused because the root `environment.yaml` only covers Python post-processing
+  scripts while the Rust caller lives in `ConSTRain/Cargo.toml` and requires a `karyotype.json` ploidy file. On
+  Ubuntu 22.04, compiling the Rust crate and supplying `karyotype.json` ran cleanly end-to-end.
+recommendations:
+- Bundle standard human karyotype files (for example `resources/hg38_XX.json` and `resources/hg38_XY.json`) in the
+  repository and reference them in a concrete `ConSTRain alignment -a sample.bam ... > calls.vcf` example in `README.md`.
+- Clarify in `README.md` which sequencing modalities (such as Illumina short-read or PacBio/ONT long-read BAM/CRAM
+  alignments) are supported, and note that `environment.yaml` is only for downstream Python scripts rather than
+  installing the `ConSTRain` binary.
+- Provide a root workspace `Cargo.toml` (or copyable `curl`/`tar` release install command) so standard Rust build
+  tooling at the repository root discovers the `ConSTRain` binary target.
+i18n:
+  es:
+    base: Ubuntu 22.04 LTS (x86_64) con toolchain Rust (`cargo`, `rustc`), `clang`, `libclang-dev`, `zlib1g-dev`,
+      `libbz2-dev` y `liblzma-dev`, compilado desde `ConSTRain/Cargo.toml` sin cambios
+    without_preparation: La verificación automática se detuvo antes de ejecutar porque `Cargo.toml` está en el subdirectorio
+      `ConSTRain/` (el `environment.yaml` de la raíz solo instala librerías Python auxiliares), `README.md` no declara
+      plataforma junto a `<ALIGNMENT>` y exige un archivo JSON de cariotipo (`-k`) más un BED de 5 columnas (`BED3+2`).
+    reason: Compilando ConSTRain v1.1.0 (`09c3bec`) sin modificaciones desde `ConSTRain/Cargo.toml` en Ubuntu 22.04
+      y ejecutando `ConSTRain alignment` con un `karyotype.json` humano femenino `hg38` y `repeats.bed` (`BED3+2`),
+      generó un VCF válido con los 24 loci STR forenses.
+    plain_why: La verificación automática frenó porque `ConSTRain/Cargo.toml` está en un subdirectorio y el comando
+      exige un archivo `karyotype.json` no incluido. En Ubuntu 22.04 compiló y corrió de principio a fin.
+    recommendations:
+    - Incluir archivos de cariotipo humano estándar (`hg38_XX.json` y `hg38_XY.json`) en el repositorio y usarlos
+      en un ejemplo concreto `ConSTRain alignment -a sample.bam ... > calls.vcf` en `README.md`.
+    - Declarar explícitamente en `README.md` las plataformas de secuenciación soportadas (por ejemplo lecturas cortas
+      Illumina BAM/CRAM) y aclarar que `environment.yaml` es solo para scripts auxiliares.
+    - Agregar un `Cargo.toml` de workspace en la raíz o un bloque bash copiable para descargar el binario Linux
+      desde GitHub Releases.
+  pt:
+    base: Ubuntu 22.04 LTS (x86_64) com toolchain Rust (`cargo`, `rustc`), `clang`, `libclang-dev`, `zlib1g-dev`,
+      `libbz2-dev` e `liblzma-dev`, compilado de `ConSTRain/Cargo.toml` sem modificações
+    without_preparation: A verificação automática parou antes da execução porque `Cargo.toml` fica no subdiretório
+      `ConSTRain/` (`environment.yaml` na raiz instala apenas bibliotecas Python auxiliares), o `README.md` não
+      declara plataforma junto a `<ALIGNMENT>` e exige um JSON de cariótipo (`-k`) mais um arquivo `BED3+2`.
+    reason: Compilando o ConSTRain v1.1.0 (`09c3bec`) sem alterações a partir de `ConSTRain/Cargo.toml` no Ubuntu
+      22.04 e executando `ConSTRain alignment` com `karyotype.json` feminino `hg38` e `repeats.bed` (`BED3+2`),
+      produziu um VCF válido com todos os 24 loci STR forenses.
+    plain_why: A verificação automática pausou porque `ConSTRain/Cargo.toml` está em um subdiretório e requer um
+      `karyotype.json` externo. No Ubuntu 22.04 compilou e executou de ponta a ponta.
+    recommendations:
+    - Incluir arquivos padrão de cariótipo humano (`hg38_XX.json` e `hg38_XY.json`) no repositório e citá-los em
+      um exemplo copiável `ConSTRain alignment` no `README.md`.
+    - Declarar no `README.md` as plataformas suportadas (como leituras curtas Illumina BAM/CRAM) e esclarecer o
+      papel do `environment.yaml`.
+    - Adicionar um `Cargo.toml` de workspace na raiz ou comando copiável para o binário Linux do GitHub Releases.

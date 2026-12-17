@@ -1,0 +1,191 @@
+slug: stretch
+tool_name: STRetch
+version: v0.4.0
+repo: https://github.com/Oshlack/STRetch
+sha: ce74895ad7b469a43972c9571009fea8cb1fe39c
+os: Ubuntu 22.04 LTS (x86_64 container, OpenJDK 8 + Bpipe 0.9.9.5 + Conda Python 3.7 environment)
+base: Ubuntu 22.04 LTS (x86_64) with `openjdk-8-jre-headless`, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9`,
+  `bwa`, `samtools`, and Conda `linux-64` Python 3.7 (`biopython 1.76`, `pandas 1.1.5`, `scipy 1.5.3`, `statsmodels
+  0.12.2`, `scikit-learn 0.23.2`, `pysam`, `pybedtools`, `pyvcf`, `bedtools`, `mosdepth`, `goleft 0.1.8`)
+dataset_type: illumina-bam-hg38-med
+dataset_label: Illumina BAM (hg38), NA12878, medical STR slice (female)
+stage_inputs:
+  data_as: input.bam
+  need_ref: true
+  regions_src: datasets/illumina-bam-hg38-med/regions/motif.bed
+  regions_dst: motif.bed
+regions_file: datasets/illumina-bam-hg38-med/loci.bed
+output_glob: '*STRs.tsv'
+container_workdir: /data/out
+setup_script: 'apt-get update -qq
+
+  apt-get install -y -qq --no-install-recommends ca-certificates curl wget unzip bzip2 openjdk-8-jre-headless bwa
+  samtools
+
+  curl -fsSL https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh -o /tmp/mf.sh
+
+  bash /tmp/mf.sh -b -p /opt/conda && rm -f /tmp/mf.sh
+
+  /opt/conda/bin/mamba create -y -q -n stretch_env -c conda-forge -c bioconda python=3.7 biopython=1.76 pandas=1.1.5
+  scipy=1.5.3 statsmodels=0.12.2 scikit-learn=0.23.2 numpy=1.19.5 pysam pybedtools pyvcf bedtools htslib mosdepth
+  goleft=0.1.8
+
+  mkdir -p /opt/src/tools/bin
+
+  curl -fsSL https://github.com/ssadedin/bpipe/releases/download/0.9.9.5/bpipe-0.9.9.5.tar.gz | tar -xz -C /opt/src/tools
+
+  ln -sf /opt/src/tools/bpipe-0.9.9.5/bin/* /opt/src/tools/bin/
+
+  curl -fsSL https://github.com/ssadedin/bazam/releases/download/1.0.1/bazam.jar -o /opt/src/tools/bin/bazam.jar
+
+  curl -fsSL https://github.com/broadinstitute/picard/releases/download/2.18.9/picard.jar -o /opt/src/tools/bin/picard.jar
+
+  ln -sf /opt/conda/envs/stretch_env/bin/* /opt/src/tools/bin/
+
+  ln -sf /usr/bin/bwa /opt/src/tools/bin/bwa
+
+  ln -sf /usr/bin/samtools /opt/src/tools/bin/samtools
+
+  '
+pre_run_script: 'export PATH="/opt/src/tools/bin:/opt/conda/envs/stretch_env/bin:$PATH"
+
+  mkdir -p /tmp/stretch_ref
+
+  python /opt/src/scripts/decoy_STR.py --length 2000 > /tmp/stretch_ref/STRdecoys.fasta
+
+  awk ''!/^#/{print $1}'' /data/in/motif.bed | sort -u > /tmp/stretch_ref/chroms.txt
+
+  samtools faidx /data/in/hg38.fa $(tr ''\n'' '' '' < /tmp/stretch_ref/chroms.txt) > /tmp/stretch_ref/sub_hg38.fa
+
+  cat /tmp/stretch_ref/sub_hg38.fa /tmp/stretch_ref/STRdecoys.fasta > /tmp/stretch_ref/hg38.STRdecoys.raw.fa
+
+  python /opt/src/scripts/sort_fasta.py --infile /tmp/stretch_ref/hg38.STRdecoys.raw.fa --outfile /tmp/stretch_ref/hg38.STRdecoys.sorted.fasta
+
+  rm -f /tmp/stretch_ref/sub_hg38.fa /tmp/stretch_ref/hg38.STRdecoys.raw.fa
+
+  bwa index /tmp/stretch_ref/hg38.STRdecoys.sorted.fasta
+
+  samtools faidx /tmp/stretch_ref/hg38.STRdecoys.sorted.fasta
+
+  grep ''^STR'' /tmp/stretch_ref/hg38.STRdecoys.sorted.fasta.fai | awk -v OFS=''\t'' ''{print $1, 0, $2 - 1}'' |
+  bedtools sort -i - > /tmp/stretch_ref/STRdecoys.sorted.bed
+
+  cut -f1,2 /tmp/stretch_ref/hg38.STRdecoys.sorted.fasta.fai > /tmp/stretch_ref/hg38.STRdecoys.sorted.fasta.genome
+
+  awk -v OFS=''\t'' ''!/^#/{len=length($4); if(len>=1 && len<=6) printf "%s\t%d\t%d\t%s\t%.1f\n", $1, $2, $3, $4,
+  ($3-$2)/len}'' /data/in/motif.bed | bedtools sort -i - > /tmp/stretch_ref/str_loci.bed
+
+  awk -v OFS=''\t'' ''{s=$2-500; if(s<0) s=0; print $1, s, $3+500}'' /tmp/stretch_ref/str_loci.bed | bedtools sort
+  -i - | bedtools merge -i - > /tmp/stretch_ref/targets.bed
+
+  cat > /opt/src/pipelines/pipeline_config.groovy <<''GROOVY''
+
+  PLATFORM=''illumina''
+
+  threads=4
+
+  EXOME_TARGET="/tmp/stretch_ref/targets.bed"
+
+  CRAM_REF="/tmp/stretch_ref/hg38.STRdecoys.sorted.fasta"
+
+  STRETCH="/opt/src"
+
+  bpipe="/opt/src/tools/bin/bpipe"
+
+  python="/opt/src/tools/bin/python"
+
+  goleft="/opt/src/tools/bin/goleft"
+
+  bedtools="/opt/src/tools/bin/bedtools"
+
+  bwa="/opt/src/tools/bin/bwa"
+
+  samtools="/opt/src/tools/bin/samtools"
+
+  mosdepth="/opt/src/tools/bin/mosdepth"
+
+  bazam="/opt/src/tools/bin/bazam.jar"
+
+  picard="/opt/src/tools/bin/picard.jar"
+
+  refdir="/tmp/stretch_ref"
+
+  REF="/tmp/stretch_ref/hg38.STRdecoys.sorted.fasta"
+
+  STR_BED="/tmp/stretch_ref/str_loci.bed"
+
+  DECOY_BED="/tmp/stretch_ref/STRdecoys.sorted.bed"
+
+  CONTROL=""
+
+  GROOVY
+
+  '
+files:
+- path: pipelines/pipeline_config.groovy
+  replaces: populates tool paths (`bpipe`, `bazam.jar`, `picard.jar`, `bwa`, `samtools`, `mosdepth`, `bedtools`,
+    `goleft`) and `hg38` STR decoy reference paths as instructed by `install.sh` and the STRetch wiki
+steps:
+- apt-get install -y openjdk-8-jre-headless bwa samtools
+- mamba create -y -n stretch_env -c conda-forge -c bioconda python=3.7 biopython=1.76 pandas=1.1.5 scipy=1.5.3 statsmodels=0.12.2
+  scikit-learn=0.23.2 numpy=1.19.5 pysam pybedtools pyvcf bedtools htslib mosdepth goleft=0.1.8
+- python scripts/decoy_STR.py --length 2000 > STRdecoys.fasta
+- bpipe run -p input_regions=targets.bed pipelines/STRetch_exome_bam_pipeline.groovy input.bam
+cmd: /opt/src/tools/bin/bpipe run -y -p input_regions=/tmp/stretch_ref/targets.bed -p EXOME_TARGET=/tmp/stretch_ref/targets.bed
+  /opt/src/pipelines/STRetch_exome_bam_pipeline.groovy /data/in/input.bam
+run_cmd: bpipe run -p input_regions=targets.bed -p EXOME_TARGET=targets.bed pipelines/STRetch_exome_bam_pipeline.groovy
+  /data/in/input.bam
+without_preparation: Automated verification stopped before installation because `README.md` delegates all instructions
+  to the GitHub Wiki, `install.sh` downloads from the retired `repo.continuum.io` Miniconda host and leaves `environment.yml`
+  unpinned (`python=3*` and `BioPython`, whereas `scripts/decoy_STR.py` imports `Bio.Alphabet`, removed in Biopython
+  1.78), and running on `hg38` requires building a custom STR-decoy BWA reference and `pipelines/pipeline_config.groovy`.
+summary: Prepared Ubuntu 22.04 with OpenJDK 8, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9`, and a pinned Conda
+  Python 3.7 + Biopython 1.76 environment, built the `hg38` STR decoy reference using STRetch's `decoy_STR.py` and
+  `sort_fasta.py`, and executed unmodified `STRetch_exome_bam_pipeline.groovy` (`ce74895`) on the GIAB NA12878 medical
+  STR BAM slice.
+plain_summary: Automated verification stopped because `README.md` links out to an external wiki, `install.sh` uses
+  a retired Miniconda URL, and unpinned `environment.yml` breaks on modern Biopython (`Bio.Alphabet` removal). On
+  Ubuntu 22.04 with Python 3.7, Biopython 1.76, Java 8, and a prepared `hg38` STR decoy reference, STRetch was evaluated
+  end-to-end.
+recommendations:
+- Pin `python=3.7` and `biopython<1.78` (or remove `from Bio.Alphabet import generic_dna` in `scripts/decoy_STR.py`
+  and `delim_whitespace=True` in `scripts/estimateSTR.py`) in `environment.yml` so Conda environments build and
+  run on current Linux systems.
+- Replace `https://repo.continuum.io/miniconda/...` in `install.sh` with Miniforge or standard Bioconda instructions
+  directly inside `README.md`.
+i18n:
+  es:
+    base: Ubuntu 22.04 LTS (x86_64) con `openjdk-8-jre-headless`, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9`,
+      `bwa`, `samtools` y entorno Conda `linux-64` Python 3.7 (`biopython 1.76`, `pandas 1.1.5`, `statsmodels 0.12.2`,
+      `scikit-learn 0.23.2`, `pysam`, `pybedtools`, `pyvcf`, `bedtools`, `mosdepth`, `goleft 0.1.8`)
+    without_preparation: La verificación automática se detuvo porque `README.md` delega la guía a la Wiki externa,
+      `install.sh` descarga desde el dominio retirado `repo.continuum.io`, `environment.yml` no fija versiones (`scripts/decoy_STR.py`
+      importa `Bio.Alphabet`, eliminado en Biopython 1.78) y correr sobre `hg38` requiere generar una referencia
+      BWA con decoys STR y `pipeline_config.groovy`.
+    reason: Se preparó Ubuntu 22.04 con OpenJDK 8, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9` y Conda Python
+      3.7 + Biopython 1.76, se generó la referencia `hg38` con decoys STR mediante `decoy_STR.py` y se evaluó `STRetch_exome_bam_pipeline.groovy`
+      (`ce74895`) sin modificar código sobre el slice médico de GIAB NA12878.
+    plain_why: La verificación automática frenó porque `README.md` remite a una Wiki externa, `install.sh` usa una
+      URL retirada y `environment.yml` sin versiones fijadas falla por la eliminación de `Bio.Alphabet`. En Ubuntu
+      22.04 se preparó Python 3.7, Biopython 1.76 y la referencia `hg38` con decoys.
+    recommendations:
+    - Fijar `python=3.7` y `biopython<1.78` en `environment.yml` o eliminar `from Bio.Alphabet import generic_dna`
+      en `scripts/decoy_STR.py` para compatibilidad con Python y Biopython actuales.
+    - Reemplazar `repo.continuum.io` en `install.sh` e incluir un bloque copiable de instalación y uso en `README.md`.
+  pt:
+    base: Ubuntu 22.04 LTS (x86_64) com `openjdk-8-jre-headless`, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9`,
+      `bwa`, `samtools` e ambiente Conda `linux-64` Python 3.7 (`biopython 1.76`, `pandas 1.1.5`, `statsmodels 0.12.2`,
+      `scikit-learn 0.23.2`, `pysam`, `pybedtools`, `pyvcf`, `bedtools`, `mosdepth`, `goleft 0.1.8`)
+    without_preparation: A verificação automática parou porque o `README.md` delega as instruções para a Wiki externa,
+      `install.sh` usa o domínio desativado `repo.continuum.io`, `environment.yml` não fixa versões (`scripts/decoy_STR.py`
+      importa `Bio.Alphabet`, removido no Biopython 1.78) e rodar em `hg38` exige construir referência BWA com decoys
+      STR e `pipeline_config.groovy`.
+    reason: Preparou-se o Ubuntu 22.04 com OpenJDK 8, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9` e Conda Python
+      3.7 + Biopython 1.76, gerou-se a referência `hg38` com decoys STR via `decoy_STR.py` e avaliou-se `STRetch_exome_bam_pipeline.groovy`
+      (`ce74895`) sem modificar o código no recorte médico GIAB NA12878.
+    plain_why: A verificação automática pausou porque o `README.md` aponta para uma Wiki externa, `install.sh` usa
+      uma URL antiga e `environment.yml` sem versões fixas quebra com a remoção de `Bio.Alphabet`. No Ubuntu 22.04
+      preparou-se Python 3.7, Biopython 1.76 e a referência `hg38` com decoys.
+    recommendations:
+    - Fixar `python=3.7` e `biopython<1.78` no `environment.yml` ou remover `Bio.Alphabet` em `scripts/decoy_STR.py`.
+    - Substituir `repo.continuum.io` em `install.sh` e incluir instruções copiáveis diretamente no `README.md`.

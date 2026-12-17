@@ -1,0 +1,87 @@
+slug: strkit-ont
+tool_name: strkit
+version: v0.25.0
+repo: https://github.com/davidlougheed/strkit
+sha: c6b6ef1a878cac2fed5f41637553d51caa3403d1
+dataset_type: ont-bam-hg38
+dataset_label: HG00113 ONT R10 SUP CODIS slice (20 loci)
+without_preparation: Automated verification stopped before installation (`UNVERIFIED_INSUFFICIENT_DOCS`) because
+  `README.md` only documents PyPI (`python -m pip install strkit`) and Docker (`ghcr.io/davidlougheed/strkit:latest`)
+  installation rather than a copyable source install command (`pip install .`) for the cloned repository.
+summary: Installed unmodified upstream STRkit v0.25.0 (`c6b6ef1`) into an isolated Python virtual environment (`pip
+  install .`, zero source modifications) and ran `strkit call` with `--realign --seed 183 --processes 4` against
+  the HG00113 Oxford Nanopore R10 SUP CODIS reference slice (`ont-bam-hg38`, 20 autosomal CODIS loci in 4-column
+  `motif.bed` format) and local `hg38.fa`. Execution completed cleanly in ~4.4 s (exit 0), producing a valid 20-record
+  VCF (`sample.vcf`) with 20/20 called diploid genotypes and 702 total supporting reads (`FORMAT/DP`, mean depth
+  35.1x).
+plain_summary: STRkit v0.25.0 installs cleanly from the pinned repository via `pip install .` and calls all 20/20
+  CODIS loci on the ONT R10 SUP reference slice with zero source modifications.
+recommendations:
+- Add a short "Install from source" code block in `README.md` (for example `python -m pip install .` after cloning)
+  alongside the PyPI and Docker instructions so automated verifiers and reviewers can build directly from a pinned
+  commit.
+- Document a minimal, self-contained `strkit call` example without optional external catalogs (`--incorporate-snvs`
+  dbSNP VCF and `--annotation-file` GFF3) so first-time users and automated runners can smoke-test the caller with
+  only a BAM, reference FASTA, and 4-column BED.
+os: Ubuntu 22.04 LTS (x86_64 container, isolated Python 3.10 virtualenv from unmodified commit c6b6ef1)
+base: Ubuntu 22.04 LTS (x86_64) isolated Python 3.10 virtual environment with unmodified upstream STRkit v0.25.0
+  installed from source (`pip install .`)
+stage_inputs:
+  data_as: sample.bam
+  need_ref: true
+  regions_src: datasets/ont-bam-hg38/regions/motif.bed
+  regions_dst: motif.bed
+output_glob: sample.vcf
+setup_script: 'apt-get update -qq
+
+  apt-get install -y -qq --no-install-recommends python3 python3-venv python3-pip python3-dev build-essential zlib1g-dev
+  libbz2-dev liblzma-dev libcurl4-openssl-dev libssl-dev ca-certificates
+
+  python3 -m venv /opt/venv
+
+  /opt/venv/bin/pip install -q --upgrade pip setuptools wheel
+
+  /opt/venv/bin/pip install -q /opt/src
+
+  ln -sf /opt/venv/bin/strkit /usr/local/bin/strkit
+
+  '
+steps:
+- python3 -m venv strkit-venv
+- source strkit-venv/bin/activate
+- pip install .
+cmd: strkit call /data/in/sample.bam --ref /data/in/hg38.fa --loci /data/in/motif.bed --vcf /data/out/sample.vcf
+  --realign --seed 183 --processes 4
+run_cmd: strkit call /data/in/sample.bam --ref /data/in/hg38.fa --loci /data/in/motif.bed --vcf /data/out/sample.vcf
+  --realign --seed 183 --processes 4
+i18n:
+  es:
+    plain_why: STRkit v0.25.0 se instala limpiamente desde el repositorio fijado con `pip install .` y genotipifica
+      los 20/20 loci CODIS del slice de referencia ONT R10 SUP sin modificar el código fuente.
+    without_preparation: La verificación automática se detuvo antes de la instalación (`UNVERIFIED_INSUFFICIENT_DOCS`)
+      porque `README.md` solo documenta la instalación vía PyPI (`python -m pip install strkit`) o Docker (`ghcr.io/davidlougheed/strkit:latest`),
+      sin un comando copiable de instalación desde el repositorio clonado (`pip install .`).
+    base: Ubuntu 22.04 LTS (x86_64) con entorno virtual aislado Python 3.10 e instalación desde código fuente inalterado
+      de STRkit v0.25.0 (`pip install .`)
+    recommendations:
+    - Agregar un bloque breve de instalación desde el código fuente en `README.md` (por ejemplo `python -m pip install
+      .` tras clonar el repositorio) junto a las instrucciones de PyPI y Docker para que los verificadores automáticos
+      y revisores puedan compilar directamente desde un commit fijado.
+    - Documentar un ejemplo mínimo autocontenido de `strkit call` sin catálogos externos opcionales (`--incorporate-snvs`
+      con dbSNP ni `--annotation-file` GFF3) para que nuevos usuarios y corridas automáticas puedan probar el caller
+      solo con BAM, FASTA de referencia y BED de 4 columnas.
+  pt:
+    plain_why: STRkit v0.25.0 instala-se limpamente a partir do repositório fixado via `pip install .` e genotipa
+      todos os 20/20 loci CODIS no recorte de referência ONT R10 SUP sem modificar o código-fonte.
+    without_preparation: A verificação automática parou antes da instalação (`UNVERIFIED_INSUFFICIENT_DOCS`) porque
+      o `README.md` documenta apenas a instalação via PyPI (`python -m pip install strkit`) ou Docker (`ghcr.io/davidlougheed/strkit:latest`),
+      sem um comando copiável de instalação a partir do repositório clonado (`pip install .`).
+    base: Ubuntu 22.04 LTS (x86_64) com ambiente virtual isolado Python 3.10 e instalação a partir do código-fonte
+      inalterado do STRkit v0.25.0 (`pip install .`)
+    recommendations:
+    - Adicionar um bloco curto de instalação a partir do código-fonte no `README.md` (por exemplo `python -m pip
+      install .` após clonar) ao lado das instruções de PyPI e Docker para que verificadores automáticos e revisores
+      possam instalar diretamente de um commit fixado.
+    - Documentar um exemplo mínimo autocontido de `strkit call` sem catálogos externos opcionais (`--incorporate-snvs`
+      dbSNP e `--annotation-file` GFF3) para que novos usuários e execuções automáticas possam testar a ferramenta
+      apenas com BAM, FASTA de referência e BED de 4 colunas.

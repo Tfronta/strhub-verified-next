@@ -1,0 +1,188 @@
+name: STRhub Manual Verification (Ubuntu 22.04)
+
+run-name: "Manual Ubuntu 22.04 [${{ inputs.slugs }}] (publish=${{ inputs.publish }})"
+
+on:
+  workflow_dispatch:
+    inputs:
+      slugs:
+        description: "Comma-separated recipe slugs under manual_recipes/ (or 'all')"
+        type: string
+        required: true
+        default: "all"
+      publish:
+        description: "'true' publishes validated <slug>/<sha>-curated/ bundles to gh-pages"
+        type: choice
+        options: ["false", "true"]
+        default: "false"
+
+permissions: {}
+
+jobs:
+  resolve:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      slugs_json: ${{ steps.list.outputs.slugs_json }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - id: list
+        env:
+          RAW_SLUGS: ${{ inputs.slugs }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, pathlib, re
+
+          raw = (os.environ.get("RAW_SLUGS") or "").strip()
+          recipes_dir = pathlib.Path("manual_recipes")
+          available = sorted(p.stem for p in recipes_dir.glob("*.yml"))
+          if not available:
+              raise SystemExit("::error::No recipes found under manual_recipes/*.yml")
+          if raw.lower() == "all":
+              chosen = available
+          else:
+              chosen = [s.strip() for s in raw.split(",") if s.strip()]
+              for s in chosen:
+                  if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", s) or s not in available:
+                      raise SystemExit(f"::error::Unknown manual recipe slug: {s!r} (available: {available})")
+          out_path = os.environ["GITHUB_OUTPUT"]
+          with open(out_path, "a", encoding="utf-8") as fh:
+              fh.write(f"slugs_json={json.dumps(chosen)}\n")
+          print("Resolved manual recipes:", chosen)
+          EOF
+
+  verify_manual:
+    needs: resolve
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        slug: ${{ fromJson(needs.resolve.outputs.slugs_json) }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - run: pip install -q pyyaml jsonschema pytest reportlab pillow pypdf
+
+      - name: Harness tests
+        run: python -m pytest harness/tests -q
+
+      - name: Cache the reference genome
+        uses: actions/cache@v4
+        id: ref-cache
+        with:
+          path: work/ref
+          key: ref-hg38.fa-v2
+
+      - name: Download and index the reference genome
+        if: steps.ref-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p work/ref
+          archive="work/ref/hg38.fa.gz"
+          curl -fsSL -o "$archive" "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.fa.gz"
+          expected=$(curl -fsSL "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/md5sum.txt" | awk '$2 == "hg38.fa.gz" {print $1}')
+          test -n "$expected" || { echo "::error::missing hg38.fa.gz checksum"; exit 1; }
+          echo "$expected  $archive" | md5sum -c -
+          gunzip -c "$archive" > "work/ref/hg38.fa"
+          rm -f "$archive"
+          sudo apt-get update -qq && sudo apt-get install -y -qq samtools >/dev/null
+          samtools faidx "work/ref/hg38.fa"
+
+      - name: Execute Ubuntu 22.04 manual recipe (${{ matrix.slug }})
+        run: |
+          python harness/run_manual_recipe.py \
+            --slug "${{ matrix.slug }}" \
+            --out-dir "bundle-${{ matrix.slug }}" \
+            --ref-fasta work/ref/hg38.fa
+
+      - name: Upload curated bundle (${{ matrix.slug }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: manual-bundle-${{ matrix.slug }}
+          path: bundle-${{ matrix.slug }}/
+          if-no-files-found: error
+          retention-days: 30
+
+  publish_manual:
+    if: github.ref == 'refs/heads/main' && inputs.publish == 'true'
+    needs: [resolve, verify_manual]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - run: pip install -q pyyaml jsonschema reportlab pillow pypdf
+
+      - name: Download all validated curated bundles
+        uses: actions/download-artifact@v4
+        with:
+          pattern: manual-bundle-*
+          path: downloaded_bundles
+
+      - name: Atomically publish curated bundles to gh-pages
+        run: |
+          set -euo pipefail
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          publish_all() {
+            tmp="$(mktemp -d)" || return 1
+            git clone -q --depth 1 --branch gh-pages "$remote" "$tmp" || return 1
+            python3 - "$tmp" <<'PY' || return 1
+          import json, pathlib, sys
+          sys.path.insert(0, "harness")
+          import publish_manual
+
+          site = pathlib.Path(sys.argv[1])
+          root = pathlib.Path("downloaded_bundles")
+          placed = []
+          for d in sorted(root.glob("manual-bundle-*")):
+              slug = d.name.removeprefix("manual-bundle-")
+              res = publish_manual.place_manual(site, d, slug)
+              placed.append(f"{res['slug']}@{res['sha'][:7]}({res['verdict']})")
+              print("Placed:", res)
+          if not placed:
+              raise SystemExit("No bundles found to publish")
+          (site / ".nojekyll").touch()
+          (site / "_placed_summary.txt").write_text(", ".join(placed), encoding="utf-8")
+          PY
+            summary="$(cat "$tmp/_placed_summary.txt")"
+            rm -f "$tmp/_placed_summary.txt"
+            git -C "$tmp" add -A || return 1
+            if git -C "$tmp" diff --cached --quiet; then
+              echo "no changes to publish"
+              return 0
+            fi
+            git -C "$tmp" commit -q -m "manual(ubuntu-22.04): publish ${summary}" || return 1
+            git -C "$tmp" push "$remote" gh-pages
+          }
+          for i in 1 2 3 4 5; do
+            if publish_all; then exit 0; fi
+            echo "push attempt $i raced; retrying..."
+            sleep $((i * 2 + RANDOM % 6))
+          done
+          echo "::error::could not publish manual bundles after 5 attempts"
+          exit 1
