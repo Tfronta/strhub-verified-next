@@ -20,7 +20,7 @@ output_glob: '*.vcf'
 setup_script: 'apt-get update -qq
 
   apt-get install -y -qq --no-install-recommends build-essential autoconf automake libtool libtool-bin pkg-config
-  libfftw3-dev libboost-dev libcppunit-dev zlib1g-dev libgsl-dev bedtools ca-certificates curl bzip2 git
+  libfftw3-dev libboost-dev libcppunit-dev zlib1g-dev libgsl-dev bedtools samtools ca-certificates curl bzip2 git
 
   curl -fsSL https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh -o /tmp/mf.sh
 
@@ -43,11 +43,17 @@ setup_script: 'apt-get update -qq
   '
 pre_run_script: 'export PATH="/usr/local/bin:/opt/conda/envs/py27/bin:$PATH"
 
-  mkdir -p /tmp/lobstr_idx
+  mkdir -p /tmp/lobstr_idx /tmp/lobstr_ref
 
-  python /opt/src/scripts/lobstr_index.py --str /data/in/lobstr_trf.bed --ref /data/in/hg38.fa --out_dir /tmp/lobstr_idx
+  CHROMS=$(cut -f1 /data/in/lobstr_trf.bed | sort -u | tr "\n" " ")
 
-  python /opt/src/scripts/GetSTRInfo.py /data/in/lobstr_trf.bed /data/in/hg38.fa > /tmp/lobstr_strinfo.tab
+  samtools faidx /data/in/hg38.fa $CHROMS > /tmp/lobstr_ref/hg38.fa
+
+  python /opt/src/scripts/lobstr_index.py --str /data/in/lobstr_trf.bed --ref /tmp/lobstr_ref/hg38.fa --out_dir /tmp/lobstr_idx
+
+  python /opt/src/scripts/GetSTRInfo.py /data/in/lobstr_trf.bed /tmp/lobstr_ref/hg38.fa > /tmp/lobstr_strinfo.tab
+
+  rm -rf /tmp/lobstr_ref
 
   '
 steps:

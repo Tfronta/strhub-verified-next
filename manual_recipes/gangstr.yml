@@ -44,10 +44,23 @@ plain_summary: Automated verification failed during CMake compilation because `C
   inside bundled `htslib` without listing `autoconf`/`automake`/`libtool` in `README.md`. On Ubuntu 22.04 with those
   build packages present, unmodified GangSTR compiled and ran cleanly.
 recommendations:
+- 'Fix `src/vcf_writer.cpp` (lines 59-60 and 165-175): declare `Number=.` (or `Number=2` on `REPCI` and `Number=4,Type=Integer`
+  on `RC`) instead of `Number=1,Type=String` for comma-delimited `FORMAT/REPCI` and `FORMAT/RC` values so strict GA4GH
+  VCF parsers (`strhub-vcf-structure/1`, `htslib`, GATK, `vcf-validator`) accept the output.'
 - Fix the missing `cd build` step in the `Compiling from git source` block of `README.md` (`mkdir build`, `cd build`,
   `cmake ..`, `make`), and place the git/conda build ahead of the placeholder `GangSTR-X.X.tar.gz` block.
 - List `git`, `autoconf`, `automake`, `libtool`, and `libcurl4-openssl-dev` under `Prerequisites` in `README.md`
   because `ExternalProject_Add(htslib)` runs `autoreconf` during `make`.
+failure_summary: Installed GangSTR v2.5.0 (`6ea9b2b`) on Ubuntu 22.04 via Bioconda (as documented in `README.md` under
+  `Install using conda`, since `CMakeLists.txt` source builds fail inside `ExternalProject_Add(htslib)` with `Invalid
+  configuration unknown-Linux`) and executed `GangSTR` against GIAB NA12878 (`hg38`, 24 forensic STR loci). Execution
+  completed cleanly (exit 0) and genotyped all 24 loci in `sample.vcf`, but the `Expected IO` gate (`strhub-vcf-structure/1`)
+  rejected the VCF because `src/vcf_writer.cpp` (lines 59-60 and 165-175) declares `Number=1` on `FORMAT/REPCI` and
+  `FORMAT/RC` while emitting comma-delimited multi-value strings (`14-14,14-14` and four read-class counts), violating
+  GA4GH VCF v4.2/v4.3 where commas delimit distinct items.
+failure_plain_summary: In manual verification on Ubuntu 22.04, GangSTR v2.5.0 executed end-to-end across all 24 forensic
+  STR loci (exit 0), but its output failed strict VCF structural validation because `src/vcf_writer.cpp` writes comma-separated
+  values inside `FORMAT/REPCI` and `FORMAT/RC` fields declared with `Number=1`.
 i18n:
   es:
     base: Ubuntu 22.04 LTS (x86_64) con Miniforge Bioconda `gangstr=2.5.0` (documentado en `README.md` bajo `Install
@@ -55,12 +68,18 @@ i18n:
     without_preparation: La Etapa 1 automática frenó en el marcador `tar -xzvf GangSTR-X.X.tar.gz` (`README.md`
       línea 49), y `CMakeLists.txt` ejecuta `autoreconf` sobre `htslib 1.11` durante `make`, lo que requiere `autoconf`,
       `automake` y `libtool` no listados en `Prerequisites`.
-    reason: Instalando GangSTR v2.5.0 (`6ea9b2b`) en Ubuntu 22.04 mediante Bioconda (documentado en `README.md`,
-      dado que `CMakeLists.txt` falla en `ExternalProject_Add(htslib)` con `unknown-Linux`) y ejecutando `GangSTR`
-      sobre GIAB NA12878 (`hg38`), generó un VCF estructuralmente válido con los 24 loci STR forenses.
-    plain_why: La compilación automática falló porque `CMakeLists.txt` invoca `autoreconf` en `htslib` sin documentar
-      `autoconf`/`automake`/`libtool`. En Ubuntu 22.04 con esos paquetes, GangSTR compiló y corrió sin cambios.
+    reason: 'Se instaló GangSTR v2.5.0 (`6ea9b2b`) en Ubuntu 22.04 mediante Bioconda (documentado en `README.md`,
+      dado que `CMakeLists.txt` falla en `ExternalProject_Add(htslib)` con `unknown-Linux`) y `GangSTR` terminó con
+      código 0 genotipando los 24 loci STR forenses de GIAB NA12878 (`hg38`), pero falló la compuerta `Expected IO`
+      (`strhub-vcf-structure/1`): `src/vcf_writer.cpp` (líneas 59-60 y 165-175) declara `Number=1` en `FORMAT/REPCI`
+      y `FORMAT/RC` mientras escribe listas separadas por comas (`14-14,14-14` y cuatro conteos de lecturas), incumpliendo
+      el estándar GA4GH VCF v4.2/v4.3.'
+    plain_why: En Ubuntu 22.04 GangSTR v2.5.0 corrió de punta a punta en los 24 loci STR forenses (exit 0), pero el
+      VCF generado incumple el estándar GA4GH VCF porque `src/vcf_writer.cpp` declara `Number=1` en campos `FORMAT`
+      que contienen comas.
     recommendations:
+    - 'Corregir `src/vcf_writer.cpp` (líneas 59-60 y 165-175): declarar `Number=.` (o `Number=2` en `REPCI` y `Number=4,Type=Integer`
+      en `RC`) en lugar de `Number=1,Type=String` para cumplir el estándar GA4GH VCF.'
     - Agregar el `cd build` faltante en la sección `Compiling from git source` de `README.md` (`mkdir build`, `cd
       build`, `cmake ..`, `make`).
     - Incluir `git`, `autoconf`, `automake`, `libtool` y `libcurl4-openssl-dev` en `Prerequisites` de `README.md`.
@@ -70,11 +89,17 @@ i18n:
     without_preparation: A Etapa 1 automática parou no placeholder `tar -xzvf GangSTR-X.X.tar.gz` (`README.md` linha
       49), e o `CMakeLists.txt` executa `autoreconf` no `htslib 1.11` durante o `make`, exigindo `autoconf`, `automake`
       e `libtool` não listados em `Prerequisites`.
-    reason: Instalando o GangSTR v2.5.0 (`6ea9b2b`) no Ubuntu 22.04 via Bioconda (documentado no `README.md`, já
-      que `CMakeLists.txt` falha em `ExternalProject_Add(htslib)` com `unknown-Linux`) e executando o `GangSTR`
-      em GIAB NA12878 (`hg38`), produziu um VCF válido com os 24 loci STR forenses.
-    plain_why: A compilação automática falhou porque o `CMakeLists.txt` executa `autoreconf` no `htslib` sem listar
-      `autoconf`/`automake`/`libtool`. No Ubuntu 22.04 com esses pacotes, o GangSTR compilou e rodou sem alterações.
+    reason: 'Instalou-se o GangSTR v2.5.0 (`6ea9b2b`) no Ubuntu 22.04 via Bioconda (documentado no `README.md`, já
+      que `CMakeLists.txt` falha em `ExternalProject_Add(htslib)` com `unknown-Linux`) e o `GangSTR` encerrou com
+      código 0 genotipando os 24 loci STR forenses de GIAB NA12878 (`hg38`), mas falhou no gate `Expected IO` (`strhub-vcf-structure/1`):
+      `src/vcf_writer.cpp` (linhas 59-60 e 165-175) declara `Number=1` em `FORMAT/REPCI` e `FORMAT/RC` enquanto emite
+      valores separados por vírgulas (`14-14,14-14` e quatro contagens de leituras), violando a especificação GA4GH
+      VCF v4.2/v4.3.'
+    plain_why: No Ubuntu 22.04 o GangSTR v2.5.0 executou até o fim nos 24 loci STR forenses (exit 0), mas o arquivo
+      VCF gerado viola o padrão GA4GH VCF porque `src/vcf_writer.cpp` declara `Number=1` em campos `FORMAT` contendo
+      vírgulas.
     recommendations:
+    - 'Corrigir `src/vcf_writer.cpp` (linhas 59-60 e 165-175): declarar `Number=.` (ou `Number=2` em `REPCI` e `Number=4,Type=Integer`
+      em `RC`) em vez de `Number=1,Type=String` para cumprir o padrão GA4GH VCF.'
     - Adicionar o `cd build` ausente na seção `Compiling from git source` do `README.md`.
     - Listar `git`, `autoconf`, `automake`, `libtool` e `libcurl4-openssl-dev` em `Prerequisites` no `README.md`.
