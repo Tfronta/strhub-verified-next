@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang='en'><head><meta charset='utf-8'><title>STRling v0.6.0 · STRhub Manual Verification</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1f2937}pre{background:#111827;color:#f3f4f6;padding:1rem;border-radius:8px;overflow:auto;font-size:12px}.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:#eef2ff;color:#312e81;font-weight:600;font-size:12px}</style></head><body><span class='pill'>Manual Verification · runs</span><h1>STRling v0.6.0</h1><p><strong>Commit:</strong> <code>35c542d8046e6e6489f3bed4e85f7ceeb22e95ba</code></p><p>Installed STRling v0.6.0 (`35c542d`) on Ubuntu 22.04 via Bioconda (as documented in `docs/source/install.rst`) and ran `strling extract` followed by `strling call -l data/hg38.STR_disease_loci.bed` (using the disease catalog bundled in the repository) on the GIAB NA12878 medical STR slice (`hg38`), generating a valid genomic STR genotype table (`sample-genotype.txt`).</p><h2>Recorded Terminal</h2><pre>$ strling extract -f /data/in/hg38.fa /data/in/input.bam /data/out/sample.bin &amp;&amp; strling call -l data/hg38.STR_disease_loci.bed --min-support 1 --output-prefix /data/out/sample -f /data/in/hg38.fa /data/in/input.bam /data/out/sample.bin
+
+
+strling version: 0.6.0
+[strling] finding STR regions on reference chromosome: chr1
+[strling] finding STR regions on reference chromosome: chr10
+[strling] finding STR regions on reference chromosome: chr11
+[strling] finding STR regions on reference chromosome: chr12
+[strling] finding STR regions on reference chromosome: chr13
+[strling] finding STR regions on reference chromosome: chr14
+[strling] finding STR regions on reference chromosome: chr15
+[strling] finding STR regions on reference chromosome: chr16
+[strling] finding STR regions on reference chromosome: chr17
+[strling] finding STR regions on reference chromosome: chr18
+[strling] finding STR regions on reference chromosome: chr19
+[strling] finding STR regions on reference chromosome: chr2
+[strling] finding STR regions on reference chromosome: chr20
+[strling] finding STR regions on reference chromosome: chr21
+[strling] finding STR regions on reference chromosome: chr22
+[strling] finding STR regions on reference chromosome: chr3
+[strling] finding STR regions on reference chromosome: chr4
+[strling] finding STR regions on reference chromosome: chr5
+[strling] finding STR regions on reference chromosome: chr6
+[strling] finding STR regions on reference chromosome: chr7
+[strling] finding STR regions on reference chromosome: chr8
+[strling] finding STR regions on reference chromosome: chr9
+[strling] finding STR regions on reference chromosome: chr6_GL000250v2_alt
+[strling] finding STR regions on reference chromosome: chr16_KI270853v1_alt
+[strling] finding STR regions on reference chromosome: chr17_KI270857v1_alt
+[strling] finding STR regions on reference chromosome: chr6_GL000251v2_alt
+[strling] finding STR regions on reference chromosome: chr15_KI270905v1_alt
+[strling] finding STR regions on reference chromosome: chr6_GL000252v2_alt
+[strling] finding STR regions on reference chromosome: chr6_GL000253v2_alt
+[strling] finding STR regions on reference chromosome: chr6_GL000254v2_alt
+[strling] finding STR regions on reference chromosome: chr6_GL000255v2_alt
+[strling] finding STR regions on reference chromosome: chr6_GL000256v2_alt
+[strling] finding STR regions on reference chromosome: chrX
+[strling] finding STR regions on reference chromosome: chrY
+[strling] found 3438 STR-like regions in the genome
+[strling] got STR repeats from genome into an interval tree
+[strling] collecting str-like reads
+[strling] extracting chromosome:chr1
+[strling] extracting chromosome:chr2
+[strling] extracting chromosome:chr3
+[strling] extracting chromosome:chr4
+[strling] extracting chromosome:chr5
+[strling] extracting chromosome:chr6
+[strling] extracting chromosome:chr7
+[strling] extracting chromosome:chr8
+[strling] extracting chromosome:chr9
+[strling] extracting chromosome:chr10
+[strling] extracting chromosome:chr11
+[strling] extracting chromosome:chr12
+[strling] extracting chromosome:chr13
+[strling] extracting chromosome:chr14
+[strling] extracting chromosome:chr15
+[strling] extracting chromosome:chr16
+[strling] extracting chromosome:chr18
+[strling] extracting chromosome:chr19
+[strling] extracting chromosome:chr20
+[strling] extracting chromosome:chr21
+[strling] extracting chromosome:chr22
+[strling] extracting chromosome:chrX
+[strling] extracting unmapped reads
+[strling] writing binary file:/data/out/sample.bin
+[strling] finished extraction
+
+strling version: 0.6.0
+Read 32 loci from data/hg38.STR_disease_loci.bed
+
+[exit 0]
+</pre></body></html>

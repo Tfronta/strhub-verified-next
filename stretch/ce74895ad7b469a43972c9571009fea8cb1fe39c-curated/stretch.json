@@ -1,0 +1,161 @@
+{
+  "schema": "strhub-verified/1",
+  "instrument": "curated",
+  "mode": "publish",
+  "generated": "2026-12-17T22:08:14+00:00",
+  "tool": {
+    "name": "STRetch",
+    "version": "v0.4.0",
+    "contact": "https://github.com/Oshlack/STRetch/issues"
+  },
+  "source": {
+    "repo": "https://github.com/Oshlack/STRetch",
+    "ref": "ce74895ad7b469a43972c9571009fea8cb1fe39c",
+    "ref_resolved": "ce74895ad7b469a43972c9571009fea8cb1fe39c",
+    "committed": "2019-01-22T00:17:38Z"
+  },
+  "environment": {
+    "os": [
+      "Ubuntu 22.04 LTS (x86_64 container, OpenJDK 8 + Bpipe 0.9.9.5 + Conda Python 3.7 environment)"
+    ],
+    "source": "prepared"
+  },
+  "preparation": {
+    "file": "stretch.yml",
+    "dataset": "illumina-bam-hg38-med",
+    "installation": "strhub",
+    "base": "Ubuntu 22.04 LTS (x86_64) with `openjdk-8-jre-headless`, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9`, `bwa`, `samtools`, and Conda `linux-64` Python 3.7 (`biopython 1.76`, `pandas 1.1.5`, `scipy 1.5.3`, `statsmodels 0.12.2`, `scikit-learn 0.23.2`, `pysam`, `pybedtools`, `pyvcf`, `bedtools`, `mosdepth`, `goleft 0.1.8`)",
+    "without_preparation": "Automated verification stopped before installation because `README.md` delegates all instructions to the GitHub Wiki, `install.sh` downloads from the retired `repo.continuum.io` Miniconda host and leaves `environment.yml` unpinned (`python=3*` and `BioPython`, whereas `scripts/decoy_STR.py` imports `Bio.Alphabet`, removed in Biopython 1.78), and running on `hg38` requires building a custom STR-decoy BWA reference and `pipelines/pipeline_config.groovy`.",
+    "why": [],
+    "steps": [
+      "apt-get install -y openjdk-8-jre-headless bwa samtools",
+      "mamba create -y -n stretch_env -c conda-forge -c bioconda python=3.7 biopython=1.76 pandas=1.1.5 scipy=1.5.3 statsmodels=0.12.2 scikit-learn=0.23.2 numpy=1.19.5 pysam pybedtools pyvcf bedtools htslib mosdepth goleft=0.1.8",
+      "python scripts/decoy_STR.py --length 2000 > STRdecoys.fasta",
+      "bpipe run -p input_regions=targets.bed pipelines/STRetch_exome_bam_pipeline.groovy input.bam"
+    ],
+    "run_cmd": "bpipe run -p input_regions=targets.bed -p EXOME_TARGET=targets.bed pipelines/STRetch_exome_bam_pipeline.groovy /data/in/input.bam",
+    "files": [
+      {
+        "path": "pipelines/pipeline_config.groovy",
+        "replaces": "populates tool paths (`bpipe`, `bazam.jar`, `picard.jar`, `bwa`, `samtools`, `mosdepth`, `bedtools`, `goleft`) and `hg38` STR decoy reference paths as instructed by `install.sh` and the STRetch wiki"
+      }
+    ]
+  },
+  "recommendations": [
+    "In `scripts/estimateSTR.py` (lines 78-80), write a valid header-only `STRs.tsv` and exit 0 (with an informational notice) when `.locus_counts` contains 0 decoy-mapped expansion loci, rather than aborting the pipeline with exit status 1 on non-expanded control samples.",
+    "Pin `python=3.7` and `biopython<1.78` in `environment.yml` (or remove `Bio.Alphabet` in `scripts/decoy_STR.py`) and replace the retired `repo.continuum.io` URL in `install.sh`."
+  ],
+  "gates": {
+    "available": true,
+    "installs": true,
+    "runs": false,
+    "io": false,
+    "content": false
+  },
+  "level": "installs",
+  "verdict": {
+    "code": "fails",
+    "title": "Fails in manual verification",
+    "basis": "gates",
+    "reason": "Prepared Ubuntu 22.04 with OpenJDK 8, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9`, Conda Python 3.7 + Biopython 1.76, and an `hg38` STR-decoy BWA reference, then ran unmodified `STRetch_exome_bam_pipeline.groovy` (`ce74895`) on GIAB NA12878 (`hg38`). All six upstream stages (`set_sample_info`, `mosdepth_region`, `align_bwa_bam` processing 19,140 reads, `index_bam`, `STR_coverage`, and `STR_locus_counts`) succeeded, but the final `estimate_size` stage (`scripts/estimateSTR.py` line 79) exited with status 1 (`ERROR: file sample.STRdecoy.locus_counts contained 0 loci`) because on an unexpanded reference donor (`NA12878`), zero read pairs map exclusively to the 2,000 bp `STR-*` decoy contigs and `estimateSTR.py` aborts instead of writing an empty `STRs.tsv` report.",
+    "readme_gaps": []
+  },
+  "run": {
+    "cmd": "/work/tools/bin/bpipe run -y -p input_regions=/tmp/stretch_ref/targets.bed -p EXOME_TARGET=/tmp/stretch_ref/targets.bed /work/pipelines/STRetch_exome_bam_pipeline.groovy /tmp/stretch_ref/sample.bam",
+    "cwd": ".",
+    "step_outcome": "failure"
+  },
+  "datasets": [
+    {
+      "leg": "external",
+      "label": "External data",
+      "available": true,
+      "type": "illumina-bam-hg38-med",
+      "dataset": "Illumina BAM (hg38), NA12878, medical STR slice (female)",
+      "io": false,
+      "content": false,
+      "passed": false
+    }
+  ],
+  "logs": {
+    "external": "stretch.log-external.txt"
+  },
+  "terminals": {
+    "external": "stretch.terminal-external.txt"
+  },
+  "certificate": {
+    "schema": "strhub-verified/certificate/1",
+    "label": "Manual verification: fails",
+    "reached": "Installs",
+    "summary": {
+      "purpose": "Independent manual verification of reproducible execution on unmodified upstream source.",
+      "result": "Prepared Ubuntu 22.04 with OpenJDK 8, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9`, Conda Python 3.7 + Biopython 1.76, and an `hg38` STR-decoy BWA reference, then ran unmodified `STRetch_exome_bam_pipeline.groovy` (`ce74895`) on GIAB NA12878 (`hg38`). All six upstream stages (`set_sample_info`, `mosdepth_region`, `align_bwa_bam` processing 19,140 reads, `index_bam`, `STR_coverage`, and `STR_locus_counts`) succeeded, but the final `estimate_size` stage (`scripts/estimateSTR.py` line 79) exited with status 1 (`ERROR: file sample.STRdecoy.locus_counts contained 0 loci`) because on an unexpanded reference donor (`NA12878`), zero read pairs map exclusively to the 2,000 bp `STR-*` decoy contigs and `estimateSTR.py` aborts instead of writing an empty `STRs.tsv` report.",
+      "reached": "Installs",
+      "why": "In manual verification on Ubuntu 22.04, STRetch completed read extraction, STR-decoy BWA remapping, and coverage stages, but exited with code 1 in its final `estimateSTR.py` step because `scripts/estimateSTR.py` (line 79) aborts whenever a non-expanded sample produces zero decoy-mapped expansion loci.",
+      "scope": "Reproducible execution only; does not evaluate genotype concordance or forensic casework fitness.",
+      "not_evaluated": [
+        "Genotype accuracy",
+        "Concordance against truth",
+        "Forensic casework fitness"
+      ]
+    },
+    "conclusion": [
+      {
+        "title": "STRetch v0.4.0 did not complete its run",
+        "body": "Even after preparing the environment manually, unmodified upstream commit ce74895 stopped during execution (exit 1). See Section 1 for the recorded terminal output."
+      },
+      {
+        "title": "No expected output produced",
+        "body": "No validated output file was produced because execution did not complete."
+      },
+      {
+        "title": "Verification used STRhub reference data",
+        "body": "Verification used open-access STRhub reference dataset Illumina BAM (hg38), NA12878, medical STR slice (female) (illumina-bam-hg38-med)."
+      },
+      {
+        "title": "Repeatability of this manual run",
+        "body": "The pinned upstream commit, prepared environment description, exact commands executed, and sanitized terminal output recorded in this report document the procedure for independent reproduction."
+      }
+    ],
+    "out_of_scope": [
+      "Genotype accuracy and concordance",
+      "Forensic casework accreditation"
+    ],
+    "limitations": [
+      "Results apply exclusively to the exact Git commit SHA and manually prepared environment recorded in this report.",
+      "Single regional reference slice per input type; low-coverage warnings on sliced BAMs do not imply defects on whole-genome data.",
+      "Plausible Output checks verify structural format and recognizable STR loci, not biological genotype truth.",
+      "Verification is a point-in-time snapshot; upstream repository changes after this commit are not covered until re-verification.",
+      "No truth-set concordance, forensic casework validation, or regulatory compliance assessment was performed."
+    ],
+    "scope": {
+      "statement": "This report records a manual execution against the pinned upstream commit.",
+      "not": "It does not establish genotype accuracy or forensic casework fitness.",
+      "disclaimer": "Each result is a fixed, dated attestation verified on the tool's public repository at an immutable commit. It evaluates reproducible execution only, not genotype accuracy or forensic fitness."
+    }
+  },
+  "scope": "Manual verification of reproducible execution against unmodified upstream commit.",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50168090022",
+  "i18n": {
+    "es": {
+      "plain_why": "En Ubuntu 22.04 STRetch ejecut\u00f3 extracci\u00f3n, remapeo BWA a decoys y cobertura, pero su paso final `estimateSTR.py` (l\u00ednea 79) termina con error (exit 1) cuando una muestra sin expansiones patog\u00e9nicas tiene 0 lecturas en los contigs decoy.",
+      "without_preparation": "La verificaci\u00f3n autom\u00e1tica se detuvo porque `README.md` delega la gu\u00eda a la Wiki externa, `install.sh` descarga desde el dominio retirado `repo.continuum.io`, `environment.yml` no fija versiones (`scripts/decoy_STR.py` importa `Bio.Alphabet`, eliminado en Biopython 1.78) y correr sobre `hg38` requiere generar una referencia BWA con decoys STR y `pipeline_config.groovy`.",
+      "reason": "En Ubuntu 22.04 con OpenJDK 8, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9`, Python 3.7 + Biopython 1.76 y referencia `hg38` con decoys STR, `STRetch_exome_bam_pipeline.groovy` (`ce74895`) complet\u00f3 seis etapas (remapeando 19.140 lecturas con BWA), pero fall\u00f3 en la etapa final `estimate_size` (`scripts/estimateSTR.py` l\u00ednea 79: `ERROR: file sample.STRdecoy.locus_counts contained 0 loci`, exit 1) porque en un donante control sin expansiones patog\u00e9nicas (`NA12878`) ning\u00fan par mapea a los decoys `STR-*` de 2.000 pb y `estimateSTR.py` aborta en vez de emitir un `STRs.tsv` vac\u00edo.",
+      "base": "Ubuntu 22.04 LTS (x86_64) con `openjdk-8-jre-headless`, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9`, `bwa`, `samtools` y entorno Conda `linux-64` Python 3.7 (`biopython 1.76`, `pandas 1.1.5`, `statsmodels 0.12.2`, `scikit-learn 0.23.2`, `pysam`, `pybedtools`, `pyvcf`, `bedtools`, `mosdepth`, `goleft 0.1.8`)",
+      "recommendations": [
+        "En `scripts/estimateSTR.py` (l\u00edneas 78-80), emitir un `STRs.tsv` v\u00e1lido sin filas y terminar con c\u00f3digo 0 cuando `.locus_counts` tenga 0 loci expandidos en muestras control.",
+        "Fijar `python=3.7` y `biopython<1.78` en `environment.yml` (o quitar `Bio.Alphabet` en `scripts/decoy_STR.py`) y actualizar `repo.continuum.io` en `install.sh`."
+      ]
+    },
+    "pt": {
+      "plain_why": "No Ubuntu 22.04 o STRetch concluiu extra\u00e7\u00e3o, remapeamento BWA e cobertura, mas o passo final `estimateSTR.py` (linha 79) encerra com erro (exit 1) quando uma amostra sem expans\u00f5es tem 0 leituras nos contigs decoy.",
+      "without_preparation": "A verifica\u00e7\u00e3o autom\u00e1tica parou porque o `README.md` delega as instru\u00e7\u00f5es para a Wiki externa, `install.sh` usa o dom\u00ednio desativado `repo.continuum.io`, `environment.yml` n\u00e3o fixa vers\u00f5es (`scripts/decoy_STR.py` importa `Bio.Alphabet`, removido no Biopython 1.78) e rodar em `hg38` exige construir refer\u00eancia BWA com decoys STR e `pipeline_config.groovy`.",
+      "reason": "No Ubuntu 22.04 com OpenJDK 8, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9`, Python 3.7 + Biopython 1.76 e refer\u00eancia `hg38` com decoys STR, `STRetch_exome_bam_pipeline.groovy` (`ce74895`) concluiu seis etapas (remapeando 19.140 leituras com BWA), mas falhou na etapa final `estimate_size` (`scripts/estimateSTR.py` linha 79: `ERROR: file sample.STRdecoy.locus_counts contained 0 loci`, exit 1) porque em uma amostra controle sem expans\u00f5es patog\u00eanicas (`NA12878`) nenhum par mapeia nos decoys `STR-*` de 2.000 pb e `estimateSTR.py` aborta em vez de gerar um `STRs.tsv` vazio.",
+      "base": "Ubuntu 22.04 LTS (x86_64) com `openjdk-8-jre-headless`, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9`, `bwa`, `samtools` e ambiente Conda `linux-64` Python 3.7 (`biopython 1.76`, `pandas 1.1.5`, `statsmodels 0.12.2`, `scikit-learn 0.23.2`, `pysam`, `pybedtools`, `pyvcf`, `bedtools`, `mosdepth`, `goleft 0.1.8`)",
+      "recommendations": [
+        "Em `scripts/estimateSTR.py` (linhas 78-80), gravar um `STRs.tsv` v\u00e1lido apenas com cabe\u00e7alho e encerrar com c\u00f3digo 0 quando `.locus_counts` tiver 0 loci expandidos.",
+        "Fixar `python=3.7` e `biopython<1.78` no `environment.yml` (ou remover `Bio.Alphabet` em `scripts/decoy_STR.py`) e substituir `repo.continuum.io` em `install.sh`."
+      ]
+    }
+  }
+}

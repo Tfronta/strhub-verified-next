@@ -2,7 +2,7 @@
   "schema": "strhub-verified/1",
   "instrument": "curated",
   "mode": "publish",
-  "generated": "2026-11-24T12:27:25+00:00",
+  "generated": "2026-12-17T22:04:12+00:00",
   "tool": {
     "name": "FDSTools",
     "version": "v2.2.1",
@@ -16,20 +16,21 @@
   },
   "environment": {
     "os": [
-      "macOS arm64 (Python 3.14 venv, installed from unmodified upstream commit 5cad6d0)"
+      "Ubuntu 22.04 LTS (x86_64 container, Python 3.10 venv from unmodified commit 5cad6d0)"
     ],
     "source": "prepared"
   },
   "preparation": {
-    "file": "fdstools-v2.2.1-notes.yml",
+    "file": "fdstools.yml",
     "dataset": "illumina-str-fastq",
     "installation": "strhub",
-    "base": "Python 3.9+ virtual environment (`pip install .` from unmodified upstream v2.2.1 source + `strnaming refseq-cache --use-fasta hg38.fa --global`)",
+    "base": "Ubuntu 22.04 LTS (x86_64) Python 3.10 virtual environment (`pip install .` from unmodified upstream v2.2.1 source plus `strnaming refseq-cache --use-fasta hg38.fa --global`)",
     "without_preparation": "Automated verification returned `undetermined` (`install_not_copyable`) because `README.md` uses indented blocks without fenced bash code blocks, provides no concrete example command invoking a subtool (such as `fdstools tssv`) with one of the built-in kit libraries (e.g. `ForenSeqA`), and does not specify the output file format. In addition, `strnaming` defaults to fetching GRCh38 flanking sequences from the Ensembl REST API unless configured with a local FASTA via `strnaming refseq-cache --use-fasta`.",
     "why": [],
     "steps": [
-      "python3 -m venv fdstools-venv && source fdstools-venv/bin/activate",
-      "pip install fdstools==2.2.1  # or pip install . from unmodified commit 5cad6d0",
+      "python3 -m venv fdstools-venv",
+      "source fdstools-venv/bin/activate",
+      "pip install .",
       "strnaming refseq-cache --use-fasta /data/in/hg38.fa --global"
     ],
     "run_cmd": "fdstools tssv -T 4 ForenSeqA /data/in/sample.fastq /data/out/sample.tsv -R /data/out/report.tsv",
@@ -56,7 +57,7 @@
     "readme_gaps": []
   },
   "run": {
-    "cmd": "fdstools --version && fdstools tssv -T 4 ForenSeqA /data/in/sample.fastq /data/out/sample.tsv -R /data/out/report.tsv",
+    "cmd": "fdstools tssv -T 4 ForenSeqA /data/in/sample.fastq /data/out/sample.tsv -R /data/out/report.tsv",
     "cwd": ".",
     "step_outcome": "success"
   },
@@ -1120,12 +1121,13 @@
       }
     ]
   },
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50168090022",
   "i18n": {
     "es": {
       "plain_why": "La verificaci\u00f3n autom\u00e1tica no pudo continuar porque `README.md` carece de bloques copiables de instalaci\u00f3n y uso y no especifica librer\u00eda de kit ni formato de salida. En verificaci\u00f3n manual, instalando FDSTools v2.2.1 sin modificar con `pip`, apuntando `strnaming` a `hg38.fa` local y ejecutando `fdstools tssv` con la librer\u00eda incluida `ForenSeqA`, corri\u00f3 de principio a fin sobre 60 loci STR forenses y 94 SNPs de identidad (5/5 compuertas; ver Secci\u00f3n 4 para los pasos exactos).",
       "without_preparation": "La verificaci\u00f3n autom\u00e1tica devolvi\u00f3 `undetermined` (`install_not_copyable`) porque `README.md` usa bloques indentados sin cercado bash, no incluye un comando de ejemplo concreto para ejecutar una subherramienta (como `fdstools tssv`) con una librer\u00eda de kit incluida (por ejemplo `ForenSeqA`) y no especifica el formato del archivo de salida. Adem\u00e1s, `strnaming` intenta descargar secuencias flanqueantes GRCh38 desde la API REST de Ensembl por defecto salvo que se configure un FASTA local con `strnaming refseq-cache --use-fasta`.",
       "reason": "Se instal\u00f3 FDSTools v2.2.1 original sin modificar (`5cad6d0`) en un entorno virtual aislado de Python (`pip install .`, cero cambios al c\u00f3digo), se configur\u00f3 `strnaming` para leer secuencias flanqueantes desde `hg38.fa` local y se ejecut\u00f3 `fdstools tssv -T 4 ForenSeqA /data/in/sample.fastq /data/out/sample.tsv -R /data/out/report.tsv` sobre el recorte FASTQ Illumina ForenSeq de NIST mds2-2157 (`illumina-str-fastq`, 5.000 lecturas). La ejecuci\u00f3n termin\u00f3 limpiamente (exit 0), generando una tabla TSV v\u00e1lida de 343 filas con 154 marcadores distintos (60 loci STR forenses entre autos\u00f3micos, X-STR, Y-STR y Amelogenina, m\u00e1s 94 SNPs de identidad).",
-      "base": "Entorno virtual Python 3.9+ (`pip install .` desde el c\u00f3digo original sin modificar de v2.2.1 + `strnaming refseq-cache --use-fasta hg38.fa --global`)",
+      "base": "Ubuntu 22.04 LTS (x86_64) con entorno virtual Python 3.10 (`pip install .` sobre el commit inalterado `5cad6d0` m\u00e1s `strnaming refseq-cache --use-fasta hg38.fa --global`)",
       "recommendations": [
         "Usar un bloque bash cercado para `pip install -U fdstools` en `README.md` (l\u00ednea 23) para que evaluadores autom\u00e1ticos puedan transcribir la instalaci\u00f3n literalmente.",
         "Agregar un ejemplo m\u00ednimo de inicio r\u00e1pido en `README.md` con una invocaci\u00f3n concreta de `fdstools tssv` usando una librer\u00eda incluida (como `ForenSeqA` o `PowerSeq46GY`) y documentar las columnas del TSV de salida (`marker`, `sequence`, `total`, `forward`, `reverse`).",
@@ -1136,7 +1138,7 @@
       "plain_why": "A verifica\u00e7\u00e3o autom\u00e1tica n\u00e3o p\u00f4de prosseguir porque o `README.md` n\u00e3o tem blocos copi\u00e1veis de instala\u00e7\u00e3o/uso nem especifica a biblioteca do kit ou o formato de sa\u00edda. Na verifica\u00e7\u00e3o manual, instalando o FDSTools v2.2.1 original com `pip`, apontando o `strnaming` para o `hg38.fa` local e executando `fdstools tssv` com a biblioteca integrada `ForenSeqA`, a ferramenta executou de ponta a ponta sobre 60 loci STR forenses e 94 SNPs de identidade (5/5 etapas; veja a Se\u00e7\u00e3o 4 para os passos exatos).",
       "without_preparation": "A verifica\u00e7\u00e3o autom\u00e1tica retornou `undetermined` (`install_not_copyable`) porque o `README.md` usa blocos indentados sem cerca bash, n\u00e3o apresenta um exemplo concreto de comando invocando uma subferramenta (como `fdstools tssv`) com uma biblioteca de kit integrada (ex.: `ForenSeqA`) e n\u00e3o descreve o formato do arquivo de sa\u00edda. Al\u00e9m disso, o `strnaming` busca sequ\u00eancias flanqueadoras GRCh38 na API REST do Ensembl por padr\u00e3o, a menos que um FASTA local seja configurado com `strnaming refseq-cache --use-fasta`.",
       "reason": "Instalado o FDSTools v2.2.1 original sem modifica\u00e7\u00f5es (`5cad6d0`) em um ambiente virtual Python isolado (`pip install .`, zero edi\u00e7\u00f5es no c\u00f3digo), configurado o `strnaming` para ler sequ\u00eancias flanqueadoras do `hg38.fa` local e executado `fdstools tssv -T 4 ForenSeqA /data/in/sample.fastq /data/out/sample.tsv -R /data/out/report.tsv` no recorte FASTQ Illumina ForenSeq do NIST mds2-2157 (`illumina-str-fastq`, 5.000 leituras). A execu\u00e7\u00e3o terminou sem erros (exit 0), gerando uma tabela TSV v\u00e1lida com 343 linhas cobrindo 154 marcadores distintos (60 loci STR forenses entre autoss\u00f4micos, X-STR, Y-STR e Amelogenina, mais 94 SNPs de identidade).",
-      "base": "Ambiente virtual Python 3.9+ (`pip install .` a partir do c\u00f3digo original sem modifica\u00e7\u00f5es da v2.2.1 + `strnaming refseq-cache --use-fasta hg38.fa --global`)",
+      "base": "Ubuntu 22.04 LTS (x86_64) com ambiente virtual Python 3.10 (`pip install .` no commit inalterado `5cad6d0` mais `strnaming refseq-cache --use-fasta hg38.fa --global`)",
       "recommendations": [
         "Usar um bloco bash cercado para `pip install -U fdstools` no `README.md` (linha 23) para que avaliadores autom\u00e1ticos transcrevam a instala\u00e7\u00e3o literalmente.",
         "Adicionar um exemplo m\u00ednimo de in\u00edcio r\u00e1pido no `README.md` mostrando uma invoca\u00e7\u00e3o concreta de `fdstools tssv` com uma biblioteca integrada (como `ForenSeqA` ou `PowerSeq46GY`) e documentando as colunas do TSV de sa\u00edda (`marker`, `sequence`, `total`, `forward`, `reverse`).",

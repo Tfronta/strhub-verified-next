@@ -1,0 +1,7 @@
+$ export PATH=/work/bin:/opt/conda/envs/py27/bin:$PATH && select_STR_reads -n 3 -f 29 /data/in/sample.fastq > /data/out/reads.str.fq && merge_STR_reads --all 27 /data/out/reads.str.fq > /data/out/merged.reads.str.fq && extend_STR_reads 100000 27 /data/out/merged.reads.str.fq /data/in/sample.fastq > /data/out/contigs.str.fa
+
+Done processing /data/in/sample.fastq
+[0 s]	Processing read number 1: M03301:94:000000000-B5T8R:1:1101:10811:1767 1:N:0:5	TT	17	187	221	AA	17	130	164
+[1 s]	Processed 4997 reads.
+
+[exit 1]

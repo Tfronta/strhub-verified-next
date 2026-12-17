@@ -1,0 +1,90 @@
+====================================================================================================
+|                              Starting Pipeline at 2026-12-17 22:08                               |
+====================================================================================================
+
+================================== Stage set_sample_info (sample) ==================================
+
+================================== Stage mosdepth_region (sample) ==================================
+
+=============================== Stage mosdepth_mean_region (sample) ================================
+
+======================================= Stage init_shard (1) =======================================
+
+===================================== Stage align_bwa_bam (1) ======================================
+[M::bwa_idx_load_from_disk] read 0 ALT contigs
+================================================================================
+
+Bazam
+
+================================================================================
+
+bazam.Bazam	INFO	|10:08:05 Extracting read pairs from /tmp/stretch_ref/sample.bam 
+bazam.Bazam	INFO	|10:08:06 Initialising regions to scan from /tmp/stretch_ref/targets.bed 
+bazam.Bazam	INFO	|10:08:06 There are 7.3kb included regions 
+bazam.Bazam	INFO	|10:08:06 Padding regions by 5bp 
+bazam.Bazam	INFO	|10:08:06 After padding, regions span 7377bp (7.4kb) 
+bazam.Bazam	INFO	|10:08:06 Initialising regions to scan from /tmp/stretch_ref/targets.bed 
+bazam.Bazam	INFO	|10:08:06 There are 7.3kb included regions 
+bazam.Bazam	INFO	|10:08:06 Padding regions by 5bp 
+bazam.Bazam	INFO	|10:08:06 After padding, regions span 7377bp (7.4kb) 
+gngs.pair.PairScanner	INFO	|10:08:06 Beginning scan of /tmp/stretch_ref/sample.bam 
+gngs.pair.PairScanner	INFO	|10:08:06 Created 6 read pair locators 
+gngs.pair.PairScanner	INFO	|10:08:07 Stopping parallel threads ... 
+gngs.pair.PairScanner	INFO	|10:08:07 Stopping Locator 0 
+gngs.pair.PairScanner	INFO	|10:08:07 Stopping Locator 1 
+gngs.pair.PairScanner	INFO	|10:08:07 Stopping Locator 2 
+gngs.pair.PairScanner	INFO	|10:08:07 Stopping Locator 3 
+gngs.pair.PairScanner	INFO	|10:08:07 Stopping Locator 4 
+gngs.pair.PairScanner	INFO	|10:08:07 Stopping Locator 5 
+gngs.pair.PairScanner	INFO	|10:08:07 Stopping Chimeric Locator 
+gngs.pair.PairScanner	INFO	|10:08:07 Stopping Formatter 
+gngs.pair.PairScanner	INFO	|10:08:07 Stopping Writer 
+gngs.pair.PairScanner	INFO	|10:08:07 Processed 26873 in 0.779 seconds  @ 34408.45/s   (chr22:45796424, loc: 26.9k,19.1k,349 chimeric: 20 formatted: 19.1k, written: 19.1k) 
+[M::process] read 19140 sequences (2832720 bp)...
+[M::process] 0 single-end sequences; 19140 paired-end sequences
+[M::mem_pestat] # candidate unique pairs for (FF, FR, RF, RR): (0, 9386, 0, 1)
+[M::mem_pestat] skip orientation FF as there are not enough pairs
+[M::mem_pestat] analyzing insert size distribution for orientation FR...
+[M::mem_pestat] (25, 50, 75) percentile: (467, 561, 657)
+[M::mem_pestat] low and high boundaries for computing mean and std.dev: (87, 1037)
+[M::mem_pestat] mean and std.dev: (561.77, 148.21)
+[M::mem_pestat] low and high boundaries for proper pairs: (1, 1227)
+[M::mem_pestat] skip orientation RF as there are not enough pairs
+[M::mem_pestat] skip orientation RR as there are not enough pairs
+[M::mem_process_seqs] Processed 19140 reads in 2.777 CPU sec, 0.930 real sec
+[main] Version: 0.7.17-r1188
+[main] CMD: /work/tools/bin/bwa mem -p -M -t 3 -R @RG\tID:sample\tPL:illumina\tPU:NA\tLB:NA\tSM:sample /tmp/stretch_ref/hg38.STRdecoys.sorted.fasta -
+[main] Real time: 2.598 sec; CPU: 3.109 sec
+
+======================================= Stage index_bam (1) ========================================
+
+==================================== Stage merge_bams (sample) =====================================
+Skipping merge because bwa parallelism not in use
+
+=================================== Stage STR_coverage (sample) ====================================
+***** WARNING: File /data/out/sample.STRdecoy.bam has inconsistent naming convention for record:
+chr13	49603049	49603085	HISEQ1:17:H947YADXX:2:1205:15227:75676/2	0	+
+
+***** WARNING: File /data/out/sample.STRdecoy.bam has inconsistent naming convention for record:
+chr13	49603049	49603085	HISEQ1:17:H947YADXX:2:1205:15227:75676/2	0	+
+
+
+================================= Stage STR_locus_counts (sample) ==================================
+
+======================================= Stage estimate_size ========================================
+Processing 1 samples
+WARNING: Only 1 sample and no control file provided, so outlier scores and p-values will not be generated.ERROR: file /data/out/sample.STRdecoy.locus_counts contained 0 loci.
+
+ERROR: stage estimate_size failed: Command in stage estimate_size failed with exit status = 1 : 
+
+PATH=$PATH:/work/tools/bin; /work/tools/bin/python /work/scripts/estimateSTR.py --locus_counts /data/out/sample.STRdecoy.locus_counts  --STR_counts sample.STRdecoy.STR_counts  --median_cov sample.median_cov --model /work/scripts/STRcov.model.csv 
+
+
+========================================= Pipeline Failed ==========================================
+
+Command in stage estimate_size failed with exit status = 1 : 
+
+PATH=$PATH:/work/tools/bin; /work/tools/bin/python /work/scripts/estimateSTR.py --locus_counts /data/out/sample.STRdecoy.locus_counts  --STR_counts sample.STRdecoy.STR_counts  --median_cov sample.median_cov --model /work/scripts/STRcov.model.csv
+
+Use 'bpipe errors' to see output from failed commands.
+

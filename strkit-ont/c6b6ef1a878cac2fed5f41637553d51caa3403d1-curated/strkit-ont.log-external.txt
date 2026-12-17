@@ -1,4 +1,3 @@
-0.25.0
 strkit-main:	[INFO]	STRkit version 0.25.0
 strkit-main:	[INFO]	strkit_rust_ext version: 0.30.1
 strkit-main:	[INFO]	Starting STR genotyping with parameters:
@@ -48,8 +47,8 @@ strkit-main:	[INFO]	                      processes = 4
 strkit-main:	[INFO]	          log_progress_interval = 120
 strkit-main:	[INFO]	Loaded 20 loci in 0.01s (sha256 hash=1b45cdc29bdd98465f113e237db1b863773a07a5203892a6f411fcd76b2e4acc)
 strkit-main:	[INFO]	Using 4 workers
-strkit-84649:	[INFO]	HG00113: processed 20/20 loci (100.0%) in 5.3 seconds (~4 l/s; est. time remaining: 0s)
-strkit-main:	[INFO]	Finished STR genotyping in 5.4s
+strkit-32:	[INFO]	HG00113: processed 20/20 loci (100.0%) in 4.1 seconds (~5 l/s; est. time remaining: 0s)
+strkit-main:	[INFO]	Finished STR genotyping in 4.1s
 strkit-main:	[INFO]	    Average read depth (called loci only): 35.1
 strkit-main:	[INFO]	    Average read depth (called loci only) for contig chr1: 30.0
 strkit-main:	[INFO]	    Average read depth (called loci only) for contig chr2: 37.3

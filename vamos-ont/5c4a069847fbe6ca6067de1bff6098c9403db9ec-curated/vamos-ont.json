@@ -2,7 +2,7 @@
   "schema": "strhub-verified/1",
   "instrument": "curated",
   "mode": "publish",
-  "generated": "2026-11-24T17:51:29+00:00",
+  "generated": "2026-12-17T22:05:02+00:00",
   "tool": {
     "name": "vamos",
     "version": "v3.1.1",
@@ -16,26 +16,22 @@
   },
   "environment": {
     "os": [
-      "macOS x86_64 via Rosetta 2 (conda osx-64 build environment)"
+      "Ubuntu 22.04 LTS (x86_64 container, Conda linux-64 C++ build from unmodified commit 5c4a069)"
     ],
     "source": "prepared"
   },
   "preparation": {
-    "file": "vamos-notes.yml",
+    "file": "vamos-ont.yml",
     "dataset": "ont-bam-hg38",
     "installation": "strhub",
-    "base": "Conda osx-64 environment (htslib, boost-cpp, libdeflate, zlib, bzip2, cmake, make, clang/clang++) building unmodified upstream vamos v3.1.1 from source",
+    "base": "Ubuntu 22.04 LTS (x86_64) Conda `linux-64` build environment (`htslib`, `boost-cpp`, `libdeflate`, `zlib`, `bzip2`, `cmake`, `make`, `g++`) compiling unmodified upstream vamos v3.1.1 from source",
     "without_preparation": "Automated verification stopped before installation (`UNVERIFIED_INSUFFICIENT_DOCS`) because `README.md` uses a shell glob (`cd vamos*/src/ && make`) that the automated engine does not expand, and references an external Zenodo motif catalog not bundled in the repository.",
-    "why": [
-      "Automated verification stopped before installation (`UNVERIFIED_INSUFFICIENT_DOCS`) because `README.md` writes `cd vamos*/src/ && make` (with a wildcard path) and shows an example reading a Zenodo motif catalog not present in the repository.",
-      "`src/Makefile` compiles bundled `abPOA-1.4.1` with `sse2=true` (x86_64 SIMD) and links against `$(CONDA_PREFIX)/lib` (`htslib`, `zlib`, `bzip2`, `libdeflate`). On Apple Silicon, building in an `osx-64` conda environment with `CMAKE_POLICY_VERSION_MINIMUM=3.5` and `-Wno-error=incompatible-pointer-types` (for `parasail`'s test target under Clang 22) compiles the unmodified upstream source cleanly.",
-      "Although `vamos --read` ran to completion (exit 0) and produced 20 locus records, `src/vcf.cpp` (lines 104-122) unconditionally appends a trailing `;` to the `INFO` column and emits `GT=1/2` against a single `ALT=<VNTR>` allele, causing strict VCF structural validation (`strhub-vcf-structure/1`) to fail at line 209 (`invalid or duplicate INFO key`)."
-    ],
+    "why": [],
     "steps": [
-      "Cloned `https://github.com/ChaissonLab/vamos` at commit `5c4a069847fbe6ca6067de1bff6098c9403db9ec` without modifying any file in the checkout.",
-      "Created an isolated `osx-64` conda environment (`htslib`, `boost-cpp`, `libdeflate`, `zlib`, `bzip2`, `cmake`, `make`, `clang_osx-64`, `clangxx_osx-64`) and built `vamos` in a separate build copy (`src/Makefile`, with `CMAKE_POLICY_VERSION_MINIMUM=3.5` and `-Wno-error=incompatible-pointer-types` for `parasail-2.6.2`).",
-      "Added the conda library rpath (`install_name_tool -add_rpath`) so macOS dyld resolves `libhts.3.dylib`, and staged the indexed ONT R10 SUP CODIS BAM (`HG00113.codis.bam` + `.bai`) and 4-column `motif.bed` in `/data/in`.",
-      "Executed `vamos --read -b /data/in/sample.bam -r /data/in/motif.bed -s HG00113 -o /data/out/sample.vcf -t 4` (exit 0, 20 records written) and ran STRhub's strict VCF structural check (`strhub-vcf-structure/1`), which rejected `sample.vcf` on line 209."
+      "mamba create -y -n vamos_env -c conda-forge -c bioconda htslib boost-cpp libdeflate zlib bzip2 cmake make compilers",
+      "conda activate vamos_env",
+      "cd src",
+      "make"
     ],
     "run_cmd": "vamos --read -b /data/in/sample.bam -r /data/in/motif.bed -s HG00113 -o /data/out/sample.vcf -t 4",
     "files": []
@@ -57,7 +53,7 @@
     "code": "fails",
     "title": "Fails in manual verification",
     "basis": "gates",
-    "reason": "Built unmodified upstream vamos v3.1.1 (`5c4a069`) from source in an isolated `osx-64` conda environment (zero source modifications) and ran `vamos --read` against the HG00113 Oxford Nanopore R10 SUP CODIS reference slice (`ont-bam-hg38`, 20 CODIS loci in 4-column `motif.bed` format). Execution completed cleanly in <1 s (exit 0) and emitted calls for all 20/20 loci in `sample.vcf`, but the `Expected IO` gate (`strhub-vcf-structure/1`) failed because `src/vcf.cpp` writes non-conformant VCF records: every `INFO` column ends with a trailing semicolon (`LEN_H1=...;` / `LEN_H2=...;`, creating an empty INFO key), and heterozygous loci emit `GT=1/2` while `ALT` declares only one symbolic allele (`<VNTR>`).",
+    "reason": "Built unmodified upstream vamos v3.1.1 (`5c4a069`) from source in an isolated `linux-64` conda environment (zero source modifications) and ran `vamos --read` against the HG00113 Oxford Nanopore R10 SUP CODIS reference slice (`ont-bam-hg38`, 20 CODIS loci in 4-column `motif.bed` format). Execution completed cleanly in <1 s (exit 0) and emitted calls for all 20/20 loci in `sample.vcf`, but the `Expected IO` gate (`strhub-vcf-structure/1`) failed because `src/vcf.cpp` writes non-conformant VCF records: every `INFO` column ends with a trailing semicolon (`LEN_H1=...;` / `LEN_H2=...;`, creating an empty INFO key), and heterozygous loci emit `GT=1/2` while `ALT` declares only one symbolic allele (`<VNTR>`).",
     "readme_gaps": []
   },
   "run": {
@@ -89,7 +85,7 @@
     "reached": "Runs",
     "summary": {
       "purpose": "Independent manual verification of reproducible execution on unmodified upstream source.",
-      "result": "Built unmodified upstream vamos v3.1.1 (`5c4a069`) from source in an isolated `osx-64` conda environment (zero source modifications) and ran `vamos --read` against the HG00113 Oxford Nanopore R10 SUP CODIS reference slice (`ont-bam-hg38`, 20 CODIS loci in 4-column `motif.bed` format). Execution completed cleanly in <1 s (exit 0) and emitted calls for all 20/20 loci in `sample.vcf`, but the `Expected IO` gate (`strhub-vcf-structure/1`) failed because `src/vcf.cpp` writes non-conformant VCF records: every `INFO` column ends with a trailing semicolon (`LEN_H1=...;` / `LEN_H2=...;`, creating an empty INFO key), and heterozygous loci emit `GT=1/2` while `ALT` declares only one symbolic allele (`<VNTR>`).",
+      "result": "Built unmodified upstream vamos v3.1.1 (`5c4a069`) from source in an isolated `linux-64` conda environment (zero source modifications) and ran `vamos --read` against the HG00113 Oxford Nanopore R10 SUP CODIS reference slice (`ont-bam-hg38`, 20 CODIS loci in 4-column `motif.bed` format). Execution completed cleanly in <1 s (exit 0) and emitted calls for all 20/20 loci in `sample.vcf`, but the `Expected IO` gate (`strhub-vcf-structure/1`) failed because `src/vcf.cpp` writes non-conformant VCF records: every `INFO` column ends with a trailing semicolon (`LEN_H1=...;` / `LEN_H2=...;`, creating an empty INFO key), and heterozygous loci emit `GT=1/2` while `ALT` declares only one symbolic allele (`<VNTR>`).",
       "reached": "Runs",
       "why": "vamos v3.1.1 compiles from source and runs end-to-end on all 20/20 CODIS loci (exit 0), but fails strict VCF validation (`Expected IO`) due to a trailing semicolon in `INFO` and `GT=1/2` referencing a second `ALT` allele not declared in `ALT=<VNTR>` (`src/vcf.cpp`).",
       "scope": "Reproducible execution only; does not evaluate genotype concordance or forensic casework fitness.",
@@ -154,10 +150,12 @@
       }
     ]
   },
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50168090022",
   "i18n": {
     "es": {
       "plain_why": "vamos v3.1.1 compila desde el c\u00f3digo fuente y corre de punta a punta en los 20/20 loci CODIS (c\u00f3digo de salida 0), pero falla la validaci\u00f3n estricta de VCF (`Expected IO`) por un punto y coma al final de `INFO` y por emitir `GT=1/2` con un solo alelo en `ALT=<VNTR>` (`src/vcf.cpp`).",
       "without_preparation": "La verificaci\u00f3n autom\u00e1tica se detuvo antes de la instalaci\u00f3n (`UNVERIFIED_INSUFFICIENT_DOCS`) porque `README.md` usa un comod\u00edn de shell (`cd vamos*/src/ && make`) que el motor autom\u00e1tico no expande, y referencia un cat\u00e1logo externo de Zenodo que no est\u00e1 incluido en el repositorio.",
+      "base": "Ubuntu 22.04 LTS (x86_64) con entorno Conda `linux-64` (`htslib`, `boost-cpp`, `libdeflate`, `zlib`, `bzip2`, `cmake`, `make`, `g++`) compilando vamos v3.1.1 desde fuente sin modificaciones",
       "recommendations": [
         "Quitar el punto y coma final de la columna `INFO` en `src/vcf.cpp` (l\u00edneas 117, 121 y 129) para que `INFO` no termine con una clave vac\u00eda despu\u00e9s de `;`.",
         "Alinear `ALT` y `GT` en `src/vcf.cpp` (l\u00edneas 104-110): al emitir heterocigotas `GT=1/2`, declarar dos alelos distintos en `ALT` (o usar una representaci\u00f3n conforme al est\u00e1ndar VCF que coincida con la cantidad de alelos en `ALT`) para que parsers estrictos de VCF (`strhub-vcf-structure/1`, GATK, `vcf-validator`) acepten la salida.",
@@ -167,6 +165,7 @@
     "pt": {
       "plain_why": "vamos v3.1.1 compila a partir do c\u00f3digo-fonte e executa de ponta a ponta nos 20/20 loci CODIS (c\u00f3digo de sa\u00edda 0), mas falha na valida\u00e7\u00e3o estrita de VCF (`Expected IO`) devido a um ponto e v\u00edrgula final em `INFO` e `GT=1/2` referenciando um segundo alelo ausente em `ALT=<VNTR>` (`src/vcf.cpp`).",
       "without_preparation": "A verifica\u00e7\u00e3o autom\u00e1tica parou antes da instala\u00e7\u00e3o (`UNVERIFIED_INSUFFICIENT_DOCS`) porque o `README.md` usa um curinga de shell (`cd vamos*/src/ && make`) que o motor autom\u00e1tico n\u00e3o expande e referencia um cat\u00e1logo externo do Zenodo n\u00e3o inclu\u00eddo no reposit\u00f3rio.",
+      "base": "Ubuntu 22.04 LTS (x86_64) com ambiente Conda `linux-64` (`htslib`, `boost-cpp`, `libdeflate`, `zlib`, `bzip2`, `cmake`, `make`, `g++`) compilando o vamos v3.1.1 do c\u00f3digo-fonte sem modifica\u00e7\u00f5es",
       "recommendations": [
         "Remover o ponto e v\u00edrgula final do campo `INFO` em `src/vcf.cpp` (linhas 117, 121 e 129) para que `INFO` n\u00e3o termine com uma chave vazia ap\u00f3s `;`.",
         "Alinhar `ALT` e `GT` em `src/vcf.cpp` (linhas 104-110): ao emitir heterozigotos `GT=1/2`, declarar dois alelos distintos em `ALT` (ou usar uma representa\u00e7\u00e3o conforme a especifica\u00e7\u00e3o VCF compat\u00edvel com o n\u00famero de alelos em `ALT`) para que parsers estritos de VCF (`strhub-vcf-structure/1`, GATK, `vcf-validator`) aceitem a sa\u00edda.",

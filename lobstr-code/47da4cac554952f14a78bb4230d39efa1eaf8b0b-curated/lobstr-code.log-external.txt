@@ -1,0 +1,15 @@
+                       _______
+             \\ //  /     -^--\ |
+             ||||  / /\_____/ /
+ {\         ______{ }        /         lobSTR: profiling short tandem repeats
+ {_}{\{\{\{|         \=@____/          from high-throughput sequencing data
+<{_{-{-{-{-| ====---- >>>
+ { }{/{/{/{|______  _/=@_____
+ {/               { }        \         Copyright (C) 2011-2014 Melissa Gymrek
+            ||||  \ \______  \         <mgymrek@mit.edu>
+             // \\  \    _^_\  |
+                     \______/
+
+[allelotype-UNKNOWN] 2026-12-17.22:05:28 ProgressMeter: Getting run info
+[allelotype-UNKNOWN] 2026-12-17.22:05:29 ProgressMeter: Outputting run statistics
+[allelotype-UNKNOWN] 2026-12-17.22:05:29 ProgressMeter: Done! 00:00:01 elapsed

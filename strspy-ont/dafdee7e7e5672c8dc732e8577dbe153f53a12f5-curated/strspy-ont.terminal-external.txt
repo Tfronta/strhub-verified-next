@@ -1,7 +1,4 @@
-$ bash ./STRspy_run_v2.0_Args.sh -i config/InputConfig.txt -t config/UserToolsConfig.txt -j normal
-
-
-
+$ bash ./STRspy_run_v2.0_Args.sh -i /tmp/InputConfig.txt -t /tmp/ToolsConfig.txt -j normal
 
                                                       _____ _______ _____
                                                       / ____|__   __|  __ \
@@ -33,16 +30,16 @@ $ bash ./STRspy_run_v2.0_Args.sh -i config/InputConfig.txt -t config/UserToolsCo
 ########################################################
 
 
-#DIR OF LONG READS INPUT 	: /test/Reads
-#FILE TYPE BAM?			: no
+#DIR OF LONG READS INPUT 	: /data/in
+#FILE TYPE BAM?			:
 #READ TYPE			: ont
-#DIR OF STR FASTA 		: /test/DB
-#DIR OF STR BED 		: /test/DB
-#GENOME FASTA 			: /test/genome/Chr6.8.fa
-#FILE OF STR REGION BED 	: /test/Loci.bed
+#DIR OF STR FASTA 		: db-v2/STRspy2.0-DB-fixed
+#DIR OF STR BED 		: db-v2/STRspy2.0-DB-fixed
+#GENOME FASTA 			:
+#FILE OF STR REGION BED 	: db-v2/STRspy_v2.DB.sort.bed
 #NORMALIZATION THRESHOLD 	: 0.4
-#OUTPUT DIR 			: /test/Results
-#THREADS                    	:
+#OUTPUT DIR 			: /data/out
+#THREADS                    	: 4
 
 
 ########################################################
@@ -50,11 +47,11 @@ $ bash ./STRspy_run_v2.0_Args.sh -i config/InputConfig.txt -t config/UserToolsCo
 ########################################################
 
 
-#BEDTOOLS			: /conda/envs/strspy_env/bin/bedtools
-#MINIMAP			: /conda/envs/strspy_env/bin/minimap2
-#SAMTOOLS			: /conda/envs/strspy_env/bin/samtools
-#XATLAS				: /conda/envs/strspy_env/bin/xatlas
-#PARALLEL 			: /conda/envs/strspy_env/bin/parallel
+#BEDTOOLS			: /usr/local/bin/bedtools
+#MINIMAP			:
+#SAMTOOLS			: /usr/local/bin/samtools
+#XATLAS				: /usr/local/bin/xatlas
+#PARALLEL 			: /usr/local/bin/parallel
 please make sure you are in the same directory of STRspy
 
 [exit 1]

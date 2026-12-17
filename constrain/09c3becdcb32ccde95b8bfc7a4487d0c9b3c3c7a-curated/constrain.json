@@ -1,0 +1,178 @@
+{
+  "schema": "strhub-verified/1",
+  "instrument": "curated",
+  "mode": "publish",
+  "generated": "2026-12-17T22:04:56+00:00",
+  "tool": {
+    "name": "ConSTRain",
+    "version": "v1.1.0",
+    "contact": "https://github.com/acg-team/ConSTRain/issues"
+  },
+  "source": {
+    "repo": "https://github.com/acg-team/ConSTRain",
+    "ref": "09c3becdcb32ccde95b8bfc7a4487d0c9b3c3c7a",
+    "ref_resolved": "09c3becdcb32ccde95b8bfc7a4487d0c9b3c3c7a",
+    "committed": "2025-04-04T11:40:43Z"
+  },
+  "environment": {
+    "os": [
+      "Ubuntu 22.04 LTS (x86_64 container, Rust cargo build --release from unmodified ConSTRain/Cargo.toml)"
+    ],
+    "source": "prepared"
+  },
+  "preparation": {
+    "file": "constrain.yml",
+    "dataset": "illumina-bam-hg38",
+    "installation": "strhub",
+    "base": "Ubuntu 22.04 LTS (x86_64) with Rust toolchain (`cargo`, `rustc`), `clang`, `libclang-dev`, `zlib1g-dev`, `libbz2-dev`, and `liblzma-dev`, compiled from unmodified `ConSTRain/Cargo.toml`",
+    "without_preparation": "Automated verification stopped before execution because `Cargo.toml` lives inside the `ConSTRain/` subdirectory (`environment.yaml` at the root only installs Python plotting libraries, not the Rust caller), `README.md` omits sequencing platform declarations alongside its `<ALIGNMENT>` placeholder and requires an external `-k karyotype.json` ploidy map plus a `BED3+2` repeats file.",
+    "why": [],
+    "steps": [
+      "apt-get update",
+      "apt-get install -y build-essential curl ca-certificates clang libclang-dev pkg-config zlib1g-dev libbz2-dev liblzma-dev",
+      "cargo build --release --manifest-path ConSTRain/Cargo.toml --bin ConSTRain",
+      "export PATH=\"$PWD/ConSTRain/target/release:$PATH\""
+    ],
+    "run_cmd": "ConSTRain alignment --alignment /data/in/input.bam --karyotype /data/in/karyotype.json --repeats /data/in/repeats.bed --reference /data/in/hg38.fa --threads 4 > /data/out/sample.vcf",
+    "files": []
+  },
+  "recommendations": [
+    "Fix `ConSTRain/src/utils/vcf.rs` (lines 243, 255, 300, and 301): declare `Number=.` (or `Number=G`/`Number=A` as appropriate) for comma-delimited `FORMAT/REPLEN`, and replace the inner comma separator in `FORMAT/FREQS` (for example `11=42|12=38` instead of `11,42|12,38`) or set `Number=.` so strict GA4GH VCF parsers (`strhub-vcf-structure/1`, `vcf-validator`, GATK) accept the output.",
+    "Bundle standard human karyotype files (`hg38_XX.json` and `hg38_XY.json`) in the repository and reference them in a concrete `ConSTRain alignment` example in `README.md`.",
+    "Handle imperfect or microvariant repeat intervals gracefully instead of panicking at `src/repeat.rs:198` when `(end - start) % period != 0`."
+  ],
+  "gates": {
+    "available": true,
+    "installs": true,
+    "runs": true,
+    "io": false,
+    "content": false
+  },
+  "level": "runs",
+  "verdict": {
+    "code": "fails",
+    "title": "Fails in manual verification",
+    "basis": "gates",
+    "reason": "Compiled unmodified upstream ConSTRain v1.1.0 (`09c3bec`) from `ConSTRain/Cargo.toml` on Ubuntu 22.04 and executed `ConSTRain alignment` against GIAB NA12878 (`hg38`, 21 exact-period forensic STR loci). Execution completed cleanly (exit 0) and wrote calls to `sample.vcf`, but the `Expected IO` gate (`strhub-vcf-structure/1`) rejected the VCF because `ConSTRain/src/utils/vcf.rs` (lines 243, 255, 300, and 301) declares `Number=1` on `FORMAT/FREQS` and `FORMAT/REPLEN` while emitting comma-delimited multi-value strings (`11,42|12,38` and `11,12`), violating GA4GH VCF v4.2/v4.3 where commas delimit distinct items.",
+    "readme_gaps": []
+  },
+  "run": {
+    "cmd": "ConSTRain alignment --alignment /data/in/input.bam --karyotype /data/in/karyotype.json --repeats /data/in/repeats.bed --reference /data/in/hg38.fa --threads 4 > /data/out/sample.vcf",
+    "cwd": ".",
+    "step_outcome": "success"
+  },
+  "datasets": [
+    {
+      "leg": "external",
+      "label": "External data",
+      "available": true,
+      "type": "illumina-bam-hg38",
+      "dataset": "Illumina BAM (hg38), NA12878 (autosomal, female)",
+      "io": false,
+      "content": false,
+      "passed": false
+    }
+  ],
+  "logs": {
+    "external": "constrain.log-external.txt"
+  },
+  "terminals": {
+    "external": "constrain.terminal-external.txt"
+  },
+  "certificate": {
+    "schema": "strhub-verified/certificate/1",
+    "label": "Manual verification: fails",
+    "reached": "Runs",
+    "summary": {
+      "purpose": "Independent manual verification of reproducible execution on unmodified upstream source.",
+      "result": "Compiled unmodified upstream ConSTRain v1.1.0 (`09c3bec`) from `ConSTRain/Cargo.toml` on Ubuntu 22.04 and executed `ConSTRain alignment` against GIAB NA12878 (`hg38`, 21 exact-period forensic STR loci). Execution completed cleanly (exit 0) and wrote calls to `sample.vcf`, but the `Expected IO` gate (`strhub-vcf-structure/1`) rejected the VCF because `ConSTRain/src/utils/vcf.rs` (lines 243, 255, 300, and 301) declares `Number=1` on `FORMAT/FREQS` and `FORMAT/REPLEN` while emitting comma-delimited multi-value strings (`11,42|12,38` and `11,12`), violating GA4GH VCF v4.2/v4.3 where commas delimit distinct items.",
+      "reached": "Runs",
+      "why": "In manual verification on Ubuntu 22.04, ConSTRain compiled and ran to completion (exit 0), but its output failed strict VCF structural validation because `src/utils/vcf.rs` writes comma-separated values inside `FORMAT/FREQS` and `FORMAT/REPLEN` fields declared with `Number=1`.",
+      "scope": "Reproducible execution only; does not evaluate genotype concordance or forensic casework fitness.",
+      "not_evaluated": [
+        "Genotype accuracy",
+        "Concordance against truth",
+        "Forensic casework fitness"
+      ]
+    },
+    "conclusion": [
+      {
+        "title": "ConSTRain v1.1.0 executes end-to-end",
+        "body": "ConSTRain v1.1.0 ran to completion without code modifications in the prepared environment at unmodified upstream commit 09c3bec."
+      },
+      {
+        "title": "Output failed structural validation",
+        "body": "Execution completed, but the expected output file was either missing or failed structural validation for its declared format."
+      },
+      {
+        "title": "Verification used STRhub reference data",
+        "body": "Verification used open-access STRhub reference dataset Illumina BAM (hg38), NA12878 (autosomal, female) (illumina-bam-hg38)."
+      },
+      {
+        "title": "Repeatability of this manual run",
+        "body": "The pinned upstream commit, prepared environment description, exact commands executed, and sanitized terminal output recorded in this report document the procedure for independent reproduction."
+      }
+    ],
+    "out_of_scope": [
+      "Genotype accuracy and concordance",
+      "Forensic casework accreditation"
+    ],
+    "limitations": [
+      "Results apply exclusively to the exact Git commit SHA and manually prepared environment recorded in this report.",
+      "Single regional reference slice per input type; low-coverage warnings on sliced BAMs do not imply defects on whole-genome data.",
+      "Plausible Output checks verify structural format and recognizable STR loci, not biological genotype truth.",
+      "Verification is a point-in-time snapshot; upstream repository changes after this commit are not covered until re-verification.",
+      "No truth-set concordance, forensic casework validation, or regulatory compliance assessment was performed."
+    ],
+    "scope": {
+      "statement": "This report records a manual execution against the pinned upstream commit.",
+      "not": "It does not establish genotype accuracy or forensic casework fitness.",
+      "disclaimer": "Each result is a fixed, dated attestation verified on the tool's public repository at an immutable commit. It evaluates reproducible execution only, not genotype accuracy or forensic fitness."
+    }
+  },
+  "scope": "Manual verification of reproducible execution against unmodified upstream commit.",
+  "io_detail": {
+    "gate": "io",
+    "passed": false,
+    "outputs": [
+      {
+        "path": "sample.vcf",
+        "format": "vcf",
+        "resolved": "sample.vcf",
+        "validation_status": "invalid",
+        "parse_error": "line 2601: FORMAT/FREQS: field value count differs from Number",
+        "checks": {
+          "exists": true,
+          "non_empty": true,
+          "parses_as_vcf": false
+        },
+        "passed": false
+      }
+    ]
+  },
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50168090022",
+  "i18n": {
+    "es": {
+      "plain_why": "En Ubuntu 22.04 ConSTRain compil\u00f3 y ejecut\u00f3 de punta a punta (exit 0), pero el VCF generado incumple el est\u00e1ndar GA4GH VCF porque `src/utils/vcf.rs` declara `Number=1` en campos `FORMAT` que contienen comas.",
+      "without_preparation": "La verificaci\u00f3n autom\u00e1tica se detuvo antes de ejecutar porque `Cargo.toml` est\u00e1 en el subdirectorio `ConSTRain/` (el `environment.yaml` de la ra\u00edz solo instala librer\u00edas Python auxiliares), `README.md` no declara plataforma junto a `<ALIGNMENT>` y exige un archivo JSON de cariotipo (`-k`) m\u00e1s un BED de 5 columnas (`BED3+2`).",
+      "reason": "Se compil\u00f3 ConSTRain v1.1.0 (`09c3bec`) sin modificaciones desde `ConSTRain/Cargo.toml` en Ubuntu 22.04 y `ConSTRain alignment` termin\u00f3 con c\u00f3digo 0 sobre 21 loci STR forenses de GIAB NA12878 (`hg38`), pero fall\u00f3 la compuerta `Expected IO` (`strhub-vcf-structure/1`): `ConSTRain/src/utils/vcf.rs` (l\u00edneas 243, 255, 300 y 301) declara `Number=1` en `FORMAT/FREQS` y `FORMAT/REPLEN` mientras escribe listas separadas por comas (`11,42|12,38` y `11,12`), incumpliendo la especificaci\u00f3n GA4GH VCF v4.2/v4.3.",
+      "base": "Ubuntu 22.04 LTS (x86_64) con toolchain Rust (`cargo`, `rustc`), `clang`, `libclang-dev`, `zlib1g-dev`, `libbz2-dev` y `liblzma-dev`, compilado desde `ConSTRain/Cargo.toml` sin cambios",
+      "recommendations": [
+        "Corregir `ConSTRain/src/utils/vcf.rs` (l\u00edneas 243, 255, 300 y 301): usar `Number=.` en `FORMAT/REPLEN` y cambiar el separador interno `,` en `FORMAT/FREQS` (por ejemplo `11=42|12=38`) o declarar `Number=.` para cumplir el est\u00e1ndar VCF.",
+        "Incluir archivos de cariotipo humano est\u00e1ndar (`hg38_XX.json` y `hg38_XY.json`) en el repositorio y documentar un comando copiable en `README.md`.",
+        "Manejar regiones con microvariantes (`(end - start) % period != 0`) sin abortar con `panic` en `src/repeat.rs:198`."
+      ]
+    },
+    "pt": {
+      "plain_why": "No Ubuntu 22.04 o ConSTRain compilou e rodou at\u00e9 o fim (exit 0), mas o arquivo VCF gerado viola o padr\u00e3o GA4GH VCF porque `src/utils/vcf.rs` declara `Number=1` em campos `FORMAT` contendo v\u00edrgulas.",
+      "without_preparation": "A verifica\u00e7\u00e3o autom\u00e1tica parou antes da execu\u00e7\u00e3o porque `Cargo.toml` fica no subdiret\u00f3rio `ConSTRain/` (`environment.yaml` na raiz instala apenas bibliotecas Python auxiliares), o `README.md` n\u00e3o declara plataforma junto a `<ALIGNMENT>` e exige um JSON de cari\u00f3tipo (`-k`) mais um arquivo `BED3+2`.",
+      "reason": "O ConSTRain v1.1.0 (`09c3bec`) foi compilado sem modifica\u00e7\u00f5es a partir de `ConSTRain/Cargo.toml` no Ubuntu 22.04 e `ConSTRain alignment` finalizou com c\u00f3digo 0 em 21 loci STR forenses de GIAB NA12878 (`hg38`), mas falhou no gate `Expected IO` (`strhub-vcf-structure/1`): `ConSTRain/src/utils/vcf.rs` (linhas 243, 255, 300 e 301) declara `Number=1` em `FORMAT/FREQS` e `FORMAT/REPLEN` enquanto emite valores separados por v\u00edrgulas (`11,42|12,38` e `11,12`), violando a especifica\u00e7\u00e3o GA4GH VCF v4.2/v4.3.",
+      "base": "Ubuntu 22.04 LTS (x86_64) com toolchain Rust (`cargo`, `rustc`), `clang`, `libclang-dev`, `zlib1g-dev`, `libbz2-dev` e `liblzma-dev`, compilado de `ConSTRain/Cargo.toml` sem modifica\u00e7\u00f5es",
+      "recommendations": [
+        "Corrigir `ConSTRain/src/utils/vcf.rs` (linhas 243, 255, 300 e 301): declarar `Number=.` em `FORMAT/REPLEN` e substituir a v\u00edrgula interna em `FORMAT/FREQS` (por exemplo `11=42|12=38`) ou usar `Number=.`.",
+        "Incluir arquivos padr\u00e3o de cari\u00f3tipo humano (`hg38_XX.json` e `hg38_XY.json`) e um exemplo copi\u00e1vel no `README.md`.",
+        "Tratar intervalos com microvariantes (`(end - start) % period != 0`) sem `panic` em `src/repeat.rs:198`."
+      ]
+    }
+  }
+}

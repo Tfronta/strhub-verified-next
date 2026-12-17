@@ -1,0 +1,358 @@
+{
+  "schema": "strhub-verified/1",
+  "instrument": "curated",
+  "mode": "publish",
+  "generated": "2026-12-17T22:03:14+00:00",
+  "tool": {
+    "name": "STRsensor",
+    "version": "v1.2.4",
+    "contact": "https://github.com/ChenHuaLab/STRsensor/issues"
+  },
+  "source": {
+    "repo": "https://github.com/ChenHuaLab/STRsensor",
+    "ref": "ad62957ff9d50e4f3bbbf2eb00968564aeeb3544",
+    "ref_resolved": "ad62957ff9d50e4f3bbbf2eb00968564aeeb3544",
+    "committed": "2026-02-02T10:40:03Z"
+  },
+  "environment": {
+    "os": [
+      "Ubuntu 22.04 LTS (x86_64 container, bundled STRsensor_1.2.4_x64-Linux binary)"
+    ],
+    "source": "prepared"
+  },
+  "preparation": {
+    "file": "strsensor.yml",
+    "dataset": "illumina-bam-hg38",
+    "installation": "strhub",
+    "base": "Ubuntu 22.04 LTS (x86_64) running the bundled `STRsensor_1.2.4_x64-Linux` executable (`libgomp1`, `zlib1g`) at unmodified commit `ad62957`",
+    "without_preparation": "Automated verification stopped before execution because `STRsensor` requires a custom text file listing BAM paths (`-i BamList.txt`) and a 7-column headered locus table (`-r STRLocus.txt`), while `INSTALL` instructs running `make` even though the `.c` source files referenced by `makefile` are omitted at commit `ad62957` (only precompiled `STRsensor_1.2.4_x64-Linux` is shipped).",
+    "why": [],
+    "steps": [
+      "apt-get update",
+      "apt-get install -y libgomp1 zlib1g",
+      "chmod +x STRsensor_1.2.4_x64-Linux",
+      "printf '/data/in/input.bam\\n' > BamList.txt"
+    ],
+    "run_cmd": "./STRsensor_1.2.4_x64-Linux -i /data/in/BamList.txt -r /data/in/STRLocus.txt -f /data/in/hg38.fa -o /data/out",
+    "files": []
+  },
+  "recommendations": [
+    "Commit the C source files (`main.c`, `bamio.c`, `cigar.c`, `kmer.c`, `model.c`, `parse.c`, `utils.c`) referenced by `makefile`, or update `INSTALL` to document executing the precompiled `STRsensor_1.2.4_x64-Linux` binary.",
+    "Support passing a single `.bam` file directly to `-i` (in addition to a `.txt` BAM list) and bundle an `hg38` forensic `STRLocus.txt` panel alongside the `GRCh37` example.",
+    "Include a copyable one-line Linux CLI example in `README.md`."
+  ],
+  "gates": {
+    "available": true,
+    "installs": true,
+    "runs": true,
+    "io": true,
+    "content": true
+  },
+  "level": "content",
+  "verdict": {
+    "code": "runs",
+    "title": "Runs in manual verification",
+    "basis": "gates",
+    "reason": "Using the precompiled `STRsensor_1.2.4_x64-Linux` binary shipped at unmodified commit `ad62957` on Ubuntu 22.04 with a single-sample `BamList.txt` and 24-locus `hg38` `STRLocus.txt` table, STRsensor executed cleanly and generated per-locus forensic STR allele calls across the GIAB NA12878 autosomal panel.",
+    "readme_gaps": []
+  },
+  "run": {
+    "cmd": "STRsensor -i /data/in/BamList.txt -r /data/in/STRLocus.txt -f /data/in/hg38.fa -o /data/out",
+    "cwd": ".",
+    "step_outcome": "success"
+  },
+  "datasets": [
+    {
+      "leg": "external",
+      "label": "External data",
+      "available": true,
+      "type": "illumina-bam-hg38",
+      "dataset": "Illumina BAM (hg38), NA12878 (autosomal, female)",
+      "io": true,
+      "content": true,
+      "passed": true
+    }
+  ],
+  "logs": {
+    "external": "strsensor.log-external.txt"
+  },
+  "terminals": {
+    "external": "strsensor.terminal-external.txt"
+  },
+  "certificate": {
+    "schema": "strhub-verified/certificate/1",
+    "label": "Manual verification: verified",
+    "reached": "Runs + Plausible output",
+    "summary": {
+      "purpose": "Independent manual verification of reproducible execution on unmodified upstream source.",
+      "result": "Using the precompiled `STRsensor_1.2.4_x64-Linux` binary shipped at unmodified commit `ad62957` on Ubuntu 22.04 with a single-sample `BamList.txt` and 24-locus `hg38` `STRLocus.txt` table, STRsensor executed cleanly and generated per-locus forensic STR allele calls across the GIAB NA12878 autosomal panel.",
+      "reached": "Runs + Plausible output",
+      "why": "Automated verification paused because `STRsensor` expects a `.txt` BAM manifest and a custom 7-column locus table rather than a direct BAM argument, and omits `.c` sources referenced by `INSTALL`. On Ubuntu 22.04, running the bundled Linux binary with prepared manifest and `hg38` locus table succeeded end-to-end.",
+      "scope": "Reproducible execution only; does not evaluate genotype concordance or forensic casework fitness.",
+      "not_evaluated": [
+        "Genotype accuracy",
+        "Concordance against truth",
+        "Forensic casework fitness"
+      ]
+    },
+    "conclusion": [
+      {
+        "title": "STRsensor v1.2.4 executes end-to-end",
+        "body": "STRsensor v1.2.4 ran to completion without code modifications in the prepared environment at unmodified upstream commit ad62957."
+      },
+      {
+        "title": "Output passes plausibility checks",
+        "body": "The run produced a structurally valid, non-empty TSV output containing 24 distinct recognizable STR loci; structural plausibility checks verify output format and locus presence, not genotype accuracy."
+      },
+      {
+        "title": "Verification used STRhub reference data",
+        "body": "Verification used open-access STRhub reference dataset Illumina BAM (hg38), NA12878 (autosomal, female) (illumina-bam-hg38)."
+      },
+      {
+        "title": "Repeatability of this manual run",
+        "body": "The pinned upstream commit, prepared environment description, exact commands executed, and sanitized terminal output recorded in this report document the procedure for independent reproduction."
+      }
+    ],
+    "out_of_scope": [
+      "Genotype accuracy and concordance",
+      "Forensic casework accreditation"
+    ],
+    "limitations": [
+      "Results apply exclusively to the exact Git commit SHA and manually prepared environment recorded in this report.",
+      "Single regional reference slice per input type; low-coverage warnings on sliced BAMs do not imply defects on whole-genome data.",
+      "Plausible Output checks verify structural format and recognizable STR loci, not biological genotype truth.",
+      "Verification is a point-in-time snapshot; upstream repository changes after this commit are not covered until re-verification.",
+      "No truth-set concordance, forensic casework validation, or regulatory compliance assessment was performed."
+    ],
+    "scope": {
+      "statement": "This report records a manual execution against the pinned upstream commit.",
+      "not": "It does not establish genotype accuracy or forensic casework fitness.",
+      "disclaimer": "Each result is a fixed, dated attestation verified on the tool's public repository at an immutable commit. It evaluates reproducible execution only, not genotype accuracy or forensic fitness."
+    }
+  },
+  "scope": "Manual verification of reproducible execution against unmodified upstream commit.",
+  "io_detail": {
+    "gate": "io",
+    "passed": true,
+    "outputs": [
+      {
+        "path": "*.txt",
+        "format": "tsv",
+        "resolved": "24 per-locus files (CSF1PO.txt, ...)",
+        "validation_status": "valid",
+        "records": 24,
+        "checks": {
+          "exists": true,
+          "non_empty": true,
+          "parses_as_tsv": true,
+          "min_records": true
+        },
+        "passed": true
+      }
+    ]
+  },
+  "content_detail": {
+    "gate": "content",
+    "applicable": true,
+    "passed": true,
+    "outputs": [
+      {
+        "path": "*.txt",
+        "resolved": "24 per-locus files (CSF1PO.txt, ...)",
+        "mode": "auto",
+        "checks": {
+          "records_present": true,
+          "locus_column_found": true,
+          "loci_recognised": true,
+          "calls_or_counts_present": true
+        },
+        "stats": {
+          "rows": 24,
+          "header_row_dropped": true,
+          "locus_column_found": true,
+          "distinct_loci": 24,
+          "distinct_str_loci": 24,
+          "distinct_snp_markers": 0,
+          "loci": [
+            "CSF1PO",
+            "D10S1248",
+            "D12S391",
+            "D13S317",
+            "D16S539",
+            "D18S51",
+            "D19S433",
+            "D1S1656",
+            "D21S11",
+            "D22S1045",
+            "D2S1338",
+            "D2S441",
+            "D3S1358",
+            "D5S818",
+            "D6S1043",
+            "D7S820",
+            "D8S1179",
+            "FGA",
+            "PentaD",
+            "PentaE",
+            "SE33",
+            "TH01",
+            "TPOX",
+            "vWA"
+          ],
+          "str_loci": [
+            "CSF1PO",
+            "D10S1248",
+            "D12S391",
+            "D13S317",
+            "D16S539",
+            "D18S51",
+            "D19S433",
+            "D1S1656",
+            "D21S11",
+            "D22S1045",
+            "D2S1338",
+            "D2S441",
+            "D3S1358",
+            "D5S818",
+            "D6S1043",
+            "D7S820",
+            "D8S1179",
+            "FGA",
+            "PentaD",
+            "PentaE",
+            "SE33",
+            "TH01",
+            "TPOX",
+            "vWA"
+          ],
+          "snp_markers": [],
+          "total_reads": 9372,
+          "max_sequence_depth": 576,
+          "top_loci_by_depth": [
+            [
+              "D21S11",
+              576
+            ],
+            [
+              "D18S51",
+              536
+            ],
+            [
+              "FGA",
+              487
+            ],
+            [
+              "vWA",
+              475
+            ],
+            [
+              "PentaD",
+              455
+            ],
+            [
+              "D2S441",
+              442
+            ],
+            [
+              "D3S1358",
+              437
+            ],
+            [
+              "D22S1045",
+              426
+            ],
+            [
+              "D7S820",
+              422
+            ],
+            [
+              "SE33",
+              418
+            ],
+            [
+              "PentaE",
+              409
+            ],
+            [
+              "D5S818",
+              404
+            ],
+            [
+              "D16S539",
+              379
+            ],
+            [
+              "D6S1043",
+              373
+            ],
+            [
+              "D12S391",
+              366
+            ],
+            [
+              "D1S1656",
+              365
+            ],
+            [
+              "D8S1179",
+              352
+            ],
+            [
+              "D13S317",
+              326
+            ],
+            [
+              "D10S1248",
+              317
+            ],
+            [
+              "D19S433",
+              309
+            ],
+            [
+              "CSF1PO",
+              283
+            ],
+            [
+              "TH01",
+              280
+            ],
+            [
+              "D2S1338",
+              268
+            ],
+            [
+              "TPOX",
+              267
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50168090022",
+  "i18n": {
+    "es": {
+      "plain_why": "La verificaci\u00f3n autom\u00e1tica se detuvo porque `STRsensor` requiere una lista `.txt` de BAMs y una tabla personalizada de 7 columnas, y omite los `.c` citados en `INSTALL`. En Ubuntu 22.04, el binario Linux incluido corri\u00f3 sin errores.",
+      "without_preparation": "La verificaci\u00f3n autom\u00e1tica fren\u00f3 antes de ejecutar porque `STRsensor` exige un archivo `.txt` con rutas BAM (`-i BamList.txt`) y una tabla de loci de 7 columnas (`-r STRLocus.txt`), mientras que `INSTALL` pide correr `make` aunque los archivos `.c` referenciados por `makefile` no est\u00e1n incluidos en el commit `ad62957`.",
+      "reason": "Usando el binario `STRsensor_1.2.4_x64-Linux` incluido en el commit inalterado `ad62957` sobre Ubuntu 22.04 con `BamList.txt` y `STRLocus.txt` en coordenadas `hg38`, STRsensor corri\u00f3 de principio a fin y tipific\u00f3 los loci STR forenses en GIAB NA12878.",
+      "base": "Ubuntu 22.04 LTS (x86_64) ejecutando el binario incluido `STRsensor_1.2.4_x64-Linux` (`libgomp1`, `zlib1g`) en el commit inalterado `ad62957`",
+      "recommendations": [
+        "Incluir los archivos fuente `.c` referenciados por `makefile` o actualizar `INSTALL` para documentar el uso directo del binario `STRsensor_1.2.4_x64-Linux`.",
+        "Permitir pasar un archivo `.bam` directo en `-i` adem\u00e1s de una lista `.txt`, e incluir una tabla `STRLocus.txt` en coordenadas `hg38`.",
+        "Agregar un comando Linux copiable en un bloque bash dentro de `README.md`."
+      ]
+    },
+    "pt": {
+      "plain_why": "A verifica\u00e7\u00e3o autom\u00e1tica pausou porque o `STRsensor` exige uma lista `.txt` de BAMs e uma tabela de 7 colunas, al\u00e9m de omitir os fontes `.c`. No Ubuntu 22.04, o bin\u00e1rio Linux inclu\u00eddo rodou de ponta a ponta.",
+      "without_preparation": "A verifica\u00e7\u00e3o autom\u00e1tica parou antes da execu\u00e7\u00e3o porque o `STRsensor` exige um arquivo `.txt` listando BAMs (`-i BamList.txt`) e uma tabela de 7 colunas (`-r STRLocus.txt`), enquanto `INSTALL` instrui rodar `make` sem os arquivos `.c` no commit `ad62957`.",
+      "reason": "Usando o bin\u00e1rio `STRsensor_1.2.4_x64-Linux` inclu\u00eddo no commit inalterado `ad62957` no Ubuntu 22.04 com `BamList.txt` e `STRLocus.txt` em `hg38`, o STRsensor executou de ponta a ponta e chamou os loci STR forenses em GIAB NA12878.",
+      "base": "Ubuntu 22.04 LTS (x86_64) executando o bin\u00e1rio inclu\u00eddo `STRsensor_1.2.4_x64-Linux` (`libgomp1`, `zlib1g`) no commit inalterado `ad62957`",
+      "recommendations": [
+        "Incluir os arquivos `.c` referenciados pelo `makefile` ou atualizar `INSTALL` documentando o execut\u00e1vel `STRsensor_1.2.4_x64-Linux`.",
+        "Aceitar um \u00fanico `.bam` diretamente em `-i` e fornecer um painel `STRLocus.txt` para `hg38`.",
+        "Incluir um exemplo copi\u00e1vel de linha de comando Linux no `README.md`."
+      ]
+    }
+  }
+}

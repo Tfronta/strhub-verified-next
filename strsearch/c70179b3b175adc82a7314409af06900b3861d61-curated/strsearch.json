@@ -1,0 +1,397 @@
+{
+  "schema": "strhub-verified/1",
+  "instrument": "curated",
+  "mode": "publish",
+  "generated": "2026-12-17T22:03:53+00:00",
+  "tool": {
+    "name": "STRsearch",
+    "version": "c70179b",
+    "contact": "https://github.com/AnJingwd/STRsearch/issues"
+  },
+  "source": {
+    "repo": "https://github.com/AnJingwd/STRsearch",
+    "ref": "c70179b3b175adc82a7314409af06900b3861d61",
+    "ref_resolved": "c70179b3b175adc82a7314409af06900b3861d61",
+    "committed": "2020-03-19T08:43:38Z"
+  },
+  "environment": {
+    "os": [
+      "Ubuntu 22.04 LTS (x86_64 container, Python 3.10 with bwa, samtools, bedtools, and seqtk)"
+    ],
+    "source": "prepared"
+  },
+  "preparation": {
+    "file": "strsearch.yml",
+    "dataset": "illumina-bam-hg38",
+    "installation": "strhub",
+    "base": "Ubuntu 22.04 LTS (x86_64) with `python3`, `python3-numpy`, `bwa`, `samtools`, `bedtools` (`bamToFastq`), and `seqtk`, filling in `[softwares]` paths in `conf.py` as instructed by `README.md`",
+    "without_preparation": "Automated verification stopped before installation because `README.md` only shows `git clone` without an executable dependency install block, and `conf.py` ships literal `YOUR PATH/*` placeholders that must be edited before running `pipeline.py`.",
+    "why": [],
+    "steps": [
+      "apt-get update",
+      "apt-get install -y python3 python3-numpy bwa samtools bedtools seqtk",
+      "sed -i 's|YOUR PATH|/usr/bin|g' conf.py"
+    ],
+    "run_cmd": "python3 pipeline.py --num_threads 4 --num_processors 4 from_bam --working_path /data/out/work --sample NA12878 --sex female --bam /data/in/input.bam --ref_bed /data/in/strsearch.bed --genotypes /data/out/genotypes.txt --multiple_alleles /data/out/multiple_alleles.txt --qc_matrix /data/out/qc_matrix.txt",
+    "files": [
+      {
+        "path": "conf.py",
+        "replaces": "replaces `YOUR PATH/*` placeholders under `[softwares]` with `/usr/bin/bwa`, `/usr/bin/samtools`, `/usr/bin/bamToFastq`, and `/usr/bin/seqtk` as instructed by `README.md`"
+      }
+    ]
+  },
+  "recommendations": [
+    "Resolve `bwa`, `samtools`, `bamToFastq`, `seqtk`, and `usearch` automatically from `PATH` via `shutil.which` when `conf.py` still holds `YOUR PATH/*` placeholders so users do not have to edit a tracked file.",
+    "Add a fenced bash installation block (Conda `environment.yml` or Ubuntu `apt-get` plus `pip`) and a complete `python3 pipeline.py from_bam ...` example in `README.md`.",
+    "Note in `README.md` that `usearch` is only invoked when `--assemble_pairs True` is enabled, so standard unmerged BAM runs work with open-source `samtools`, `bedtools`, and `seqtk` alone."
+  ],
+  "gates": {
+    "available": true,
+    "installs": true,
+    "runs": true,
+    "io": true,
+    "content": true
+  },
+  "level": "content",
+  "verdict": {
+    "code": "runs",
+    "title": "Runs in manual verification",
+    "basis": "gates",
+    "reason": "After installing `python3-numpy`, `bwa`, `samtools`, `bedtools` (`bamToFastq`), and `seqtk` on Ubuntu 22.04 and filling in the tool paths in `conf.py` as instructed by `README.md`, `pipeline.py from_bam` ran end-to-end on unmodified upstream Python code (`c70179b`) and typed forensic STR loci on GIAB NA12878 (`hg38`).",
+    "readme_gaps": []
+  },
+  "run": {
+    "cmd": "python3 /work/pipeline.py --num_threads 4 --num_processors 4 from_bam --working_path /data/out/work --sample NA12878 --sex female --bam /data/in/input.bam --ref_bed /data/in/strsearch.bed --genotypes /data/out/genotypes.txt --multiple_alleles /data/out/multiple_alleles.txt --qc_matrix /data/out/qc_matrix.txt",
+    "cwd": ".",
+    "step_outcome": "success"
+  },
+  "datasets": [
+    {
+      "leg": "external",
+      "label": "External data",
+      "available": true,
+      "type": "illumina-bam-hg38",
+      "dataset": "Illumina BAM (hg38), NA12878 (autosomal, female)",
+      "io": true,
+      "content": true,
+      "passed": true
+    }
+  ],
+  "logs": {
+    "external": "strsearch.log-external.txt"
+  },
+  "terminals": {
+    "external": "strsearch.terminal-external.txt"
+  },
+  "certificate": {
+    "schema": "strhub-verified/certificate/1",
+    "label": "Manual verification: verified",
+    "reached": "Runs + Plausible output",
+    "summary": {
+      "purpose": "Independent manual verification of reproducible execution on unmodified upstream source.",
+      "result": "After installing `python3-numpy`, `bwa`, `samtools`, `bedtools` (`bamToFastq`), and `seqtk` on Ubuntu 22.04 and filling in the tool paths in `conf.py` as instructed by `README.md`, `pipeline.py from_bam` ran end-to-end on unmodified upstream Python code (`c70179b`) and typed forensic STR loci on GIAB NA12878 (`hg38`).",
+      "reached": "Runs + Plausible output",
+      "why": "Automated verification paused because `README.md` omits copyable dependency installation commands and `conf.py` requires manual path editing. In manual verification on Ubuntu 22.04, configuring `conf.py` allowed unmodified STRsearch code to run end-to-end and call forensic STR alleles.",
+      "scope": "Reproducible execution only; does not evaluate genotype concordance or forensic casework fitness.",
+      "not_evaluated": [
+        "Genotype accuracy",
+        "Concordance against truth",
+        "Forensic casework fitness"
+      ]
+    },
+    "conclusion": [
+      {
+        "title": "STRsearch c70179b executes end-to-end",
+        "body": "STRsearch c70179b ran to completion without code modifications in the prepared environment at unmodified upstream commit c70179b."
+      },
+      {
+        "title": "Output passes plausibility checks",
+        "body": "The run produced a structurally valid, non-empty TSV output containing 24 distinct recognizable STR loci; structural plausibility checks verify output format and locus presence, not genotype accuracy."
+      },
+      {
+        "title": "Verification used STRhub reference data",
+        "body": "Verification used open-access STRhub reference dataset Illumina BAM (hg38), NA12878 (autosomal, female) (illumina-bam-hg38)."
+      },
+      {
+        "title": "Repeatability of this manual run",
+        "body": "The pinned upstream commit, prepared environment description, exact commands executed, and sanitized terminal output recorded in this report document the procedure for independent reproduction."
+      }
+    ],
+    "out_of_scope": [
+      "Genotype accuracy and concordance",
+      "Forensic casework accreditation"
+    ],
+    "limitations": [
+      "Results apply exclusively to the exact Git commit SHA and manually prepared environment recorded in this report.",
+      "Single regional reference slice per input type; low-coverage warnings on sliced BAMs do not imply defects on whole-genome data.",
+      "Plausible Output checks verify structural format and recognizable STR loci, not biological genotype truth.",
+      "Verification is a point-in-time snapshot; upstream repository changes after this commit are not covered until re-verification.",
+      "No truth-set concordance, forensic casework validation, or regulatory compliance assessment was performed."
+    ],
+    "scope": {
+      "statement": "This report records a manual execution against the pinned upstream commit.",
+      "not": "It does not establish genotype accuracy or forensic casework fitness.",
+      "disclaimer": "Each result is a fixed, dated attestation verified on the tool's public repository at an immutable commit. It evaluates reproducible execution only, not genotype accuracy or forensic fitness."
+    }
+  },
+  "scope": "Manual verification of reproducible execution against unmodified upstream commit.",
+  "io_detail": {
+    "gate": "io",
+    "passed": true,
+    "outputs": [
+      {
+        "path": "multiple_alleles.txt",
+        "format": "tsv",
+        "resolved": "multiple_alleles.txt",
+        "records": 388,
+        "checks": {
+          "exists": true,
+          "non_empty": true,
+          "parses_as_tsv": true,
+          "min_records": true
+        },
+        "passed": true
+      }
+    ]
+  },
+  "content_detail": {
+    "gate": "content",
+    "applicable": true,
+    "passed": true,
+    "outputs": [
+      {
+        "path": "multiple_alleles.txt",
+        "resolved": "multiple_alleles.txt",
+        "mode": "auto",
+        "checks": {
+          "records_present": true,
+          "locus_column_found": true,
+          "loci_recognised": true,
+          "calls_or_counts_present": true
+        },
+        "stats": {
+          "rows": 388,
+          "header_row_dropped": true,
+          "malformed_rows": 0,
+          "dna_invalid_rows": 0,
+          "count_invalid_rows": 0,
+          "distinct_loci": 24,
+          "distinct_str_loci": 24,
+          "distinct_snp_markers": 0,
+          "loci": [
+            "CSF1PO",
+            "D10S1248",
+            "D12S391",
+            "D13S317",
+            "D16S539",
+            "D18S51",
+            "D19S433",
+            "D1S1656",
+            "D21S11",
+            "D22S1045",
+            "D2S1338",
+            "D2S441",
+            "D3S1358",
+            "D5S818",
+            "D6S1043",
+            "D7S820",
+            "D8S1179",
+            "FGA",
+            "PentaD",
+            "PentaE",
+            "SE33",
+            "TH01",
+            "TPOX",
+            "vWA"
+          ],
+          "str_loci": [
+            "CSF1PO",
+            "D10S1248",
+            "D12S391",
+            "D13S317",
+            "D16S539",
+            "D18S51",
+            "D19S433",
+            "D1S1656",
+            "D21S11",
+            "D22S1045",
+            "D2S1338",
+            "D2S441",
+            "D3S1358",
+            "D5S818",
+            "D6S1043",
+            "D7S820",
+            "D8S1179",
+            "FGA",
+            "PentaD",
+            "PentaE",
+            "SE33",
+            "TH01",
+            "TPOX",
+            "vWA"
+          ],
+          "snp_markers": [],
+          "total_reads": 0,
+          "max_sequence_depth": 0,
+          "top_loci_by_depth": [
+            [
+              "D1S1656",
+              0
+            ],
+            [
+              "TPOX",
+              0
+            ],
+            [
+              "D2S441",
+              0
+            ],
+            [
+              "D2S1338",
+              0
+            ],
+            [
+              "D3S1358",
+              0
+            ],
+            [
+              "FGA",
+              0
+            ],
+            [
+              "D5S818",
+              0
+            ],
+            [
+              "CSF1PO",
+              0
+            ],
+            [
+              "SE33",
+              0
+            ],
+            [
+              "D6S1043",
+              0
+            ],
+            [
+              "D7S820",
+              0
+            ],
+            [
+              "D8S1179",
+              0
+            ],
+            [
+              "D10S1248",
+              0
+            ],
+            [
+              "TH01",
+              0
+            ],
+            [
+              "vWA",
+              0
+            ],
+            [
+              "D12S391",
+              0
+            ],
+            [
+              "D13S317",
+              0
+            ],
+            [
+              "PentaE",
+              0
+            ],
+            [
+              "D16S539",
+              0
+            ],
+            [
+              "D18S51",
+              0
+            ],
+            [
+              "D19S433",
+              0
+            ],
+            [
+              "D21S11",
+              0
+            ],
+            [
+              "PentaD",
+              0
+            ],
+            [
+              "D22S1045",
+              0
+            ]
+          ],
+          "locus_column_found": true,
+          "locus_column": 2,
+          "dna_columns": [],
+          "count_columns": [],
+          "allele_columns": [
+            4,
+            5
+          ],
+          "panel_loci_present": [
+            "CSF1PO",
+            "D10S1248",
+            "D12S391",
+            "D13S317",
+            "D16S539",
+            "D18S51",
+            "D19S433",
+            "D1S1656",
+            "D21S11",
+            "D22S1045",
+            "D2S1338",
+            "D2S441",
+            "D3S1358",
+            "D5S818",
+            "D6S1043",
+            "D7S820",
+            "D8S1179",
+            "FGA",
+            "PentaD",
+            "PentaE",
+            "SE33",
+            "TH01",
+            "TPOX",
+            "vWA"
+          ]
+        }
+      }
+    ]
+  },
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50168090022",
+  "i18n": {
+    "es": {
+      "plain_why": "La verificaci\u00f3n autom\u00e1tica fren\u00f3 porque faltan comandos de instalaci\u00f3n de dependencias y `conf.py` exige editar rutas locales. En Ubuntu 22.04, al configurar `conf.py`, STRsearch corri\u00f3 de punta a punta sin tocar la l\u00f3gica del c\u00f3digo.",
+      "without_preparation": "La verificaci\u00f3n autom\u00e1tica se detuvo antes de instalar porque `README.md` solo muestra `git clone` sin comandos copiables de instalaci\u00f3n de dependencias y `conf.py` trae marcadores literales `YOUR PATH/*` que deben editarse manualmente.",
+      "reason": "Tras instalar `python3-numpy`, `bwa`, `samtools`, `bedtools` (`bamToFastq`) y `seqtk` en Ubuntu 22.04 y completar las rutas en `conf.py` seg\u00fan `README.md`, `pipeline.py from_bam` se ejecut\u00f3 de principio a fin sobre el c\u00f3digo original (`c70179b`) y tipific\u00f3 los loci STR forenses en GIAB NA12878 (`hg38`).",
+      "base": "Ubuntu 22.04 LTS (x86_64) con `python3`, `python3-numpy`, `bwa`, `samtools`, `bedtools` (`bamToFastq`) y `seqtk`, completando las rutas `[softwares]` en `conf.py` seg\u00fan indica `README.md`",
+      "recommendations": [
+        "Resolver `bwa`, `samtools`, `bamToFastq`, `seqtk` y `usearch` autom\u00e1ticamente desde `PATH` con `shutil.which` cuando `conf.py` conserve `YOUR PATH/*` para no obligar a editar un archivo versionado.",
+        "Incluir en `README.md` un bloque bash copiable de instalaci\u00f3n (`environment.yml` o `apt-get`) y un ejemplo completo de `python3 pipeline.py from_bam`.",
+        "Aclarar en `README.md` que `usearch` solo se usa cuando se activa `--assemble_pairs True`."
+      ]
+    },
+    "pt": {
+      "plain_why": "A verifica\u00e7\u00e3o autom\u00e1tica pausou por falta de comandos de instala\u00e7\u00e3o e pelos caminhos `YOUR PATH/*` em `conf.py`. No Ubuntu 22.04, ap\u00f3s configurar `conf.py`, o STRsearch executou de ponta a ponta sem alterar a l\u00f3gica do c\u00f3digo.",
+      "without_preparation": "A verifica\u00e7\u00e3o autom\u00e1tica parou antes da instala\u00e7\u00e3o porque o `README.md` mostra apenas `git clone` sem comandos copi\u00e1veis de instala\u00e7\u00e3o de depend\u00eancias e `conf.py` traz marcadores `YOUR PATH/*` que exigem edi\u00e7\u00e3o manual.",
+      "reason": "Ap\u00f3s instalar `python3-numpy`, `bwa`, `samtools`, `bedtools` (`bamToFastq`) e `seqtk` no Ubuntu 22.04 e preencher `conf.py` conforme `README.md`, `pipeline.py from_bam` executou de ponta a ponta no c\u00f3digo original (`c70179b`) e genotipou os loci STR forenses em GIAB NA12878 (`hg38`).",
+      "base": "Ubuntu 22.04 LTS (x86_64) com `python3`, `python3-numpy`, `bwa`, `samtools`, `bedtools` (`bamToFastq`) e `seqtk`, preenchendo os caminhos `[softwares]` em `conf.py` conforme `README.md`",
+      "recommendations": [
+        "Resolver `bwa`, `samtools`, `bamToFastq`, `seqtk` e `usearch` automaticamente via `shutil.which` quando `conf.py` contiver `YOUR PATH/*`.",
+        "Adicionar no `README.md` um bloco bash copi\u00e1vel de instala\u00e7\u00e3o (`environment.yml` ou `apt-get`) e um exemplo completo de `python3 pipeline.py from_bam`.",
+        "Documentar no `README.md` que `usearch` s\u00f3 \u00e9 necess\u00e1rio quando `--assemble_pairs True` \u00e9 utilizado."
+      ]
+    }
+  }
+}

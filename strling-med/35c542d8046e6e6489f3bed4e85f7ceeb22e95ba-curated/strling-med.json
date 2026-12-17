@@ -1,0 +1,454 @@
+{
+  "schema": "strhub-verified/1",
+  "instrument": "curated",
+  "mode": "publish",
+  "generated": "2026-12-17T22:05:45+00:00",
+  "tool": {
+    "name": "STRling",
+    "version": "v0.6.0",
+    "contact": "https://github.com/quinlan-lab/STRling/issues"
+  },
+  "source": {
+    "repo": "https://github.com/quinlan-lab/STRling",
+    "ref": "35c542d8046e6e6489f3bed4e85f7ceeb22e95ba",
+    "ref_resolved": "35c542d8046e6e6489f3bed4e85f7ceeb22e95ba",
+    "committed": "2025-12-06T00:13:57Z"
+  },
+  "environment": {
+    "os": [
+      "Ubuntu 22.04 LTS (x86_64 container, Bioconda strling v0.6.0 on linux-64)"
+    ],
+    "source": "prepared"
+  },
+  "preparation": {
+    "file": "strling-med.yml",
+    "dataset": "illumina-bam-hg38-med",
+    "installation": "strhub",
+    "base": "Ubuntu 22.04 LTS (x86_64) with Miniforge Bioconda `strling=0.6.0` (documented in `docs/source/install.rst`)",
+    "without_preparation": "Automated verification stopped before installation because `README.md` delegates all instructions to ReadTheDocs (`docs/source/install.rst`), where source compilation pipes an external installer script (`curl https://nim-lang.org/choosenim/init.sh -sSf > init.sh && sh init.sh`) outside the automated profile, and single-sample genotyping requires chaining `strling extract` followed by `strling call`.",
+    "why": [],
+    "steps": [
+      "mamba create -y -n strling_env -c conda-forge -c bioconda strling=0.6.0",
+      "conda activate strling_env"
+    ],
+    "run_cmd": "strling extract -f /data/in/hg38.fa /data/in/input.bam /data/out/sample.bin && strling call -l data/hg38.STR_disease_loci.bed --output-prefix /data/out/sample -f /data/in/hg38.fa /data/in/input.bam /data/out/sample.bin",
+    "files": []
+  },
+  "recommendations": [
+    "Include a self-contained Quick Start section directly in `README.md` showing the Bioconda (`conda install -c bioconda -c conda-forge strling`) or static release binary download alongside the two-step `strling extract` and `strling call` commands.",
+    "Document the `-l data/hg38.STR_disease_loci.bed` flag in `docs/source/run.rst` so users testing known disease loci on normal or targeted samples receive explicit locus calls even when no large de novo expansion peak is present."
+  ],
+  "gates": {
+    "available": true,
+    "installs": true,
+    "runs": true,
+    "io": true,
+    "content": true
+  },
+  "level": "content",
+  "verdict": {
+    "code": "runs",
+    "title": "Runs in manual verification",
+    "basis": "gates",
+    "reason": "Installed STRling v0.6.0 (`35c542d`) on Ubuntu 22.04 via Bioconda (as documented in `docs/source/install.rst`) and ran `strling extract` followed by `strling call -l data/hg38.STR_disease_loci.bed` (using the disease catalog bundled in the repository) on the GIAB NA12878 medical STR slice (`hg38`), generating a valid genomic STR genotype table (`sample-genotype.txt`).",
+    "readme_gaps": []
+  },
+  "run": {
+    "cmd": "strling extract -f /data/in/hg38.fa /data/in/input.bam /data/out/sample.bin && strling call -l data/hg38.STR_disease_loci.bed --min-support 1 --output-prefix /data/out/sample -f /data/in/hg38.fa /data/in/input.bam /data/out/sample.bin",
+    "cwd": ".",
+    "step_outcome": "success"
+  },
+  "datasets": [
+    {
+      "leg": "external",
+      "label": "External data",
+      "available": true,
+      "type": "illumina-bam-hg38-med",
+      "dataset": "Illumina BAM (hg38), NA12878, medical STR slice (female)",
+      "io": true,
+      "content": true,
+      "passed": true
+    }
+  ],
+  "logs": {
+    "external": "strling-med.log-external.txt"
+  },
+  "terminals": {
+    "external": "strling-med.terminal-external.txt"
+  },
+  "certificate": {
+    "schema": "strhub-verified/certificate/1",
+    "label": "Manual verification: verified",
+    "reached": "Runs + Plausible output",
+    "summary": {
+      "purpose": "Independent manual verification of reproducible execution on unmodified upstream source.",
+      "result": "Installed STRling v0.6.0 (`35c542d`) on Ubuntu 22.04 via Bioconda (as documented in `docs/source/install.rst`) and ran `strling extract` followed by `strling call -l data/hg38.STR_disease_loci.bed` (using the disease catalog bundled in the repository) on the GIAB NA12878 medical STR slice (`hg38`), generating a valid genomic STR genotype table (`sample-genotype.txt`).",
+      "reached": "Runs + Plausible output",
+      "why": "Automated verification paused because `README.md` has no inline commands and `docs/source/install.rst` uses a remote `curl | sh` Nim bootstrap script. On Ubuntu 22.04 using the documented Bioconda package and bundled `data/hg38.STR_disease_loci.bed` catalog, `strling extract` and `strling call` ran end-to-end.",
+      "scope": "Reproducible execution only; does not evaluate genotype concordance or forensic casework fitness.",
+      "not_evaluated": [
+        "Genotype accuracy",
+        "Concordance against truth",
+        "Forensic casework fitness"
+      ]
+    },
+    "conclusion": [
+      {
+        "title": "STRling v0.6.0 executes end-to-end",
+        "body": "STRling v0.6.0 ran to completion without code modifications in the prepared environment at unmodified upstream commit 35c542d."
+      },
+      {
+        "title": "Output passes plausibility checks",
+        "body": "The run produced a structurally valid, non-empty TSV output containing 38 distinct recognizable STR loci; structural plausibility checks verify output format and locus presence, not genotype accuracy."
+      },
+      {
+        "title": "Verification used STRhub reference data",
+        "body": "Verification used open-access STRhub reference dataset Illumina BAM (hg38), NA12878, medical STR slice (female) (illumina-bam-hg38-med)."
+      },
+      {
+        "title": "Repeatability of this manual run",
+        "body": "The pinned upstream commit, prepared environment description, exact commands executed, and sanitized terminal output recorded in this report document the procedure for independent reproduction."
+      }
+    ],
+    "out_of_scope": [
+      "Genotype accuracy and concordance",
+      "Forensic casework accreditation"
+    ],
+    "limitations": [
+      "Results apply exclusively to the exact Git commit SHA and manually prepared environment recorded in this report.",
+      "Single regional reference slice per input type; low-coverage warnings on sliced BAMs do not imply defects on whole-genome data.",
+      "Plausible Output checks verify structural format and recognizable STR loci, not biological genotype truth.",
+      "Verification is a point-in-time snapshot; upstream repository changes after this commit are not covered until re-verification.",
+      "No truth-set concordance, forensic casework validation, or regulatory compliance assessment was performed."
+    ],
+    "scope": {
+      "statement": "This report records a manual execution against the pinned upstream commit.",
+      "not": "It does not establish genotype accuracy or forensic casework fitness.",
+      "disclaimer": "Each result is a fixed, dated attestation verified on the tool's public repository at an immutable commit. It evaluates reproducible execution only, not genotype accuracy or forensic fitness."
+    }
+  },
+  "scope": "Manual verification of reproducible execution against unmodified upstream commit.",
+  "io_detail": {
+    "gate": "io",
+    "passed": true,
+    "outputs": [
+      {
+        "path": "*-genotype.txt",
+        "format": "tsv",
+        "resolved": "sample-genotype.txt",
+        "records": 49,
+        "checks": {
+          "exists": true,
+          "non_empty": true,
+          "parses_as_tsv": true,
+          "min_records": true
+        },
+        "passed": true
+      }
+    ]
+  },
+  "content_detail": {
+    "gate": "content",
+    "applicable": true,
+    "passed": true,
+    "outputs": [
+      {
+        "path": "*-genotype.txt",
+        "resolved": "sample-genotype.txt",
+        "mode": "auto",
+        "checks": {
+          "records_present": true,
+          "genomic_coords_and_motif": true,
+          "calls_or_counts_present": true,
+          "given_loci_recognised": true
+        },
+        "stats": {
+          "rows": 49,
+          "header_row_dropped": false,
+          "malformed_rows": 0,
+          "dna_invalid_rows": 0,
+          "count_invalid_rows": 0,
+          "distinct_loci": 38,
+          "distinct_str_loci": 38,
+          "distinct_snp_markers": 0,
+          "loci": [
+            "AFF2",
+            "AFF3",
+            "AR",
+            "ATN1",
+            "ATXN1",
+            "ATXN10",
+            "ATXN2",
+            "ATXN3",
+            "ATXN7",
+            "ATXN8OS",
+            "BEAN1",
+            "C9orf72",
+            "CACNA1A",
+            "CNBP",
+            "CSTB",
+            "DAB1",
+            "DIP2B",
+            "DMPK",
+            "FMR1",
+            "FXN",
+            "GLS",
+            "HTT",
+            "JPH3",
+            "LRP12",
+            "NOP56",
+            "PABPN1",
+            "PHOX2B",
+            "PPP2R2B",
+            "RAPGEF2",
+            "RFC1",
+            "RUNX2",
+            "SAMD12",
+            "TBP",
+            "TNRC6A",
+            "XYLT1",
+            "ZIC2",
+            "chr1:146228790-146228820",
+            "chrX:147910935-147910936"
+          ],
+          "str_loci": [
+            "AFF2",
+            "AFF3",
+            "AR",
+            "ATN1",
+            "ATXN1",
+            "ATXN10",
+            "ATXN2",
+            "ATXN3",
+            "ATXN7",
+            "ATXN8OS",
+            "BEAN1",
+            "C9orf72",
+            "CACNA1A",
+            "CNBP",
+            "CSTB",
+            "DAB1",
+            "DIP2B",
+            "DMPK",
+            "FMR1",
+            "FXN",
+            "GLS",
+            "HTT",
+            "JPH3",
+            "LRP12",
+            "NOP56",
+            "PABPN1",
+            "PHOX2B",
+            "PPP2R2B",
+            "RAPGEF2",
+            "RFC1",
+            "RUNX2",
+            "SAMD12",
+            "TBP",
+            "TNRC6A",
+            "XYLT1",
+            "ZIC2",
+            "chr1:146228790-146228820",
+            "chrX:147910935-147910936"
+          ],
+          "snp_markers": [],
+          "total_reads": 41,
+          "max_sequence_depth": 8,
+          "top_loci_by_depth": [
+            [
+              "AFF3",
+              8
+            ],
+            [
+              "HTT",
+              8
+            ],
+            [
+              "AR",
+              6
+            ],
+            [
+              "LRP12",
+              3
+            ],
+            [
+              "XYLT1",
+              3
+            ],
+            [
+              "ATXN10",
+              2
+            ],
+            [
+              "SAMD12",
+              2
+            ],
+            [
+              "FXN",
+              1
+            ],
+            [
+              "RAPGEF2",
+              1
+            ],
+            [
+              "ATXN1",
+              1
+            ],
+            [
+              "CSTB",
+              1
+            ],
+            [
+              "chrX:147910935-147910936",
+              1
+            ],
+            [
+              "RUNX2",
+              1
+            ],
+            [
+              "ZIC2",
+              1
+            ],
+            [
+              "ATN1",
+              1
+            ],
+            [
+              "DIP2B",
+              1
+            ],
+            [
+              "NOP56",
+              0
+            ],
+            [
+              "PHOX2B",
+              0
+            ],
+            [
+              "GLS",
+              0
+            ],
+            [
+              "DAB1",
+              0
+            ],
+            [
+              "TNRC6A",
+              0
+            ],
+            [
+              "ATXN3",
+              0
+            ],
+            [
+              "CNBP",
+              0
+            ],
+            [
+              "DMPK",
+              0
+            ],
+            [
+              "JPH3",
+              0
+            ],
+            [
+              "PPP2R2B",
+              0
+            ],
+            [
+              "TBP",
+              0
+            ],
+            [
+              "ATXN2",
+              0
+            ],
+            [
+              "CACNA1A",
+              0
+            ],
+            [
+              "ATXN7",
+              0
+            ],
+            [
+              "ATXN8OS",
+              0
+            ],
+            [
+              "AFF2",
+              0
+            ],
+            [
+              "FMR1",
+              0
+            ],
+            [
+              "PABPN1",
+              0
+            ],
+            [
+              "chr1:146228790-146228820",
+              0
+            ],
+            [
+              "BEAN1",
+              0
+            ],
+            [
+              "RFC1",
+              0
+            ],
+            [
+              "C9orf72",
+              0
+            ]
+          ],
+          "genomic_str_table": true,
+          "locus_column_found": true,
+          "dna_columns": [
+            3
+          ],
+          "count_columns": [
+            6,
+            7,
+            8,
+            11,
+            12,
+            13,
+            15
+          ],
+          "regions_given": 51,
+          "regions_hit": 36
+        }
+      }
+    ]
+  },
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50168090022",
+  "i18n": {
+    "es": {
+      "plain_why": "La verificaci\u00f3n autom\u00e1tica fren\u00f3 porque `README.md` no incluye comandos copiables y `install.rst` usa un instalador remoto `choosenim`. En Ubuntu 22.04 con Bioconda y el cat\u00e1logo `data/hg38.STR_disease_loci.bed` incluido, corri\u00f3 de principio a fin.",
+      "without_preparation": "La verificaci\u00f3n autom\u00e1tica se detuvo antes de instalar porque `README.md` delega las instrucciones a `docs/source/install.rst`, donde la compilaci\u00f3n desde fuente descarga un script remoto (`choosenim/init.sh`) fuera del perfil autom\u00e1tico, y la ejecuci\u00f3n exige encadenar `strling extract` y `strling call`.",
+      "reason": "Instalando STRling v0.6.0 (`35c542d`) en Ubuntu 22.04 mediante Bioconda y ejecutando `strling extract` seguido de `strling call -l data/hg38.STR_disease_loci.bed` sobre el slice m\u00e9dico Illumina de GIAB NA12878 (`hg38`), gener\u00f3 una tabla v\u00e1lida de genotipos STR (`sample-genotype.txt`).",
+      "base": "Ubuntu 22.04 LTS (x86_64) con Miniforge Bioconda `strling=0.6.0` (documentado en `docs/source/install.rst`)",
+      "recommendations": [
+        "Agregar una secci\u00f3n Quick Start directamente en `README.md` con la instalaci\u00f3n v\u00eda Bioconda o binario est\u00e1tico y los dos pasos `strling extract` y `strling call`.",
+        "Documentar la opci\u00f3n `-l data/hg38.STR_disease_loci.bed` en `docs/source/run.rst` para consultar loci cl\u00ednicos conocidos en una sola muestra."
+      ]
+    },
+    "pt": {
+      "plain_why": "A verifica\u00e7\u00e3o autom\u00e1tica pausou porque o `README.md` n\u00e3o traz comandos diretos e `install.rst` usa um instalador remoto `choosenim`. No Ubuntu 22.04 com Bioconda e `data/hg38.STR_disease_loci.bed`, rodou de ponta a ponta.",
+      "without_preparation": "A verifica\u00e7\u00e3o autom\u00e1tica parou antes da instala\u00e7\u00e3o porque o `README.md` delega as instru\u00e7\u00f5es para `docs/source/install.rst`, onde a compila\u00e7\u00e3o usa um script remoto (`choosenim/init.sh`), e a execu\u00e7\u00e3o requer encadear `strling extract` e `strling call`.",
+      "reason": "Instalando o STRling v0.6.0 (`35c542d`) no Ubuntu 22.04 via Bioconda e executando `strling extract` seguido de `strling call -l data/hg38.STR_disease_loci.bed` no recorte m\u00e9dico Illumina GIAB NA12878 (`hg38`), produziu uma tabela v\u00e1lida de gen\u00f3tipos STR (`sample-genotype.txt`).",
+      "base": "Ubuntu 22.04 LTS (x86_64) com Miniforge Bioconda `strling=0.6.0` (documentado em `docs/source/install.rst`)",
+      "recommendations": [
+        "Incluir um Quick Start diretamente no `README.md` com a instala\u00e7\u00e3o via Bioconda ou bin\u00e1rio Linux e os comandos `strling extract` e `strling call`.",
+        "Documentar `-l data/hg38.STR_disease_loci.bed` em `docs/source/run.rst` para genotipagem direcionada de loci cl\u00ednicos."
+      ]
+    }
+  }
+}

@@ -1,0 +1,368 @@
+{
+  "schema": "strhub-verified/1",
+  "instrument": "curated",
+  "mode": "publish",
+  "generated": "2026-12-17T22:05:29+00:00",
+  "tool": {
+    "name": "lobstr-code",
+    "version": "v4.0.6",
+    "contact": "https://github.com/mgymrek/lobstr-code/issues"
+  },
+  "source": {
+    "repo": "https://github.com/mgymrek/lobstr-code",
+    "ref": "47da4cac554952f14a78bb4230d39efa1eaf8b0b",
+    "ref_resolved": "47da4cac554952f14a78bb4230d39efa1eaf8b0b",
+    "committed": "2016-07-01T18:57:21Z"
+  },
+  "environment": {
+    "os": [
+      "Ubuntu 22.04 LTS (x86_64 container, autotools + GCC 11 gnu++98 + Python 2.7 index builder)"
+    ],
+    "source": "prepared"
+  },
+  "preparation": {
+    "file": "lobstr-code.yml",
+    "dataset": "illumina-bam-hg38",
+    "installation": "strhub",
+    "base": "Ubuntu 22.04 LTS (x86_64) compiling unmodified `lobstr-code` v4.0.6 (`./reconf`, `./configure --disable-werror CXXFLAGS='-O2 -std=gnu++98'`, `make`) with `libboost-dev`, `libgsl-dev`, `libfftw3-dev`, `libcppunit-dev`, and Conda Python 2.7 (`pyfasta`, `bedtools`) for `lobstr_index.py` and `GetSTRInfo.py`",
+    "without_preparation": "Automated verification stopped before installation because `README` is a single line pointing to the retired domain `http://lobstr.teamerlich.org/`, `INSTALL` is generic GNU boilerplate, compiling from git enables `-Werror` under older C++11 rules (failing under GCC 11 C++17 defaults unless `CXXFLAGS='-std=gnu++11' --disable-werror` is passed), and `allelotype` requires building a custom BWT index and `strinfo.tab` via Python 2.7 `pyfasta` helper scripts.",
+    "why": [],
+    "steps": [
+      "apt-get update",
+      "apt-get install -y build-essential autoconf automake libtool pkg-config libfftw3-dev libboost-dev libcppunit-dev zlib1g-dev libgsl-dev bedtools",
+      "./reconf",
+      "CXXFLAGS='-O2 -std=gnu++98' ./configure --disable-werror",
+      "make -j2 && make install",
+      "python2.7 scripts/lobstr_index.py --str regions_trf.bed --ref hg38.fa --out_dir lobstr_idx",
+      "python2.7 scripts/GetSTRInfo.py regions_trf.bed hg38.fa > strinfo.tab"
+    ],
+    "run_cmd": "allelotype --command classify --bam /data/in/input.bam --noise_model models/illumina_v3.pcrfree --strinfo strinfo.tab --index-prefix lobstr_idx/lobSTR_ --out /data/out/sample",
+    "files": []
+  },
+  "recommendations": [
+    "Embed installation (`./reconf`, `./configure`, `make`) and `allelotype --command classify` usage instructions directly in `README` since `http://lobstr.teamerlich.org/` is no longer reachable.",
+    "Disable automatic `-Werror` on git checkouts or update C++17 incompatibilities (`std::auto_ptr` and dynamic exception specifications) in `configure.ac` and bundled `BamTools`, and migrate `scripts/lobstr_index.py` and `scripts/GetSTRInfo.py` from Python 2 (`pyfasta`) to Python 3 (`pysam` or `pyfaidx`)."
+  ],
+  "gates": {
+    "available": true,
+    "installs": true,
+    "runs": true,
+    "io": true,
+    "content": true
+  },
+  "level": "content",
+  "verdict": {
+    "code": "runs",
+    "title": "Runs in manual verification",
+    "basis": "gates",
+    "reason": "Compiled unmodified upstream `lobstr-code` v4.0.6 (`47da4ca`) on Ubuntu 22.04 with autotools (`CXXFLAGS='-O2 -std=gnu++98' ./configure --disable-werror`), `libboost-dev`, `libgsl-dev`, `libfftw3-dev`, `libcppunit-dev`, and Python 2.7 (`pyfasta`) index generation, then ran `allelotype --command classify` on GIAB NA12878 (`hg38`), producing a structurally valid VCF calling all 24 forensic STR loci.",
+    "readme_gaps": []
+  },
+  "run": {
+    "cmd": "allelotype --command classify --bam /data/in/input.bam --noise_model /work/models/illumina_v3.pcrfree --strinfo /tmp/lobstr_strinfo.tab --index-prefix /tmp/lobstr_idx/lobSTR_ --out /data/out/sample",
+    "cwd": ".",
+    "step_outcome": "success"
+  },
+  "datasets": [
+    {
+      "leg": "external",
+      "label": "External data",
+      "available": true,
+      "type": "illumina-bam-hg38",
+      "dataset": "Illumina BAM (hg38), NA12878 (autosomal, female)",
+      "io": true,
+      "content": true,
+      "passed": true
+    }
+  ],
+  "logs": {
+    "external": "lobstr-code.log-external.txt"
+  },
+  "terminals": {
+    "external": "lobstr-code.terminal-external.txt"
+  },
+  "certificate": {
+    "schema": "strhub-verified/certificate/1",
+    "label": "Manual verification: verified",
+    "reached": "Runs + Plausible output",
+    "summary": {
+      "purpose": "Independent manual verification of reproducible execution on unmodified upstream source.",
+      "result": "Compiled unmodified upstream `lobstr-code` v4.0.6 (`47da4ca`) on Ubuntu 22.04 with autotools (`CXXFLAGS='-O2 -std=gnu++98' ./configure --disable-werror`), `libboost-dev`, `libgsl-dev`, `libfftw3-dev`, `libcppunit-dev`, and Python 2.7 (`pyfasta`) index generation, then ran `allelotype --command classify` on GIAB NA12878 (`hg38`), producing a structurally valid VCF calling all 24 forensic STR loci.",
+      "reached": "Runs + Plausible output",
+      "why": "Automated verification paused because `README` contains only an external link to an offline website (`lobstr.teamerlich.org`) with no build or CLI usage blocks. On Ubuntu 22.04 with `gnu++98` autotools flags and `lobstr_index.py`/`GetSTRInfo.py` reference preparation, unmodified `allelotype` ran cleanly and called all 24 forensic STR loci.",
+      "scope": "Reproducible execution only; does not evaluate genotype concordance or forensic casework fitness.",
+      "not_evaluated": [
+        "Genotype accuracy",
+        "Concordance against truth",
+        "Forensic casework fitness"
+      ]
+    },
+    "conclusion": [
+      {
+        "title": "lobstr-code v4.0.6 executes end-to-end",
+        "body": "lobstr-code v4.0.6 ran to completion without code modifications in the prepared environment at unmodified upstream commit 47da4ca."
+      },
+      {
+        "title": "Output passes plausibility checks",
+        "body": "The run produced a structurally valid, non-empty VCF output containing 24 distinct recognizable STR loci; structural plausibility checks verify output format and locus presence, not genotype accuracy."
+      },
+      {
+        "title": "Verification used STRhub reference data",
+        "body": "Verification used open-access STRhub reference dataset Illumina BAM (hg38), NA12878 (autosomal, female) (illumina-bam-hg38)."
+      },
+      {
+        "title": "Repeatability of this manual run",
+        "body": "The pinned upstream commit, prepared environment description, exact commands executed, and sanitized terminal output recorded in this report document the procedure for independent reproduction."
+      }
+    ],
+    "out_of_scope": [
+      "Genotype accuracy and concordance",
+      "Forensic casework accreditation"
+    ],
+    "limitations": [
+      "Results apply exclusively to the exact Git commit SHA and manually prepared environment recorded in this report.",
+      "Single regional reference slice per input type; low-coverage warnings on sliced BAMs do not imply defects on whole-genome data.",
+      "Plausible Output checks verify structural format and recognizable STR loci, not biological genotype truth.",
+      "Verification is a point-in-time snapshot; upstream repository changes after this commit are not covered until re-verification.",
+      "No truth-set concordance, forensic casework validation, or regulatory compliance assessment was performed."
+    ],
+    "scope": {
+      "statement": "This report records a manual execution against the pinned upstream commit.",
+      "not": "It does not establish genotype accuracy or forensic casework fitness.",
+      "disclaimer": "Each result is a fixed, dated attestation verified on the tool's public repository at an immutable commit. It evaluates reproducible execution only, not genotype accuracy or forensic fitness."
+    }
+  },
+  "scope": "Manual verification of reproducible execution against unmodified upstream commit.",
+  "io_detail": {
+    "gate": "io",
+    "passed": true,
+    "outputs": [
+      {
+        "path": "*.vcf",
+        "format": "vcf",
+        "resolved": "sample.vcf",
+        "validation_profile": "strhub-vcf-structure/1",
+        "validation_status": "valid",
+        "records": 24,
+        "called_records": 24,
+        "uncalled_rows": 0,
+        "records_without_gt": 0,
+        "checks": {
+          "exists": true,
+          "non_empty": true,
+          "parses_as_vcf": true,
+          "min_records": true,
+          "has_called_genotypes": true
+        },
+        "passed": true
+      }
+    ]
+  },
+  "content_detail": {
+    "gate": "content",
+    "applicable": true,
+    "passed": true,
+    "outputs": [
+      {
+        "path": "*.vcf",
+        "resolved": "sample.vcf",
+        "mode": "auto",
+        "checks": {
+          "records_present": true,
+          "genotypes_called": true,
+          "given_loci_recognised": true
+        },
+        "stats": {
+          "rows": 24,
+          "header_row_dropped": false,
+          "malformed_rows": 0,
+          "dna_invalid_rows": 0,
+          "count_invalid_rows": 0,
+          "distinct_loci": 24,
+          "distinct_str_loci": 24,
+          "distinct_snp_markers": 0,
+          "loci": [
+            "CSF1PO",
+            "D10S1248",
+            "D12S391",
+            "D13S317",
+            "D16S539",
+            "D18S51",
+            "D19S433",
+            "D1S1656",
+            "D21S11",
+            "D22S1045",
+            "D2S1338",
+            "D2S441",
+            "D3S1358",
+            "D5S818",
+            "D6S1043",
+            "D7S820",
+            "D8S1179",
+            "FGA",
+            "PentaD",
+            "PentaE",
+            "SE33",
+            "TH01",
+            "TPOX",
+            "vWA"
+          ],
+          "str_loci": [
+            "CSF1PO",
+            "D10S1248",
+            "D12S391",
+            "D13S317",
+            "D16S539",
+            "D18S51",
+            "D19S433",
+            "D1S1656",
+            "D21S11",
+            "D22S1045",
+            "D2S1338",
+            "D2S441",
+            "D3S1358",
+            "D5S818",
+            "D6S1043",
+            "D7S820",
+            "D8S1179",
+            "FGA",
+            "PentaD",
+            "PentaE",
+            "SE33",
+            "TH01",
+            "TPOX",
+            "vWA"
+          ],
+          "snp_markers": [],
+          "total_reads": 1471,
+          "max_sequence_depth": 85,
+          "top_loci_by_depth": [
+            [
+              "D16S539",
+              85
+            ],
+            [
+              "TH01",
+              81
+            ],
+            [
+              "D22S1045",
+              81
+            ],
+            [
+              "D8S1179",
+              80
+            ],
+            [
+              "D2S441",
+              79
+            ],
+            [
+              "PentaE",
+              76
+            ],
+            [
+              "TPOX",
+              76
+            ],
+            [
+              "D6S1043",
+              75
+            ],
+            [
+              "D5S818",
+              74
+            ],
+            [
+              "vWA",
+              65
+            ],
+            [
+              "D13S317",
+              65
+            ],
+            [
+              "PentaD",
+              64
+            ],
+            [
+              "D1S1656",
+              62
+            ],
+            [
+              "D18S51",
+              61
+            ],
+            [
+              "D3S1358",
+              59
+            ],
+            [
+              "CSF1PO",
+              59
+            ],
+            [
+              "D7S820",
+              59
+            ],
+            [
+              "D19S433",
+              58
+            ],
+            [
+              "D12S391",
+              57
+            ],
+            [
+              "D10S1248",
+              55
+            ],
+            [
+              "FGA",
+              45
+            ],
+            [
+              "D2S1338",
+              37
+            ],
+            [
+              "SE33",
+              13
+            ],
+            [
+              "D21S11",
+              5
+            ]
+          ],
+          "called_genotypes": 24,
+          "regions_given": 24,
+          "regions_hit": 24,
+          "depth_source": "FORMAT/DP"
+        }
+      }
+    ]
+  },
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50168090022",
+  "i18n": {
+    "es": {
+      "plain_why": "La verificaci\u00f3n autom\u00e1tica fren\u00f3 porque `README` solo enlaza a un dominio ca\u00eddo (`lobstr.teamerlich.org`) sin comandos de instalaci\u00f3n ni ejecuci\u00f3n. En Ubuntu 22.04 con compilaci\u00f3n `gnu++98` y generaci\u00f3n del \u00edndice STR, `allelotype` corri\u00f3 sin cambios y genotip\u00f3 los 24 loci STR forenses.",
+      "without_preparation": "La verificaci\u00f3n autom\u00e1tica se detuvo porque `README` tiene una sola l\u00ednea hacia el sitio inactivo `http://lobstr.teamerlich.org/`, `INSTALL` es texto gen\u00e9rico GNU, compilar desde git activa `-Werror` bajo est\u00e1ndares pre-C++17 y `allelotype` exige construir primero un \u00edndice BWT y `strinfo.tab` con scripts en Python 2.7.",
+      "reason": "Compilando `lobstr-code` v4.0.6 (`47da4ca`) sin modificar c\u00f3digo en Ubuntu 22.04 con autotools (`CXXFLAGS='-O2 -std=gnu++98' ./configure --disable-werror`), librer\u00edas de sistema y los generadores de \u00edndice en Python 2.7 (`pyfasta`), `allelotype --command classify` corri\u00f3 de punta a punta sobre GIAB NA12878 (`hg38`) y gener\u00f3 un VCF estructuralmente v\u00e1lido con los 24 loci STR forenses.",
+      "base": "Ubuntu 22.04 LTS (x86_64) compilando `lobstr-code` v4.0.6 sin modificaciones (`./reconf`, `./configure --disable-werror CXXFLAGS='-O2 -std=gnu++98'`, `make`) con `libboost-dev`, `libgsl-dev`, `libfftw3-dev`, `libcppunit-dev` y Python 2.7 (`pyfasta`) para `lobstr_index.py` y `GetSTRInfo.py`",
+      "recommendations": [
+        "Incluir los comandos de compilaci\u00f3n (`./reconf`, `./configure`, `make`) y uso de `allelotype` directamente en `README` ya que `http://lobstr.teamerlich.org/` no est\u00e1 disponible.",
+        "Actualizar la compatibilidad con GCC 11 / C++17 y migrar `scripts/lobstr_index.py` y `scripts/GetSTRInfo.py` de Python 2 (`pyfasta`) a Python 3."
+      ]
+    },
+    "pt": {
+      "plain_why": "A verifica\u00e7\u00e3o autom\u00e1tica pausou porque o `README` aponta apenas para um site fora do ar (`lobstr.teamerlich.org`). No Ubuntu 22.04 com compila\u00e7\u00e3o `gnu++98` e prepara\u00e7\u00e3o do \u00edndice STR, o `allelotype` rodou sem altera\u00e7\u00f5es nos 24 loci STR forenses.",
+      "without_preparation": "A verifica\u00e7\u00e3o autom\u00e1tica parou porque o `README` cont\u00e9m apenas um link para o dom\u00ednio inativo `http://lobstr.teamerlich.org/`, `INSTALL` \u00e9 texto gen\u00e9rico da GNU, a compila\u00e7\u00e3o ativa `-Werror` incompat\u00edvel com padr\u00f5es C++17 do GCC 11 e o `allelotype` requer gerar \u00edndice BWT e `strinfo.tab` via scripts Python 2.7.",
+      "reason": "Compilando o `lobstr-code` v4.0.6 (`47da4ca`) sem altera\u00e7\u00f5es no Ubuntu 22.04 com autotools (`CXXFLAGS='-O2 -std=gnu++98' ./configure --disable-werror`), bibliotecas de sistema e scripts de indexa\u00e7\u00e3o em Python 2.7 (`pyfasta`), o `allelotype --command classify` rodou de ponta a ponta em GIAB NA12878 (`hg38`) e produziu um VCF v\u00e1lido com os 24 loci STR forenses.",
+      "base": "Ubuntu 22.04 LTS (x86_64) compilando `lobstr-code` v4.0.6 sem altera\u00e7\u00f5es (`./reconf`, `./configure --disable-werror CXXFLAGS='-O2 -std=gnu++98'`, `make`) com `libboost-dev`, `libgsl-dev`, `libfftw3-dev`, `libcppunit-dev` e Python 2.7 (`pyfasta`) para `lobstr_index.py` e `GetSTRInfo.py`",
+      "recommendations": [
+        "Documentar os comandos de compila\u00e7\u00e3o e de uso do `allelotype` diretamente no `README`.",
+        "Atualizar a compatibilidade com C++17 no GCC moderno e migrar `scripts/lobstr_index.py` e `scripts/GetSTRInfo.py` de Python 2 para Python 3."
+      ]
+    }
+  }
+}

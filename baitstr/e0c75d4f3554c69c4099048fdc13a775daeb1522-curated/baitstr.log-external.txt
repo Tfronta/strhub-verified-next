@@ -1,0 +1,3 @@
+Done processing /data/in/sample.fastq
+[0 s]	Processing read number 1: M03301:94:000000000-B5T8R:1:1101:10811:1767 1:N:0:5	TT	17	187	221	AA	17	130	164
+[1 s]	Processed 4997 reads.

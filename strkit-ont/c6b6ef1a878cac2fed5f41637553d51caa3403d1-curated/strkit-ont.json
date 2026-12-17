@@ -2,7 +2,7 @@
   "schema": "strhub-verified/1",
   "instrument": "curated",
   "mode": "publish",
-  "generated": "2026-11-24T17:10:16+00:00",
+  "generated": "2026-12-17T22:04:41+00:00",
   "tool": {
     "name": "strkit",
     "version": "v0.25.0",
@@ -16,27 +16,23 @@
   },
   "environment": {
     "os": [
-      "macOS arm64 (isolated Python 3.14 virtual environment)"
+      "Ubuntu 22.04 LTS (x86_64 container, Miniforge Python 3.12 virtualenv from unmodified commit c6b6ef1)"
     ],
     "source": "prepared"
   },
   "preparation": {
-    "file": "strkit-notes.yml",
+    "file": "strkit-ont.yml",
     "dataset": "ont-bam-hg38",
     "installation": "strhub",
-    "base": "Isolated Python 3.14 virtualenv with unmodified upstream STRkit v0.25.0 installed from source (`pip install .`)",
+    "base": "Ubuntu 22.04 LTS (x86_64) isolated Python 3.12 environment (`strkit` requires `python>=3.11`) with unmodified upstream STRkit v0.25.0 installed from source (`pip install .`)",
     "without_preparation": "Automated verification stopped before installation (`UNVERIFIED_INSUFFICIENT_DOCS`) because `README.md` only documents PyPI (`python -m pip install strkit`) and Docker (`ghcr.io/davidlougheed/strkit:latest`) installation rather than a copyable source install command (`pip install .`) for the cloned repository.",
-    "why": [
-      "The automated run stopped before installation (`UNVERIFIED_INSUFFICIENT_DOCS`) because `README.md` documents installing from PyPI (`python -m pip install strkit`) or running a prebuilt Docker image (`ghcr.io/davidlougheed/strkit:latest`), rather than a single copyable source-installation command (`pip install .`) targeting the cloned repository.",
-      "Additionally, `pyproject.toml` declares a local `[tool.uv.sources]` path (`../strkit_rust_ext/`) for workspace development, whereas standard `pip install .` resolves `strkit_rust_ext==0.30.1` cleanly from PyPI without requiring a sibling Rust checkout."
-    ],
+    "why": [],
     "steps": [
-      "Cloned `https://github.com/davidlougheed/strkit` and checked out commit `c6b6ef1a878cac2fed5f41637553d51caa3403d1` without modifying any tracked or untracked files.",
-      "Created an isolated Python 3.14 virtual environment and installed the checkout from source (`pip install /src/strkit`), which installed `strkit==0.25.0` together with the prebuilt `strkit_rust_ext==0.30.1` wheel, `pysam`, `scipy`, `scikit-learn`, `statsmodels`, and `parasail`.",
-      "Staged the indexed ONT R10 SUP CODIS BAM (`HG00113.codis.bam` + `.bai`), indexed `hg38.fa` (+ `.fai`), and STRhub's 4-column `motif.bed` catalog (20 CODIS loci) in `/data/in`.",
-      "Executed `strkit call` with `--realign --seed 183 --processes 4 --vcf /data/out/sample.vcf` and verified all 20/20 CODIS loci in the resulting VCF."
+      "python3 -m venv strkit-venv",
+      "source strkit-venv/bin/activate",
+      "pip install ."
     ],
-    "run_cmd": "strkit --version && strkit call /data/in/sample.bam --ref /data/in/hg38.fa --loci /data/in/motif.bed --vcf /data/out/sample.vcf --realign --seed 183 --processes 4",
+    "run_cmd": "strkit call /data/in/sample.bam --ref /data/in/hg38.fa --loci /data/in/motif.bed --vcf /data/out/sample.vcf --realign --seed 183 --processes 4",
     "files": []
   },
   "recommendations": [
@@ -59,7 +55,7 @@
     "readme_gaps": []
   },
   "run": {
-    "cmd": "strkit --version && strkit call /data/in/sample.bam --ref /data/in/hg38.fa --loci /data/in/motif.bed --vcf /data/out/sample.vcf --realign --seed 183 --processes 4",
+    "cmd": "strkit call /data/in/sample.bam --ref /data/in/hg38.fa --loci /data/in/motif.bed --vcf /data/out/sample.vcf --realign --seed 183 --processes 4",
     "cwd": ".",
     "step_outcome": "success"
   },
@@ -318,10 +314,12 @@
       }
     ]
   },
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50168090022",
   "i18n": {
     "es": {
       "plain_why": "STRkit v0.25.0 se instala limpiamente desde el repositorio fijado con `pip install .` y genotipifica los 20/20 loci CODIS del slice de referencia ONT R10 SUP sin modificar el c\u00f3digo fuente.",
       "without_preparation": "La verificaci\u00f3n autom\u00e1tica se detuvo antes de la instalaci\u00f3n (`UNVERIFIED_INSUFFICIENT_DOCS`) porque `README.md` solo documenta la instalaci\u00f3n v\u00eda PyPI (`python -m pip install strkit`) o Docker (`ghcr.io/davidlougheed/strkit:latest`), sin un comando copiable de instalaci\u00f3n desde el repositorio clonado (`pip install .`).",
+      "base": "Ubuntu 22.04 LTS (x86_64) con entorno aislado Python 3.12 (`strkit` requiere `python>=3.11`) e instalaci\u00f3n desde c\u00f3digo fuente inalterado de STRkit v0.25.0 (`pip install .`)",
       "recommendations": [
         "Agregar un bloque breve de instalaci\u00f3n desde el c\u00f3digo fuente en `README.md` (por ejemplo `python -m pip install .` tras clonar el repositorio) junto a las instrucciones de PyPI y Docker para que los verificadores autom\u00e1ticos y revisores puedan compilar directamente desde un commit fijado.",
         "Documentar un ejemplo m\u00ednimo autocontenido de `strkit call` sin cat\u00e1logos externos opcionales (`--incorporate-snvs` con dbSNP ni `--annotation-file` GFF3) para que nuevos usuarios y corridas autom\u00e1ticas puedan probar el caller solo con BAM, FASTA de referencia y BED de 4 columnas."
@@ -330,6 +328,7 @@
     "pt": {
       "plain_why": "STRkit v0.25.0 instala-se limpamente a partir do reposit\u00f3rio fixado via `pip install .` e genotipa todos os 20/20 loci CODIS no recorte de refer\u00eancia ONT R10 SUP sem modificar o c\u00f3digo-fonte.",
       "without_preparation": "A verifica\u00e7\u00e3o autom\u00e1tica parou antes da instala\u00e7\u00e3o (`UNVERIFIED_INSUFFICIENT_DOCS`) porque o `README.md` documenta apenas a instala\u00e7\u00e3o via PyPI (`python -m pip install strkit`) ou Docker (`ghcr.io/davidlougheed/strkit:latest`), sem um comando copi\u00e1vel de instala\u00e7\u00e3o a partir do reposit\u00f3rio clonado (`pip install .`).",
+      "base": "Ubuntu 22.04 LTS (x86_64) com ambiente isolado Python 3.12 (`strkit` requer `python>=3.11`) e instala\u00e7\u00e3o a partir do c\u00f3digo-fonte inalterado do STRkit v0.25.0 (`pip install .`)",
       "recommendations": [
         "Adicionar um bloco curto de instala\u00e7\u00e3o a partir do c\u00f3digo-fonte no `README.md` (por exemplo `python -m pip install .` ap\u00f3s clonar) ao lado das instru\u00e7\u00f5es de PyPI e Docker para que verificadores autom\u00e1ticos e revisores possam instalar diretamente de um commit fixado.",
         "Documentar um exemplo m\u00ednimo autocontido de `strkit call` sem cat\u00e1logos externos opcionais (`--incorporate-snvs` dbSNP e `--annotation-file` GFF3) para que novos usu\u00e1rios e execu\u00e7\u00f5es autom\u00e1ticas possam testar a ferramenta apenas com BAM, FASTA de refer\u00eancia e BED de 4 colunas."
