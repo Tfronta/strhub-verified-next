@@ -1,0 +1,1260 @@
+{
+  "schema": "strhub-verified/1",
+  "mode": "publish",
+  "tool": {
+    "name": "STRsensor",
+    "version": "v1.2.4",
+    "contact": "https://github.com/ChenHuaLab/STRsensor/issues"
+  },
+  "submission": {
+    "by": "third_party"
+  },
+  "source": {
+    "repo": "https://github.com/ChenHuaLab/STRsensor",
+    "ref": "ad62957ff9d50e4f3bbbf2eb00968564aeeb3544",
+    "ref_resolved": "ad62957ff9d50e4f3bbbf2eb00968564aeeb3544",
+    "committed": "2026-02-02T10:40:03Z"
+  },
+  "environment": {
+    "dockerfile": "Dockerfile",
+    "os": [
+      "ubuntu-22.04"
+    ],
+    "source": "generated"
+  },
+  "generated": "2026-12-17T12:32:01+00:00",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50053325833",
+  "run": {
+    "cmd": "../STRsensor-1.X -i Materials/BamList.txt -r Materials/STRLocus.txt -f Downloads/Reference/GRCh37.p13.genome.fa -o Result -s Materials/InStutter.txt -q Materials/InFreq.txt",
+    "cwd": ".",
+    "effective_cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; ../STRsensor-1.X -i Materials/BamList.txt -r Materials/STRLocus.txt -f Downloads/Reference/GRCh37.p13.genome.fa -o Result -s Materials/InStutter.txt -q Materials/InFreq.txt ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
+    "step_outcome": "skipped"
+  },
+  "instrument": "documented",
+  "recipe": {
+    "origin": "proposed"
+  },
+  "gates": {
+    "available": true,
+    "installs": false,
+    "runs": false,
+    "io": false,
+    "content": false
+  },
+  "input_contract": {},
+  "level": "available",
+  "io_detail": {},
+  "content_detail": {},
+  "example_detail": null,
+  "datasets": [
+    {
+      "leg": "external",
+      "label": "External data",
+      "available": false,
+      "type": null,
+      "dataset": null,
+      "io": false,
+      "content": false,
+      "passed": false
+    },
+    {
+      "leg": "example",
+      "label": "Tool's own example",
+      "available": false,
+      "io": false,
+      "content": null,
+      "passed": false,
+      "matches_expected": null,
+      "produced_count": null
+    }
+  ],
+  "scope": "Assessment of documented execution in the stated environment and output format. Concerns reproducible execution only; no claim of accuracy, casework fitness, or regulatory validation.",
+  "upstream": {
+    "checked": "2026-12-17T12:32:01+00:00",
+    "repo_exists": true,
+    "ref_exists": true,
+    "default_branch": "main",
+    "status": "identical",
+    "behind_by": 0
+  },
+  "evidence": [
+    {
+      "claim": "install_method",
+      "kind": "tree",
+      "path": "makefile",
+      "text": "make",
+      "url": "https://github.com/ChenHuaLab/STRsensor/blob/ad62957ff9d50e4f3bbbf2eb00968564aeeb3544/makefile"
+    },
+    {
+      "claim": "run_command",
+      "kind": "doc",
+      "path": "Example/README.md",
+      "line": 65,
+      "text": "../STRsensor-1.X",
+      "url": "https://github.com/ChenHuaLab/STRsensor/blob/ad62957ff9d50e4f3bbbf2eb00968564aeeb3544/Example/README.md#L65"
+    },
+    {
+      "claim": "example_data",
+      "kind": "tree",
+      "path": "Example/Data/Fastq/P4_R1.fq.gz",
+      "text": "fastq",
+      "url": "https://github.com/ChenHuaLab/STRsensor/blob/ad62957ff9d50e4f3bbbf2eb00968564aeeb3544/Example/Data/Fastq/P4_R1.fq.gz"
+    },
+    {
+      "claim": "example_data",
+      "kind": "tree",
+      "path": "Example/Data/Fastq/P66_R1.fq.gz",
+      "text": "fastq",
+      "url": "https://github.com/ChenHuaLab/STRsensor/blob/ad62957ff9d50e4f3bbbf2eb00968564aeeb3544/Example/Data/Fastq/P66_R1.fq.gz"
+    },
+    {
+      "claim": "example_data",
+      "kind": "tree",
+      "path": "Example/Data/Fastq/P2_R1.fq.gz",
+      "text": "fastq",
+      "url": "https://github.com/ChenHuaLab/STRsensor/blob/ad62957ff9d50e4f3bbbf2eb00968564aeeb3544/Example/Data/Fastq/P2_R1.fq.gz"
+    },
+    {
+      "claim": "example_data",
+      "kind": "tree",
+      "path": "Example/Data/Fastq/P74_R1.fq.gz",
+      "text": "fastq",
+      "url": "https://github.com/ChenHuaLab/STRsensor/blob/ad62957ff9d50e4f3bbbf2eb00968564aeeb3544/Example/Data/Fastq/P74_R1.fq.gz"
+    },
+    {
+      "claim": "example_data",
+      "kind": "tree",
+      "path": "Example/Data/Fastq/P11_R1.fq.gz",
+      "text": "fastq",
+      "url": "https://github.com/ChenHuaLab/STRsensor/blob/ad62957ff9d50e4f3bbbf2eb00968564aeeb3544/Example/Data/Fastq/P11_R1.fq.gz"
+    },
+    {
+      "claim": "documented_input",
+      "kind": "readme",
+      "path": "README.md",
+      "line": 23,
+      "text": "\u2502\u00a0\u00a0 \u251c\u2500\u2500 BamList.txt     // the BAM file path of each sample",
+      "url": "https://github.com/ChenHuaLab/STRsensor/blob/ad62957ff9d50e4f3bbbf2eb00968564aeeb3544/README.md#L23"
+    }
+  ],
+  "repo_test_data": {
+    "known": true,
+    "present": true,
+    "count": 40,
+    "examples": [
+      "Example/Data/Fastq/P4_R1.fq.gz",
+      "Example/Data/Fastq/P66_R1.fq.gz",
+      "Example/Data/Fastq/P2_R1.fq.gz",
+      "Example/Data/Fastq/P74_R1.fq.gz",
+      "Example/Data/Fastq/P11_R1.fq.gz"
+    ]
+  },
+  "caveats": {
+    "source": "detect_recipe",
+    "items": [
+      "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
+      "Run command: the one documented in Example/README.md (line 65), unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes.",
+      "Documentation mentions hg19/GRCh37 only; STRhub reference BAMs are hg38"
+    ]
+  },
+  "install_detail": {
+    "passed": false,
+    "diagnostics": [],
+    "faults": []
+  },
+  "procedure_review": {
+    "may_say_runs": false,
+    "status_code": "UNVERIFIED_INSUFFICIENT_DOCS",
+    "basis": "recipe",
+    "attribution": "strhub",
+    "blocker": "missing_input",
+    "reason": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed.",
+    "amendments": [
+      {
+        "code": "install_not_copyable",
+        "what": "An installation step enters a directory the commit does not hold (INSTALL, line 26: `cd STRsensor/htslib`)."
+      }
+    ],
+    "inferences": {
+      "install": {
+        "evidence_source": "repo_file:makefile",
+        "verified": false
+      },
+      "run_command": {
+        "evidence_source": "Example/README.md:L65-L71",
+        "verified": true,
+        "kind": "doc",
+        "path": "Example/README.md",
+        "document_sha256": "f1e7ef6d71f131281ac602848846567bc4790d79de40e4b0c815ca971a609582"
+      },
+      "output": {
+        "verified": true,
+        "kind": "doc",
+        "path": "README.md",
+        "line": 205,
+        "end_line": 205,
+        "document_sha256": "f5a536520d621beace61039e808bdab7b2c9c66c0b6dc4e3b18ab36b985f8653",
+        "evidence_source": "README.md:L205"
+      }
+    },
+    "unbacked_inferences": [
+      "install"
+    ],
+    "provenance": {
+      "from_upstream": {
+        "install": {
+          "method": "make",
+          "evidence_source": "repo_file:makefile"
+        },
+        "command": {
+          "value": "../STRsensor-1.X -i Materials/BamList.txt -r Materials/STRLocus.txt -f Downloads/Reference/GRCh37.p13.genome.fa -o Result -s Materials/InStutter.txt -q Materials/InFreq.txt",
+          "evidence_source": "Example/README.md:L65-L71"
+        },
+        "input_kind": {
+          "value": "bam",
+          "evidence_source": null
+        },
+        "supported_platforms": [],
+        "assembly": {
+          "declared": "hg19_only",
+          "evidence_source": "Example/README.md:L5"
+        },
+        "regions_schema": null,
+        "output_format": {
+          "glob": "**/*.t[sx][vt]",
+          "evidence_source": "README.md:L205"
+        }
+      },
+      "derived": {
+        "command_rewrites": [],
+        "regions_layout_binding": null,
+        "single_sample_adaptation": null
+      },
+      "harness_choices": {
+        "dataset": null,
+        "platform": null,
+        "assembly": {
+          "selected": null,
+          "basis": "incompatible",
+          "note": null
+        },
+        "regions_layout": null,
+        "base_environment": null
+      }
+    },
+    "install_method": "make",
+    "citable_install": false,
+    "input_type": null,
+    "output_glob": "**/*.t[sx][vt]",
+    "profile": "strhub-upstream-procedure/1",
+    "install_ready": false,
+    "example_ready": false,
+    "installation": {
+      "profile": "strhub-upstream-procedure/1",
+      "ready": false,
+      "method": "make",
+      "reason": "An installation step enters a directory the commit does not hold (INSTALL, line 26: `cd STRsensor/htslib`).",
+      "gap": "commit"
+    },
+    "command_review": {
+      "profile": "strhub-upstream-procedure/1",
+      "cited": "../STRsensor-1.X -i Materials/BamList.txt -r Materials/STRLocus.txt -f Downloads/Reference/GRCh37.p13.genome.fa -o Result -s Materials/InStutter.txt -q Materials/InFreq.txt",
+      "command": "../STRsensor-1.X -i Materials/BamList.txt -r Materials/STRLocus.txt -f Downloads/Reference/GRCh37.p13.genome.fa -o Result -s Materials/InStutter.txt -q Materials/InFreq.txt",
+      "substitutions": [],
+      "read_bindings": [],
+      "limitations": [],
+      "expected": "../STRsensor-1.X -i Materials/BamList.txt -r Materials/STRLocus.txt -f Downloads/Reference/GRCh37.p13.genome.fa -o Result -s Materials/InStutter.txt -q Materials/InFreq.txt",
+      "executed": "../STRsensor-1.X -i Materials/BamList.txt -r Materials/STRLocus.txt -f Downloads/Reference/GRCh37.p13.genome.fa -o Result -s Materials/InStutter.txt -q Materials/InFreq.txt",
+      "cited_sha256": "2538b86bba2b8c52cc084c43c1ff4b14738ce7f8bdefb51b72d584f34cd3791c",
+      "executed_sha256": "2538b86bba2b8c52cc084c43c1ff4b14738ce7f8bdefb51b72d584f34cd3791c",
+      "citations": [
+        {
+          "repo": "https://github.com/ChenHuaLab/STRsensor",
+          "ref": "ad62957ff9d50e4f3bbbf2eb00968564aeeb3544",
+          "path": "Example/README.md",
+          "line": 65,
+          "verified": true,
+          "end_line": 71,
+          "continued": true,
+          "document_sha256": "f1e7ef6d71f131281ac602848846567bc4790d79de40e4b0c815ca971a609582",
+          "command_sha256": "2538b86bba2b8c52cc084c43c1ff4b14738ce7f8bdefb51b72d584f34cd3791c"
+        }
+      ]
+    },
+    "manifest_sha256": "a3522c50dd3a034951dcfc32f939df20ac4e41cb9a72695b4062eb9c5c8248d0",
+    "evidence_sha256": "86d8e1efed3b4999ad9e48f3824e0283a33efb0058c34e18f8ce704fade9423a",
+    "evidence": {
+      "schema": "strhub-procedure-evidence/1",
+      "manifest": {
+        "caveats": {
+          "items": [
+            "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
+            "Run command: the one documented in Example/README.md (line 65), unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes.",
+            "Documentation mentions hg19/GRCh37 only; STRhub reference BAMs are hg38"
+          ],
+          "source": "detect_recipe"
+        },
+        "environment": {
+          "dockerfile": "Dockerfile",
+          "os": [
+            "ubuntu-22.04"
+          ],
+          "source": "generated"
+        },
+        "inputs": {},
+        "outputs": [
+          {
+            "format": "tsv",
+            "min_records": 1,
+            "path": "**/*.t[sx][vt]"
+          }
+        ],
+        "recipe": {
+          "origin": "proposed"
+        },
+        "report": {
+          "slug": "strsensor"
+        },
+        "run": {
+          "cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; ../STRsensor-1.X -i Materials/BamList.txt -r Materials/STRLocus.txt -f Downloads/Reference/GRCh37.p13.genome.fa -o Result -s Materials/InStutter.txt -q Materials/InFreq.txt ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
+          "timeout_minutes": 20
+        },
+        "source": {
+          "ref": "ad62957ff9d50e4f3bbbf2eb00968564aeeb3544",
+          "repo": "https://github.com/ChenHuaLab/STRsensor"
+        },
+        "submission": {
+          "by": "third_party"
+        },
+        "tool": {
+          "contact": "https://github.com/ChenHuaLab/STRsensor/issues",
+          "name": "STRsensor",
+          "version": "v1.2.4"
+        }
+      },
+      "proposal": {
+        "build": {
+          "also_published": null,
+          "asset": null,
+          "candidates": [
+            {
+              "file": "makefile",
+              "method": "make"
+            }
+          ],
+          "digest": null,
+          "dir": null,
+          "evidence_source": "repo_file:makefile",
+          "file": "makefile",
+          "image": null,
+          "method": "make",
+          "package": null,
+          "readme_install_lines": [],
+          "readme_line": null,
+          "spec_list": false,
+          "ssh_urls_in": [],
+          "tag": null,
+          "then": [],
+          "url": null
+        },
+        "commands": [
+          {
+            "cmd": "../STRsensor-1.X -i Materials/BamList.txt -r Materials/STRLocus.txt -f Downloads/Reference/GRCh37.p13.genome.fa -o Result -s Materials/InStutter.txt -q Materials/InFreq.txt",
+            "cohort_cmd": true,
+            "entry_point": false,
+            "evidence_source": "Example/README.md:L65",
+            "file": "Example/README.md",
+            "has_input_flag": true,
+            "has_output_flag": true,
+            "help_only": false,
+            "invokes": "STRsensor-1.X",
+            "line": 65,
+            "main_verb": false,
+            "multi_sample_reads": false,
+            "named_in_tree": true,
+            "needs_external_aux": false,
+            "origin": "repo",
+            "piped": false,
+            "rst": false,
+            "scratch_cwd": true,
+            "single_sample_reads": false,
+            "source_rank": 2,
+            "subcommand": null,
+            "synopsis": false
+          }
+        ],
+        "dockerfile": null,
+        "docs_read": [
+          {
+            "origin": "repo",
+            "path": "INSTALL"
+          },
+          {
+            "origin": "repo",
+            "path": "Example/README.md"
+          }
+        ],
+        "docs_text": "                        Building STRsensor (v1)\n                    ===============================\n\nNote\n============\nSTRsensor (v1) is specially designed for Linux system and it is an \nexecutable file that can be used directly on Linux platform (e.g. Centos, Ubuntu).\n\n\nRequirements\n============\n\nBuilding STRsensor requires the following programs:\n\n    GNU make\n    C compiler (e.g. gcc or clang)\n\n\nBuilding\n============\n\nYou can compile STRsensor by following the two steps:\n\n1) compile the htslib (v1.9)\n\n    cd STRsensor/htslib\n    ./configure --disable-bz2 --disable-lzma --disable-libcurl\n    make\n\n2) compile the STRsensor (v1)\n    cd STRsensor\n    make\n\nThe there will generate an executable file of STRsensor\n\n\nSTRsensor Usage Guide\n======================\n\n**Note**\n* The version (e.g. hg19 ) of reference genome must be exactly the same as the coordinate defined in the STR locus file. <br>\n* The chromosome (e.g. chr12) in reference genome must be exactly the same as defined in the STR locus file. <br>\n\n\n**Example**\n\n    Example/\n    \u251c\u2500\u2500 Data\n    \u2502\u00a0\u00a0 \u251c\u2500\u2500 Fastq     // simulated single-end fastq files\n    \u2502\u00a0\u00a0 \u2502\u00a0\u00a0 \u251c\u2500\u2500 P1_R1.fq.gz\n    \u2502\u00a0\u00a0 \u2502\u00a0\u00a0 \u251c\u2500\u2500 P2_R1.fq.gz\n    \u2502\u00a0\u00a0 \u2502\u00a0\u00a0 \u251c\u2500\u2500 P3_R1.fq.gz\n    \u2502\u00a0\u00a0 \u2502\u00a0\u00a0 \u2514\u2500\u2500 ...\n    \u2502\u00a0\u00a0 \u2514\u2500\u2500 Mapping   // align the fastq read to GRCH37 reference genome\n    \u2502\u00a0\u00a0  \u00a0\u00a0 \u251c\u2500\u2500 P1.bam\n    \u2502\u00a0\u00a0  \u00a0\u00a0 \u251c\u2500\u2500 P1.bam.bai\n    \u2502\u00a0\u00a0  \u00a0\u00a0 \u2514\u2500\u2500 ...\n    \u251c\u2500\u2500 Materials\n    \u2502\u00a0\u00a0 \u251c\u2500\u2500 BamList.txt     // the BAM file path of each sample\n    \u2502\u00a0\u00a0 \u251c\u2500\u2500 InFreq.txt      // input frequency parameters of each STR locus\n    \u2502\u00a0\u00a0 \u251c\u2500\u2500 InStutter.txt   // input stutter parameters of each STR locus\n    \u2502\u00a0\u00a0 \u2514\u2500\u2500 STRLocus.txt    // STR locus information (GRCH37 coordinate)\n    \u251c\u2500\u2500 Prog\n    \u2502\u00a0\u00a0 \u2514\u2500\u2500 Mapping.sh      // bash script used to align the fastq to reference\n    \u251c\u2500\u2500 README.md\n    \u2514\u2500\u2500 Result        // output directory contains allele information of each locus\n        \u251c\u2500\u2500 CSF1PO.txt\n        \u251c\u2500\u2500 D12S391.txt\n        \u251c\u2500\u2500 D13S317.txt\n        \u2514\u2500\u2500 ...\n\n**Processing**\n\n1. Dependence\n\n       (1) BWA (v0.7.17)\n       (2) samtools (v1.10)\n\n2. Preparation\n\n        # download reference genome\n        ftp://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_19/GRCh37.p13.genome.fa.gz\n\n        # build reference index\n        samtools faidx GRCh37.p13.genome.fa  --> GRCh37.p13.genome.fa.fai\n\n        # build mapping index\n        bwa index GRCh37.p13.genome.fa\n\n3. Mapping\n\n        # mapping (BWA is recommended)\n        bwa mem -M <GRCH37.p13.genome.fa> <In.fq.gz> | samtools view -bS | samtools sort -o <Out.bam>\n\n4. Running STRsensor\n\n        # Go to the Example folder\n        cd STRsensor/Example\n\n        # Run the following command\n        ../STRsensor-1.X\n            -i Materials/BamList.txt \n            -r Materials/STRLocus.txt \n            -f Downloads/Reference/GRCh37.p13.genome.fa \n            -o Result \n            -s Materials/InStutter.txt \n            -q Materials/InFreq.txt\n\n",
+        "evidence": [
+          {
+            "claim": "install_method",
+            "kind": "tree",
+            "path": "makefile",
+            "text": "make",
+            "url": "https://github.com/ChenHuaLab/STRsensor/blob/ad62957ff9d50e4f3bbbf2eb00968564aeeb3544/makefile"
+          },
+          {
+            "claim": "run_command",
+            "kind": "doc",
+            "line": 65,
+            "path": "Example/README.md",
+            "text": "../STRsensor-1.X",
+            "url": "https://github.com/ChenHuaLab/STRsensor/blob/ad62957ff9d50e4f3bbbf2eb00968564aeeb3544/Example/README.md#L65"
+          },
+          {
+            "claim": "example_data",
+            "kind": "tree",
+            "path": "Example/Data/Fastq/P4_R1.fq.gz",
+            "text": "fastq",
+            "url": "https://github.com/ChenHuaLab/STRsensor/blob/ad62957ff9d50e4f3bbbf2eb00968564aeeb3544/Example/Data/Fastq/P4_R1.fq.gz"
+          },
+          {
+            "claim": "example_data",
+            "kind": "tree",
+            "path": "Example/Data/Fastq/P66_R1.fq.gz",
+            "text": "fastq",
+            "url": "https://github.com/ChenHuaLab/STRsensor/blob/ad62957ff9d50e4f3bbbf2eb00968564aeeb3544/Example/Data/Fastq/P66_R1.fq.gz"
+          },
+          {
+            "claim": "example_data",
+            "kind": "tree",
+            "path": "Example/Data/Fastq/P2_R1.fq.gz",
+            "text": "fastq",
+            "url": "https://github.com/ChenHuaLab/STRsensor/blob/ad62957ff9d50e4f3bbbf2eb00968564aeeb3544/Example/Data/Fastq/P2_R1.fq.gz"
+          },
+          {
+            "claim": "example_data",
+            "kind": "tree",
+            "path": "Example/Data/Fastq/P74_R1.fq.gz",
+            "text": "fastq",
+            "url": "https://github.com/ChenHuaLab/STRsensor/blob/ad62957ff9d50e4f3bbbf2eb00968564aeeb3544/Example/Data/Fastq/P74_R1.fq.gz"
+          },
+          {
+            "claim": "example_data",
+            "kind": "tree",
+            "path": "Example/Data/Fastq/P11_R1.fq.gz",
+            "text": "fastq",
+            "url": "https://github.com/ChenHuaLab/STRsensor/blob/ad62957ff9d50e4f3bbbf2eb00968564aeeb3544/Example/Data/Fastq/P11_R1.fq.gz"
+          },
+          {
+            "claim": "documented_input",
+            "kind": "readme",
+            "line": 23,
+            "path": "README.md",
+            "text": "\u2502\u00a0\u00a0 \u251c\u2500\u2500 BamList.txt     // the BAM file path of each sample",
+            "url": "https://github.com/ChenHuaLab/STRsensor/blob/ad62957ff9d50e4f3bbbf2eb00968564aeeb3544/README.md#L23"
+          }
+        ],
+        "example": null,
+        "example_data": [
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P4_R1.fq.gz",
+            "size": 45054
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P66_R1.fq.gz",
+            "size": 45089
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P2_R1.fq.gz",
+            "size": 45091
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P74_R1.fq.gz",
+            "size": 45112
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P11_R1.fq.gz",
+            "size": 45132
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P80_R1.fq.gz",
+            "size": 45133
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P78_R1.fq.gz",
+            "size": 45134
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P96_R1.fq.gz",
+            "size": 45135
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P58_R1.fq.gz",
+            "size": 45138
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P49_R1.fq.gz",
+            "size": 45159
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P8_R1.fq.gz",
+            "size": 45165
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P45_R1.fq.gz",
+            "size": 45167
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P21_R1.fq.gz",
+            "size": 45176
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P12_R1.fq.gz",
+            "size": 45199
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P14_R1.fq.gz",
+            "size": 45203
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P54_R1.fq.gz",
+            "size": 45208
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P87_R1.fq.gz",
+            "size": 45215
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P22_R1.fq.gz",
+            "size": 45232
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P98_R1.fq.gz",
+            "size": 45240
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P99_R1.fq.gz",
+            "size": 45240
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P30_R1.fq.gz",
+            "size": 45242
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P70_R1.fq.gz",
+            "size": 45244
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P26_R1.fq.gz",
+            "size": 45245
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P64_R1.fq.gz",
+            "size": 45246
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P55_R1.fq.gz",
+            "size": 45247
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P41_R1.fq.gz",
+            "size": 45257
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P16_R1.fq.gz",
+            "size": 45266
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P73_R1.fq.gz",
+            "size": 45266
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P85_R1.fq.gz",
+            "size": 45268
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P60_R1.fq.gz",
+            "size": 45271
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P17_R1.fq.gz",
+            "size": 45283
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P63_R1.fq.gz",
+            "size": 45283
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P53_R1.fq.gz",
+            "size": 45287
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P57_R1.fq.gz",
+            "size": 45298
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P76_R1.fq.gz",
+            "size": 45298
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P65_R1.fq.gz",
+            "size": 45303
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P18_R1.fq.gz",
+            "size": 45304
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P50_R1.fq.gz",
+            "size": 45304
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P67_R1.fq.gz",
+            "size": 45318
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "Example/Data/Fastq/P24_R1.fq.gz",
+            "size": 45326
+          }
+        ],
+        "inferences": {
+          "build": "repo_file:makefile",
+          "example": null,
+          "input_type": "Example/README.md:L23",
+          "output": "README.md:L205",
+          "platform": null,
+          "regions": null,
+          "run_command": "Example/README.md:L65",
+          "single_sample_bams": null
+        },
+        "input_type": {
+          "assembly": {
+            "against_hg38": null,
+            "declared": "hg19_only",
+            "evidence_source": "Example/README.md:L5",
+            "hg19_evidence_source": "Example/README.md:L5",
+            "hg19_hits": 9,
+            "hg38_evidence_source": null,
+            "hg38_hits": 0,
+            "incompatible_with_hg38": true
+          },
+          "best": null,
+          "candidates": [],
+          "evidence_source": "Example/README.md:L23",
+          "how": "read",
+          "modality": null,
+          "modality_evidence_source": null,
+          "platform": null,
+          "platform_basis": null,
+          "platform_evidence_source": null,
+          "platform_how": "counted",
+          "signals": {
+            "bam": 9,
+            "ce": 0,
+            "fastq": 0,
+            "hg19": 9,
+            "hg38": 0,
+            "illumina": 0,
+            "long": 0,
+            "ont": 0,
+            "pacbio": 0,
+            "short": 3,
+            "snp": 0,
+            "ystr": 7
+          },
+          "statements": {
+            "against": [],
+            "determined": true,
+            "inputs": [
+              {
+                "kind": "bam",
+                "line": 23,
+                "text": "\u2502\u00a0\u00a0 \u251c\u2500\u2500 BamList.txt     // the BAM file path of each sample"
+              }
+            ],
+            "modality": [],
+            "platform": [],
+            "recommendation": null
+          },
+          "statements_file": "Example/README.md",
+          "supported_platforms": [],
+          "unsupported": {
+            "kinds": [
+              "cohort"
+            ],
+            "platform": null
+          },
+          "warnings": [
+            "Documentation mentions hg19/GRCh37 only; STRhub reference BAMs are hg38"
+          ]
+        },
+        "install_scripts": {},
+        "known_issues": [],
+        "limitations": [
+          "install_profile_unsupported",
+          "no_reference_dataset"
+        ],
+        "option_roles": [],
+        "output": {
+          "evidence_source": "README.md:L205",
+          "format": "tsv",
+          "signals": {
+            "csv": 0,
+            "json": 0,
+            "tsv": 26,
+            "vcf": 0
+          }
+        },
+        "packaging": {
+          "executables": [],
+          "packages": []
+        },
+        "readme": {
+          "gaps": [],
+          "name": "README.md",
+          "sufficient_to_attempt": true
+        },
+        "readme_name": "README.md",
+        "readme_text": "STRsensor\n=========================\nSTR allele-typing with both WGS dataset and multiplex deep sequencing dataset.\n\n\n__PROGRAM: STRsensor__<br>\n__VERSION: 1.2.3__<br>\n__PLATFORM: Linux__<br>\n__COMPILER: gcc-4.8.5__<br>\n__AUTHOR: xiaolong zhang__<br>\n__EMAIL: xiaolongzhang2015@163.com__<br>\n__DATE:   2020-10-28__<br>\n__UPDATE: 2025-07-13__<br>\n__DEPENDENCE__<br>\n* __GNU make and gcc__<br>\n\n\n\nDescription\n=========================\n* STRsensor is designed for typing of STR loci, which including forensic CODIS STR locus and user-specified STR locus. <br>\n* It is developed to work with both low-coverage WGS data and high-coverage target/amplicon sequencing data.\n* 'Cigar-based' and 'Kmer-based' matching algorithm are dperformed to extract enough alleles from spanning reads for final-allele determination.<br>\n* The Maximum Likelihood Estimation (MLE) is performed to quantify the effect of PCR stutter induced by polymerase slippages on STR typing.<br>\n* The Maximum A Posteriori estimation (MAP) is applied to obtain the most likely STR allele from the candidates.<br>\n\n\n\nBuilding\n=========================\n\nSee INSTALL for complete details.\n\n\nUsage\n========================\n\n      Options:\n            -h|--help             print help infomation\n\n      [Required]\n            -i|--infile     FILE   bam file list, one sample per line [.txt]\n            -r|--region     FILE   region file of the STR locus [.txt]\n            -f|--fasta      FILE   reference genome (must be same as the mapping process used) [.fa]\n            -o|--outpath    PATH   the path for output file\n\n      [Optional input parameters]\n            -s|--stutter    FILE   the stutter parameters file for each STR locus [.txt]\n            -q|--frequency  FILE   the frequency file for each STR locus on each potential allele [.txt]\n\n      [Optional output parameters]\n            -p|--params_out        output parameters learned by given samples (including\n                                   stutter and allele frequency)\n\n      [Optional filter rules]\n            -c|--min_prob   FLOAT  the minimal probability allowed to call an allele [0.00]\n            -n|--min_reads  INT    the minimum reads needed to genotype a STR locus for an individual [10]\n            -m|--mis_match  INT    the maximum mismatch(mismatch/insert/delete) bases allowed in both\n                                   3' and 5' flanking sequence [2]\n\n      [Optional]\n            -a|--allow_dup         duplication is allowed in target and amplicon sequencing, but not in WGS\n            -t|--threads    INT    the number of threads used [1]\n\n                          \n\nOption\n========================\n\n#### \\[-h|--help]\n      Print the help infomation\n\n#### \\[-i|--infile]\n      A text file (without header) contains the full path of each samples, one sample per line. \n      Each BAM file (*.bam) should have a corresponding index file (*.bam.bai)\n      e.g. \n            /home/xlzh/data/sample1.bam\n            /home/xlzh/data/sample2.bam\n            ...\n\n#### \\[-r|--region]\n      A text file (with header) contains the details of each STR locus.\n      e.g.\n            STRLocus  Chrom  Start     End       MotifLen  NotCountedBase  AsHaplotype\n            D19S433   chr19  30417142  30417205  4         8               No\n\n      [FIELDS]\n            1. STRLocus: the locus name of the STR\n            2. Chrom: the chromosome of the STR locus\n            3. Start: the start position in the reference genome (1-based)\n            4. End: the end position in the reference genome (1-based)\n            5. MotifLen: the motif length of the locus.\n            6. NotCountedBases: the number of bases should be excluded from the STR region\n            7. AsHaplotype: regard the STR locus as haplotype or not ('Yes' | 'No')\n\n      [NOTE]\n            For STR locus with two fragments, such as DYS385ab, the two fragments need to be \n            defined in two lines and ended with the identifier of lowercase character of \"a\" \n            and \"b\" (DYS385a and DYS385b).\n            e.g.\n                DYS385a  chrY  20801599  20801642  4  0  No\n                DYS385b  chrY  20842518  20842573  4  0  No\n\n#### \\[-f|--fasta]\n      Reference genome (FASTA), which should be the one used in sequence alignment.\n      e.g. GRCH37_hg19.fa\n\n#### \\[-o|--outpath]\n      The OUT_PATH for output files.\n      eg. /home/xlzh/result\n\n#### \\[-s|--stutter]\n      A text file (without header) contains the stutter parameters of each STR locus.\n      e.g.\n            DYS447  0.964309  0.007595  0.001781  0.002708  0.023607\n      \n      [FIELDS]\n            1. STRLocus:  the locus name of the STR\n            2. p_normal:  probability of NO STUTTER occured\n            3. p_add1:    probability of one repeat unit adds\n            4. p_add2:    probability of two repeat unit adds\n            5. p_remove2: probability of two repeat unit removes\n            6. p_remove1: probability of one repeat unit removes\n\n#### \\[-q|--frequency]\n      A text file (without header) contains the frequency distribution of each STR locus\n      e.g.\n            DYS437  14.0:0.645401  15.0:0.339763  16.0:0.005935  13.0:0.007418  17.0:0.001484\n\n      [FIELDS]\n            1. STRLocus: the locus name of the STR\n            2. allele1:frequency1\n            3. allele2:frequency2\n            ...\n\n#### \\[-p|--params_out]\n      Output the parameters (stutter and frequeny) learned from the given samples.\n\n      [Output]\n          File1: OUT_PATH/Stutter.txt\n          File2: OUT_PATH/Frequency.txt\n\n      [Rules]\n          1. parameters of the locus is not defined in stutter/frequency file\n             (set by '--stutter' and '--frequency' options)\n          2. the number of extracted alleles is greater than 100 for stutter evaluation\n          3. the number of given samples is greater than 20 for frequency evaluation\n      \n#### \\[-c|--min_prob]\n      The minimal probability allowed to call an allele.\n      Default: 0.0\n\n#### \\[-n|--min_reads]\n      The minimum number of spanning reads needed to genotype a STR locus for an individual.\n      Default: 10\n\n#### \\[-m|--mis_match]\n      The maximum number of mismatch (mismatch/insert/delete) bases allow in both 3' \n      and 5' flanking sequence.\n      Default: 2\n      \n#### \\[-a|--allow_dup]\n      Duplication is only recommended for amplicon/target sequencing dataset.\n      For WGS dataset, NOT recommend to set this option.\n\n#### \\[-t|--threads]\n      The number of threads used by STRsensor at run time.\n      Default: 1\n\n\nSTR Locus\n=========================\n**One Fake STR Locus**\n\n            5' flanks                       STR Region                          3' flanks\n        ++++++++++++++++++TCTATCTATCTATCTATCTA AACC TCTATCTATCTATCTATCTATCTA++++++++++++++++++\n                          |                    \\  /                        |\n                      STR_Start          Not_Counted_Bases              STR_End\n                      (149347)                                          (149394)\n\n\n**Locus.txt**\n\n    STRLocus<TAB>Chrom<TAB>Start<TAB>End<TAB>MotifLen<TAB>NotCountedBase<TAB>AsHaplotype\n    FakeSTR<TAB>chr2<TAB>149347<TAB>149394<TAB>4<TAB>4<TAB>No\n\n**Description**\n\n* The name of STRLocus should **NOT EXCEED 64** characters!\n* The 'STR_Start' is the start position (1-based) of STR region in the reference genome\n* The 'STR_End' is the end position (1-based) of STR region in the reference genome\n* The motif is 'TCTA', therefore, MotifLen = 4\n* The sequence of 'AACC' should be excluded from allele determination, therefore, NotCountedBases = 4\n* The FakeSTR belong to chromosome 2, therefore, AsHaplotype = 'No'\n\n\n\nOutput\n=========================\nAll the files generated by STRsensor will be output to **OUT_PATH** folder<br>\ne.g.<br>\n\n    --outpath /home/xlzh/result\n\n(1) Stutter.txt & Frequency.txt (if '--params_out' is given)\n* The **FILE FORMAT** is exactly the same as described in the options of '--stutter' and '--frequency'. <br><br>\n\n(2) LOCUS_NAME.txt <br> \n* Example: DYS19.txt\n\n      #Locus  DYS19\n      #Position       chrY:9521989-9522052\n      #MotifLength    4\n      #IsHaplotype    Yes\n      #MinimalReads   30\n      #MinimalProbability     0.99\n      #CandidateAllele        13.0:0.033794,14.0:0.205837,15.0:0.491551,16.0:0.205837,17.0:0.061444,18.0:0.001536\n      #StutterParams  d_2:0.004609,d_1:0.068775,n:0.920281,u_1:0.005676,u_2:0.000660\n      #Sample Allele  Probability     TotalReads      ValidReads      SpanReads       AlleleList\n      Sample_25.bam   15.0    1.000000        2548    2506    2290    15.0:2108,14.0:151,16.0:21,13.0:6,17.0:3,10.0:1\n      Sample_65.bam   15.0    1.000000        3274    3253    3154    15.0:2912,14.0:212,16.0:18,13.0:12\n      Sample_82.bam   17.0    1.000000        2776    2766    2679    17.0:2424,16.0:210,18.0:26,15.0:16,14.0:2,13.0:1\n\n* Description and Fields\n\n      [Description]\n            Allele information for each individual at the locus, one sample per line\n\n      [StutterParams]\n            d_2: probability of two repeat unit removes\n            d_1: probability of one repeat unit removes\n              n: probability of NO STUTTER occured\n            u_1: probability of one repeat unit adds\n            u_2: probability of two repeat unit adds\n\n      [Fields]\n            1. Sample: sample name that extracted from sample's path\n            2. Allele: allele that determined by STRsensor\n            3. Probability: the probability of the allele [0.0 ~ 1.0]\n            4. TotalReads: the total number of reads that have overlap with STR region\n            5. ValidReads: the number of reads that passed the filter rules\n            6. SpanReads: the number of reads that fully span the entire STR region\n            7. AlleleList: extracted allele and its corresponding number \n\nCitation\n=========================\nPlease cite the following article if you find STRsensor is useful to you:\n* Xiaolong Zhang, Xianchao Ji, Lingxiang Wang, Lianjiang Chi, Chengtao Li, Shaoqing Wen, Hua Chen, STRsensor: a computationally efficient method for STR allele-typing from massively parallel sequencing data, Briefings in Bioinformatics, Volume 26, Issue 1, January 2025, bbae637, https://doi.org/10.1093/bib/bbae637\n",
+        "ref": "ad62957ff9d50e4f3bbbf2eb00968564aeeb3544",
+        "regions": {
+          "ambiguous": false,
+          "candidates": [],
+          "end_line": null,
+          "evidence_source": null,
+          "file": null,
+          "format": null,
+          "line": null,
+          "text": null
+        },
+        "registry": {
+          "bioconda": {},
+          "documented": []
+        },
+        "remote_requirements": {},
+        "repo": "https://github.com/ChenHuaLab/STRsensor",
+        "schema": "strhub-verified/recipe-proposal/1",
+        "single_sample_bams": {
+          "allowed": false,
+          "evidence_source": null,
+          "file": null,
+          "line": null,
+          "multi_sample_required": false,
+          "paired_flags": [],
+          "text": null
+        },
+        "source_documents": [
+          {
+            "file": "README.md",
+            "origin": "readme",
+            "text": "STRsensor\n=========================\nSTR allele-typing with both WGS dataset and multiplex deep sequencing dataset.\n\n\n__PROGRAM: STRsensor__<br>\n__VERSION: 1.2.3__<br>\n__PLATFORM: Linux__<br>\n__COMPILER: gcc-4.8.5__<br>\n__AUTHOR: xiaolong zhang__<br>\n__EMAIL: xiaolongzhang2015@163.com__<br>\n__DATE:   2020-10-28__<br>\n__UPDATE: 2025-07-13__<br>\n__DEPENDENCE__<br>\n* __GNU make and gcc__<br>\n\n\n\nDescription\n=========================\n* STRsensor is designed for typing of STR loci, which including forensic CODIS STR locus and user-specified STR locus. <br>\n* It is developed to work with both low-coverage WGS data and high-coverage target/amplicon sequencing data.\n* 'Cigar-based' and 'Kmer-based' matching algorithm are dperformed to extract enough alleles from spanning reads for final-allele determination.<br>\n* The Maximum Likelihood Estimation (MLE) is performed to quantify the effect of PCR stutter induced by polymerase slippages on STR typing.<br>\n* The Maximum A Posteriori estimation (MAP) is applied to obtain the most likely STR allele from the candidates.<br>\n\n\n\nBuilding\n=========================\n\nSee INSTALL for complete details.\n\n\nUsage\n========================\n\n      Options:\n            -h|--help             print help infomation\n\n      [Required]\n            -i|--infile     FILE   bam file list, one sample per line [.txt]\n            -r|--region     FILE   region file of the STR locus [.txt]\n            -f|--fasta      FILE   reference genome (must be same as the mapping process used) [.fa]\n            -o|--outpath    PATH   the path for output file\n\n      [Optional input parameters]\n            -s|--stutter    FILE   the stutter parameters file for each STR locus [.txt]\n            -q|--frequency  FILE   the frequency file for each STR locus on each potential allele [.txt]\n\n      [Optional output parameters]\n            -p|--params_out        output parameters learned by given samples (including\n                                   stutter and allele frequency)\n\n      [Optional filter rules]\n            -c|--min_prob   FLOAT  the minimal probability allowed to call an allele [0.00]\n            -n|--min_reads  INT    the minimum reads needed to genotype a STR locus for an individual [10]\n            -m|--mis_match  INT    the maximum mismatch(mismatch/insert/delete) bases allowed in both\n                                   3' and 5' flanking sequence [2]\n\n      [Optional]\n            -a|--allow_dup         duplication is allowed in target and amplicon sequencing, but not in WGS\n            -t|--threads    INT    the number of threads used [1]\n\n                          \n\nOption\n========================\n\n#### \\[-h|--help]\n      Print the help infomation\n\n#### \\[-i|--infile]\n      A text file (without header) contains the full path of each samples, one sample per line. \n      Each BAM file (*.bam) should have a corresponding index file (*.bam.bai)\n      e.g. \n            /home/xlzh/data/sample1.bam\n            /home/xlzh/data/sample2.bam\n            ...\n\n#### \\[-r|--region]\n      A text file (with header) contains the details of each STR locus.\n      e.g.\n            STRLocus  Chrom  Start     End       MotifLen  NotCountedBase  AsHaplotype\n            D19S433   chr19  30417142  30417205  4         8               No\n\n      [FIELDS]\n            1. STRLocus: the locus name of the STR\n            2. Chrom: the chromosome of the STR locus\n            3. Start: the start position in the reference genome (1-based)\n            4. End: the end position in the reference genome (1-based)\n            5. MotifLen: the motif length of the locus.\n            6. NotCountedBases: the number of bases should be excluded from the STR region\n            7. AsHaplotype: regard the STR locus as haplotype or not ('Yes' | 'No')\n\n      [NOTE]\n            For STR locus with two fragments, such as DYS385ab, the two fragments need to be \n            defined in two lines and ended with the identifier of lowercase character of \"a\" \n            and \"b\" (DYS385a and DYS385b).\n            e.g.\n                DYS385a  chrY  20801599  20801642  4  0  No\n                DYS385b  chrY  20842518  20842573  4  0  No\n\n#### \\[-f|--fasta]\n      Reference genome (FASTA), which should be the one used in sequence alignment.\n      e.g. GRCH37_hg19.fa\n\n#### \\[-o|--outpath]\n      The OUT_PATH for output files.\n      eg. /home/xlzh/result\n\n#### \\[-s|--stutter]\n      A text file (without header) contains the stutter parameters of each STR locus.\n      e.g.\n            DYS447  0.964309  0.007595  0.001781  0.002708  0.023607\n      \n      [FIELDS]\n            1. STRLocus:  the locus name of the STR\n            2. p_normal:  probability of NO STUTTER occured\n            3. p_add1:    probability of one repeat unit adds\n            4. p_add2:    probability of two repeat unit adds\n            5. p_remove2: probability of two repeat unit removes\n            6. p_remove1: probability of one repeat unit removes\n\n#### \\[-q|--frequency]\n      A text file (without header) contains the frequency distribution of each STR locus\n      e.g.\n            DYS437  14.0:0.645401  15.0:0.339763  16.0:0.005935  13.0:0.007418  17.0:0.001484\n\n      [FIELDS]\n            1. STRLocus: the locus name of the STR\n            2. allele1:frequency1\n            3. allele2:frequency2\n            ...\n\n#### \\[-p|--params_out]\n      Output the parameters (stutter and frequeny) learned from the given samples.\n\n      [Output]\n          File1: OUT_PATH/Stutter.txt\n          File2: OUT_PATH/Frequency.txt\n\n      [Rules]\n          1. parameters of the locus is not defined in stutter/frequency file\n             (set by '--stutter' and '--frequency' options)\n          2. the number of extracted alleles is greater than 100 for stutter evaluation\n          3. the number of given samples is greater than 20 for frequency evaluation\n      \n#### \\[-c|--min_prob]\n      The minimal probability allowed to call an allele.\n      Default: 0.0\n\n#### \\[-n|--min_reads]\n      The minimum number of spanning reads needed to genotype a STR locus for an individual.\n      Default: 10\n\n#### \\[-m|--mis_match]\n      The maximum number of mismatch (mismatch/insert/delete) bases allow in both 3' \n      and 5' flanking sequence.\n      Default: 2\n      \n#### \\[-a|--allow_dup]\n      Duplication is only recommended for amplicon/target sequencing dataset.\n      For WGS dataset, NOT recommend to set this option.\n\n#### \\[-t|--threads]\n      The number of threads used by STRsensor at run time.\n      Default: 1\n\n\nSTR Locus\n=========================\n**One Fake STR Locus**\n\n            5' flanks                       STR Region                          3' flanks\n        ++++++++++++++++++TCTATCTATCTATCTATCTA AACC TCTATCTATCTATCTATCTATCTA++++++++++++++++++\n                          |                    \\  /                        |\n                      STR_Start          Not_Counted_Bases              STR_End\n                      (149347)                                          (149394)\n\n\n**Locus.txt**\n\n    STRLocus<TAB>Chrom<TAB>Start<TAB>End<TAB>MotifLen<TAB>NotCountedBase<TAB>AsHaplotype\n    FakeSTR<TAB>chr2<TAB>149347<TAB>149394<TAB>4<TAB>4<TAB>No\n\n**Description**\n\n* The name of STRLocus should **NOT EXCEED 64** characters!\n* The 'STR_Start' is the start position (1-based) of STR region in the reference genome\n* The 'STR_End' is the end position (1-based) of STR region in the reference genome\n* The motif is 'TCTA', therefore, MotifLen = 4\n* The sequence of 'AACC' should be excluded from allele determination, therefore, NotCountedBases = 4\n* The FakeSTR belong to chromosome 2, therefore, AsHaplotype = 'No'\n\n\n\nOutput\n=========================\nAll the files generated by STRsensor will be output to **OUT_PATH** folder<br>\ne.g.<br>\n\n    --outpath /home/xlzh/result\n\n(1) Stutter.txt & Frequency.txt (if '--params_out' is given)\n* The **FILE FORMAT** is exactly the same as described in the options of '--stutter' and '--frequency'. <br><br>\n\n(2) LOCUS_NAME.txt <br> \n* Example: DYS19.txt\n\n      #Locus  DYS19\n      #Position       chrY:9521989-9522052\n      #MotifLength    4\n      #IsHaplotype    Yes\n      #MinimalReads   30\n      #MinimalProbability     0.99\n      #CandidateAllele        13.0:0.033794,14.0:0.205837,15.0:0.491551,16.0:0.205837,17.0:0.061444,18.0:0.001536\n      #StutterParams  d_2:0.004609,d_1:0.068775,n:0.920281,u_1:0.005676,u_2:0.000660\n      #Sample Allele  Probability     TotalReads      ValidReads      SpanReads       AlleleList\n      Sample_25.bam   15.0    1.000000        2548    2506    2290    15.0:2108,14.0:151,16.0:21,13.0:6,17.0:3,10.0:1\n      Sample_65.bam   15.0    1.000000        3274    3253    3154    15.0:2912,14.0:212,16.0:18,13.0:12\n      Sample_82.bam   17.0    1.000000        2776    2766    2679    17.0:2424,16.0:210,18.0:26,15.0:16,14.0:2,13.0:1\n\n* Description and Fields\n\n      [Description]\n            Allele information for each individual at the locus, one sample per line\n\n      [StutterParams]\n            d_2: probability of two repeat unit removes\n            d_1: probability of one repeat unit removes\n              n: probability of NO STUTTER occured\n            u_1: probability of one repeat unit adds\n            u_2: probability of two repeat unit adds\n\n      [Fields]\n            1. Sample: sample name that extracted from sample's path\n            2. Allele: allele that determined by STRsensor\n            3. Probability: the probability of the allele [0.0 ~ 1.0]\n            4. TotalReads: the total number of reads that have overlap with STR region\n            5. ValidReads: the number of reads that passed the filter rules\n            6. SpanReads: the number of reads that fully span the entire STR region\n            7. AlleleList: extracted allele and its corresponding number \n\nCitation\n=========================\nPlease cite the following article if you find STRsensor is useful to you:\n* Xiaolong Zhang, Xianchao Ji, Lingxiang Wang, Lianjiang Chi, Chengtao Li, Shaoqing Wen, Hua Chen, STRsensor: a computationally efficient method for STR allele-typing from massively parallel sequencing data, Briefings in Bioinformatics, Volume 26, Issue 1, January 2025, bbae637, https://doi.org/10.1093/bib/bbae637\n"
+          },
+          {
+            "file": "INSTALL",
+            "origin": "repo",
+            "text": "                        Building STRsensor (v1)\n                    ===============================\n\nNote\n============\nSTRsensor (v1) is specially designed for Linux system and it is an \nexecutable file that can be used directly on Linux platform (e.g. Centos, Ubuntu).\n\n\nRequirements\n============\n\nBuilding STRsensor requires the following programs:\n\n    GNU make\n    C compiler (e.g. gcc or clang)\n\n\nBuilding\n============\n\nYou can compile STRsensor by following the two steps:\n\n1) compile the htslib (v1.9)\n\n    cd STRsensor/htslib\n    ./configure --disable-bz2 --disable-lzma --disable-libcurl\n    make\n\n2) compile the STRsensor (v1)\n    cd STRsensor\n    make\n\nThe there will generate an executable file of STRsensor\n\n"
+          },
+          {
+            "file": "Example/README.md",
+            "origin": "repo",
+            "text": "STRsensor Usage Guide\n======================\n\n**Note**\n* The version (e.g. hg19 ) of reference genome must be exactly the same as the coordinate defined in the STR locus file. <br>\n* The chromosome (e.g. chr12) in reference genome must be exactly the same as defined in the STR locus file. <br>\n\n\n**Example**\n\n    Example/\n    \u251c\u2500\u2500 Data\n    \u2502\u00a0\u00a0 \u251c\u2500\u2500 Fastq     // simulated single-end fastq files\n    \u2502\u00a0\u00a0 \u2502\u00a0\u00a0 \u251c\u2500\u2500 P1_R1.fq.gz\n    \u2502\u00a0\u00a0 \u2502\u00a0\u00a0 \u251c\u2500\u2500 P2_R1.fq.gz\n    \u2502\u00a0\u00a0 \u2502\u00a0\u00a0 \u251c\u2500\u2500 P3_R1.fq.gz\n    \u2502\u00a0\u00a0 \u2502\u00a0\u00a0 \u2514\u2500\u2500 ...\n    \u2502\u00a0\u00a0 \u2514\u2500\u2500 Mapping   // align the fastq read to GRCH37 reference genome\n    \u2502\u00a0\u00a0  \u00a0\u00a0 \u251c\u2500\u2500 P1.bam\n    \u2502\u00a0\u00a0  \u00a0\u00a0 \u251c\u2500\u2500 P1.bam.bai\n    \u2502\u00a0\u00a0  \u00a0\u00a0 \u2514\u2500\u2500 ...\n    \u251c\u2500\u2500 Materials\n    \u2502\u00a0\u00a0 \u251c\u2500\u2500 BamList.txt     // the BAM file path of each sample\n    \u2502\u00a0\u00a0 \u251c\u2500\u2500 InFreq.txt      // input frequency parameters of each STR locus\n    \u2502\u00a0\u00a0 \u251c\u2500\u2500 InStutter.txt   // input stutter parameters of each STR locus\n    \u2502\u00a0\u00a0 \u2514\u2500\u2500 STRLocus.txt    // STR locus information (GRCH37 coordinate)\n    \u251c\u2500\u2500 Prog\n    \u2502\u00a0\u00a0 \u2514\u2500\u2500 Mapping.sh      // bash script used to align the fastq to reference\n    \u251c\u2500\u2500 README.md\n    \u2514\u2500\u2500 Result        // output directory contains allele information of each locus\n        \u251c\u2500\u2500 CSF1PO.txt\n        \u251c\u2500\u2500 D12S391.txt\n        \u251c\u2500\u2500 D13S317.txt\n        \u2514\u2500\u2500 ...\n\n**Processing**\n\n1. Dependence\n\n       (1) BWA (v0.7.17)\n       (2) samtools (v1.10)\n\n2. Preparation\n\n        # download reference genome\n        ftp://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_19/GRCh37.p13.genome.fa.gz\n\n        # build reference index\n        samtools faidx GRCh37.p13.genome.fa  --> GRCh37.p13.genome.fa.fai\n\n        # build mapping index\n        bwa index GRCh37.p13.genome.fa\n\n3. Mapping\n\n        # mapping (BWA is recommended)\n        bwa mem -M <GRCH37.p13.genome.fa> <In.fq.gz> | samtools view -bS | samtools sort -o <Out.bam>\n\n4. Running STRsensor\n\n        # Go to the Example folder\n        cd STRsensor/Example\n\n        # Run the following command\n        ../STRsensor-1.X\n            -i Materials/BamList.txt \n            -r Materials/STRLocus.txt \n            -f Downloads/Reference/GRCh37.p13.genome.fa \n            -o Result \n            -s Materials/InStutter.txt \n            -q Materials/InFreq.txt\n\n"
+          }
+        ],
+        "tool_names": [
+          "LICENSE",
+          "Mapping",
+          "Mapping.sh",
+          "ResultParse",
+          "ResultParse.py",
+          "STRSimulatorV4.1",
+          "STRSimulatorV4.1.py",
+          "STRsensor",
+          "strsensor"
+        ],
+        "tree_paths": [
+          "Example/.DS_Store",
+          "Example/Data/.DS_Store",
+          "Example/Data/Fastq/P100_R1.fq.gz",
+          "Example/Data/Fastq/P10_R1.fq.gz",
+          "Example/Data/Fastq/P11_R1.fq.gz",
+          "Example/Data/Fastq/P12_R1.fq.gz",
+          "Example/Data/Fastq/P13_R1.fq.gz",
+          "Example/Data/Fastq/P14_R1.fq.gz",
+          "Example/Data/Fastq/P15_R1.fq.gz",
+          "Example/Data/Fastq/P16_R1.fq.gz",
+          "Example/Data/Fastq/P17_R1.fq.gz",
+          "Example/Data/Fastq/P18_R1.fq.gz",
+          "Example/Data/Fastq/P19_R1.fq.gz",
+          "Example/Data/Fastq/P1_R1.fq.gz",
+          "Example/Data/Fastq/P20_R1.fq.gz",
+          "Example/Data/Fastq/P21_R1.fq.gz",
+          "Example/Data/Fastq/P22_R1.fq.gz",
+          "Example/Data/Fastq/P23_R1.fq.gz",
+          "Example/Data/Fastq/P24_R1.fq.gz",
+          "Example/Data/Fastq/P25_R1.fq.gz",
+          "Example/Data/Fastq/P26_R1.fq.gz",
+          "Example/Data/Fastq/P27_R1.fq.gz",
+          "Example/Data/Fastq/P28_R1.fq.gz",
+          "Example/Data/Fastq/P29_R1.fq.gz",
+          "Example/Data/Fastq/P2_R1.fq.gz",
+          "Example/Data/Fastq/P30_R1.fq.gz",
+          "Example/Data/Fastq/P31_R1.fq.gz",
+          "Example/Data/Fastq/P32_R1.fq.gz",
+          "Example/Data/Fastq/P33_R1.fq.gz",
+          "Example/Data/Fastq/P34_R1.fq.gz",
+          "Example/Data/Fastq/P35_R1.fq.gz",
+          "Example/Data/Fastq/P36_R1.fq.gz",
+          "Example/Data/Fastq/P37_R1.fq.gz",
+          "Example/Data/Fastq/P38_R1.fq.gz",
+          "Example/Data/Fastq/P39_R1.fq.gz",
+          "Example/Data/Fastq/P3_R1.fq.gz",
+          "Example/Data/Fastq/P40_R1.fq.gz",
+          "Example/Data/Fastq/P41_R1.fq.gz",
+          "Example/Data/Fastq/P42_R1.fq.gz",
+          "Example/Data/Fastq/P43_R1.fq.gz",
+          "Example/Data/Fastq/P44_R1.fq.gz",
+          "Example/Data/Fastq/P45_R1.fq.gz",
+          "Example/Data/Fastq/P46_R1.fq.gz",
+          "Example/Data/Fastq/P47_R1.fq.gz",
+          "Example/Data/Fastq/P48_R1.fq.gz",
+          "Example/Data/Fastq/P49_R1.fq.gz",
+          "Example/Data/Fastq/P4_R1.fq.gz",
+          "Example/Data/Fastq/P50_R1.fq.gz",
+          "Example/Data/Fastq/P51_R1.fq.gz",
+          "Example/Data/Fastq/P52_R1.fq.gz",
+          "Example/Data/Fastq/P53_R1.fq.gz",
+          "Example/Data/Fastq/P54_R1.fq.gz",
+          "Example/Data/Fastq/P55_R1.fq.gz",
+          "Example/Data/Fastq/P56_R1.fq.gz",
+          "Example/Data/Fastq/P57_R1.fq.gz",
+          "Example/Data/Fastq/P58_R1.fq.gz",
+          "Example/Data/Fastq/P59_R1.fq.gz",
+          "Example/Data/Fastq/P5_R1.fq.gz",
+          "Example/Data/Fastq/P60_R1.fq.gz",
+          "Example/Data/Fastq/P61_R1.fq.gz",
+          "Example/Data/Fastq/P62_R1.fq.gz",
+          "Example/Data/Fastq/P63_R1.fq.gz",
+          "Example/Data/Fastq/P64_R1.fq.gz",
+          "Example/Data/Fastq/P65_R1.fq.gz",
+          "Example/Data/Fastq/P66_R1.fq.gz",
+          "Example/Data/Fastq/P67_R1.fq.gz",
+          "Example/Data/Fastq/P68_R1.fq.gz",
+          "Example/Data/Fastq/P69_R1.fq.gz",
+          "Example/Data/Fastq/P6_R1.fq.gz",
+          "Example/Data/Fastq/P70_R1.fq.gz",
+          "Example/Data/Fastq/P71_R1.fq.gz",
+          "Example/Data/Fastq/P72_R1.fq.gz",
+          "Example/Data/Fastq/P73_R1.fq.gz",
+          "Example/Data/Fastq/P74_R1.fq.gz",
+          "Example/Data/Fastq/P75_R1.fq.gz",
+          "Example/Data/Fastq/P76_R1.fq.gz",
+          "Example/Data/Fastq/P77_R1.fq.gz",
+          "Example/Data/Fastq/P78_R1.fq.gz",
+          "Example/Data/Fastq/P79_R1.fq.gz",
+          "Example/Data/Fastq/P7_R1.fq.gz",
+          "Example/Data/Fastq/P80_R1.fq.gz",
+          "Example/Data/Fastq/P81_R1.fq.gz",
+          "Example/Data/Fastq/P82_R1.fq.gz",
+          "Example/Data/Fastq/P83_R1.fq.gz",
+          "Example/Data/Fastq/P84_R1.fq.gz",
+          "Example/Data/Fastq/P85_R1.fq.gz",
+          "Example/Data/Fastq/P86_R1.fq.gz",
+          "Example/Data/Fastq/P87_R1.fq.gz",
+          "Example/Data/Fastq/P88_R1.fq.gz",
+          "Example/Data/Fastq/P89_R1.fq.gz",
+          "Example/Data/Fastq/P8_R1.fq.gz",
+          "Example/Data/Fastq/P90_R1.fq.gz",
+          "Example/Data/Fastq/P91_R1.fq.gz",
+          "Example/Data/Fastq/P92_R1.fq.gz",
+          "Example/Data/Fastq/P93_R1.fq.gz",
+          "Example/Data/Fastq/P94_R1.fq.gz",
+          "Example/Data/Fastq/P95_R1.fq.gz",
+          "Example/Data/Fastq/P96_R1.fq.gz",
+          "Example/Data/Fastq/P97_R1.fq.gz",
+          "Example/Data/Fastq/P98_R1.fq.gz",
+          "Example/Data/Fastq/P99_R1.fq.gz",
+          "Example/Data/Fastq/P9_R1.fq.gz",
+          "Example/Materials/.DS_Store",
+          "Example/Materials/BamList.txt",
+          "Example/Materials/InFreq.txt",
+          "Example/Materials/InStutter.txt",
+          "Example/Materials/STRLocus.txt",
+          "Example/Prog/Mapping.sh",
+          "Example/README.md",
+          "Example/Result/CSF1PO.txt",
+          "Example/Result/D12S391.txt",
+          "Example/Result/D13S317.txt",
+          "Example/Result/D16S539.txt",
+          "Example/Result/D18S51.txt",
+          "Example/Result/D19S433.txt",
+          "Example/Result/D2S1338.txt",
+          "Example/Result/D3S1358.txt",
+          "Example/Result/D5S818.txt",
+          "Example/Result/D6S1043.txt",
+          "Example/Result/D7S820.txt",
+          "Example/Result/D8S1179.txt",
+          "Example/Result/DYS19.txt",
+          "Example/Result/DYS389I.txt",
+          "Example/Result/DYS390.txt",
+          "Example/Result/DYS391.txt",
+          "Example/Result/DYS392.txt",
+          "Example/Result/DYS393.txt",
+          "Example/Result/DYS437.txt",
+          "Example/Result/DYS438.txt",
+          "Example/Result/DYS439.txt",
+          "Example/Result/DYS444.txt",
+          "Example/Result/DYS456.txt",
+          "Example/Result/DYS458.txt",
+          "Example/Result/DYS460.txt",
+          "Example/Result/DYS481.txt",
+          "Example/Result/DYS522.txt",
+          "Example/Result/DYS533.txt",
+          "Example/Result/DYS549.txt",
+          "Example/Result/DYS557.txt",
+          "Example/Result/DYS570.txt",
+          "Example/Result/DYS576.txt",
+          "Example/Result/DYS596.txt",
+          "Example/Result/DYS627.txt",
+          "Example/Result/DYS635.txt",
+          "Example/Result/DYS643.txt",
+          "Example/Result/DYS645.txt",
+          "Example/Result/FGA.txt",
+          "Example/Result/PentaD.txt",
+          "Example/Result/TH01.txt",
+          "Example/Result/TPOX.txt",
+          "Example/Result/YGATAH4.txt",
+          "Example/Result/vWA.txt",
+          "INSTALL",
+          "LICENSE",
+          "README.md",
+          "RELEASE",
+          "STRsensor_1.2.4_x64-Linux",
+          "STRsensor_1.2.4_x64-macOS",
+          "Script/.DS_Store",
+          "Script/ResultParse.py",
+          "Script/STRSimulatorV4.1.py",
+          "Supplementary/SupplementaryFile.zip",
+          "makefile"
+        ],
+        "tree_truncated": false,
+        "upstream_files": {
+          "makefile": "# Makefile of STRsensor (2020/11/28)\n\nCC = gcc\nCFLAGS = -std=c99 -fopenmp\nLIBS = -lz -lm -Lhtslib\nHTSLIB = htslib/libhts.a\nINCLUDE = -Ihtslib\n\nDEBUG = 0\n\nifeq ($(DEBUG), 1)\n    CFLAGS += -g -O0 # enable debugging\nelse\n    CFLAGS += -O3\nendif\n\n\nOBJECT = bamio.o getseq.o index.o kmer.o cigar.o model.o parse.o utils.o main.o\nPROG = STRsensor\n\n\n$(PROG): $(OBJECT) $(HTSLIB)\n\t$(CC) $(CFLAGS) $(INCLUDE) -o $@ $^ $(LIBS)\n\n\n# generate object file (*.o) for each source file (*.c)\n%.o: %.c\n\t$(CC) $(CFLAGS) $(INCLUDE) -o $@ -c $<\n\n\n.PHONY : clean\nclean:\n\trm -f $(OBJECT)\n\n.PHONY : fullclean\nfullclean:\n\trm -f $(OBJECT) $(PROG) && cd htslib && $(MAKE) clean && $(MAKE) distclean\n\n"
+        }
+      },
+      "limitations": [
+        "install_profile_unsupported",
+        "no_reference_dataset"
+      ],
+      "caveat_items": [
+        "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
+        "Run command: the one documented in Example/README.md (line 65), unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes.",
+        "Documentation mentions hg19/GRCh37 only; STRhub reference BAMs are hg38"
+      ]
+    }
+  },
+  "provenance": {
+    "from_upstream": {
+      "install": {
+        "method": "make",
+        "evidence_source": "repo_file:makefile"
+      },
+      "command": {
+        "value": "../STRsensor-1.X -i Materials/BamList.txt -r Materials/STRLocus.txt -f Downloads/Reference/GRCh37.p13.genome.fa -o Result -s Materials/InStutter.txt -q Materials/InFreq.txt",
+        "evidence_source": "Example/README.md:L65-L71"
+      },
+      "input_kind": {
+        "value": "bam",
+        "evidence_source": null
+      },
+      "supported_platforms": [],
+      "assembly": {
+        "declared": "hg19_only",
+        "evidence_source": "Example/README.md:L5"
+      },
+      "regions_schema": null,
+      "output_format": {
+        "glob": "**/*.t[sx][vt]",
+        "evidence_source": "README.md:L205"
+      }
+    },
+    "derived": {
+      "command_rewrites": [],
+      "regions_layout_binding": null,
+      "single_sample_adaptation": null
+    },
+    "harness_choices": {
+      "dataset": null,
+      "platform": null,
+      "assembly": {
+        "selected": null,
+        "basis": "incompatible",
+        "note": null
+      },
+      "regions_layout": null,
+      "base_environment": null
+    }
+  },
+  "procedure_validation": {
+    "schema": "strhub-procedure-evidence/1",
+    "valid": true,
+    "reason": "Procedure evidence matches the effective manifest and recomputed decision."
+  },
+  "verdict": {
+    "code": "undetermined",
+    "title": "Could not be determined",
+    "basis": "recipe",
+    "reason": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed.",
+    "readme_gaps": [],
+    "status_code": "UNVERIFIED_INSUFFICIENT_DOCS",
+    "failure_phase": "pre_execution",
+    "content_verified": false,
+    "output_status": "no_output",
+    "blockers": [
+      {
+        "code": "no_reference_dataset",
+        "what": "STRhub has no reference sample of the kind this tool reads, and the repository ships no example to run, so nothing was executed.",
+        "ask_owner": {
+          "title": "Ship a small example dataset",
+          "body": "STRhub Verified could not run the tool: it holds no public reference sample of the input type the README describes, and the repository ships no example data. A small example (a few reads and the expected output) would let a new user, and STRhub, run it end-to-end."
+        }
+      }
+    ]
+  },
+  "output_verification": {
+    "io_passed": false,
+    "content_verified": false,
+    "status": "no_output",
+    "note": "No verified output file produced in this run.",
+    "note_es": "No se gener\u00f3 archivo de salida verificado en esta corrida."
+  },
+  "assisted_run": {
+    "schema": "strhub-assisted-remediation/1",
+    "attempted": false,
+    "evaluated": true,
+    "passed": false,
+    "level": "available",
+    "skip_reason_code": "unsupported_input_type",
+    "skip_reason": "Automated Run 2 was evaluated, and no public single-sample reference dataset is registered for multi-sample case-control cohort inputs.",
+    "gates": {
+      "available": true,
+      "installs": false,
+      "runs": false,
+      "io": false,
+      "content": false
+    },
+    "adjustments": []
+  },
+  "step1": {
+    "code": "ours",
+    "headline": "STRhub could not attempt the documented run.",
+    "body": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed. The limitation is ours. Nothing here is a finding about the tool.",
+    "missing": [],
+    "missing_text": [],
+    "guide": "docs/GUIA-PASO-1.md"
+  },
+  "certificate": {
+    "schema": "strhub-verified/certificate/1",
+    "label": "Could not be determined",
+    "reached": "Available",
+    "stages": [
+      {
+        "key": "available",
+        "label": "Source available",
+        "status": "PASS"
+      },
+      {
+        "key": "installs",
+        "label": "Installation",
+        "status": "NOT ATTEMPTED"
+      },
+      {
+        "key": "runs",
+        "label": "End-to-end execution",
+        "status": "NOT ATTEMPTED"
+      },
+      {
+        "key": "output",
+        "label": "Output generated",
+        "status": "NOT ATTEMPTED"
+      },
+      {
+        "key": "content",
+        "label": "Plausible output",
+        "status": "NOT ATTEMPTED"
+      }
+    ],
+    "summary": {
+      "purpose": "Evaluate whether the tool installs, runs end-to-end, and produces structurally valid output.",
+      "result": "Could not be determined",
+      "reached": "Available, 1/5 gates passed",
+      "why": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed.",
+      "scope": "Installation, execution, and output structure evaluation.",
+      "not_evaluated": [
+        "Genotype accuracy",
+        "Concordance",
+        "Forensic validity",
+        "Regulatory compliance"
+      ]
+    },
+    "conclusion": [
+      {
+        "title": "Procedure not established",
+        "body": "The recorded gate observations do not establish whether the documented procedure succeeded or failed."
+      },
+      {
+        "title": "Observations retained",
+        "body": "The supplied run and output observations remain in the report; they do not replace procedure evidence."
+      },
+      {
+        "title": "Verdict: Could not be determined",
+        "body": "STRhub holds no reference sample of the kind this procedure reads, and the repository ships no example to run, so nothing was executed."
+      },
+      {
+        "title": "Reproducibility not established",
+        "body": "These observations are insufficient to establish a reproducible documented execution finding."
+      }
+    ],
+    "out_of_scope": [
+      "Interactive R or Python library packages without a standalone CLI executable",
+      "Desktop graphical interfaces (GUI) or capillary electrophoresis (.fsa/.hid) software",
+      "Comparative benchmarking or performance ranking across competing tools",
+      "Genotype correctness, allele calling accuracy, or concordance against truth sets",
+      "Sensitivity, specificity, stutter modeling, or mixture deconvolution",
+      "Forensic casework suitability, clinical validation, or regulatory accreditation (SWGDAM, ISFG, ISO/IEC 17025)"
+    ],
+    "limitations": [
+      "Single reference dataset slice per input type (not a multi-dataset benchmark)",
+      "Single containerized environment (Docker / ubuntu-22.04)",
+      "No comparative benchmarking or performance ranking across competing tools",
+      "No truth-set comparison, ground-truth genotypes, accuracy, or concordance assessment",
+      "No forensic casework suitability, clinical validation, or regulatory compliance (SWGDAM, ISFG, ISO/IEC 17025)",
+      "No sequencing data were processed because execution did not complete"
+    ],
+    "scope": {
+      "statement": "Independent evaluation of reproducible execution for Linux command-line (CLI) STR profiling and genotyping tools on MPS/NGS sequencing reads (FASTQ, BAM, CRAM). It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized CPU container.",
+      "not": "This is not a comparative benchmark or an analytical validation. Interactive R or Python library packages without a standalone CLI, desktop graphical interfaces (GUI), capillary electrophoresis (.fsa/.hid) software, and analytical laboratory claims (genotype accuracy, concordance, forensic casework suitability, or SWGDAM/ISFG/ISO 17025 accreditation) are out of scope.",
+      "disclaimer": "Each result is a dated snapshot, verified on the tool's public repository at a pinned commit. STRhub does not store tool source code."
+    }
+  }
+}
