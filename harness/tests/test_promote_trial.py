@@ -125,7 +125,7 @@ def test_domain_gate_rejects_unrelated_non_bioinformatics_repos_and_fork_hijacks
     assert "belongs to" in why_fk
 
 
-def test_promote_artifact_switches_mode_and_validates_end_to_end(tmp_path: pathlib.Path):
+def test_promote_artifact_switches_mode_and_validates_end_to_end(tmp_path: pathlib.Path, monkeypatch):
     art = tmp_path / "artifact"
     reports_dir = art / "reports"
     reports_dir.mkdir(parents=True)
@@ -160,8 +160,10 @@ def test_promote_artifact_switches_mode_and_validates_end_to_end(tmp_path: pathl
     }
     (reports_dir / "repeat-caller.recipe.json").write_text(json.dumps(recipe), encoding="utf-8")
 
+    # Pass a relative `artifact` path (matching CI `--artifact-dir artifact`)
+    monkeypatch.chdir(tmp_path)
     ok, slug, reason = promote_trial.promote_artifact(
-        art,
+        pathlib.Path("artifact"),
         index={"tools": []},
         trial_id="tr_mxtest01_abc123",
         regenerate_pdf=True,

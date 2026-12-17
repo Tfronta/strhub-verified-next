@@ -51,6 +51,7 @@ def promote_artifact(
     if trial_id and not TRIAL_ID_RE.match(trial_id):
         return False, "", "invalid trial identifier format"
 
+    artifact_dir = artifact_dir.resolve()
     reports_dir = artifact_dir / "reports"
     if not reports_dir.is_dir():
         return False, "", f"missing reports directory in {artifact_dir}"
