@@ -1,7 +1,7 @@
 {
   "schema": "strhub-verified/index/3",
-  "generated": "2026-12-16T21:04:36+00:00",
-  "count": 22,
+  "generated": "2026-12-17T12:32:27+00:00",
+  "count": 23,
   "tools": [
     {
       "slug": "expansionhunter",
@@ -631,6 +631,62 @@
           "report": "nanorepeat-ont/aa5ceb4eb92bc92acc718434b2fcb9f387009084-curated/nanorepeat-ont.json",
           "page": "nanorepeat-ont/aa5ceb4eb92bc92acc718434b2fcb9f387009084-curated/nanorepeat-ont.html",
           "pdf": "nanorepeat-ont/aa5ceb4eb92bc92acc718434b2fcb9f387009084-curated/nanorepeat-ont.pdf"
+        }
+      ]
+    },
+    {
+      "slug": "osiris",
+      "name": "osiris",
+      "version": "2.16",
+      "variant": null,
+      "sha": "2807b81af194063852576b220db5e959510de710",
+      "committed": "2021-08-24T15:43:20Z",
+      "instrument": "documented",
+      "level": "available",
+      "label": "Could not be determined",
+      "verdict": "undetermined",
+      "verdict_basis": "recipe",
+      "assisted_attempted": false,
+      "assisted_runs": false,
+      "assisted_level": null,
+      "out_of_scope": true,
+      "cli_mapping_paused": false,
+      "content_verified": false,
+      "errors_reported": false,
+      "generated": "2026-12-17T12:32:10+00:00",
+      "source_repo": "https://github.com/ncbi/osiris",
+      "source_ref": "2807b81af194063852576b220db5e959510de710",
+      "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50053351333",
+      "distinct_str_loci": null,
+      "distinct_snp_markers": null,
+      "total_reads": null,
+      "external_state": "na",
+      "dataset_types": [],
+      "report": "osiris.json",
+      "page": "osiris.html",
+      "versions": [
+        {
+          "sha": "2807b81af194063852576b220db5e959510de710",
+          "instrument": "documented",
+          "version": "2.16",
+          "variant": null,
+          "committed": "2021-08-24T15:43:20Z",
+          "generated": "2026-12-17T12:32:10+00:00",
+          "level": "available",
+          "label": "Could not be determined",
+          "verdict": "undetermined",
+          "verdict_basis": "recipe",
+          "assisted_attempted": false,
+          "assisted_runs": false,
+          "assisted_level": null,
+          "out_of_scope": true,
+          "cli_mapping_paused": false,
+          "content_verified": false,
+          "errors_reported": false,
+          "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50053351333",
+          "report": "osiris/2807b81af194063852576b220db5e959510de710/osiris.json",
+          "page": "osiris/2807b81af194063852576b220db5e959510de710/osiris.html",
+          "pdf": "osiris/2807b81af194063852576b220db5e959510de710/osiris.pdf"
         }
       ]
     },
