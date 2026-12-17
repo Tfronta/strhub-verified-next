@@ -1,0 +1,1130 @@
+{
+  "schema": "strhub-verified/1",
+  "mode": "publish",
+  "tool": {
+    "name": "BaitSTR",
+    "version": "e0c75d4",
+    "contact": "https://github.com/ratan-lab/BaitSTR/issues"
+  },
+  "submission": {
+    "by": "third_party"
+  },
+  "source": {
+    "repo": "https://github.com/ratan-lab/BaitSTR",
+    "ref": "e0c75d4f3554c69c4099048fdc13a775daeb1522",
+    "ref_resolved": "e0c75d4f3554c69c4099048fdc13a775daeb1522",
+    "committed": "2016-11-23T21:54:22Z"
+  },
+  "environment": {
+    "dockerfile": "Dockerfile",
+    "os": [
+      "ubuntu-22.04"
+    ],
+    "source": "generated"
+  },
+  "generated": "2026-12-14T20:55:31+00:00",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/49389967783",
+  "run": {
+    "cmd": "../bin/select_STR_reads -i -n 3 -f 29  Illumina_100_500_1.fq Illumina_100_500_2.fq > reads.str.fq",
+    "cwd": ".",
+    "effective_cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; ../bin/select_STR_reads -i -n 3 -f 29  Illumina_100_500_1.fq Illumina_100_500_2.fq > reads.str.fq ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
+    "step_outcome": "skipped"
+  },
+  "instrument": "documented",
+  "recipe": {
+    "origin": "proposed"
+  },
+  "gates": {
+    "available": true,
+    "installs": false,
+    "runs": false,
+    "io": false,
+    "content": false
+  },
+  "input_contract": {
+    "type": "illumina-str-fastq"
+  },
+  "level": "available",
+  "io_detail": {},
+  "content_detail": {},
+  "example_detail": null,
+  "datasets": [
+    {
+      "leg": "external",
+      "label": "External data",
+      "available": false,
+      "type": "illumina-str-fastq",
+      "dataset": null,
+      "io": false,
+      "content": false,
+      "passed": false
+    },
+    {
+      "leg": "example",
+      "label": "Tool's own example",
+      "available": false,
+      "io": false,
+      "content": null,
+      "passed": false,
+      "matches_expected": null,
+      "produced_count": null
+    }
+  ],
+  "scope": "Assessment of documented execution in the stated environment and output format. Concerns reproducible execution only; no claim of accuracy, casework fitness, or regulatory validation.",
+  "upstream": {
+    "checked": "2026-12-14T20:55:31+00:00",
+    "repo_exists": true,
+    "ref_exists": true,
+    "default_branch": "master",
+    "status": "identical",
+    "behind_by": 0
+  },
+  "evidence": [
+    {
+      "claim": "install_method",
+      "kind": "tree",
+      "path": "Makefile",
+      "text": "make",
+      "url": "https://github.com/ratan-lab/BaitSTR/blob/e0c75d4f3554c69c4099048fdc13a775daeb1522/Makefile"
+    },
+    {
+      "claim": "run_command",
+      "kind": "readme",
+      "path": "README.md",
+      "line": 249,
+      "text": "../bin/select_STR_reads -i -n 3 -f 29  Illumina_100_500_1.fq Illumina_100_500_2.fq > reads.str.fq",
+      "url": "https://github.com/ratan-lab/BaitSTR/blob/e0c75d4f3554c69c4099048fdc13a775daeb1522/README.md#L249"
+    },
+    {
+      "claim": "example_data",
+      "kind": "tree",
+      "path": "test_data/Illumina_100_500_1.fq",
+      "text": "fastq",
+      "url": "https://github.com/ratan-lab/BaitSTR/blob/e0c75d4f3554c69c4099048fdc13a775daeb1522/test_data/Illumina_100_500_1.fq"
+    },
+    {
+      "claim": "example_data",
+      "kind": "tree",
+      "path": "test_data/Illumina_100_500_2.fq",
+      "text": "fastq",
+      "url": "https://github.com/ratan-lab/BaitSTR/blob/e0c75d4f3554c69c4099048fdc13a775daeb1522/test_data/Illumina_100_500_2.fq"
+    },
+    {
+      "claim": "documented_input",
+      "kind": "readme",
+      "path": "README.md",
+      "line": 149,
+      "text": "- reads.str.fq refers to the fastq file with reads that have STR's (in most",
+      "url": "https://github.com/ratan-lab/BaitSTR/blob/e0c75d4f3554c69c4099048fdc13a775daeb1522/README.md#L149"
+    }
+  ],
+  "repo_test_data": {
+    "known": true,
+    "present": true,
+    "count": 2,
+    "examples": [
+      "test_data/Illumina_100_500_1.fq",
+      "test_data/Illumina_100_500_2.fq"
+    ]
+  },
+  "caveats": {
+    "source": "detect_recipe",
+    "items": [
+      "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
+      "Input: the README documents FASTQ (line 149); this plan selects STRhub's illumina-str-fastq reference data.",
+      "read_path: Illumina_100_500_1.fq -> /data/in/sample.fastq.",
+      "read_path: Illumina_100_500_2.fq -> /data/in/sample.fastq.",
+      "Evaluator limitation: a read-file argument is outside the closed input substitution table.",
+      "Evaluator limitation: paired-end mate files of one sample (read 1 / read 2) cannot be mapped to the single registered sample; mates are never collapsed.",
+      "Run command: the README's own command, unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes."
+    ]
+  },
+  "install_detail": {
+    "passed": false,
+    "diagnostics": [],
+    "faults": []
+  },
+  "procedure_review": {
+    "may_say_runs": false,
+    "status_code": "UNVERIFIED_INSUFFICIENT_DOCS",
+    "basis": "recipe",
+    "attribution": "strhub",
+    "blocker": "install_not_copyable",
+    "reason": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
+    "amendments": [
+      {
+        "code": "command_profile_unsupported",
+        "what": "A read-file argument is outside the closed input substitution table. Paired-end mate files of one sample (read 1 / read 2) cannot be mapped to the single registered sample; mates are never collapsed."
+      },
+      {
+        "code": "install_not_copyable",
+        "what": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub."
+      },
+      {
+        "code": "output_unnamed",
+        "what": "The documentation does not name an output file, so any file the wrapper copied would have been counted as the documented output."
+      }
+    ],
+    "inferences": {
+      "install": {
+        "evidence_source": "repo_file:Makefile",
+        "verified": false
+      },
+      "run_command": {
+        "evidence_source": "README.md:L249",
+        "verified": true,
+        "kind": "doc",
+        "path": "README.md",
+        "document_sha256": "1fb47d0323d7434a2da50da5dbf61e1987535edd1e554031ceba117ee28cb177"
+      },
+      "input_type": {
+        "verified": true,
+        "kind": "doc",
+        "path": "README.md",
+        "line": 149,
+        "end_line": 149,
+        "document_sha256": "1fb47d0323d7434a2da50da5dbf61e1987535edd1e554031ceba117ee28cb177",
+        "evidence_source": "README.md:L149",
+        "upstream_input_kind": "fastq",
+        "selected_dataset": "illumina-str-fastq"
+      },
+      "platform": {
+        "verified": true,
+        "kind": "doc",
+        "path": "README.md",
+        "line": 4,
+        "end_line": 4,
+        "document_sha256": "1fb47d0323d7434a2da50da5dbf61e1987535edd1e554031ceba117ee28cb177",
+        "evidence_source": "README.md:L4",
+        "selected": "illumina",
+        "selection_basis": "upstream_single_platform",
+        "supported_platforms": [
+          "illumina"
+        ]
+      },
+      "output": {
+        "evidence_source": null,
+        "verified": false
+      }
+    },
+    "unbacked_inferences": [
+      "install",
+      "output"
+    ],
+    "provenance": {
+      "from_upstream": {
+        "install": {
+          "method": "make",
+          "evidence_source": "repo_file:Makefile"
+        },
+        "command": {
+          "value": "../bin/select_STR_reads -i -n 3 -f 29  Illumina_100_500_1.fq Illumina_100_500_2.fq > reads.str.fq",
+          "evidence_source": "README.md:L249"
+        },
+        "input_kind": {
+          "value": "fastq",
+          "evidence_source": "README.md:L149"
+        },
+        "supported_platforms": [
+          {
+            "platform": "illumina",
+            "evidence_source": "README.md:L4"
+          }
+        ],
+        "assembly": {
+          "declared": null,
+          "evidence_source": null
+        },
+        "regions_schema": null,
+        "output_format": null
+      },
+      "derived": {
+        "command_rewrites": [
+          {
+            "role": "read_path",
+            "original": "Illumina_100_500_1.fq",
+            "replacement": "/data/in/sample.fastq",
+            "basis": "declared dataset mount",
+            "dataset": "illumina-str-fastq"
+          },
+          {
+            "role": "read_path",
+            "original": "Illumina_100_500_2.fq",
+            "replacement": "/data/in/sample.fastq",
+            "basis": "declared dataset mount",
+            "dataset": "illumina-str-fastq"
+          }
+        ],
+        "regions_layout_binding": null,
+        "single_sample_adaptation": null
+      },
+      "harness_choices": {
+        "dataset": {
+          "selected": "illumina-str-fastq",
+          "reason": "STRhub selected 'illumina-str-fastq' as compatible with upstream input 'fastq' and platform 'illumina'"
+        },
+        "platform": {
+          "selected": "illumina",
+          "basis": "upstream_single_platform",
+          "supported_platforms": [
+            "illumina"
+          ]
+        },
+        "assembly": null,
+        "regions_layout": null,
+        "base_environment": null
+      }
+    },
+    "install_method": "make",
+    "citable_install": false,
+    "input_type": "illumina-str-fastq",
+    "output_glob": "**/*",
+    "profile": "strhub-upstream-procedure/1",
+    "install_ready": false,
+    "example_ready": false,
+    "installation": {
+      "profile": "strhub-upstream-procedure/1",
+      "ready": false,
+      "method": "make",
+      "reason": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
+      "gap": "commit"
+    },
+    "command_review": {
+      "profile": "strhub-upstream-procedure/1",
+      "cited": "../bin/select_STR_reads -i -n 3 -f 29  Illumina_100_500_1.fq Illumina_100_500_2.fq > reads.str.fq",
+      "command": "../bin/select_STR_reads -i -n 3 -f 29  Illumina_100_500_1.fq Illumina_100_500_2.fq > reads.str.fq",
+      "substitutions": [
+        {
+          "token": 6,
+          "original": "Illumina_100_500_1.fq",
+          "replacement": "/data/in/sample.fastq",
+          "role": "read_path",
+          "basis": "declared dataset mount"
+        },
+        {
+          "token": 7,
+          "original": "Illumina_100_500_2.fq",
+          "replacement": "/data/in/sample.fastq",
+          "role": "read_path",
+          "basis": "declared dataset mount"
+        }
+      ],
+      "read_bindings": [
+        {
+          "token": 6,
+          "original": "Illumina_100_500_1.fq",
+          "target": "/data/in/sample.fastq"
+        },
+        {
+          "token": 7,
+          "original": "Illumina_100_500_2.fq",
+          "target": "/data/in/sample.fastq"
+        }
+      ],
+      "limitations": [
+        "a read-file argument is outside the closed input substitution table",
+        "paired-end mate files of one sample (read 1 / read 2) cannot be mapped to the single registered sample; mates are never collapsed"
+      ],
+      "expected": "../bin/select_STR_reads -i -n 3 -f 29  Illumina_100_500_1.fq Illumina_100_500_2.fq > reads.str.fq",
+      "executed": "../bin/select_STR_reads -i -n 3 -f 29  Illumina_100_500_1.fq Illumina_100_500_2.fq > reads.str.fq",
+      "cited_sha256": "adf2fa85bc9d4c0456448251c15ac92b44be039797d7497e8839f7bffd366023",
+      "executed_sha256": "adf2fa85bc9d4c0456448251c15ac92b44be039797d7497e8839f7bffd366023",
+      "citations": [
+        {
+          "repo": "https://github.com/ratan-lab/BaitSTR",
+          "ref": "e0c75d4f3554c69c4099048fdc13a775daeb1522",
+          "path": "README.md",
+          "line": 249,
+          "verified": true,
+          "document_sha256": "1fb47d0323d7434a2da50da5dbf61e1987535edd1e554031ceba117ee28cb177",
+          "command_sha256": "adf2fa85bc9d4c0456448251c15ac92b44be039797d7497e8839f7bffd366023"
+        }
+      ]
+    },
+    "manifest_sha256": "1f51cfe06887bc8505f691060c4f661830a055a79755ea5c1f50a65217e01b54",
+    "evidence_sha256": "4d05c36358ee94f2a68d1da8aefcabe8e97bfc6248debf565a9707558e573d63",
+    "evidence": {
+      "schema": "strhub-procedure-evidence/1",
+      "manifest": {
+        "caveats": {
+          "items": [
+            "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
+            "Input: the README documents FASTQ (line 149); this plan selects STRhub's illumina-str-fastq reference data.",
+            "read_path: Illumina_100_500_1.fq -> /data/in/sample.fastq.",
+            "read_path: Illumina_100_500_2.fq -> /data/in/sample.fastq.",
+            "Evaluator limitation: a read-file argument is outside the closed input substitution table.",
+            "Evaluator limitation: paired-end mate files of one sample (read 1 / read 2) cannot be mapped to the single registered sample; mates are never collapsed.",
+            "Run command: the README's own command, unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes."
+          ],
+          "source": "detect_recipe"
+        },
+        "environment": {
+          "dockerfile": "Dockerfile",
+          "os": [
+            "ubuntu-22.04"
+          ],
+          "source": "generated"
+        },
+        "example": {
+          "cmd": "../bin/select_STR_reads -i -n 3 -f 29  Illumina_100_500_1.fq Illumina_100_500_2.fq > reads.str.fq",
+          "cwd": "/opt/tool/test_data",
+          "source": "detected"
+        },
+        "inputs": {
+          "type": "illumina-str-fastq"
+        },
+        "outputs": [
+          {
+            "format": "text",
+            "min_records": 1,
+            "path": "**/*"
+          }
+        ],
+        "recipe": {
+          "origin": "proposed"
+        },
+        "report": {
+          "slug": "baitstr"
+        },
+        "run": {
+          "cmd": "cd '.' && touch /tmp/.strhub_mark && ( set -o pipefail; ../bin/select_STR_reads -i -n 3 -f 29  Illumina_100_500_1.fq Illumina_100_500_2.fq > reads.str.fq ); rc=$?; find . -xdev -type f -newer /tmp/.strhub_mark -size +0 ! -path './.git/*' ! -path './proc/*' ! -path './sys/*' ! -path './dev/*' ! -path './data/*' ! -path '*/__pycache__/*' ! -name '*.pyc' ! -name '*.pyo' 2>/dev/null | head -500 | while IFS= read -r f; do mkdir -p \"/data/out/$(dirname \"$f\")\" && cp \"$f\" \"/data/out/$f\"; done; exit $rc",
+          "timeout_minutes": 20
+        },
+        "source": {
+          "ref": "e0c75d4f3554c69c4099048fdc13a775daeb1522",
+          "repo": "https://github.com/ratan-lab/BaitSTR"
+        },
+        "submission": {
+          "by": "third_party"
+        },
+        "tool": {
+          "contact": "https://github.com/ratan-lab/BaitSTR/issues",
+          "name": "BaitSTR",
+          "version": "e0c75d4"
+        }
+      },
+      "proposal": {
+        "build": {
+          "also_published": null,
+          "asset": null,
+          "candidates": [
+            {
+              "file": "Makefile",
+              "method": "make"
+            }
+          ],
+          "digest": null,
+          "dir": null,
+          "evidence_source": "repo_file:Makefile",
+          "file": "Makefile",
+          "image": null,
+          "method": "make",
+          "package": null,
+          "readme_install_lines": [
+            "make && make install",
+            "make && make install",
+            "make select_strs",
+            "make merge_strs",
+            "make extend_strs"
+          ],
+          "readme_line": null,
+          "spec_list": false,
+          "ssh_urls_in": [],
+          "tag": null,
+          "then": [],
+          "url": null
+        },
+        "commands": [
+          {
+            "cmd": "../bin/select_STR_reads -i -n 3 -f 29  Illumina_100_500_1.fq Illumina_100_500_2.fq > reads.str.fq",
+            "cohort_cmd": false,
+            "entry_point": false,
+            "evidence_source": "README.md:L249",
+            "file": "README.md",
+            "has_input_flag": true,
+            "has_output_flag": true,
+            "help_only": false,
+            "invokes": "select_STR_reads",
+            "line": 249,
+            "main_verb": false,
+            "multi_sample_reads": false,
+            "named_in_tree": false,
+            "needs_external_aux": false,
+            "origin": "readme",
+            "piped": false,
+            "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": true,
+            "source_rank": 0,
+            "subcommand": null,
+            "synopsis": false
+          },
+          {
+            "cmd": "../bin/merge_STR_reads 27 reads.str.fq > merged.reads.str.fq",
+            "cohort_cmd": false,
+            "entry_point": false,
+            "evidence_source": "README.md:L261",
+            "file": "README.md",
+            "has_input_flag": true,
+            "has_output_flag": true,
+            "help_only": false,
+            "invokes": "merge_STR_reads",
+            "line": 261,
+            "main_verb": false,
+            "multi_sample_reads": false,
+            "named_in_tree": false,
+            "needs_external_aux": false,
+            "origin": "readme",
+            "piped": false,
+            "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": true,
+            "source_rank": 0,
+            "subcommand": null,
+            "synopsis": false
+          },
+          {
+            "cmd": "max_threshold  Discard blocks that include > max_threshold reads",
+            "cohort_cmd": false,
+            "entry_point": false,
+            "evidence_source": "README.md:L142",
+            "file": "README.md",
+            "has_input_flag": true,
+            "has_output_flag": true,
+            "help_only": false,
+            "invokes": "max_threshold",
+            "line": 142,
+            "main_verb": false,
+            "multi_sample_reads": false,
+            "named_in_tree": false,
+            "needs_external_aux": false,
+            "origin": "readme",
+            "piped": false,
+            "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
+            "source_rank": 0,
+            "subcommand": null,
+            "synopsis": false
+          },
+          {
+            "cmd": "../bin/extend_STR_reads 4000 27 merged.reads.str.fq Illumina_100_500_1.fq Illumina_100_500_2.fq > contigs.str.fa",
+            "cohort_cmd": false,
+            "entry_point": false,
+            "evidence_source": "README.md:L276",
+            "file": "README.md",
+            "has_input_flag": true,
+            "has_output_flag": true,
+            "help_only": false,
+            "invokes": "extend_STR_reads",
+            "line": 276,
+            "main_verb": false,
+            "multi_sample_reads": true,
+            "named_in_tree": false,
+            "needs_external_aux": false,
+            "origin": "readme",
+            "piped": false,
+            "rst": false,
+            "scratch_cwd": false,
+            "single_sample_reads": false,
+            "source_rank": 0,
+            "subcommand": null,
+            "synopsis": false
+          }
+        ],
+        "dockerfile": null,
+        "docs_read": [],
+        "docs_text": "",
+        "evidence": [
+          {
+            "claim": "install_method",
+            "kind": "tree",
+            "path": "Makefile",
+            "text": "make",
+            "url": "https://github.com/ratan-lab/BaitSTR/blob/e0c75d4f3554c69c4099048fdc13a775daeb1522/Makefile"
+          },
+          {
+            "claim": "run_command",
+            "kind": "readme",
+            "line": 249,
+            "path": "README.md",
+            "text": "../bin/select_STR_reads -i -n 3 -f 29  Illumina_100_500_1.fq Illumina_100_500_2.fq > reads.str.fq",
+            "url": "https://github.com/ratan-lab/BaitSTR/blob/e0c75d4f3554c69c4099048fdc13a775daeb1522/README.md#L249"
+          },
+          {
+            "claim": "example_data",
+            "kind": "tree",
+            "path": "test_data/Illumina_100_500_1.fq",
+            "text": "fastq",
+            "url": "https://github.com/ratan-lab/BaitSTR/blob/e0c75d4f3554c69c4099048fdc13a775daeb1522/test_data/Illumina_100_500_1.fq"
+          },
+          {
+            "claim": "example_data",
+            "kind": "tree",
+            "path": "test_data/Illumina_100_500_2.fq",
+            "text": "fastq",
+            "url": "https://github.com/ratan-lab/BaitSTR/blob/e0c75d4f3554c69c4099048fdc13a775daeb1522/test_data/Illumina_100_500_2.fq"
+          },
+          {
+            "claim": "documented_input",
+            "kind": "readme",
+            "line": 149,
+            "path": "README.md",
+            "text": "- reads.str.fq refers to the fastq file with reads that have STR's (in most",
+            "url": "https://github.com/ratan-lab/BaitSTR/blob/e0c75d4f3554c69c4099048fdc13a775daeb1522/README.md#L149"
+          }
+        ],
+        "example": {
+          "cmd": "../bin/select_STR_reads -i -n 3 -f 29  Illumina_100_500_1.fq Illumina_100_500_2.fq > reads.str.fq",
+          "cwd": "/opt/tool/test_data",
+          "evidence_source": "README.md:L249",
+          "inputs_in_repo": [
+            "test_data/Illumina_100_500_1.fq",
+            "test_data/Illumina_100_500_2.fq"
+          ],
+          "source": "detected"
+        },
+        "example_data": [
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "test_data/Illumina_100_500_1.fq",
+            "size": 88332
+          },
+          {
+            "in_example_dir": true,
+            "kind": "fastq",
+            "looks_like_output": false,
+            "path": "test_data/Illumina_100_500_2.fq",
+            "size": 88332
+          }
+        ],
+        "inferences": {
+          "build": "repo_file:Makefile",
+          "example": "README.md:L249",
+          "input_type": "README.md:L149",
+          "output": null,
+          "platform": "README.md:L4",
+          "regions": null,
+          "run_command": "README.md:L249",
+          "single_sample_bams": null
+        },
+        "input_type": {
+          "assembly": {
+            "against_hg38": null,
+            "declared": null,
+            "evidence_source": null,
+            "hg19_evidence_source": null,
+            "hg19_hits": 0,
+            "hg38_evidence_source": null,
+            "hg38_hits": 0,
+            "incompatible_with_hg38": false
+          },
+          "best": "illumina-str-fastq",
+          "candidates": [
+            "illumina-str-fastq"
+          ],
+          "evidence_source": "README.md:L149",
+          "how": "read",
+          "modality": null,
+          "modality_evidence_source": null,
+          "platform": "illumina",
+          "platform_basis": "brand",
+          "platform_evidence_source": "README.md:L4",
+          "platform_how": "stated",
+          "signals": {
+            "bam": 0,
+            "ce": 0,
+            "fastq": 49,
+            "hg19": 0,
+            "hg38": 0,
+            "illumina": 5,
+            "long": 0,
+            "ont": 0,
+            "pacbio": 0,
+            "short": 0,
+            "snp": 0,
+            "ystr": 0
+          },
+          "statements": {
+            "against": [],
+            "determined": true,
+            "inputs": [
+              {
+                "kind": "fastq",
+                "line": 149,
+                "text": "- reads.str.fq refers to the fastq file with reads that have STR's (in most"
+              }
+            ],
+            "modality": [],
+            "platform": [
+              {
+                "historical": false,
+                "line": 4,
+                "platform": "illumina",
+                "text": "BaitSTR is a collection of three programs to automate the discovery of exact short tandem repeats (and its flanking region) from Illumina fastq sequences."
+              }
+            ],
+            "recommendation": null
+          },
+          "statements_file": null,
+          "supported_platforms": [
+            {
+              "basis": "brand",
+              "evidence_source": "README.md:L4",
+              "historical": false,
+              "line": 4,
+              "platform": "illumina",
+              "text": "BaitSTR is a collection of three programs to automate the discovery of exact short tandem repeats (and its flanking region) from Illumina fastq sequences."
+            }
+          ],
+          "unsupported": null,
+          "warnings": []
+        },
+        "install_scripts": {},
+        "known_issues": [],
+        "limitations": [
+          "install_profile_unsupported"
+        ],
+        "option_roles": [],
+        "output": {
+          "evidence_source": null,
+          "format": null,
+          "signals": {
+            "csv": 0,
+            "json": 0,
+            "tsv": 0,
+            "vcf": 0
+          }
+        },
+        "packaging": {
+          "executables": [],
+          "packages": []
+        },
+        "readme": {
+          "gaps": [
+            {
+              "item": "output",
+              "text": "The README does not describe the output file or its format."
+            }
+          ],
+          "name": "README.md",
+          "sufficient_to_attempt": true
+        },
+        "readme_name": "README.md",
+        "readme_text": "# BaitSTR \n\n## SUMMARY\nBaitSTR is a collection of three programs to automate the discovery of exact short tandem repeats (and its flanking region) from Illumina fastq sequences. Not yet ready for public consumption.\n\n## REQUIREMENTS\nBaitSTR should work on any standard 64 bit Linux environment with \n\n- GCC\n- Python version >= 2.7\n- zlib (http://zlib.net)\n- Cython\n\n## ACKNOWLEDGEMENTS\n- BaitSTR uses 128 bit version of MurmurHash as the hash function. MurmurHash\nwas created by Austin Appleby in 2008. Seungyoung Kim has ported it's cannonical\nimplementation to C language in 2012 and published it as a part of qLibc\ncomponent (dedicated to the public domain by the authors). The version used in \nBaitSTR is heavily borrowed from that. \n- BaitSTR uses Google Sparsehash (http://code.google.com/p/sparsehash) as a \nsubmodule.\n\n## INSTALLATION\n\nThere are two ways of installing BaitSTR (a) cloning the repository from Github,\n(b) downloading a release from Github. Here we describe both methods:\n\n#### Cloning from Github\n\ngit clone --recursive https://github.com/aakrosh/BaitSTR\n\nshould download the required submodules along with the code required to compile\nBaitSTR components. \n\nzlib, python, gcc are normally pre-installed on most Linux systems. If not,\nplease go ahead and install them as well. Then please do the following in the \ntop level directory of the distribution:\n\n```\nmake && make install\n```\nThis should create a `bin` folder and copy all the required binaries to it.\nPlease make sure that following files are in the `bin` folder:\n```\nextend_STR_reads\nfastq.so\nmerge_STR_reads\nselect_STR_reads\nselect_STR_reads.so\nVERSION\n```\n\n#### Downloading a release\nIf you download a release from Github, it does not include Google Sparsehash. \nPlease install Google Sparsehash before moving to the next step. \n\nzlib, python, gcc are normally pre-installed on most Linux systems. If not,\nplease go ahead and install them as well.\n\nModify the src/Makefile to add the Google Sparsehash header files to line 64,70\nafter `-I`. Once that is done please do the following in the top level directory\nof the distribution:\n\n```\nmake && make install\n```\nThis should create a `bin` folder and copy all the required binaries to it.\nPlease make sure that following files are in the `bin` folder:\n```\nextend_STR_reads\nfastq.so\nmerge_STR_reads\nselect_STR_reads\nselect_STR_reads.so\nVERSION\n```\n\n## DESCRIPTION\nBaitSTR consists of 3 modules that should be run sequentially to find exact STR's\nalong with their flanking bases. Here we describe the 3 modules and the general\nidea behind them.\n\n### select_STR_reads\nSelect and annotate reads that harbor a short tandem repeat.\n```\n    usage:\n        select_STR_reads [options] reads1.fq reads2.fq ...\n\n    where the options are:\n        -h,--help : print usage and quit.\n        -n,--numcopies: require at least this number of copies. [2]\n        -f,--flank: require >= these many bps around the STR on each side. [31]\n        -v,--version: print version and quit.\n        -2,--2mer : print reads that harbor only 2mers.\n        -3,--3mer : print reads that harbor only 3mers.\n        -4,--4mer : print reads that harbor only 4mers.\n        -5,--5mer : print reads that harbor only 5mers.\n        -6,--6mer : print reads that harbor only 6mers.\n        -r,--removehm: ignore STR that harbor homopolymer runs.\n        -p,--numprocesses: use these number of processes. [2]\n        -s,--chunksize: each process should be assigned chunk of reads. [100000]\n```\n\nThis script uses the `re` module in python to find all STR's of length 2-6. It\nuses the `multiprocessing` module to run this script in parallel.\n    \n#### Notes:\n- We print the motif, number of copies of the motif, 0 based start position\n  of the motif, and end position of the motif in the name of the\n  read. We also print the information about the motif if the read was \n  reverse complemented and analyzed.\n- We include homopolymer runs in the output. For example `AA` is considered\n  a valid motif/pattern. This can be disabled using the `-r` option.\n- The user should always select a flanking distance that is longer than \n  the kmer length he/she intends to use for the subsequent analyses.\n- We print Sanger quality values for the reads that are selected.\n- In case where we find an STR that could be the result of repetition of\n  two or more mers, then we always select the lower'mer. For example, \n  ATATATAT can be a result of repetition of AT or ATAT. We select AT in \n  this example.\n- reads1.fq, reads2.fq, ... are all files in FASTQ format which contain the\n  reads from a single sample.\n- The read files (reads1.fq, reads2.fq, ...) can be zipped. This module\n  can handle them safely if the file names end with a `.gz`.\n- The user should use --2mer if they are only interested in finding reads\n  that harbor a STR formed as a result of repetition of a 2mer. --2mer\n  --3mer will result in finding of reads that harbor either a 2mer STR or a\n  3mer STR and so on. By default reads that harbor [2,6]mer all found.\n\n### merge_STR_reads\nMerge reads that support the same STR.\n\n```\nusage:\n    merge_STR_reads [options] klength reads.str.fq\n\noptions:\n    help           Print this string and quit.[--nohelp]\n    debug          Print extra debug information in this run.[--nodebug]\n    min_threshold  Discard blocks that include < min_threshold reads\n                   [--min_threshold=3]\n    max_threshold  Discard blocks that include > max_threshold reads\n                   [--max_threshold=10000]\n    progress       print progress every so many sequences[--progress=1000000]\n    all            include non-polymorphic STRs in the output [--noall]\n```\n\n- klength refers to the kmer length to be used.\n- reads.str.fq refers to the fastq file with reads that have STR's (in most\n  cases this is the output from select_STR_reads.\n\n#### Notes:\n- This script assumes that the fastq quality values in the input file are\n  in Sanger format.\n- The kmer length in this module should be <= the size of the flanks in the\n  input file reads.str.fq (which would be at least equal to the value of\n  the argument -f for select_STR_reads)\n- The arguments min_threshold and max_threshold should be set to ignore\n  reads that have a lot of errors or are in regions which are large repeats \n  and would be difficult to untangle.\n    \n### extend_STR_reads\nExtend fastq reads based on the kmer structure from Illumina reads.\n\n```\n    usage:\n        extend_STR_reads [options] gs klen str.reads.fq reads1.fq reads2.fq ...\n    \n    options:\n        help: print this string and quit.[--nohelp]\n        debug: print extra debug information in this run.[--nodebug]\n        min_threshold: discard kmers that are observed < min_threshold times. \n                       [--min_threshold=2]\n        max_threshold: discard kmers that are observed > max_threshold times. \n                       [--max_threshold=255]\n        progress: print progress every so many sequences[--progress=1000000]\n        flanks: the maximum size of flanks extension[--flanks=1024]\n        ploidy: the ploidy of the genome[--ploidy=2]\n        heterozygosity: fraction of nucleotides that differ between inherited\n                        chromosomes[--heterozygosity=0.001]\n        errorrate: expected error rate in sequencing[--errorrate=0.01]\n```\n\n- gs is the expected genome size of the sample.\n- klen refers to the kmer length that should be used. It should be <= the size\n  of the flanks in the input file reads.str.fq (which would be at least equal \n  to the value of the argument -f for select_STR_reads). If the user chooses \n  a klen greater than the size of the flanks, then the program issues a \n  warning, and ignores blocks where the STR is located such that a kmer (not \n  including the STR) cannot be identified at the edge of the merged read.\n  str.reads.fq is the output from merge_STR_reads.\n- reads1.fq, reads2.fq, ... are all files in FASTQ format which contain the\n  reads from a single sample.\n- flanks represents the maximum extension of the reads on either side. By\n  defaults, the reads are extended at most 1024 bases on both sides.\n- ploidy represents the number of sets of chromosomes in the nucleus of the\n  cell. By default we assume a value of 2 to represent mammalian genomes.\n- heterozygosity refers to the fraction of nucleotides that differ between\n  inherited chromosomes in the species. By default a value of 0.001 is used.\n- errorrate is the approximate sequencing error rate, which is assumed to be\n  1% by default to represent Illumina short sequences.\n\n#### Notes:\n- This module can handle zipped FASTQ files as well, just like\n  select_STR_reads and merge_STR_reads.\n- This module uses a bloom filter to throw out kmers that are observed less\n  than min_threshold times. We iterate the sequences in reads1.fq, \n  reads2.fq... twice to calculate the correct kmer counts and then\n  ignore kmers that are either observed less than min_threshold times, or \n  observed greater than max_threshold times.\n- We extend the flanks of the STR regions up to 1024 bases on both sides.\n  The code can be changed relatively easily to handle larger values, but\n  since the idea is to have flanks for PCR amplification, that would not be\n  of much value.\n- The output of this module is mini-contigs, which contain the STR regions.\n- The names of the contigs contain a unique identifier, 0-based [start,end)\n  coordinates for the STR as well.\n- The sample used in this case is assumed to be diploid. If this module\n  finds that the sample has two different copy numbers for the same motif \n  and flanks, then that is specified in the name of the contig. For example\n  the name of a contig can be:\n\n ```   \n        >Block2 TC      5,7     191     205\n ```\n\n This means that we observed the provided flanks around a STR with either\n 5 or 7 copies in the sample. The STR in this contig can be found at \n [191,205), and reflects the STR with 7 copies ((205-191) / length(TC))\n- The program ensures that a flanking region is only selected at most\n  once in the dataset. This is done by mantaining a flag which is stored\n  for each non-erroneous kmer. The program does not extend a read if it\n  encounters a kmers during the extension that has been used in a previous\n  extension.\n\n## TEST-DATASET\nA test dataset is provided with the distribution in the `test_data` folder.\nThe test_data folder has the following files:\n\n- 2 sequence files (Illumina_100_500_1.fq & Illumina_100_500_2.fq) in the FASTQ format where the qualities are encoded in the Illumina format (q + 64). The sequence reads were created using pIRS (http://www.ncbi.nlm.nih.gov/pubmed/22508794) for a artificial genome of 4000 bps.\n- Makefile which shows the various steps that need to be run for this pipeline.\n\nSo, let us run the steps, one at a time and examine the pipeline.\n```\nmake select_strs\n```\nThis runs the following command: \n```\n../bin/select_STR_reads -i -n 3 -f 29  Illumina_100_500_1.fq Illumina_100_500_2.fq > reads.str.fq\n```\nThis module extracts the reads that harbor an STR which has at least 3 copies\nand at least 29 bps flanking the STR on both sides. The option `-i` is to inform\nthe script that the quality values are encoded in the Illumina format. The\noutput of the above step is a fastq file reads.str.fq, which contains the above\nmentioned reads along with some additional information about the STR.\n```\nmake merge_strs\n```\nThis runs the following command\n```\n../bin/merge_STR_reads 27 reads.str.fq > merged.reads.str.fq\n```\nThis module analyzes the results of the previous step and attempts to merge\nreads that support the same STR. The merged reads are now stored in a fastq file\nmerged.reads.str.fq. The expected output here is a single polymorphic STR\nlocation represented by a fastq read. If you want to look at all the STR\nlocations including the non-polymorphic locations, then add the '--all' switch\nto merge_STR_reads command line. The new line in the Makefile should be \n\n$C/merge_STR_reads --all 27 reads.str.fq > merged.reads.str.fq\n```\nmake extend_strs\n```\nThis runs the following command\n```\n../bin/extend_STR_reads 4000 27 merged.reads.str.fq Illumina_100_500_1.fq Illumina_100_500_2.fq > contigs.str.fa\n```\nThis module reads in all the reads in Illumina_100_500_1.fq and\nIllumina_100_500_2.fq. It removes all kmers that are only seen once. It then\nreads the sequences in merged.reads.str.fq and attempts to extend them on both\nsides. The resulting output has one contig for each such STR in\nmerged.reads.str.fq. The names of the contigs contain a unique identifier, the\nmotif that is repeated in the STR, the  0-based [start,end) coordinates for the\nSTR in the contig.\n\nThe expected output should contain 1 contig, containing the flanking region \naround a motif in the dataset.\n",
+        "ref": "e0c75d4f3554c69c4099048fdc13a775daeb1522",
+        "regions": {
+          "ambiguous": false,
+          "candidates": [],
+          "end_line": null,
+          "evidence_source": null,
+          "file": null,
+          "format": null,
+          "line": null,
+          "text": null
+        },
+        "registry": {
+          "bioconda": {},
+          "documented": []
+        },
+        "remote_requirements": {},
+        "repo": "https://github.com/ratan-lab/BaitSTR",
+        "schema": "strhub-verified/recipe-proposal/1",
+        "single_sample_bams": {
+          "allowed": false,
+          "evidence_source": null,
+          "file": null,
+          "line": null,
+          "multi_sample_required": false,
+          "paired_flags": [],
+          "text": null
+        },
+        "source_documents": [
+          {
+            "file": "README.md",
+            "origin": "readme",
+            "text": "# BaitSTR \n\n## SUMMARY\nBaitSTR is a collection of three programs to automate the discovery of exact short tandem repeats (and its flanking region) from Illumina fastq sequences. Not yet ready for public consumption.\n\n## REQUIREMENTS\nBaitSTR should work on any standard 64 bit Linux environment with \n\n- GCC\n- Python version >= 2.7\n- zlib (http://zlib.net)\n- Cython\n\n## ACKNOWLEDGEMENTS\n- BaitSTR uses 128 bit version of MurmurHash as the hash function. MurmurHash\nwas created by Austin Appleby in 2008. Seungyoung Kim has ported it's cannonical\nimplementation to C language in 2012 and published it as a part of qLibc\ncomponent (dedicated to the public domain by the authors). The version used in \nBaitSTR is heavily borrowed from that. \n- BaitSTR uses Google Sparsehash (http://code.google.com/p/sparsehash) as a \nsubmodule.\n\n## INSTALLATION\n\nThere are two ways of installing BaitSTR (a) cloning the repository from Github,\n(b) downloading a release from Github. Here we describe both methods:\n\n#### Cloning from Github\n\ngit clone --recursive https://github.com/aakrosh/BaitSTR\n\nshould download the required submodules along with the code required to compile\nBaitSTR components. \n\nzlib, python, gcc are normally pre-installed on most Linux systems. If not,\nplease go ahead and install them as well. Then please do the following in the \ntop level directory of the distribution:\n\n```\nmake && make install\n```\nThis should create a `bin` folder and copy all the required binaries to it.\nPlease make sure that following files are in the `bin` folder:\n```\nextend_STR_reads\nfastq.so\nmerge_STR_reads\nselect_STR_reads\nselect_STR_reads.so\nVERSION\n```\n\n#### Downloading a release\nIf you download a release from Github, it does not include Google Sparsehash. \nPlease install Google Sparsehash before moving to the next step. \n\nzlib, python, gcc are normally pre-installed on most Linux systems. If not,\nplease go ahead and install them as well.\n\nModify the src/Makefile to add the Google Sparsehash header files to line 64,70\nafter `-I`. Once that is done please do the following in the top level directory\nof the distribution:\n\n```\nmake && make install\n```\nThis should create a `bin` folder and copy all the required binaries to it.\nPlease make sure that following files are in the `bin` folder:\n```\nextend_STR_reads\nfastq.so\nmerge_STR_reads\nselect_STR_reads\nselect_STR_reads.so\nVERSION\n```\n\n## DESCRIPTION\nBaitSTR consists of 3 modules that should be run sequentially to find exact STR's\nalong with their flanking bases. Here we describe the 3 modules and the general\nidea behind them.\n\n### select_STR_reads\nSelect and annotate reads that harbor a short tandem repeat.\n```\n    usage:\n        select_STR_reads [options] reads1.fq reads2.fq ...\n\n    where the options are:\n        -h,--help : print usage and quit.\n        -n,--numcopies: require at least this number of copies. [2]\n        -f,--flank: require >= these many bps around the STR on each side. [31]\n        -v,--version: print version and quit.\n        -2,--2mer : print reads that harbor only 2mers.\n        -3,--3mer : print reads that harbor only 3mers.\n        -4,--4mer : print reads that harbor only 4mers.\n        -5,--5mer : print reads that harbor only 5mers.\n        -6,--6mer : print reads that harbor only 6mers.\n        -r,--removehm: ignore STR that harbor homopolymer runs.\n        -p,--numprocesses: use these number of processes. [2]\n        -s,--chunksize: each process should be assigned chunk of reads. [100000]\n```\n\nThis script uses the `re` module in python to find all STR's of length 2-6. It\nuses the `multiprocessing` module to run this script in parallel.\n    \n#### Notes:\n- We print the motif, number of copies of the motif, 0 based start position\n  of the motif, and end position of the motif in the name of the\n  read. We also print the information about the motif if the read was \n  reverse complemented and analyzed.\n- We include homopolymer runs in the output. For example `AA` is considered\n  a valid motif/pattern. This can be disabled using the `-r` option.\n- The user should always select a flanking distance that is longer than \n  the kmer length he/she intends to use for the subsequent analyses.\n- We print Sanger quality values for the reads that are selected.\n- In case where we find an STR that could be the result of repetition of\n  two or more mers, then we always select the lower'mer. For example, \n  ATATATAT can be a result of repetition of AT or ATAT. We select AT in \n  this example.\n- reads1.fq, reads2.fq, ... are all files in FASTQ format which contain the\n  reads from a single sample.\n- The read files (reads1.fq, reads2.fq, ...) can be zipped. This module\n  can handle them safely if the file names end with a `.gz`.\n- The user should use --2mer if they are only interested in finding reads\n  that harbor a STR formed as a result of repetition of a 2mer. --2mer\n  --3mer will result in finding of reads that harbor either a 2mer STR or a\n  3mer STR and so on. By default reads that harbor [2,6]mer all found.\n\n### merge_STR_reads\nMerge reads that support the same STR.\n\n```\nusage:\n    merge_STR_reads [options] klength reads.str.fq\n\noptions:\n    help           Print this string and quit.[--nohelp]\n    debug          Print extra debug information in this run.[--nodebug]\n    min_threshold  Discard blocks that include < min_threshold reads\n                   [--min_threshold=3]\n    max_threshold  Discard blocks that include > max_threshold reads\n                   [--max_threshold=10000]\n    progress       print progress every so many sequences[--progress=1000000]\n    all            include non-polymorphic STRs in the output [--noall]\n```\n\n- klength refers to the kmer length to be used.\n- reads.str.fq refers to the fastq file with reads that have STR's (in most\n  cases this is the output from select_STR_reads.\n\n#### Notes:\n- This script assumes that the fastq quality values in the input file are\n  in Sanger format.\n- The kmer length in this module should be <= the size of the flanks in the\n  input file reads.str.fq (which would be at least equal to the value of\n  the argument -f for select_STR_reads)\n- The arguments min_threshold and max_threshold should be set to ignore\n  reads that have a lot of errors or are in regions which are large repeats \n  and would be difficult to untangle.\n    \n### extend_STR_reads\nExtend fastq reads based on the kmer structure from Illumina reads.\n\n```\n    usage:\n        extend_STR_reads [options] gs klen str.reads.fq reads1.fq reads2.fq ...\n    \n    options:\n        help: print this string and quit.[--nohelp]\n        debug: print extra debug information in this run.[--nodebug]\n        min_threshold: discard kmers that are observed < min_threshold times. \n                       [--min_threshold=2]\n        max_threshold: discard kmers that are observed > max_threshold times. \n                       [--max_threshold=255]\n        progress: print progress every so many sequences[--progress=1000000]\n        flanks: the maximum size of flanks extension[--flanks=1024]\n        ploidy: the ploidy of the genome[--ploidy=2]\n        heterozygosity: fraction of nucleotides that differ between inherited\n                        chromosomes[--heterozygosity=0.001]\n        errorrate: expected error rate in sequencing[--errorrate=0.01]\n```\n\n- gs is the expected genome size of the sample.\n- klen refers to the kmer length that should be used. It should be <= the size\n  of the flanks in the input file reads.str.fq (which would be at least equal \n  to the value of the argument -f for select_STR_reads). If the user chooses \n  a klen greater than the size of the flanks, then the program issues a \n  warning, and ignores blocks where the STR is located such that a kmer (not \n  including the STR) cannot be identified at the edge of the merged read.\n  str.reads.fq is the output from merge_STR_reads.\n- reads1.fq, reads2.fq, ... are all files in FASTQ format which contain the\n  reads from a single sample.\n- flanks represents the maximum extension of the reads on either side. By\n  defaults, the reads are extended at most 1024 bases on both sides.\n- ploidy represents the number of sets of chromosomes in the nucleus of the\n  cell. By default we assume a value of 2 to represent mammalian genomes.\n- heterozygosity refers to the fraction of nucleotides that differ between\n  inherited chromosomes in the species. By default a value of 0.001 is used.\n- errorrate is the approximate sequencing error rate, which is assumed to be\n  1% by default to represent Illumina short sequences.\n\n#### Notes:\n- This module can handle zipped FASTQ files as well, just like\n  select_STR_reads and merge_STR_reads.\n- This module uses a bloom filter to throw out kmers that are observed less\n  than min_threshold times. We iterate the sequences in reads1.fq, \n  reads2.fq... twice to calculate the correct kmer counts and then\n  ignore kmers that are either observed less than min_threshold times, or \n  observed greater than max_threshold times.\n- We extend the flanks of the STR regions up to 1024 bases on both sides.\n  The code can be changed relatively easily to handle larger values, but\n  since the idea is to have flanks for PCR amplification, that would not be\n  of much value.\n- The output of this module is mini-contigs, which contain the STR regions.\n- The names of the contigs contain a unique identifier, 0-based [start,end)\n  coordinates for the STR as well.\n- The sample used in this case is assumed to be diploid. If this module\n  finds that the sample has two different copy numbers for the same motif \n  and flanks, then that is specified in the name of the contig. For example\n  the name of a contig can be:\n\n ```   \n        >Block2 TC      5,7     191     205\n ```\n\n This means that we observed the provided flanks around a STR with either\n 5 or 7 copies in the sample. The STR in this contig can be found at \n [191,205), and reflects the STR with 7 copies ((205-191) / length(TC))\n- The program ensures that a flanking region is only selected at most\n  once in the dataset. This is done by mantaining a flag which is stored\n  for each non-erroneous kmer. The program does not extend a read if it\n  encounters a kmers during the extension that has been used in a previous\n  extension.\n\n## TEST-DATASET\nA test dataset is provided with the distribution in the `test_data` folder.\nThe test_data folder has the following files:\n\n- 2 sequence files (Illumina_100_500_1.fq & Illumina_100_500_2.fq) in the FASTQ format where the qualities are encoded in the Illumina format (q + 64). The sequence reads were created using pIRS (http://www.ncbi.nlm.nih.gov/pubmed/22508794) for a artificial genome of 4000 bps.\n- Makefile which shows the various steps that need to be run for this pipeline.\n\nSo, let us run the steps, one at a time and examine the pipeline.\n```\nmake select_strs\n```\nThis runs the following command: \n```\n../bin/select_STR_reads -i -n 3 -f 29  Illumina_100_500_1.fq Illumina_100_500_2.fq > reads.str.fq\n```\nThis module extracts the reads that harbor an STR which has at least 3 copies\nand at least 29 bps flanking the STR on both sides. The option `-i` is to inform\nthe script that the quality values are encoded in the Illumina format. The\noutput of the above step is a fastq file reads.str.fq, which contains the above\nmentioned reads along with some additional information about the STR.\n```\nmake merge_strs\n```\nThis runs the following command\n```\n../bin/merge_STR_reads 27 reads.str.fq > merged.reads.str.fq\n```\nThis module analyzes the results of the previous step and attempts to merge\nreads that support the same STR. The merged reads are now stored in a fastq file\nmerged.reads.str.fq. The expected output here is a single polymorphic STR\nlocation represented by a fastq read. If you want to look at all the STR\nlocations including the non-polymorphic locations, then add the '--all' switch\nto merge_STR_reads command line. The new line in the Makefile should be \n\n$C/merge_STR_reads --all 27 reads.str.fq > merged.reads.str.fq\n```\nmake extend_strs\n```\nThis runs the following command\n```\n../bin/extend_STR_reads 4000 27 merged.reads.str.fq Illumina_100_500_1.fq Illumina_100_500_2.fq > contigs.str.fa\n```\nThis module reads in all the reads in Illumina_100_500_1.fq and\nIllumina_100_500_2.fq. It removes all kmers that are only seen once. It then\nreads the sequences in merged.reads.str.fq and attempts to extend them on both\nsides. The resulting output has one contig for each such STR in\nmerged.reads.str.fq. The names of the contigs contain a unique identifier, the\nmotif that is repeated in the STR, the  0-based [start,end) coordinates for the\nSTR in the contig.\n\nThe expected output should contain 1 contig, containing the flanking region \naround a motif in the dataset.\n"
+          }
+        ],
+        "tool_names": [
+          "BaitSTR",
+          "baitstr"
+        ],
+        "tree_paths": [
+          ".gitmodules",
+          "LICENSE.md",
+          "Makefile",
+          "README.md",
+          "src/Makefile",
+          "src/VERSION",
+          "src/bloom_filter.c",
+          "src/bloom_filter.h",
+          "src/clparsing.c",
+          "src/clparsing.h",
+          "src/extend_STR_reads.c",
+          "src/fastq.pyx",
+          "src/fastq_seq.c",
+          "src/fastq_seq.h",
+          "src/kmer.c",
+          "src/kmer.h",
+          "src/merge_STR_reads.c",
+          "src/misc/create_lobstr_input",
+          "src/murmur_hash.c",
+          "src/murmur_hash.h",
+          "src/select_STR_reads",
+          "src/select_STR_reads.pyx",
+          "src/setup.py",
+          "src/sllist.c",
+          "src/sllist.h",
+          "src/sparse_kmer_hash.h",
+          "src/sparse_word_hash.h",
+          "src/utilities.c",
+          "src/utilities.h",
+          "test_data/Illumina_100_500_1.fq",
+          "test_data/Illumina_100_500_2.fq",
+          "test_data/Makefile"
+        ],
+        "tree_truncated": false,
+        "upstream_files": {
+          "Makefile": "all:\n\tcd src && $(MAKE)\n\ninstall:\n\tmkdir -p bin\n\tcp src/fastq.so  bin/\n\tcp src/select_STR_reads.so  bin/\n\tcp src/select_STR_reads  bin/\n\tcp src/merge_STR_reads  bin/\n\tcp src/extend_STR_reads  bin/\n\tcp src/VERSION bin/\n\nclean:\n\t-rm -rf bin\n\tcd src && $(MAKE) clean\n"
+        }
+      },
+      "limitations": [
+        "install_profile_unsupported"
+      ],
+      "caveat_items": [
+        "Environment: no proven installation profile; STRhub did not manufacture installation steps.",
+        "Input: the README documents FASTQ (line 149); this plan selects STRhub's illumina-str-fastq reference data.",
+        "read_path: Illumina_100_500_1.fq -> /data/in/sample.fastq.",
+        "read_path: Illumina_100_500_2.fq -> /data/in/sample.fastq.",
+        "Evaluator limitation: a read-file argument is outside the closed input substitution table.",
+        "Evaluator limitation: paired-end mate files of one sample (read 1 / read 2) cannot be mapped to the single registered sample; mates are never collapsed.",
+        "Run command: the README's own command, unchanged (no mount substitutions applied); the capture wrapper is planned only if the procedure review passes."
+      ]
+    }
+  },
+  "provenance": {
+    "from_upstream": {
+      "install": {
+        "method": "make",
+        "evidence_source": "repo_file:Makefile"
+      },
+      "command": {
+        "value": "../bin/select_STR_reads -i -n 3 -f 29  Illumina_100_500_1.fq Illumina_100_500_2.fq > reads.str.fq",
+        "evidence_source": "README.md:L249"
+      },
+      "input_kind": {
+        "value": "fastq",
+        "evidence_source": "README.md:L149"
+      },
+      "supported_platforms": [
+        {
+          "platform": "illumina",
+          "evidence_source": "README.md:L4"
+        }
+      ],
+      "assembly": {
+        "declared": null,
+        "evidence_source": null
+      },
+      "regions_schema": null,
+      "output_format": null
+    },
+    "derived": {
+      "command_rewrites": [
+        {
+          "role": "read_path",
+          "original": "Illumina_100_500_1.fq",
+          "replacement": "/data/in/sample.fastq",
+          "basis": "declared dataset mount",
+          "dataset": "illumina-str-fastq"
+        },
+        {
+          "role": "read_path",
+          "original": "Illumina_100_500_2.fq",
+          "replacement": "/data/in/sample.fastq",
+          "basis": "declared dataset mount",
+          "dataset": "illumina-str-fastq"
+        }
+      ],
+      "regions_layout_binding": null,
+      "single_sample_adaptation": null
+    },
+    "harness_choices": {
+      "dataset": {
+        "selected": "illumina-str-fastq",
+        "reason": "STRhub selected 'illumina-str-fastq' as compatible with upstream input 'fastq' and platform 'illumina'"
+      },
+      "platform": {
+        "selected": "illumina",
+        "basis": "upstream_single_platform",
+        "supported_platforms": [
+          "illumina"
+        ]
+      },
+      "assembly": null,
+      "regions_layout": null,
+      "base_environment": null
+    }
+  },
+  "procedure_validation": {
+    "schema": "strhub-procedure-evidence/1",
+    "valid": true,
+    "reason": "Procedure evidence matches the effective manifest and recomputed decision."
+  },
+  "verdict": {
+    "code": "undetermined",
+    "title": "Could not be determined",
+    "basis": "recipe",
+    "reason": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
+    "readme_gaps": [
+      {
+        "item": "output",
+        "text": "The README does not describe the output file or its format."
+      }
+    ],
+    "status_code": "UNVERIFIED_INSUFFICIENT_DOCS",
+    "failure_phase": "pre_execution",
+    "content_verified": false,
+    "output_status": "no_output",
+    "blockers": [
+      {
+        "code": "install_not_copyable",
+        "what": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
+        "ask_owner": {
+          "title": "Write the installation as commands that can be copied and run",
+          "body": "STRhub Verified reads the installation from the repository's documentation and runs it exactly as written, adding nothing. At this commit it could not follow it. Writing the installation as plain commands in one code block (apt, conda, pip, make or cmake, with the files they name in the repository) lets a new user, a reviewer and STRhub install the tool by copying it. The forms it can follow are listed in the guide: https://github.com/Tfronta/strhub-verified-next/blob/main/docs/GUIA-PASO-1.md What stopped it: No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub."
+        }
+      }
+    ]
+  },
+  "output_verification": {
+    "io_passed": false,
+    "content_verified": false,
+    "status": "no_output",
+    "note": "No verified output file produced in this run.",
+    "note_es": "No se gener\u00f3 archivo de salida verificado en esta corrida."
+  },
+  "slice_scope_note": "Reference sample scope: STRhub's standard reference dataset is a bounded genomic slice on GRCh38/hg38 covering a defined subset of STR panel loci rather than a whole-genome alignment. Programs targeting loci outside that slice, or requiring genome-wide background depth distributions, may emit zero calls or unverified content on this sample without implying a software defect.",
+  "logs": {
+    "assisted-build": "baitstr.log-assisted-build.txt"
+  },
+  "terminals": {
+    "assisted-build": "baitstr.terminal-assisted-build.txt"
+  },
+  "assisted_run": {
+    "schema": "strhub-assisted-remediation/1",
+    "attempted": true,
+    "evaluated": true,
+    "passed": false,
+    "selection_mode": "single_run",
+    "level": "available",
+    "content_verified": false,
+    "gates": {
+      "available": true,
+      "installs": false,
+      "runs": false,
+      "io": false,
+      "content": false
+    },
+    "adjustments": [
+      {
+        "rule_id": "standard_manifest_in_root",
+        "category": "environment",
+        "what_failed_strict": "No literally copyable installation code block was admitted from README.md.",
+        "adjustment_applied": "Installed standard Ubuntu 22.04 C/C++ build packages and ran `make` against the root `Makefile` shipped in the commit.",
+        "author_fix": "Add a copyable `make` installation block (plus required `apt` libraries) to README.md."
+      },
+      {
+        "rule_id": "uninitialized_submodules",
+        "category": "environment",
+        "what_failed_strict": "Repository contains `.gitmodules`, but README.md did not specify `--recursive`.",
+        "adjustment_applied": "Initialized Git submodules (`git submodule update --init --recursive`) before building.",
+        "author_fix": "Document `git clone --recursive <repo-url>` in README.md."
+      },
+      {
+        "rule_id": "custom_config_diagnostic_run",
+        "category": "cli_invocation",
+        "what_failed_strict": "The documented command reads paths from internal configuration files or custom arguments rather than a standard single-sample CLI flag.",
+        "adjustment_applied": "Executed the documented command as written in a read-only checkout to surface the exact installation or runtime error without modifying repository files.",
+        "author_fix": "Accept direct CLI file flags (e.g. `--bam sample.bam --out results/`) or ship working relative example paths in the repository configuration."
+      }
+    ],
+    "execution_trace": {
+      "build": {
+        "planned": [
+          "make"
+        ],
+        "executed": true,
+        "reused_stage1_image": false,
+        "exit_code": 1,
+        "passed": false
+      },
+      "run": {
+        "planned": "../bin/select_STR_reads -i -n 3 -f 29  Illumina_100_500_1.fq Illumina_100_500_2.fq > reads.str.fq",
+        "executed": false,
+        "exit_code": null,
+        "passed": false,
+        "container_invocations": 0
+      },
+      "io_verified": false,
+      "content_verified": false
+    },
+    "source_integrity": {
+      "tree_sha256_before": "598cb1335c1374b8dc7f4241ad6ae1ae218513ebc3d15c5dbb5c9d41b5c12123",
+      "tree_sha256_after": "598cb1335c1374b8dc7f4241ad6ae1ae218513ebc3d15c5dbb5c9d41b5c12123",
+      "checkout_unmodified": true,
+      "carrier_origin": "strhub_deterministic_dockerfile",
+      "scope": "host_checkout_only",
+      "strhub_source_patches_applied": false
+    },
+    "verified_commands": {
+      "extra_apt": [
+        "cmake",
+        "autoconf",
+        "automake",
+        "libtool",
+        "pkg-config",
+        "zlib1g-dev",
+        "libbz2-dev",
+        "liblzma-dev",
+        "libdeflate-dev",
+        "libcurl4-openssl-dev",
+        "libssl-dev",
+        "libgtest-dev",
+        "libncurses5-dev"
+      ],
+      "git_https_rewrite": false,
+      "init_submodules": true,
+      "install": [
+        "make"
+      ],
+      "mkdir_dirs": [],
+      "run": "../bin/select_STR_reads -i -n 3 -f 29  Illumina_100_500_1.fq Illumina_100_500_2.fq > reads.str.fq",
+      "dockerfile": "# Assisted remediation carrier: strhub-assisted-remediation/1 (Track 2 rehearsal).\nFROM ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb\nENV DEBIAN_FRONTEND=noninteractive\nRUN [\"bash\", \"-c\", \"echo 'APT::Get::Assume-Yes \\\"true\\\";' > /etc/apt/apt.conf.d/90strhub && apt-get update && apt-get install --no-install-recommends ca-certificates curl git build-essential python3 python3-pip python3-venv\"]\nRUN [\"bash\", \"-c\", \"apt-get update && apt-get install -y --no-install-recommends cmake autoconf automake libtool pkg-config zlib1g-dev libbz2-dev liblzma-dev libdeflate-dev libcurl4-openssl-dev libssl-dev libgtest-dev libncurses5-dev\"]\nCOPY [\".\", \"/opt/tool\"]\nWORKDIR /opt/tool\nRUN [\"bash\", \"-lc\", \"set -eo pipefail\\nmake\\n\"]\nRUN [\"bash\", \"-c\", \"echo 'export PATH=\\\"$PATH:/opt/tool:/opt/tool/bin:/opt/tool/build:/opt/tool/build/bin\\\"' >> /etc/profile.d/zz-strhub-path.sh\"]\nENTRYPOINT [\"/bin/bash\", \"-lc\"]\n"
+    },
+    "readme_suggestion": "## Installation\n\n```bash\nsudo apt-get update && sudo apt-get install -y cmake autoconf automake libtool pkg-config zlib1g-dev libbz2-dev liblzma-dev libdeflate-dev libcurl4-openssl-dev libssl-dev libgtest-dev libncurses5-dev\ngit clone --recursive https://github.com/ratan-lab/BaitSTR\ncd BaitSTR\nmake\n```\n\n## Usage\n\n```bash\n../bin/select_STR_reads -i -n 3 -f 29  Illumina_100_500_1.fq Illumina_100_500_2.fq > reads.str.fq\n```",
+    "dataset_used": "illumina-str-fastq",
+    "io_detail": {},
+    "content_detail": {},
+    "diagnostics": {
+      "build": [
+        {
+          "id": "cmd_not_found",
+          "severity": "error",
+          "title": "Command not found: aclocal-1.11",
+          "count": 2,
+          "examples": [
+            "aclocal-1.11",
+            "automake-1.11"
+          ],
+          "suggestion": "Observed: 'aclocal-1.11' was not found on PATH after running the documented installation steps. Declare the package providing 'aclocal-1.11' or add its install directory to PATH in the installation instructions."
+        }
+      ]
+    },
+    "logs": {
+      "assisted-build": "baitstr.log-assisted-build.txt"
+    },
+    "terminals": {
+      "assisted-build": "baitstr.terminal-assisted-build.txt"
+    }
+  },
+  "step1": {
+    "code": "cannot_tell",
+    "headline": "As documented, a third party cannot tell how to run it.",
+    "body": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub. Nothing was executed. That does not mean the tool does not work: what the guide asks for is missing from the repository documentation (README, linked docs, and build files) at this commit. We suggest adding it so you can try the link again on the new commit.",
+    "missing": [
+      "install"
+    ],
+    "missing_text": [
+      "Installation, copyable"
+    ],
+    "guide": "docs/GUIA-PASO-1.md"
+  },
+  "certificate": {
+    "schema": "strhub-verified/certificate/1",
+    "label": "Could not be determined",
+    "reached": "Available",
+    "stages": [
+      {
+        "key": "available",
+        "label": "Source available",
+        "status": "PASS"
+      },
+      {
+        "key": "installs",
+        "label": "Installation",
+        "status": "NOT ATTEMPTED"
+      },
+      {
+        "key": "runs",
+        "label": "End-to-end execution",
+        "status": "NOT ATTEMPTED"
+      },
+      {
+        "key": "output",
+        "label": "Output generated",
+        "status": "NOT ATTEMPTED"
+      },
+      {
+        "key": "content",
+        "label": "Plausible output",
+        "status": "NOT ATTEMPTED"
+      }
+    ],
+    "summary": {
+      "purpose": "Evaluate whether the tool installs, runs end-to-end, and produces structurally valid output.",
+      "result": "Could not be determined",
+      "reached": "Available, 1/5 gates passed",
+      "why": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub.",
+      "scope": "Installation, execution, and output structure evaluation.",
+      "not_evaluated": [
+        "Genotype accuracy",
+        "Concordance",
+        "Forensic validity",
+        "Regulatory compliance"
+      ]
+    },
+    "conclusion": [
+      {
+        "title": "Procedure not established",
+        "body": "The recorded gate observations do not establish whether the documented procedure succeeded or failed."
+      },
+      {
+        "title": "Observations retained",
+        "body": "The supplied run and output observations remain in the report; they do not replace procedure evidence."
+      },
+      {
+        "title": "Verdict: Could not be determined",
+        "body": "No repository document shows an installation this profile can transcribe literally; no missing step, dependency or choice was supplied by STRhub."
+      },
+      {
+        "title": "Reproducibility not established",
+        "body": "These observations are insufficient to establish a reproducible documented execution finding."
+      }
+    ],
+    "out_of_scope": [
+      "Genotype correctness or accuracy",
+      "Concordance against known truth sets",
+      "Sensitivity, specificity, or stutter performance",
+      "Allele calling accuracy or forensic casework suitability",
+      "Regulatory compliance or ISO accreditation",
+      "Multi-laboratory or multi-dataset reproducibility"
+    ],
+    "limitations": [
+      "Single reference dataset per input type",
+      "Single containerized environment (Docker / ubuntu-22.04)",
+      "No truth-set comparison or ground-truth genotypes",
+      "No accuracy or concordance assessment",
+      "No forensic or clinical validation of results",
+      "No sequencing data were processed because execution did not complete"
+    ],
+    "scope": {
+      "statement": "Independent automated evaluation of reproducible execution. It checks whether the tool installs, runs end-to-end, and produces structurally valid output in a standardized environment.",
+      "not": "This is not an analytical validation. Genotype accuracy, concordance, forensic suitability, and regulatory compliance are out of scope.",
+      "disclaimer": "Each result is a dated snapshot, verified on the tool's public repository at a pinned commit. STRhub does not store tool source code."
+    }
+  }
+}
