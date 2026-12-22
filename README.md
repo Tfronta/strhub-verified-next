@@ -1,173 +1,116 @@
-# strhub-verified-next
+# STRhub Verified engine
 
-The STRhub Verified engine, rebuilt clean from the old `strhub-verified` on
-2026-11-12. This repository starts from only the modules the old engine's
-inventory marked KEEP (`docs/INVENTARIO-2026-11-12.md`), copied as they were
-at commit ca612d9 of the old repository, plus the contract with the web
-(`docs/WEB-CONTRACT.md`). It was then pruned to what the definition below
-needs (branch `prune/clean-engine`).
+This is the engine behind [STRhub Verified](https://strhub.app/verified). It
+checks whether a public short tandem repeat (STR) tool can be installed and
+run from start to finish, on a clean Ubuntu 22.04 LTS (x86_64) machine, at one
+exact commit.
 
-## What Verified is
+You do not need this repository to use the service: paste a public GitHub URL
+at [strhub.app/verified/submit](https://strhub.app/verified/submit). The code
+is here so that anyone can see how a result was produced and repeat it.
 
-An external auditor. It reads a public repository, checks whether it holds
-everything needed to install and run the tool exactly as the author
-documents, tries to run it that way, and if anything is missing or fails it
-does **not** force it: "could not run" is a result. The report shows the
-terminal with the exact error. "Could not run" may mean "badly documented";
-then the author is asked, through a GitHub issue draft, to document better
-and try again.
+## What a result means
 
-## Rules for this repository
+A result says that the tool installed, ran and wrote output with the expected
+structure, once, at that commit and with that sample. It does **not** measure
+genotype accuracy, concordance, code quality or fitness for casework.
 
-1. Nothing in here may force a run: no fallback environments, no recipes
-   written by STRhub, no fixes proposed to the author's commands, no
-   retries, no regions or reference files the author did not document.
-   A reference genome the author's command names is the one exception to
-   "STRhub supplies only the sample": it is a public, standard file no
-   repository ships, so STRhub mounts it read-only and says so in the report.
-2. The web depends only on what `docs/WEB-CONTRACT.md` says. Change the
-   engine and that file in one commit, and the web's fixture test in the
-   same step.
-3. Dead code is deleted, not kept "just in case". A module nobody invokes
-   from `.github/workflows/verify.yml` or from a module that is invoked
-   goes.
+When a run stops, the report shows the command and the exact error. A stop is
+a result too, and it often means that a step is missing from the
+documentation, not that the software is wrong.
 
-## Layout
+## Three stages
 
-- `.github/workflows/verify.yml` — the one workflow: a `workflow_dispatch`
-  that runs the commands below and uploads the artifact the web reads. Two
-  jobs: `verify` executes the author's code and can only read; `publish`
-  can write to `gh-pages` and executes nothing of the author's.
-- `harness/engine/` — the gate runner (`python -m harness.engine run`).
-- `harness/*.py` — reading the repository, preparing the plan, checking
-  outputs, writing the report, publishing.
-- `datasets/`, `illumina_slices/`, `ont_slices/`, `pacbio_slices/` — the
-  registered public samples the external leg mounts read-only.
-- `docs/` — the rules the engine follows, the contract, the inventory, and
-  the old engine's README for reference.
+| Stage | Who prepares it | What happens |
+|---|---|---|
+| 1. As documented | Automated | Runs the installation and usage commands exactly as the repository documents them |
+| 2. Standard setup additions | Automated | One extra attempt, using only a fixed list of general additions such as system build packages |
+| 3. Manual recipe | Specialist | A versioned recipe in [`manual_recipes/`](manual_recipes) prepares the environment for one specific tool |
 
-## Cómo correr un trial a mano
+The source code of the tool is never edited in any stage. The automated
+engine contains no rules written for a particular tool. When a tool needs a
+decision of its own, the automated run stops and the case goes to Stage 3.
 
-Estos son los comandos que ejecuta `.github/workflows/verify.yml`, en el
-mismo orden. Hacen falta Python 3.11 o posterior, git y, para que las
-compuertas Installs y Runs corran de verdad, Docker. Todo se ejecuta desde
-la raíz del repositorio, sobre un checkout limpio (el dataset se verifica
-contra el commit de este repositorio).
+## Five gates
+
+Each gate is checked in order, and a run stops at the first one that fails.
+
+1. **Available**: the repository and the commit exist.
+2. **Installs**: the build or environment setup finishes without errors.
+3. **Runs**: the command finishes with exit code 0.
+4. **Expected IO**: the output files exist, are not empty and have a valid
+   structure. VCF rules are in [`docs/VCF-STRUCTURE.md`](docs/VCF-STRUCTURE.md).
+5. **Plausible Output**: the output contains recognizable STR data.
+
+## Run it yourself
+
+You need Python 3.11 or later, git and Docker.
 
 ```bash
-pip install pyyaml jsonschema pytest reportlab pillow
+git clone https://github.com/Tfronta/strhub-verified-next.git
+cd strhub-verified-next
+pip install pyyaml jsonschema pytest reportlab pillow pypdf
 ```
+
+**Automated stages**, for any public GitHub repository:
+
+```bash
+python harness/local_trial.py --repo https://github.com/owner/tool --out-dir my-trial --docker
+```
+
+The report is written to `my-trial/` as JSON, HTML and PDF. Without
+`--docker`, the engine only reads the documentation and shows what it would
+run.
+
+**A manual recipe**, for example ExpansionHunter:
+
+```bash
+python harness/run_manual_recipe.py --slug expansionhunter --out-dir my-recipe --ref-fasta /path/to/hg38.fa
+```
+
+**The tests**:
 
 ```bash
 python -m pytest harness/tests -q
 ```
 
-El nombre de la corrida, el repositorio público y el commit o tag a fijar
-(los inputs `tool`, `repo`, `ref` y `ref_label` del dispatch):
+The full sequence that GitHub Actions follows, command by command, is in
+[`docs/CORRER-PASO-A-PASO.md`](docs/CORRER-PASO-A-PASO.md) (in Spanish).
 
-```bash
-export TOOL=trial-hipstr-v0.7 REPO=https://github.com/tfwillems/HipSTR REF=b2033bfbb5cf55496b776463bdf2993fa763a4be REF_LABEL=v0.7 MODE=trial
-```
+## What is in this repository
 
-1. Leer el repositorio en ese commit y escribir el descriptor de la corrida
-   (`work/proposal/manifest.yml` y `Dockerfile`). `GH_TOKEN` es opcional y
-   solo sube el límite de la API de GitHub.
+| Path | Content |
+|---|---|
+| `harness/` | The engine: reads the documentation, prepares the run, checks the gates and writes the report |
+| `manual_recipes/` | The Stage 3 recipes, one YAML file per tool |
+| `datasets/` | Description, source and terms of each reference sample |
+| `illumina_slices/`, `ont_slices/`, `pacbio_slices/` | The reference samples (small GRCh38 slices) |
+| `docs/` | The rules that the engine follows |
+| `.github/workflows/` | `verify.yml` (Stages 1 and 2), `verify_manual.yml` (Stage 3) and `promote_trial.yml` (publishes a finished trial) |
+| [`gh-pages` branch](https://github.com/Tfronta/strhub-verified-next/tree/gh-pages) | The published reports, with their logs |
 
-```bash
-mkdir -p work && python harness/detect_recipe.py "$REPO" "$REF" --tag "$REF_LABEL" --json recipe_proposal.json
-```
+## Rules for contributors
 
-```bash
-python harness/propose_manifest.py recipe_proposal.json --slug "$TOOL" --ref-label "$REF_LABEL" --out-dir work/proposal
-```
+1. The automated engine never forces a run. It does not guess options, retry
+   with other data or include fixes for a particular tool.
+2. The website ([strhub-web](https://github.com/Tfronta/strhub-web)) depends
+   only on what [`docs/WEB-CONTRACT.md`](docs/WEB-CONTRACT.md) describes. A
+   change to one must update the other.
+3. Code that nothing uses is removed.
 
-2. Recalcular la revisión del procedimiento, montar el único dataset
-   registrado y escribir el plan (`work/plan.json`).
+Is a report about your tool wrong or out of date? Please
+[open an issue](https://github.com/Tfronta/strhub-verified-next/issues).
 
-```bash
-python harness/prepare.py "$TOOL" --work work --mode "$MODE" --proposal recipe_proposal.json --plan-out work/plan.json
-```
+## License
 
-   Si el comando documentado nombra un genoma de referencia, `prepare.py`
-   imprime `reference_ready=1` con `ref_genome_url`, `ref_genome_md5_url` y
-   `ref_genome_filename`. Solo en ese caso el workflow lo descarga a
-   `work/ref/`, lo coteja con el checksum que publica UCSC, lo indexa y lo
-   deja en caché (son unos 3 GB descomprimido; hace falta `samtools`):
+The code, recipes and documentation are licensed under the
+[GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only), the same
+license as the STRhub website.
 
-```bash
-mkdir -p work/ref && curl -fsSL -o work/ref/hg38.fa.gz https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.fa.gz
-```
+Copyright (C) 2026 Tamara Soledad Frontanilla.
 
-```bash
-echo "$(curl -fsSL https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/md5sum.txt | awk '$2 == "hg38.fa.gz" {print $1}')  work/ref/hg38.fa.gz" | md5sum -c -
-```
-
-```bash
-gunzip work/ref/hg38.fa.gz && samtools faidx work/ref/hg38.fa
-```
-
-3. Las compuertas: Available, Installs, el ejemplo del README, la corrida
-   sobre el dataset y sus chequeos. Sale con 0 aunque una compuerta falle:
-   el fallo es un resultado y queda en `run_record.json` con el comando
-   exacto, el código de salida y el log.
-
-```bash
-python -m harness.engine run --plan work/plan.json --work work --record run_record.json
-```
-
-4. El reporte (`reports/<slug>.json`, el badge, el resumen, el HTML, los
-   logs y las terminales). `<slug>` es el del reporte (por ejemplo
-   `hipstr`), no el nombre de la corrida.
-
-```bash
-python harness/report.py --manifest work/proposal/manifest.yml --engine-record run_record.json --procedure-review work/procedure_review.json --mounted-inputs work/mounted_inputs.json --matrix matrix.json --example example.json --log-build work/log_build.txt --log-example work/log_example.txt --log-external work/log_external.txt --recipe-proposal recipe_proposal.json --ref "$REF" --check-upstream --mode "$MODE" --infra-failure "" --run-url ""
-```
-
-   En el workflow `--ref` es el `ref` que imprimió `prepare.py` (el del
-   manifest), `--infra-failure` nombra el paso de STRhub que falló cuando
-   hubo uno y `--run-url` es la URL de la corrida.
-
-5. Decidir si se publica. Solo `PUBLISH=true` lo permite, y aun así la
-   compuerta exige un veredicto atribuible y que la tarjeta sea del mismo
-   repositorio. `published_index.json` es el `index.json` de gh-pages; si
-   no se pudo leer, no se publica.
-
-```bash
-PUBLISH=false python harness/publish_gate.py --report reports/hipstr.json --slug hipstr --index published_index.json
-```
-
-6. Adjuntar el manifest y el Dockerfile que usó la corrida, y generar el PDF.
-
-```bash
-python harness/attach_recipe.py "$TOOL" --dockerdir work/proposal --proposal recipe_proposal.json --procedure-review work/procedure_review.json --source-install-dockerfile work/source-install.Dockerfile
-```
-
-```bash
-python harness/generate_pdf.py --manifest work/proposal/manifest.yml --publishable false
-```
-
-7. El artifact que sube el workflow es `reports/` más `run_record.json`,
-   con nombre `trial-<tool>` (o `attestation-<tool>` si `mode` es
-   `publish`). Su forma está en `docs/WEB-CONTRACT.md`.
-
-8. Solo en `main`, solo si el dispatch pidió `publish: true` y solo si la
-   compuerta dijo `publishable=true`, un **segundo job** (`publish`) baja el
-   artifact, vuelve a correr la compuerta, coloca el reporte en un clon de
-   `gh-pages` y regenera el índice. Los pasos 1 a 7 corren en el job
-   `verify`, cuyo token solo puede leer este repositorio: es el que ejecuta
-   código del autor (su Makefile, la herramienta). `publish`
-   es el único con permiso de escritura y no ejecuta nada del autor.
-
-```bash
-python harness/publish_layout.py <clon-de-gh-pages> --reports reports --slug hipstr
-```
-
-```bash
-python harness/build_index.py <clon-de-gh-pages> --out <clon-de-gh-pages>/index.html
-```
-
-Los pasos 1 a 7 dejan archivos en la raíz (`work/`, `reports/`,
-`recipe_proposal.json`, `run_record.json`, `matrix.json`, `example.json`,
-`io_external.json`, `content_external.json`); conviene correrlos en un
-clon aparte. `harness/local_trial.py` hace lo mismo en un directorio
-temporal para el desarrollo de la web.
+This license does not cover third-party material. The reference samples come
+from NIST, Genome in a Bottle, the 1000 Genomes Project and the Human
+Pangenome Reference Consortium, and keep the terms of their providers (see
+[`datasets/README.md`](datasets/README.md)). The evaluated tools, and any
+excerpt of their documentation kept here for testing, belong to their authors.
