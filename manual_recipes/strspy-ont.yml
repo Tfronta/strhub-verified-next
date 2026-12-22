@@ -8,12 +8,14 @@ dataset_label: 1000 Genomes ONT, hg38 CODIS slice (R10 SUP)
 without_preparation: The STRspy v2.0 README (line 61) instructs downloading a Miniconda shell installer via wget
   (`wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh`) and running interactive setup scripts,
   which cannot be executed literally under the automated profile.
-summary: 'Even after creating the Conda environment, generating `config/UserToolsConfig.txt`, and supplying the
-  `-i` and `-t` flags omitted by README line 120, the unmodified upstream wrapper `STRspy_run_v2.0_Args.sh` fails
-  immediately with exit code 1: lines 180 and 193 check `if [[ -f "STRspy_Normal_v2.0_Args.sh" ]]` in the repository
-  root even though the script lives under `src/STRspy_Normal_v2.0_Args.sh` (which line 199 then invokes). Because
-  the file check and invocation path disagree, the wrapper exits with `please make sure you are in the same directory
-  of STRspy` from any working directory.'
+summary: 'The Conda environment was prepared by hand because `setup/STRspy_2.0_env.yml` resolves to samtools 1.5
+  on Linux, which needs the retired `libcrypto.so.1.0.0` and does not start. Even with working tools, tool paths
+  written by the repository''s own `setup/GenerateToolConfig.sh`, a complete input configuration, and the `-i` and
+  `-t` flags omitted by README line 120, the unmodified upstream wrapper `STRspy_run_v2.0_Args.sh` fails immediately
+  with exit code 1: lines 180 and 193 check `if [[ -f "STRspy_Normal_v2.0_Args.sh" ]]` in the repository root even
+  though the script lives under `src/STRspy_Normal_v2.0_Args.sh` (which line 199 then invokes). Because the file
+  check and invocation path disagree, the wrapper exits with `please make sure you are in the same directory of
+  STRspy` from any working directory.'
 plain_summary: Automated verification could not run because the repository's installation instructions require an
   interactive Miniconda installer. In manual verification, the unmodified software failed to run due to a path bug
   in its own wrapper script (see Section 1 for details and Section 3 for the proposed fix).
@@ -24,41 +26,54 @@ recommendations:
   -t config/UserToolsConfig.txt -j normal`) and align `THREAD` vs `THREADS` in `config/InputConfig.txt`.
 - Pin `python>=3.9` and `samtools>=1.12` in `setup/STRspy_2.0_env.yml` so clean Linux environments do not pull a
   legacy OpenSSL 1.0 samtools binary.
+- In `db-v2/STRspy2.0-DB.zip`, rename the FASTA files of D5S818, D7S820, D8S1179, D10S1248, D12S391, D13S317, FGA
+  and TPOX (they carry a `mod` or `mod1` suffix that their BED files lack) and add the missing vWA FASTA.
 - Tag a GitHub release for STRspy v2.0 on the default branch so users and automated evaluators resolve v2.0 by default
   instead of v1.1.1 (2021).
 os: Ubuntu 22.04 LTS (x86_64 container, Miniforge Conda environment strspy_env)
-base: Ubuntu 22.04 LTS (x86_64) plus Miniforge (`conda env create -f setup/STRspy_2.0_env.yml`)
+base: Ubuntu 22.04 LTS (x86_64) plus a manually prepared Miniforge environment (`python=3.10`, `minimap2`, `samtools`,
+  `bedtools`, `xatlas`, `parallel`)
 stage_inputs:
   data_as: input.bam
   need_ref: false
-setup_script: "apt-get update -qq\napt-get install -y -qq --no-install-recommends ca-certificates curl bzip2 parallel\n\
-  curl -fsSL https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh -o /tmp/mf.sh\n\
-  bash /tmp/mf.sh -b -p /opt/conda && rm -f /tmp/mf.sh\n/opt/conda/bin/mamba create -y -q -n strspy_env -c conda-forge\
-  \ -c bioconda python=3.10 minimap2 samtools bedtools xatlas parallel\nfor b in python minimap2 samtools bedtools\
-  \ xatlas parallel; do\n  if [ -x \"/opt/conda/envs/strspy_env/bin/$b\" ]; then ln -sf \"/opt/conda/envs/strspy_env/bin/$b\"\
-  \ \"/usr/local/bin/$b\"; fi\ndone\n"
+setup_script: "apt-get update -qq\napt-get install -y -qq --no-install-recommends ca-certificates curl bzip2 parallel\
+  \ unzip\ncurl -fsSL https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh\
+  \ -o /tmp/mf.sh\nbash /tmp/mf.sh -b -p /opt/conda && rm -f /tmp/mf.sh\n/opt/conda/bin/mamba create -y -q -n strspy_env\
+  \ -c conda-forge -c bioconda python=3.10 minimap2 samtools bedtools xatlas parallel\nfor b in python minimap2\
+  \ samtools bedtools xatlas parallel; do\n  if [ -x \"/opt/conda/envs/strspy_env/bin/$b\" ]; then ln -sf \"/opt/conda/envs/strspy_env/bin/$b\"\
+  \ \"/usr/local/bin/$b\"; fi\ndone\nunzip -q /opt/src/db-v2/STRspy2.0-DB.zip -d /opt/strspy_db\n"
 steps:
-- mamba env create -f setup/STRspy_2.0_env.yml
+- mamba create -y -n strspy_env -c conda-forge -c bioconda python=3.10 minimap2 samtools bedtools xatlas parallel
 - conda activate strspy_env
-cmd: bash ./STRspy_run_v2.0_Args.sh -i /tmp/InputConfig.txt -t /tmp/ToolsConfig.txt -j normal
-run_cmd: bash ./STRspy_run_v2.0_Args.sh -i /tmp/InputConfig.txt -t /tmp/ToolsConfig.txt -j normal
+- unzip -q db-v2/STRspy2.0-DB.zip -d /opt/strspy_db
+- (cd /tmp && bash "$OLDPWD/setup/GenerateToolConfig.sh")
+- printf '%s\n' INPUT_DIR=/data/in INPUT_BAM=yes READ_TYPE=ont STR_FASTA=/opt/strspy_db/STRspy2.0-DB STR_BED=/opt/strspy_db/STRspy2.0-DB
+  REGION_BED=db-v2/STRspy_v2.DB.sort.bed NORM_CUTOFF=0.4 OUTPUT_DIR=/data/out THREADS=4 > /tmp/InputConfig.txt
+cmd: bash ./STRspy_run_v2.0_Args.sh -i /tmp/InputConfig.txt -t /tmp/UserToolsConfig.txt -j normal
+run_cmd: bash ./STRspy_run_v2.0_Args.sh -i /tmp/InputConfig.txt -t /tmp/UserToolsConfig.txt -j normal
 files:
 - path: STRspy_run_v2.0_Args.sh and src/STRspy_Normal_v2.0_Args.sh
   replaces: fixes `src/` path check on lines 180 and 193, accepts single-file `-i` BAM input, creates `-o` directory
-    automatically, and outputs STR locus names instead of GenBank accessions
+    automatically, and outputs STR locus names instead of GenBank accessions, and adds the per-sample table `*_All_Loci_Summary.tsv`
 - path: setup/STRspy_2.0_env.yml
   replaces: pins `python>=3.9` and `samtools>=1.12` to avoid legacy OpenSSL 1.0 samtools build failures
+- path: db-v2/STRspy2.0-DB-fixed/
+  replaces: 'new corrected copy of the reference database: matches FASTA names to their BED files, regenerates `DYS385ab`,
+    `DYS390` and `DYS458`, and adds the missing vWA FASTA with 500 bp flanks'
 fork_url: https://github.com/Tfronta/strspy
-proposed_fix_note: With these targeted fixes applied in the suggested fork (Tfronta/strspy, commit `14d5494`), automated
-  verification in GitHub Actions (run 44934862541) passed all 5/5 gates and genotyped 22 forensic STR loci on the
+proposed_fix_note: With these targeted fixes applied in the suggested fork (Tfronta/strspy, commit `b4c3cc6`), automated
+  verification in GitHub Actions (run 49641915216) passed all 5/5 gates and genotyped 22 forensic STR loci on the
   1000 Genomes ONT hg38 CODIS reference slice. The official upstream commit (`dafdee7`) remains marked Manual ·
-  Fails until updated upstream.
-failure_summary: 'Even after creating the Conda environment, generating `config/UserToolsConfig.txt`, and supplying
-  the `-i` and `-t` flags omitted by README line 120, the unmodified upstream wrapper `STRspy_run_v2.0_Args.sh`
-  fails immediately with exit code 1: lines 180 and 193 check `if [[ -f "STRspy_Normal_v2.0_Args.sh" ]]` in the
-  repository root even though the script lives under `src/STRspy_Normal_v2.0_Args.sh` (which line 199 then invokes).
-  Because the file check and invocation path disagree, the wrapper exits with `please make sure you are in the same
-  directory of STRspy` from any working directory.'
+  Fails until updated upstream. The fork also changes the reference database and the output table, as listed above,
+  so its genotypes are not interchangeable with those of the upstream commit.
+failure_summary: 'The Conda environment was prepared by hand because `setup/STRspy_2.0_env.yml` resolves to samtools
+  1.5 on Linux, which needs the retired `libcrypto.so.1.0.0` and does not start. Even with working tools, tool paths
+  written by the repository''s own `setup/GenerateToolConfig.sh`, a complete input configuration, and the `-i` and
+  `-t` flags omitted by README line 120, the unmodified upstream wrapper `STRspy_run_v2.0_Args.sh` fails immediately
+  with exit code 1: lines 180 and 193 check `if [[ -f "STRspy_Normal_v2.0_Args.sh" ]]` in the repository root even
+  though the script lives under `src/STRspy_Normal_v2.0_Args.sh` (which line 199 then invokes). Because the file
+  check and invocation path disagree, the wrapper exits with `please make sure you are in the same directory of
+  STRspy` from any working directory.'
 i18n:
   es:
     plain_why: La verificación automática no pudo ejecutarse porque las instrucciones de instalación requieren un
@@ -68,17 +83,22 @@ i18n:
     without_preparation: El `README.md` de STRspy v2.0 (línea 61) indica descargar un instalador de Miniconda con
       `wget` (`wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh`) y correr scripts interactivos,
       lo cual no puede ejecutarse literalmente en el perfil automático.
-    reason: 'Incluso después de crear el entorno Conda, generar `config/UserToolsConfig.txt` y pasar los flags `-i`
-      y `-t` omitidos en la línea 120 del README, el script original `STRspy_run_v2.0_Args.sh` falla inmediatamente
-      con código de salida 1: las líneas 180 y 193 verifican `if [[ -f "STRspy_Normal_v2.0_Args.sh" ]]` en la raíz
-      del repositorio aunque el script vive en `src/STRspy_Normal_v2.0_Args.sh` (que luego invoca la línea 199).
-      Como la verificación y la ruta de invocación se contradicen, el script sale con `please make sure you are
-      in the same directory of STRspy` desde cualquier directorio.'
+    reason: 'El entorno Conda se preparó a mano porque `setup/STRspy_2.0_env.yml` instala en Linux samtools 1.5,
+      que necesita la biblioteca retirada `libcrypto.so.1.0.0` y no arranca. Incluso con herramientas que funcionan,
+      las rutas generadas por el `setup/GenerateToolConfig.sh` del propio repositorio, una configuración de entrada
+      completa y los flags `-i` y `-t` omitidos en la línea 120 del README, el script original `STRspy_run_v2.0_Args.sh`
+      falla inmediatamente con código de salida 1: las líneas 180 y 193 verifican `if [[ -f "STRspy_Normal_v2.0_Args.sh"
+      ]]` en la raíz del repositorio aunque el script vive en `src/STRspy_Normal_v2.0_Args.sh` (que luego invoca
+      la línea 199). Como la verificación y la ruta de invocación se contradicen, el script sale con `please make
+      sure you are in the same directory of STRspy` desde cualquier directorio.'
     proposed_fix_note: Con estas correcciones puntuales aplicadas en el fork sugerido (`Tfronta/strspy`, commit
-      `14d5494`), la verificación automática en GitHub Actions (run 44934862541) pasó las 5/5 compuertas y genotipó
+      `b4c3cc6`), la verificación automática en GitHub Actions (run 49641915216) pasó las 5/5 compuertas y genotipó
       22 loci STR forenses sobre el recorte de referencia ONT hg38 CODIS de 1000 Genomes. El commit oficial (`dafdee7`)
-      permanece marcado como Manual · Falla hasta que se actualice en el repositorio original.
-    base: Ubuntu 22.04 LTS (x86_64) con Miniforge (entorno Conda `strspy_env`)
+      permanece marcado como Manual · Falla hasta que se actualice en el repositorio original. El fork también cambia
+      la base de referencia y la tabla de salida, como se detalla arriba, por lo que sus genotipos no son intercambiables
+      con los del commit original.
+    base: Ubuntu 22.04 LTS (x86_64) con un entorno Miniforge preparado a mano (`python=3.10`, `minimap2`, `samtools`,
+      `bedtools`, `xatlas`, `parallel`)
     recommendations:
     - Corregir las líneas 180 y 193 de `STRspy_run_v2.0_Args.sh` para verificar `[[ -f "src/STRspy_Normal_v2.0_Args.sh"
       ]]` (y `src/STRspy_Parallel_v2.0_Args.sh`) en coherencia con la invocación `bash src/...` que figura debajo.
@@ -86,14 +106,20 @@ i18n:
       -i config/InputConfig.txt -t config/UserToolsConfig.txt -j normal`) y alinear `THREAD` vs `THREADS` en `config/InputConfig.txt`.
     - Fijar `python>=3.9` y `samtools>=1.12` en `setup/STRspy_2.0_env.yml` para que entornos Linux limpios no descarguen
       un binario antiguo de samtools dependiente de OpenSSL 1.0.
+    - En `db-v2/STRspy2.0-DB.zip`, renombrar los FASTA de D5S818, D7S820, D8S1179, D10S1248, D12S391, D13S317, FGA
+      y TPOX (llevan un sufijo `mod` o `mod1` que sus BED no tienen) y agregar la FASTA de vWA, que falta.
     - Publicar un release de GitHub para STRspy v2.0 en la rama principal para que los usuarios y evaluadores automáticos
       resuelvan v2.0 por defecto en lugar de v1.1.1 (2021).
     files:
     - path: STRspy_run_v2.0_Args.sh y src/STRspy_Normal_v2.0_Args.sh
       replaces: corrige la verificación de ruta `src/` en las líneas 180/193, acepta un único BAM en `-i`, crea
-        automáticamente el directorio `-o` y escribe nombres de loci STR en lugar de accesiones de GenBank
+        automáticamente el directorio `-o` y escribe nombres de loci STR en lugar de accesiones de GenBank, y agrega
+        la tabla por muestra `*_All_Loci_Summary.tsv`
     - path: setup/STRspy_2.0_env.yml
       replaces: fija `python>=3.9` y `samtools>=1.12` para evitar una compilación rota de samtools con OpenSSL 1.0
+    - path: db-v2/STRspy2.0-DB-fixed/
+      replaces: 'copia nueva y corregida de la base de referencia: hace coincidir los nombres FASTA con sus BED,
+        regenera `DYS385ab`, `DYS390` y `DYS458`, y agrega la FASTA de vWA que faltaba, con flancos de 500 pb'
   pt:
     plain_why: A verificação automática não pôde executar porque as instruções de instalação exigem um instalador
       interativo do Miniconda. Na verificação manual, o software original falhou ao executar devido a um erro de
@@ -101,17 +127,22 @@ i18n:
     without_preparation: O `README.md` do STRspy v2.0 (linha 61) instrui baixar um instalador do Miniconda via `wget`
       (`wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh`) e rodar scripts interativos,
       o que não pode ser executado literalmente no perfil automático.
-    reason: 'Mesmo após criar o ambiente Conda, gerar `config/UserToolsConfig.txt` e informar as flags `-i` e `-t`
-      omitidas na linha 120 do README, o script original `STRspy_run_v2.0_Args.sh` falha imediatamente com código
-      de saída 1: as linhas 180 e 193 verificam `if [[ -f "STRspy_Normal_v2.0_Args.sh" ]]` na raiz do repositório,
-      embora o script fique em `src/STRspy_Normal_v2.0_Args.sh` (invocado na linha 199). Como a verificação e o
-      caminho de chamada divergem, o script encerra com `please make sure you are in the same directory of STRspy`
-      a partir de qualquer diretório.'
-    proposed_fix_note: Com essas correções pontuais aplicadas no fork sugerido (`Tfronta/strspy`, commit `14d5494`),
-      a verificação automática no GitHub Actions (run 44934862541) passou pelos 5/5 portões e genotipou 22 loci
+    reason: 'O ambiente Conda foi preparado manualmente porque `setup/STRspy_2.0_env.yml` instala no Linux o samtools
+      1.5, que precisa da biblioteca descontinuada `libcrypto.so.1.0.0` e não inicia. Mesmo com ferramentas que
+      funcionam, os caminhos gerados pelo `setup/GenerateToolConfig.sh` do próprio repositório, uma configuração
+      de entrada completa e as flags `-i` e `-t` omitidas na linha 120 do README, o script original `STRspy_run_v2.0_Args.sh`
+      falha imediatamente com código de saída 1: as linhas 180 e 193 verificam `if [[ -f "STRspy_Normal_v2.0_Args.sh"
+      ]]` na raiz do repositório, embora o script fique em `src/STRspy_Normal_v2.0_Args.sh` (invocado na linha 199).
+      Como a verificação e o caminho de chamada divergem, o script encerra com `please make sure you are in the
+      same directory of STRspy` a partir de qualquer diretório.'
+    proposed_fix_note: Com essas correções pontuais aplicadas no fork sugerido (`Tfronta/strspy`, commit `b4c3cc6`),
+      a verificação automática no GitHub Actions (run 49641915216) passou pelos 5/5 portões e genotipou 22 loci
       STR forenses no recorte de referência ONT hg38 CODIS do 1000 Genomes. O commit oficial (`dafdee7`) permanece
-      marcado como Manual · Falha até ser atualizado no repositório original.
-    base: Ubuntu 22.04 LTS (x86_64) com Miniforge (ambiente Conda `strspy_env`)
+      marcado como Manual · Falha até ser atualizado no repositório original. O fork também altera a base de referência
+      e a tabela de saída, como detalhado acima, portanto seus genótipos não são intercambiáveis com os do commit
+      original.
+    base: Ubuntu 22.04 LTS (x86_64) com um ambiente Miniforge preparado manualmente (`python=3.10`, `minimap2`,
+      `samtools`, `bedtools`, `xatlas`, `parallel`)
     recommendations:
     - Corrigir as linhas 180 e 193 de `STRspy_run_v2.0_Args.sh` para verificar `[[ -f "src/STRspy_Normal_v2.0_Args.sh"
       ]]` (e `src/STRspy_Parallel_v2.0_Args.sh`), acompanhando a chamada `bash src/...` logo abaixo.
@@ -119,26 +150,32 @@ i18n:
       -i config/InputConfig.txt -t config/UserToolsConfig.txt -j normal`) e alinhar `THREAD` vs `THREADS` em `config/InputConfig.txt`.
     - Fixar `python>=3.9` e `samtools>=1.12` em `setup/STRspy_2.0_env.yml` para que ambientes Linux limpos não baixem
       um binário legado do samtools com OpenSSL 1.0.
+    - Em `db-v2/STRspy2.0-DB.zip`, renomear os FASTA de D5S818, D7S820, D8S1179, D10S1248, D12S391, D13S317, FGA
+      e TPOX (trazem um sufixo `mod` ou `mod1` que seus BED não têm) e adicionar a FASTA de vWA, que falta.
     - Publicar uma release no GitHub para o STRspy v2.0 na branch principal para que usuários e avaliadores automáticos
       resolvam a v2.0 por padrão em vez da v1.1.1 (2021).
     files:
     - path: STRspy_run_v2.0_Args.sh e src/STRspy_Normal_v2.0_Args.sh
       replaces: corrige a verificação do caminho `src/` nas linhas 180/193, aceita um único arquivo BAM em `-i`,
-        cria automaticamente o diretório `-o` e grava nomes de loci STR em vez de acessos do GenBank
+        cria automaticamente o diretório `-o` e grava nomes de loci STR em vez de acessos do GenBank, e adiciona
+        a tabela por amostra `*_All_Loci_Summary.tsv`
     - path: setup/STRspy_2.0_env.yml
       replaces: fixa `python>=3.9` e `samtools>=1.12` para evitar uma compilação quebrada do samtools com OpenSSL
         1.0
+    - path: db-v2/STRspy2.0-DB-fixed/
+      replaces: 'cópia nova e corrigida da base de referência: faz os nomes FASTA coincidirem com seus BED, regenera
+        `DYS385ab`, `DYS390` e `DYS458`, e adiciona a FASTA de vWA que faltava, com flancos de 500 pb'
 pre_run_script: 'cat > /tmp/InputConfig.txt <<''CFG''
 
   INPUT_DIR=/data/in
 
-  BAM_FASTA=bam
+  INPUT_BAM=yes
 
   READ_TYPE=ont
 
-  STR_FASTA=db-v2/STRspy2.0-DB-fixed
+  STR_FASTA=/opt/strspy_db/STRspy2.0-DB
 
-  STR_BED=db-v2/STRspy2.0-DB-fixed
+  STR_BED=/opt/strspy_db/STRspy2.0-DB
 
   REGION_BED=db-v2/STRspy_v2.DB.sort.bed
 
@@ -150,18 +187,6 @@ pre_run_script: 'cat > /tmp/InputConfig.txt <<''CFG''
 
   CFG
 
-  cat > /tmp/ToolsConfig.txt <<''CFG''
-
-  MINIMAP2=/usr/local/bin/minimap2
-
-  SAMTOOLS=/usr/local/bin/samtools
-
-  BEDTOOLS=/usr/local/bin/bedtools
-
-  XATLAS=/usr/local/bin/xatlas
-
-  PARALLEL=/usr/local/bin/parallel
-
-  CFG
+  cd /tmp && bash /work/setup/GenerateToolConfig.sh
 
   '
