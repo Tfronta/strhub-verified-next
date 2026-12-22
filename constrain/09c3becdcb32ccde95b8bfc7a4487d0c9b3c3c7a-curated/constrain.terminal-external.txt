@@ -1,9 +1,9 @@
 $ ConSTRain alignment --alignment /data/in/input.bam --karyotype /data/in/karyotype.json --repeats /data/in/repeats.bed --reference /data/in/hg38.fa --threads 4 > /data/out/sample.vcf
 
-[2026-12-17T22:04:56Z INFO  constrain::cli] Inferred sample name from filename: input
-[2026-12-17T22:04:56Z INFO  constrain::io::bed] Read 21 TR regions from /data/in/repeats.bed
-[2026-12-17T22:04:56Z INFO  constrain::genotyping] Generating possbile genotypes for copy number(s) [2]
-[2026-12-17T22:04:56Z INFO  ConSTRain] Starting genotyping
-[2026-12-17T22:04:56Z INFO  ConSTRain] Finished genotyping
+[2026-12-22T14:39:48Z INFO  constrain::cli] Inferred sample name from filename: input
+[2026-12-22T14:39:48Z INFO  constrain::io::bed] Read 21 TR regions from /data/in/repeats.bed
+[2026-12-22T14:39:48Z INFO  constrain::genotyping] Generating possbile genotypes for copy number(s) [2]
+[2026-12-22T14:39:48Z INFO  ConSTRain] Starting genotyping
+[2026-12-22T14:39:48Z INFO  ConSTRain] Finished genotyping
 
 [exit 0]

@@ -1,27 +1,27 @@
 <!doctype html>
-<html lang='en'><head><meta charset='utf-8'><title>STRsearch c70179b · STRhub Manual Verification</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1f2937}pre{background:#111827;color:#f3f4f6;padding:1rem;border-radius:8px;overflow:auto;font-size:12px}.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:#eef2ff;color:#312e81;font-weight:600;font-size:12px}</style></head><body><span class='pill'>Manual Verification · runs</span><h1>STRsearch c70179b</h1><p><strong>Commit:</strong> <code>c70179b3b175adc82a7314409af06900b3861d61</code></p><p>After installing `python3-numpy`, `bwa`, `samtools`, `bedtools` (`bamToFastq`), and `seqtk` on Ubuntu 22.04 and filling in the tool paths in `conf.py` as instructed by `README.md`, `pipeline.py from_bam` ran end-to-end on unmodified upstream Python code (`c70179b`) and typed forensic STR loci on GIAB NA12878 (`hg38`).</p><h2>Recorded Terminal</h2><pre>$ python3 /work/pipeline.py --num_threads 4 --num_processors 4 from_bam --working_path /data/out/work --sample NA12878 --sex female --bam /data/in/input.bam --ref_bed /data/in/strsearch.bed --genotypes /data/out/genotypes.txt --multiple_alleles /data/out/multiple_alleles.txt --qc_matrix /data/out/qc_matrix.txt
+<html lang='en'><head><meta charset='utf-8'><title>STRsearch c70179b · STRhub Manual Verification</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1f2937}pre{background:#111827;color:#f3f4f6;padding:1rem;border-radius:8px;overflow:auto;font-size:12px}.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:#eef2ff;color:#312e81;font-weight:600;font-size:12px}</style></head><body><span class='pill'>Manual Verification · runs</span><h1>STRsearch c70179b</h1><p><strong>Commit:</strong> <code>c70179b3b175adc82a7314409af06900b3861d61</code></p><p>After installing `python3-numpy`, `bwa`, `samtools`, `bedtools` (`bamToFastq`), and `seqtk` on Ubuntu 22.04 and filling in the tool paths in `conf.py` as instructed by `README.md`, `pipeline.py from_bam` ran end-to-end on unmodified upstream Python code (`c70179b`) and typed forensic STR loci on GIAB NA12878 (`hg38`). `usearch` was not installed, since the pipeline only calls it with `--assemble_pairs True`.</p><h2>Recorded Terminal</h2><pre>$ python3 /work/pipeline.py --num_threads 4 --num_processors 4 from_bam --working_path /data/out/work --sample NA12878 --sex female --bam /data/in/input.bam --ref_bed /data/in/strsearch.bed --genotypes /data/out/genotypes.txt --multiple_alleles /data/out/multiple_alleles.txt --qc_matrix /data/out/qc_matrix.txt
 
-D2S441: finished getting STR fq from bam!
-CSF1PO: finished getting STR fq from bam!
-D6S1043: finished getting STR fq from bam!
-TH01: finished getting STR fq from bam!
-D13S317: finished getting STR fq from bam!
-D19S433: finished getting STR fq from bam!
-TPOX: finished getting STR fq from bam!
+D2S1338: finished getting STR fq from bam!
 D3S1358: finished getting STR fq from bam!
 SE33: finished getting STR fq from bam!
 D10S1248: finished getting STR fq from bam!
-PentaE: finished getting STR fq from bam!
-D21S11: finished getting STR fq from bam!
+D13S317: finished getting STR fq from bam!
+D19S433: finished getting STR fq from bam!
 D1S1656: finished getting STR fq from bam!
 D5S818: finished getting STR fq from bam!
-D7S820: finished getting STR fq from bam!
+D6S1043: finished getting STR fq from bam!
+TH01: finished getting STR fq from bam!
+PentaE: finished getting STR fq from bam!
+D21S11: finished getting STR fq from bam!
+D2S441: finished getting STR fq from bam!
+CSF1PO: finished getting STR fq from bam!
+D8S1179: finished getting STR fq from bam!
 D12S391: finished getting STR fq from bam!
 D16S539: finished getting STR fq from bam!
 PentaD: finished getting STR fq from bam!
-D2S1338: finished getting STR fq from bam!
+TPOX: finished getting STR fq from bam!
 FGA: finished getting STR fq from bam!
-D8S1179: finished getting STR fq from bam!
+D7S820: finished getting STR fq from bam!
 vWA: finished getting STR fq from bam!
 D18S51: finished getting STR fq from bam!
 D22S1045: finished getting STR fq from bam!
@@ -43,12 +43,6 @@ D18S51 has been decoded completely!
 D2S1338 has been decoded completely! 
 FGA has been decoded completely! 
 D7S820 has been decoded completely! 
-D12S391 has been decoded completely! 
-D16S539 has been decoded completely! 
-PentaD has been decoded completely! 
-D2S441 has been decoded completely! 
-D5S818 has been decoded completely! 
-D8S1179 has been decoded completely! 
 vWA has been decoded completely! 
 D19S433 has been decoded completely! 
 D22S1045 has been decoded completely! 
@@ -58,6 +52,12 @@ D6S1043 has been decoded completely!
 TH01 has been decoded completely! 
 PentaE has been decoded completely! 
 D21S11 has been decoded completely! 
+D2S441 has been decoded completely! 
+D5S818 has been decoded completely! 
+D8S1179 has been decoded completely! 
+D12S391 has been decoded completely! 
+D16S539 has been decoded completely! 
+PentaD has been decoded completely! 
 Finished searching for total 24 STR locus
 STR parse finished !
 

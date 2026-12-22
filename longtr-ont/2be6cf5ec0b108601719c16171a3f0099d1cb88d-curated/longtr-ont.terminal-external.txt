@@ -30,14 +30,14 @@ Allele counts
 	ATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTA 1
 	ATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTA 1
 Locus timing:
- BAM seek time       = 0.000849 seconds
- Read filtering      = 0.008475 seconds
- SNP info extraction = 0.000344 seconds
- Stutter estimation  = 2e-06 seconds
- Genotyping          = 0.0027 seconds
-	Trim alignment        = 0.001124 seconds
-	 Haplotype generation  = 0.000428 seconds
-	 Haplotype alignment   = 0.000656 seconds
+ BAM seek time       = 0.001226 seconds
+ Read filtering      = 0.014332 seconds
+ SNP info extraction = 0.001054 seconds
+ Stutter estimation  = 3e-06 seconds
+ Genotyping          = 0.004718 seconds
+	Trim alignment        = 0.001826 seconds
+	 Haplotype generation  = 0.000912 seconds
+	 Haplotype alignment   = 0.00106 seconds
 
 Processing region chr10 129294243 129294295
 39 reads overlapped region, of which 
@@ -61,14 +61,14 @@ Allele counts
 	GGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAA 1
 	GGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAA 1
 Locus timing:
- BAM seek time       = 0.000775 seconds
- Read filtering      = 0.012259 seconds
- SNP info extraction = 0.000617 seconds
- Stutter estimation  = 2e-06 seconds
- Genotyping          = 0.002977 seconds
-	Trim alignment        = 0.001613 seconds
-	 Haplotype generation  = 0.000293 seconds
-	 Haplotype alignment   = 0.000637 seconds
+ BAM seek time       = 0.001027 seconds
+ Read filtering      = 0.019345 seconds
+ SNP info extraction = 0.001703 seconds
+ Stutter estimation  = 3e-06 seconds
+ Genotyping          = 0.005472 seconds
+	Trim alignment        = 0.002923 seconds
+	 Haplotype generation  = 0.000598 seconds
+	 Haplotype alignment   = 0.001084 seconds
 
 Processing region chr11 2171087 2171115
 25 reads overlapped region, of which 
@@ -92,14 +92,14 @@ Allele counts
 	AATGAATGAATGAATGAATGAATGAATG 1
 	AATGAATGAATGAATGAATGAATGATGAATGAATGAATG 1
 Locus timing:
- BAM seek time       = 0.000952 seconds
- Read filtering      = 0.008465 seconds
- SNP info extraction = 7.9e-05 seconds
- Stutter estimation  = 2e-06 seconds
- Genotyping          = 0.001809 seconds
-	Trim alignment        = 0.000942 seconds
-	 Haplotype generation  = 0.000223 seconds
-	 Haplotype alignment   = 0.000313 seconds
+ BAM seek time       = 0.001292 seconds
+ Read filtering      = 0.012438 seconds
+ SNP info extraction = 0.000194 seconds
+ Stutter estimation  = 4e-06 seconds
+ Genotyping          = 0.003195 seconds
+	Trim alignment        = 0.001569 seconds
+	 Haplotype generation  = 0.000485 seconds
+	 Haplotype alignment   = 0.000515 seconds
 
 Processing region chr12 5983968 5984044
 42 reads overlapped region, of which 
@@ -124,14 +124,14 @@ Allele counts
 	TGGATGGATAGATAGATAGATGGATAGATAGATAGACAGACAGACAGACAGATAGACAGATAGA 1
 	TAGATGGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGACAGACAGACAGACAGATAGA 1
 Locus timing:
- BAM seek time       = 0.000372 seconds
- Read filtering      = 0.013082 seconds
- SNP info extraction = 0.000212 seconds
- Stutter estimation  = 2e-06 seconds
- Genotyping          = 0.003797 seconds
-	Trim alignment        = 0.001694 seconds
-	 Haplotype generation  = 0.000504 seconds
-	 Haplotype alignment   = 0.000981 seconds
+ BAM seek time       = 0.000499 seconds
+ Read filtering      = 0.021196 seconds
+ SNP info extraction = 0.000592 seconds
+ Stutter estimation  = 4e-06 seconds
+ Genotyping          = 0.007541 seconds
+	Trim alignment        = 0.003756 seconds
+	 Haplotype generation  = 0.001041 seconds
+	 Haplotype alignment   = 0.001634 seconds
 
 Processing region chr12 12297019 12297095
 38 reads overlapped region, of which 
@@ -157,14 +157,14 @@ Allele counts
 	AGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGACAGACAGACAGACAGACAGACAGAT 1
 	AGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGACAGACAGACAGACAGACAGACAGACAGAC 1
 Locus timing:
- BAM seek time       = 0.001096 seconds
- Read filtering      = 0.010027 seconds
- SNP info extraction = 0.000164 seconds
- Stutter estimation  = 1e-06 seconds
- Genotyping          = 0.004053 seconds
-	Trim alignment        = 0.001457 seconds
-	 Haplotype generation  = 0.000471 seconds
-	 Haplotype alignment   = 0.001555 seconds
+ BAM seek time       = 0.001482 seconds
+ Read filtering      = 0.016481 seconds
+ SNP info extraction = 0.000522 seconds
+ Stutter estimation  = 4e-06 seconds
+ Genotyping          = 0.007737 seconds
+	Trim alignment        = 0.003007 seconds
+	 Haplotype generation  = 0.001005 seconds
+	 Haplotype alignment   = 0.002614 seconds
 
 Processing region chr13 82148024 82148068
 28 reads overlapped region, of which 
@@ -187,14 +187,14 @@ Allele counts
 	TATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATC 1
 	TATCTATCTATCTATCTATCTATCTATCTATCTATC 1
 Locus timing:
- BAM seek time       = 0.001372 seconds
- Read filtering      = 0.009565 seconds
- SNP info extraction = 0.00018 seconds
+ BAM seek time       = 0.001857 seconds
+ Read filtering      = 0.014777 seconds
+ SNP info extraction = 0.000506 seconds
  Stutter estimation  = 3e-06 seconds
- Genotyping          = 0.002271 seconds
-	Trim alignment        = 0.001312 seconds
-	 Haplotype generation  = 0.000265 seconds
-	 Haplotype alignment   = 0.000313 seconds
+ Genotyping          = 0.004254 seconds
+	Trim alignment        = 0.002538 seconds
+	 Haplotype generation  = 0.000538 seconds
+	 Haplotype alignment   = 0.00051 seconds
 
 Processing region chr16 86352701 86352745
 40 reads overlapped region, of which 
@@ -218,14 +218,14 @@ Allele counts
 	GATAGATAGATAGATAGATAGATAGATAGATAGATAGATAGATA 1
 	GATAGATAGATAGATAGATAGATAGATAGATA 1
 Locus timing:
- BAM seek time       = 0.001786 seconds
- Read filtering      = 0.009791 seconds
- SNP info extraction = 9.4e-05 seconds
- Stutter estimation  = 2e-06 seconds
- Genotyping          = 0.002377 seconds
-	Trim alignment        = 0.001311 seconds
-	 Haplotype generation  = 0.000268 seconds
-	 Haplotype alignment   = 0.000384 seconds
+ BAM seek time       = 0.002411 seconds
+ Read filtering      = 0.015118 seconds
+ SNP info extraction = 0.000267 seconds
+ Stutter estimation  = 5e-06 seconds
+ Genotyping          = 0.004531 seconds
+	Trim alignment        = 0.002431 seconds
+	 Haplotype generation  = 0.000538 seconds
+	 Haplotype alignment   = 0.00069 seconds
 
 Processing region chr18 63281666 63281738
 39 reads overlapped region, of which 
@@ -252,14 +252,14 @@ Allele counts
 	AGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAA 1
 	AGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAA 1
 Locus timing:
- BAM seek time       = 0.000465 seconds
- Read filtering      = 0.015028 seconds
- SNP info extraction = 0.000105 seconds
- Stutter estimation  = 2e-06 seconds
- Genotyping          = 0.004561 seconds
-	Trim alignment        = 0.001658 seconds
-	 Haplotype generation  = 0.00071 seconds
-	 Haplotype alignment   = 0.001355 seconds
+ BAM seek time       = 0.000567 seconds
+ Read filtering      = 0.025408 seconds
+ SNP info extraction = 0.000277 seconds
+ Stutter estimation  = 3e-06 seconds
+ Genotyping          = 0.008116 seconds
+	Trim alignment        = 0.002974 seconds
+	 Haplotype generation  = 0.001412 seconds
+	 Haplotype alignment   = 0.002231 seconds
 
 Processing region chr19 29926234 29926298
 48 reads overlapped region, of which 
@@ -283,14 +283,14 @@ Allele counts
 	CCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTACCTTCTTTCCTT 1
 	CCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTTCCTACCTTCTTTCCTT 1
 Locus timing:
- BAM seek time       = 0.000479 seconds
- Read filtering      = 0.017019 seconds
- SNP info extraction = 0.000672 seconds
- Stutter estimation  = 2e-06 seconds
- Genotyping          = 0.004103 seconds
-	Trim alignment        = 0.002603 seconds
-	 Haplotype generation  = 0.000349 seconds
-	 Haplotype alignment   = 0.000665 seconds
+ BAM seek time       = 0.000633 seconds
+ Read filtering      = 0.027753 seconds
+ SNP info extraction = 0.002221 seconds
+ Stutter estimation  = 3e-06 seconds
+ Genotyping          = 0.008317 seconds
+	Trim alignment        = 0.005526 seconds
+	 Haplotype generation  = 0.000689 seconds
+	 Haplotype alignment   = 0.001115 seconds
 
 Processing region chr2 1489652 1489684
 46 reads overlapped region, of which 
@@ -316,14 +316,14 @@ Allele counts
 	AATGAATGAATGAATGAATGAATGAATGAATGAATG 1
 	AATGAATGAATGAATGAATGAATGAATGAATGAATGAATGAATG 1
 Locus timing:
- BAM seek time       = 0.000514 seconds
- Read filtering      = 0.016454 seconds
- SNP info extraction = 0.000179 seconds
+ BAM seek time       = 0.000703 seconds
+ Read filtering      = 0.025799 seconds
+ SNP info extraction = 0.000524 seconds
  Stutter estimation  = 3e-06 seconds
- Genotyping          = 0.003539 seconds
-	Trim alignment        = 0.002097 seconds
-	 Haplotype generation  = 0.000361 seconds
-	 Haplotype alignment   = 0.000579 seconds
+ Genotyping          = 0.006468 seconds
+	Trim alignment        = 0.003935 seconds
+	 Haplotype generation  = 0.00071 seconds
+	 Haplotype alignment   = 0.000971 seconds
 
 Processing region chr2 68011946 68011994
 46 reads overlapped region, of which 
@@ -349,14 +349,14 @@ Allele counts
 	TCTATCTATCTATCTATCTATCTATCTATCTATCTGTCTA 1
 	TCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATTTATCTATCTA 1
 Locus timing:
- BAM seek time       = 0.000477 seconds
- Read filtering      = 0.015794 seconds
- SNP info extraction = 0.000105 seconds
- Stutter estimation  = 1e-06 seconds
- Genotyping          = 0.002963 seconds
-	Trim alignment        = 0.001668 seconds
-	 Haplotype generation  = 0.000354 seconds
-	 Haplotype alignment   = 0.000494 seconds
+ BAM seek time       = 0.000702 seconds
+ Read filtering      = 0.025131 seconds
+ SNP info extraction = 0.000304 seconds
+ Stutter estimation  = 3e-06 seconds
+ Genotyping          = 0.005665 seconds
+	Trim alignment        = 0.003074 seconds
+	 Haplotype generation  = 0.000814 seconds
+	 Haplotype alignment   = 0.000832 seconds
 
 Processing region chr2 218014858 218014950
 26 reads overlapped region, of which 
@@ -382,14 +382,14 @@ Allele counts
 	GGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGCAGGCAGGCAGGCAGGCAGGCA 1
 	GGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGAAGGCAGGCAGGCAGGCAGGCAGGCAGGCA 1
 Locus timing:
- BAM seek time       = 0.000298 seconds
- Read filtering      = 0.008192 seconds
- SNP info extraction = 7.5e-05 seconds
- Stutter estimation  = 1e-06 seconds
- Genotyping          = 0.003296 seconds
-	Trim alignment        = 0.001202 seconds
-	 Haplotype generation  = 0.000468 seconds
-	 Haplotype alignment   = 0.001116 seconds
+ BAM seek time       = 0.000441 seconds
+ Read filtering      = 0.012255 seconds
+ SNP info extraction = 0.0002 seconds
+ Stutter estimation  = 3e-06 seconds
+ Genotyping          = 0.005858 seconds
+	Trim alignment        = 0.001909 seconds
+	 Haplotype generation  = 0.000999 seconds
+	 Haplotype alignment   = 0.001914 seconds
 
 Processing region chr21 19181972 19182099
 33 reads overlapped region, of which 
@@ -413,14 +413,14 @@ Allele counts
 	TCTATCTATCTATCTATCTGTCTGTCTGTCTGTCTGTCTGTCTATCTATCTATATCTATCTATCTATCATCTATCTATCCATATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTA 1
 	TCTATCTATCTATCTATCTATCTATCTGTCTGTCTGTCTGTCTGTCTATCTATCTATATCTATCTATCTATCATCTATCTATCCATATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTA 1
 Locus timing:
- BAM seek time       = 0.000709 seconds
- Read filtering      = 0.009413 seconds
- SNP info extraction = 0.000141 seconds
- Stutter estimation  = 2e-06 seconds
- Genotyping          = 0.004164 seconds
-	Trim alignment        = 0.00159 seconds
-	 Haplotype generation  = 0.000613 seconds
-	 Haplotype alignment   = 0.001351 seconds
+ BAM seek time       = 0.000955 seconds
+ Read filtering      = 0.014705 seconds
+ SNP info extraction = 0.000433 seconds
+ Stutter estimation  = 3e-06 seconds
+ Genotyping          = 0.007757 seconds
+	Trim alignment        = 0.003179 seconds
+	 Haplotype generation  = 0.001303 seconds
+	 Haplotype alignment   = 0.002189 seconds
 
 Processing region chr22 37140286 37140337
 31 reads overlapped region, of which 
@@ -445,14 +445,14 @@ Allele counts
 	ATTATTATTATTATTATTATTATTATTATTATTATTATTATTACTATTATT 0
 	ATTATTATTATTATTATTATTATTATTATTATTATTATTACTATTATT 2
 Locus timing:
- BAM seek time       = 0.000595 seconds
- Read filtering      = 0.011794 seconds
- SNP info extraction = 0.000282 seconds
- Stutter estimation  = 2e-06 seconds
- Genotyping          = 0.002447 seconds
-	Trim alignment        = 0.001339 seconds
-	 Haplotype generation  = 0.000268 seconds
-	 Haplotype alignment   = 0.000452 seconds
+ BAM seek time       = 0.000792 seconds
+ Read filtering      = 0.018541 seconds
+ SNP info extraction = 0.000867 seconds
+ Stutter estimation  = 3e-06 seconds
+ Genotyping          = 0.00466 seconds
+	Trim alignment        = 0.0026 seconds
+	 Haplotype generation  = 0.000566 seconds
+	 Haplotype alignment   = 0.000774 seconds
 
 Processing region chr3 45540738 45540802
 37 reads overlapped region, of which 
@@ -476,14 +476,14 @@ Allele counts
 	TCTATCTGTCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTA 0
 	TCTATCTGTCTGTCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTA 2
 Locus timing:
- BAM seek time       = 0.001247 seconds
- Read filtering      = 0.014074 seconds
- SNP info extraction = 0.000116 seconds
- Stutter estimation  = 2e-06 seconds
- Genotyping          = 0.002925 seconds
-	Trim alignment        = 0.001569 seconds
-	 Haplotype generation  = 0.00032 seconds
-	 Haplotype alignment   = 0.000607 seconds
+ BAM seek time       = 0.001662 seconds
+ Read filtering      = 0.023473 seconds
+ SNP info extraction = 0.000332 seconds
+ Stutter estimation  = 4e-06 seconds
+ Genotyping          = 0.005832 seconds
+	Trim alignment        = 0.003342 seconds
+	 Haplotype generation  = 0.000648 seconds
+	 Haplotype alignment   = 0.001014 seconds
 
 Processing region chr4 154587735 154587823
 46 reads overlapped region, of which 
@@ -509,14 +509,14 @@ Allele counts
 	GGAAGGAAGGAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAGAAAAAAGAAAGAAAGAAA 1
 	GGAAGGAAGGAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAAAGAGAAAAAAGAAAGAAAGAAA 1
 Locus timing:
- BAM seek time       = 0.000542 seconds
- Read filtering      = 0.01487 seconds
- SNP info extraction = 0.000162 seconds
- Stutter estimation  = 3e-06 seconds
- Genotyping          = 0.005575 seconds
-	Trim alignment        = 0.001968 seconds
-	 Haplotype generation  = 0.000896 seconds
-	 Haplotype alignment   = 0.002052 seconds
+ BAM seek time       = 0.000741 seconds
+ Read filtering      = 0.024633 seconds
+ SNP info extraction = 0.00044 seconds
+ Stutter estimation  = 4e-06 seconds
+ Genotyping          = 0.010178 seconds
+	Trim alignment        = 0.003889 seconds
+	 Haplotype generation  = 0.001657 seconds
+	 Haplotype alignment   = 0.003379 seconds
 
 Processing region chr5 123775555 123775599
 38 reads overlapped region, of which 
@@ -540,14 +540,14 @@ Allele counts
 	ATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCT 1
 	ATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCT 1
 Locus timing:
- BAM seek time       = 0.000931 seconds
- Read filtering      = 0.010203 seconds
- SNP info extraction = 0.000185 seconds
+ BAM seek time       = 0.001226 seconds
+ Read filtering      = 0.016042 seconds
+ SNP info extraction = 0.000543 seconds
  Stutter estimation  = 3e-06 seconds
- Genotyping          = 0.002554 seconds
-	Trim alignment        = 0.001447 seconds
-	 Haplotype generation  = 0.000275 seconds
-	 Haplotype alignment   = 0.000447 seconds
+ Genotyping          = 0.00532 seconds
+	Trim alignment        = 0.003186 seconds
+	 Haplotype generation  = 0.000567 seconds
+	 Haplotype alignment   = 0.000743 seconds
 
 Processing region chr5 150076323 150076375
 36 reads overlapped region, of which 
@@ -573,14 +573,14 @@ Allele counts
 	ATCTATCTATCTATCTATCTATCTATCTATCTATCTATCT 1
 	ATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCT 1
 Locus timing:
- BAM seek time       = 0.000832 seconds
- Read filtering      = 0.011851 seconds
- SNP info extraction = 0.000107 seconds
- Stutter estimation  = 1e-06 seconds
- Genotyping          = 0.003174 seconds
-	Trim alignment        = 0.001743 seconds
-	 Haplotype generation  = 0.00039 seconds
-	 Haplotype alignment   = 0.000578 seconds
+ BAM seek time       = 0.001148 seconds
+ Read filtering      = 0.019326 seconds
+ SNP info extraction = 0.000273 seconds
+ Stutter estimation  = 3e-06 seconds
+ Genotyping          = 0.005704 seconds
+	Trim alignment        = 0.003022 seconds
+	 Haplotype generation  = 0.000841 seconds
+	 Haplotype alignment   = 0.000942 seconds
 
 Processing region chr7 84160225 84160277
 32 reads overlapped region, of which 
@@ -605,14 +605,14 @@ Allele counts
 	TATCTATCTATCTATCTATCTATCTATCTATC 1
 	TATCTATCTATCTATCTATCTATCTATCTATCTATCTATC 1
 Locus timing:
- BAM seek time       = 0.000502 seconds
- Read filtering      = 0.008621 seconds
- SNP info extraction = 0.000151 seconds
- Stutter estimation  = 2e-06 seconds
- Genotyping          = 0.002674 seconds
-	Trim alignment        = 0.001335 seconds
-	 Haplotype generation  = 0.000402 seconds
-	 Haplotype alignment   = 0.000476 seconds
+ BAM seek time       = 0.000602 seconds
+ Read filtering      = 0.012199 seconds
+ SNP info extraction = 0.00043 seconds
+ Stutter estimation  = 4e-06 seconds
+ Genotyping          = 0.004943 seconds
+	Trim alignment        = 0.002486 seconds
+	 Haplotype generation  = 0.000832 seconds
+	 Haplotype alignment   = 0.000771 seconds
 
 Processing region chr8 124894864 124894916
 30 reads overlapped region, of which 
@@ -635,14 +635,14 @@ Allele counts
 	TCTATCTGTCTATCTATCTATCTATCTATCTATCTATCTATCTATCTATCTA 1
 	TCTATCTATCTATCTATCTATCTATCTATCTATCTATCTA 1
 Locus timing:
- BAM seek time       = 0.000549 seconds
- Read filtering      = 0.011898 seconds
- SNP info extraction = 0.000106 seconds
- Stutter estimation  = 2e-06 seconds
- Genotyping          = 0.002336 seconds
-	Trim alignment        = 0.001264 seconds
-	 Haplotype generation  = 0.000305 seconds
-	 Haplotype alignment   = 0.000374 seconds
+ BAM seek time       = 0.000728 seconds
+ Read filtering      = 0.017772 seconds
+ SNP info extraction = 0.000296 seconds
+ Stutter estimation  = 4e-06 seconds
+ Genotyping          = 0.004421 seconds
+	Trim alignment        = 0.002531 seconds
+	 Haplotype generation  = 0.000604 seconds
+	 Haplotype alignment   = 0.000561 seconds
 
 
 
@@ -651,14 +651,14 @@ Locus timing:
 Genotyping succeeded for 20/20 loci
 
 Approximate timing breakdown
- BAM seek time       = 0.015342 seconds
- Read filtering      = 0.236875 seconds
- SNP info extraction = 0.004076 seconds
- Genotyping          = 0.064295 seconds
-	 Trimming alignment        = 0.030936 seconds
-	 Haplotype generation  = 0.008163 seconds
-	 Haplotype alignment   = 0.015385 seconds
-LongTR execution finished: Total runtime = 1.04269 sec
+ BAM seek time       = 0.020694 seconds
+ Read filtering      = 0.376724 seconds
+ SNP info extraction = 0.011978 seconds
+ Genotyping          = 0.120687 seconds
+	 Trimming alignment        = 0.059703 seconds
+	 Haplotype generation  = 0.016759 seconds
+	 Haplotype alignment   = 0.025543 seconds
+LongTR execution finished: Total runtime = 2.40229 sec
 -----------------
 
 [exit 0]

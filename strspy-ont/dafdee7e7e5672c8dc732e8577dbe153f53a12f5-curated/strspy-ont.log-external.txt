@@ -29,10 +29,10 @@
 
 
 #DIR OF LONG READS INPUT 	: /data/in
-#FILE TYPE BAM?			:
+#FILE TYPE BAM?			: yes
 #READ TYPE			: ont
-#DIR OF STR FASTA 		: db-v2/STRspy2.0-DB-fixed
-#DIR OF STR BED 		: db-v2/STRspy2.0-DB-fixed
+#DIR OF STR FASTA 		: /opt/strspy_db/STRspy2.0-DB
+#DIR OF STR BED 		: /opt/strspy_db/STRspy2.0-DB
 #GENOME FASTA 			:
 #FILE OF STR REGION BED 	: db-v2/STRspy_v2.DB.sort.bed
 #NORMALIZATION THRESHOLD 	: 0.4
@@ -46,7 +46,7 @@
 
 
 #BEDTOOLS			: /usr/local/bin/bedtools
-#MINIMAP			:
+#MINIMAP			: /usr/local/bin/minimap2
 #SAMTOOLS			: /usr/local/bin/samtools
 #XATLAS				: /usr/local/bin/xatlas
 #PARALLEL 			: /usr/local/bin/parallel

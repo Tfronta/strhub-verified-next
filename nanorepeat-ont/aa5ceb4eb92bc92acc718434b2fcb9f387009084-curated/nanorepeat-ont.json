@@ -2,7 +2,7 @@
   "schema": "strhub-verified/1",
   "instrument": "curated",
   "mode": "publish",
-  "generated": "2026-12-17T22:05:57+00:00",
+  "generated": "2026-12-22T14:40:26+00:00",
   "tool": {
     "name": "NanoRepeat",
     "version": "v1.8.3",
@@ -37,7 +37,7 @@
   },
   "recommendations": [
     "Provide a generic `hg38` CLI example in `README.md` (lines 69-78) with standard placeholder filenames (e.g. `input.bam`, `hg38.fa`, `regions.bed`) in addition to the downloadable GRCh37 archive so automated evaluators can run `nanoRepeat` directly against `hg38` datasets.",
-    "Use indexed FASTA access (`pysam.FastaFile`) instead of loading the entire reference genome into `ref_fasta_dict` in `src/NanoRepeat/nanoRepeat_bam.py` (line 710) and passing it to `multiprocessing.Process`, which consumes several GB of RAM and stalls under macOS `spawn` multiprocessing.",
+    "Use indexed FASTA access (`pysam.FastaFile`) instead of loading the entire reference genome into `ref_fasta_dict` in `src/NanoRepeat/nanoRepeat_bam.py` (line 710) and passing it to `multiprocessing.Process`, which consumes several GB of RAM.",
     "Replace `import distutils` in `src/NanoRepeat/tk.py` (lines 33-34) with `shutil.which` so NanoRepeat works on Python 3.12+, and allow using CLI `minimap2` without requiring `pyminimap2` SSE compilation on ARM64."
   ],
   "gates": {
@@ -52,7 +52,7 @@
     "code": "runs",
     "title": "Runs in manual verification",
     "basis": "gates",
-    "reason": "Installed unmodified upstream NanoRepeat v1.8.3 (`aa5ceb4`) into an isolated Python 3.10 environment (`pip install .`, zero source modifications) and ran `nanoRepeat` (`-t bam -d ont_q20 -c 4`, using standard Linux `fork` multiprocessing start method on macOS) against the 1000 Genomes ONT R10 SUP `hg38` CODIS reference slice (`ont-bam-hg38`, `HG00113`) with 4-column `regions.bed`. Execution completed in 24 seconds (exit 0), producing `HG00113.NanoRepeat_output.tsv` with 20/20 quantified forensic autosomal CODIS STR loci.",
+    "reason": "Installed unmodified upstream NanoRepeat v1.8.3 (`aa5ceb4`) into an isolated Python 3.10 environment (`pip install .`, zero source modifications) and ran `nanoRepeat` (`-t bam -d ont_q20 -c 4`) against the 1000 Genomes ONT R10 SUP `hg38` CODIS reference slice (`ont-bam-hg38`, `HG00113`) with 4-column `regions.bed`. Execution completed (exit 0), producing `HG00113.NanoRepeat_output.tsv` with 20/20 quantified forensic autosomal CODIS STR loci.",
     "readme_gaps": []
   },
   "run": {
@@ -84,7 +84,7 @@
     "reached": "Runs + Plausible output",
     "summary": {
       "purpose": "Independent manual verification of reproducible execution on unmodified upstream source.",
-      "result": "Installed unmodified upstream NanoRepeat v1.8.3 (`aa5ceb4`) into an isolated Python 3.10 environment (`pip install .`, zero source modifications) and ran `nanoRepeat` (`-t bam -d ont_q20 -c 4`, using standard Linux `fork` multiprocessing start method on macOS) against the 1000 Genomes ONT R10 SUP `hg38` CODIS reference slice (`ont-bam-hg38`, `HG00113`) with 4-column `regions.bed`. Execution completed in 24 seconds (exit 0), producing `HG00113.NanoRepeat_output.tsv` with 20/20 quantified forensic autosomal CODIS STR loci.",
+      "result": "Installed unmodified upstream NanoRepeat v1.8.3 (`aa5ceb4`) into an isolated Python 3.10 environment (`pip install .`, zero source modifications) and ran `nanoRepeat` (`-t bam -d ont_q20 -c 4`) against the 1000 Genomes ONT R10 SUP `hg38` CODIS reference slice (`ont-bam-hg38`, `HG00113`) with 4-column `regions.bed`. Execution completed (exit 0), producing `HG00113.NanoRepeat_output.tsv` with 20/20 quantified forensic autosomal CODIS STR loci.",
       "reached": "Runs + Plausible output",
       "why": "Automated verification stopped because the README command references an external GRCh37 archive not included in the repository. In manual verification, installing unmodified NanoRepeat v1.8.3 in a Python 3.10 environment and running `nanoRepeat` on the 1000 Genomes ONT R10 SUP `hg38` slice succeeded end-to-end, quantifying all 20/20 forensic CODIS STR loci (5/5 gates; see Section 4 for exact steps).",
       "scope": "Reproducible execution only; does not evaluate genotype concordance or forensic casework fitness.",
@@ -218,13 +218,9 @@
             "vWA"
           ],
           "snp_markers": [],
-          "total_reads": 25,
-          "max_sequence_depth": 3,
+          "total_reads": 24,
+          "max_sequence_depth": 2,
           "top_loci_by_depth": [
-            [
-              "D16S539",
-              3
-            ],
             [
               "D2S441",
               2
@@ -235,6 +231,10 @@
             ],
             [
               "TH01",
+              2
+            ],
+            [
+              "D16S539",
               2
             ],
             [
@@ -318,27 +318,27 @@
       }
     ]
   },
-  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50168090022",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/51084165118",
   "i18n": {
     "es": {
       "plain_why": "La verificaci\u00f3n autom\u00e1tica se detuvo porque el comando del README apunta a un archivo externo en GRCh37 que no est\u00e1 en el repositorio. En verificaci\u00f3n manual, instalando NanoRepeat v1.8.3 sin modificar en Python 3.10 y ejecutando `nanoRepeat` sobre el recorte ONT R10 SUP `hg38` de 1000 Genomes, la herramienta corri\u00f3 de principio a fin y cuantific\u00f3 los 20/20 loci STR CODIS forenses (5/5 compuertas; ver Secci\u00f3n 4 para los pasos exactos).",
       "without_preparation": "La verificaci\u00f3n autom\u00e1tica devolvi\u00f3 `undetermined` (`missing_file`) porque el comando documentado `nanoRepeat.py` en `README.md` (l\u00edneas 69-78) apunta a un archivo externo en GRCh37 (`NanoRepeat_v1.3_example_data/HG002/GRCh37_chr1.fasta`) que no est\u00e1 incluido en el repositorio y usa un ensamblado distinto de `hg38`, por lo que el perfil autom\u00e1tico se detuvo sin reescribir rutas.",
-      "reason": "Se instal\u00f3 NanoRepeat v1.8.3 original sin modificar (`aa5ceb4`) en un entorno aislado de Python 3.10 (`pip install .`, cero cambios al c\u00f3digo) y se ejecut\u00f3 `nanoRepeat` (`-t bam -d ont_q20 -c 4`, usando el m\u00e9todo `fork` est\u00e1ndar de Linux en macOS) sobre el recorte ONT R10 SUP `hg38` de 1000 Genomes (`ont-bam-hg38`, `HG00113`) con `regions.bed` de 4 columnas. La ejecuci\u00f3n finaliz\u00f3 en 24 segundos (exit 0), generando `HG00113.NanoRepeat_output.tsv` con los 20/20 loci STR CODIS autos\u00f3micos cuantificados.",
+      "reason": "Se instal\u00f3 NanoRepeat v1.8.3 original sin modificar (`aa5ceb4`) en un entorno aislado de Python 3.10 (`pip install .`, cero cambios al c\u00f3digo) y se ejecut\u00f3 `nanoRepeat` (`-t bam -d ont_q20 -c 4`) sobre el recorte ONT R10 SUP `hg38` de 1000 Genomes (`ont-bam-hg38`, `HG00113`) con `regions.bed` de 4 columnas. La ejecuci\u00f3n finaliz\u00f3 (exit 0), generando `HG00113.NanoRepeat_output.tsv` con los 20/20 loci STR CODIS autos\u00f3micos cuantificados.",
       "base": "Ubuntu 22.04 LTS (x86_64) con entorno Conda `linux-64` Python 3.10 (`minimap2`, `samtools` y `pip install .` desde el c\u00f3digo fuente inalterado v1.8.3)",
       "recommendations": [
         "Incluir un ejemplo CLI gen\u00e9rico para `hg38` en `README.md` (l\u00edneas 69-78) con nombres est\u00e1ndar (`input.bam`, `hg38.fa`, `regions.bed`) adem\u00e1s del archivo descargable en GRCh37 para que evaluadores autom\u00e1ticos puedan ejecutar `nanoRepeat` sobre datasets `hg38`.",
-        "Usar acceso indexado a FASTA (`pysam.FastaFile`) en lugar de cargar el genoma completo en `ref_fasta_dict` en `src/NanoRepeat/nanoRepeat_bam.py` (l\u00ednea 710) y pasarlo a `multiprocessing.Process`, lo que consume varios GB de RAM y bloquea el m\u00e9todo `spawn` de macOS.",
+        "Usar acceso indexado a FASTA (`pysam.FastaFile`) en lugar de cargar el genoma completo en `ref_fasta_dict` en `src/NanoRepeat/nanoRepeat_bam.py` (l\u00ednea 710) y pasarlo a `multiprocessing.Process`, lo que consume varios GB de RAM.",
         "Reemplazar `import distutils` en `src/NanoRepeat/tk.py` (l\u00edneas 33-34) por `shutil.which` para compatibilidad con Python 3.12+, y permitir usar `minimap2` por CLI sin requerir compilaci\u00f3n SSE de `pyminimap2` en ARM64."
       ]
     },
     "pt": {
       "plain_why": "A verifica\u00e7\u00e3o autom\u00e1tica parou porque o comando do README referencia um arquivo externo em GRCh37 que n\u00e3o est\u00e1 no reposit\u00f3rio. Na verifica\u00e7\u00e3o manual, instalando o NanoRepeat v1.8.3 original em Python 3.10 e executando `nanoRepeat` no recorte ONT R10 SUP `hg38` do 1000 Genomes, a ferramenta executou de ponta a ponta e quantificou todos os 20/20 loci STR CODIS forenses (5/5 etapas; veja a Se\u00e7\u00e3o 4 para os passos exatos).",
       "without_preparation": "A verifica\u00e7\u00e3o autom\u00e1tica retornou `undetermined` (`missing_file`) porque o comando documentado `nanoRepeat.py` no `README.md` (linhas 69-78) referencia um arquivo externo em GRCh37 (`NanoRepeat_v1.3_example_data/HG002/GRCh37_chr1.fasta`) ausente do reposit\u00f3rio e em montagem diferente de `hg38`, fazendo o perfil autom\u00e1tico parar sem reescrever caminhos.",
-      "reason": "Instalado o NanoRepeat v1.8.3 original sem modifica\u00e7\u00f5es (`aa5ceb4`) em um ambiente Python 3.10 isolado (`pip install .`, zero edi\u00e7\u00f5es no c\u00f3digo) e executado `nanoRepeat` (`-t bam -d ont_q20 -c 4`, usando o m\u00e9todo `fork` padr\u00e3o do Linux no macOS) sobre o recorte ONT R10 SUP `hg38` do 1000 Genomes (`ont-bam-hg38`, `HG00113`) com `regions.bed` de 4 colunas. A execu\u00e7\u00e3o terminou em 24 segundos (exit 0), gerando `HG00113.NanoRepeat_output.tsv` com todos os 20/20 loci STR CODIS autoss\u00f4micos quantificados.",
+      "reason": "Instalado o NanoRepeat v1.8.3 original sem modifica\u00e7\u00f5es (`aa5ceb4`) em um ambiente Python 3.10 isolado (`pip install .`, zero edi\u00e7\u00f5es no c\u00f3digo) e executado `nanoRepeat` (`-t bam -d ont_q20 -c 4`) sobre o recorte ONT R10 SUP `hg38` do 1000 Genomes (`ont-bam-hg38`, `HG00113`) com `regions.bed` de 4 colunas. A execu\u00e7\u00e3o terminou (exit 0), gerando `HG00113.NanoRepeat_output.tsv` com todos os 20/20 loci STR CODIS autoss\u00f4micos quantificados.",
       "base": "Ubuntu 22.04 LTS (x86_64) com ambiente Conda `linux-64` Python 3.10 (`minimap2`, `samtools` e `pip install .` a partir do c\u00f3digo-fonte inalterado v1.8.3)",
       "recommendations": [
         "Fornecer um exemplo CLI gen\u00e9rico para `hg38` no `README.md` (linhas 69-78) com nomes padr\u00e3o (`input.bam`, `hg38.fa`, `regions.bed`) al\u00e9m do arquivo GRCh37 para download, permitindo que avaliadores autom\u00e1ticos executem o `nanoRepeat` diretamente em datasets `hg38`.",
-        "Usar acesso indexado ao FASTA (`pysam.FastaFile`) em vez de carregar o genoma inteiro em `ref_fasta_dict` em `src/NanoRepeat/nanoRepeat_bam.py` (linha 710) e pass\u00e1-lo ao `multiprocessing.Process`, o que consome v\u00e1rios GB de RAM e trava o modo `spawn` no macOS.",
+        "Usar acesso indexado ao FASTA (`pysam.FastaFile`) em vez de carregar o genoma inteiro em `ref_fasta_dict` em `src/NanoRepeat/nanoRepeat_bam.py` (linha 710) e pass\u00e1-lo ao `multiprocessing.Process`, o que consome v\u00e1rios GB de RAM.",
         "Substituir `import distutils` em `src/NanoRepeat/tk.py` (linhas 33-34) por `shutil.which` para compatibilidade com Python 3.12+, e permitir o uso do `minimap2` via CLI sem exigir compila\u00e7\u00e3o SSE do `pyminimap2` em ARM64."
       ]
     }

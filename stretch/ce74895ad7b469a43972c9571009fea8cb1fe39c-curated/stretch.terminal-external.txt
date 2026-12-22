@@ -1,7 +1,7 @@
 $ /work/tools/bin/bpipe run -y -p input_regions=/tmp/stretch_ref/targets.bed -p EXOME_TARGET=/tmp/stretch_ref/targets.bed /work/pipelines/STRetch_exome_bam_pipeline.groovy /tmp/stretch_ref/sample.bam
 
 ====================================================================================================
-|                              Starting Pipeline at 2026-12-17 22:08                               |
+|                              Starting Pipeline at 2026-12-22 14:42                               |
 ====================================================================================================
 
 ================================== Stage set_sample_info (sample) ==================================
@@ -20,28 +20,28 @@ Bazam
 
 ================================================================================
 
-bazam.Bazam	INFO	|10:08:05 Extracting read pairs from /tmp/stretch_ref/sample.bam 
-bazam.Bazam	INFO	|10:08:06 Initialising regions to scan from /tmp/stretch_ref/targets.bed 
-bazam.Bazam	INFO	|10:08:06 There are 7.3kb included regions 
-bazam.Bazam	INFO	|10:08:06 Padding regions by 5bp 
-bazam.Bazam	INFO	|10:08:06 After padding, regions span 7377bp (7.4kb) 
-bazam.Bazam	INFO	|10:08:06 Initialising regions to scan from /tmp/stretch_ref/targets.bed 
-bazam.Bazam	INFO	|10:08:06 There are 7.3kb included regions 
-bazam.Bazam	INFO	|10:08:06 Padding regions by 5bp 
-bazam.Bazam	INFO	|10:08:06 After padding, regions span 7377bp (7.4kb) 
-gngs.pair.PairScanner	INFO	|10:08:06 Beginning scan of /tmp/stretch_ref/sample.bam 
-gngs.pair.PairScanner	INFO	|10:08:06 Created 6 read pair locators 
-gngs.pair.PairScanner	INFO	|10:08:07 Stopping parallel threads ... 
-gngs.pair.PairScanner	INFO	|10:08:07 Stopping Locator 0 
-gngs.pair.PairScanner	INFO	|10:08:07 Stopping Locator 1 
-gngs.pair.PairScanner	INFO	|10:08:07 Stopping Locator 2 
-gngs.pair.PairScanner	INFO	|10:08:07 Stopping Locator 3 
-gngs.pair.PairScanner	INFO	|10:08:07 Stopping Locator 4 
-gngs.pair.PairScanner	INFO	|10:08:07 Stopping Locator 5 
-gngs.pair.PairScanner	INFO	|10:08:07 Stopping Chimeric Locator 
-gngs.pair.PairScanner	INFO	|10:08:07 Stopping Formatter 
-gngs.pair.PairScanner	INFO	|10:08:07 Stopping Writer 
-gngs.pair.PairScanner	INFO	|10:08:07 Processed 26873 in 0.779 seconds  @ 34408.45/s   (chr22:45796424, loc: 26.9k,19.1k,349 chimeric: 20 formatted: 19.1k, written: 19.1k) 
+bazam.Bazam	INFO	|2:42:44 Extracting read pairs from /tmp/stretch_ref/sample.bam 
+bazam.Bazam	INFO	|2:42:44 Initialising regions to scan from /tmp/stretch_ref/targets.bed 
+bazam.Bazam	INFO	|2:42:44 There are 7.3kb included regions 
+bazam.Bazam	INFO	|2:42:44 Padding regions by 5bp 
+bazam.Bazam	INFO	|2:42:44 After padding, regions span 7377bp (7.4kb) 
+bazam.Bazam	INFO	|2:42:44 Initialising regions to scan from /tmp/stretch_ref/targets.bed 
+bazam.Bazam	INFO	|2:42:44 There are 7.3kb included regions 
+bazam.Bazam	INFO	|2:42:44 Padding regions by 5bp 
+bazam.Bazam	INFO	|2:42:44 After padding, regions span 7377bp (7.4kb) 
+gngs.pair.PairScanner	INFO	|2:42:44 Beginning scan of /tmp/stretch_ref/sample.bam 
+gngs.pair.PairScanner	INFO	|2:42:44 Created 6 read pair locators 
+gngs.pair.PairScanner	INFO	|2:42:45 Stopping parallel threads ... 
+gngs.pair.PairScanner	INFO	|2:42:45 Stopping Locator 0 
+gngs.pair.PairScanner	INFO	|2:42:45 Stopping Locator 1 
+gngs.pair.PairScanner	INFO	|2:42:45 Stopping Locator 2 
+gngs.pair.PairScanner	INFO	|2:42:45 Stopping Locator 3 
+gngs.pair.PairScanner	INFO	|2:42:45 Stopping Locator 4 
+gngs.pair.PairScanner	INFO	|2:42:45 Stopping Locator 5 
+gngs.pair.PairScanner	INFO	|2:42:45 Stopping Chimeric Locator 
+gngs.pair.PairScanner	INFO	|2:42:45 Stopping Formatter 
+gngs.pair.PairScanner	INFO	|2:42:45 Stopping Writer 
+gngs.pair.PairScanner	INFO	|2:42:45 Processed 26873 in 0.422 seconds  @ 63379.72/s   (chr22:45796424, loc: 26.9k,19.1k,349 chimeric: 20 formatted: 19.1k, written: 19.1k) 
 [M::process] read 19140 sequences (2832720 bp)...
 [M::process] 0 single-end sequences; 19140 paired-end sequences
 [M::mem_pestat] # candidate unique pairs for (FF, FR, RF, RR): (0, 9386, 0, 1)
@@ -53,10 +53,10 @@ gngs.pair.PairScanner	INFO	|10:08:07 Processed 26873 in 0.779 seconds  @ 34408.4
 [M::mem_pestat] low and high boundaries for proper pairs: (1, 1227)
 [M::mem_pestat] skip orientation RF as there are not enough pairs
 [M::mem_pestat] skip orientation RR as there are not enough pairs
-[M::mem_process_seqs] Processed 19140 reads in 2.777 CPU sec, 0.930 real sec
+[M::mem_process_seqs] Processed 19140 reads in 2.062 CPU sec, 0.692 real sec
 [main] Version: 0.7.17-r1188
 [main] CMD: /work/tools/bin/bwa mem -p -M -t 3 -R @RG\tID:sample\tPL:illumina\tPU:NA\tLB:NA\tSM:sample /tmp/stretch_ref/hg38.STRdecoys.sorted.fasta -
-[main] Real time: 2.598 sec; CPU: 3.109 sec
+[main] Real time: 1.717 sec; CPU: 2.216 sec
 
 ======================================= Stage index_bam (1) ========================================
 

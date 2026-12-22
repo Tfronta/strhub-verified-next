@@ -2,7 +2,7 @@
   "schema": "strhub-verified/1",
   "instrument": "curated",
   "mode": "publish",
-  "generated": "2026-12-17T22:03:14+00:00",
+  "generated": "2026-12-22T14:38:24+00:00",
   "tool": {
     "name": "STRsensor",
     "version": "v1.2.4",
@@ -330,7 +330,7 @@
       }
     ]
   },
-  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50168090022",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/51084165118",
   "i18n": {
     "es": {
       "plain_why": "La verificaci\u00f3n autom\u00e1tica se detuvo porque `STRsensor` requiere una lista `.txt` de BAMs y una tabla personalizada de 7 columnas, y omite los `.c` citados en `INSTALL`. En Ubuntu 22.04, el binario Linux incluido corri\u00f3 sin errores.",

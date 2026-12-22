@@ -2,7 +2,7 @@
   "schema": "strhub-verified/1",
   "instrument": "curated",
   "mode": "publish",
-  "generated": "2026-12-17T22:04:41+00:00",
+  "generated": "2026-12-22T14:39:33+00:00",
   "tool": {
     "name": "strkit",
     "version": "v0.25.0",
@@ -314,7 +314,7 @@
       }
     ]
   },
-  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50168090022",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/51084165118",
   "i18n": {
     "es": {
       "plain_why": "STRkit v0.25.0 se instala limpiamente desde el repositorio fijado con `pip install .` y genotipifica los 20/20 loci CODIS del slice de referencia ONT R10 SUP sin modificar el c\u00f3digo fuente.",

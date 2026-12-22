@@ -2,7 +2,7 @@
   "schema": "strhub-verified/1",
   "instrument": "curated",
   "mode": "publish",
-  "generated": "2026-12-17T22:03:40+00:00",
+  "generated": "2026-12-22T14:38:23+00:00",
   "tool": {
     "name": "STRaitRazor",
     "version": "v3.0",
@@ -1518,7 +1518,7 @@
       }
     ]
   },
-  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50168090022",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/51084165118",
   "i18n": {
     "es": {
       "plain_why": "La verificaci\u00f3n autom\u00e1tica no pudo ejecutarse porque el README no incluye un bloque de c\u00f3digo est\u00e1ndar para compilar en Linux y requiere elegir un archivo de configuraci\u00f3n espec\u00edfico del kit. En verificaci\u00f3n manual, compilando el c\u00f3digo C++11 original con `make` y usando `ForenSeqv1.27.config`, corri\u00f3 de principio a fin y detect\u00f3 63 loci STR forenses y 157 SNPs (ver Secci\u00f3n 4 para los pasos exactos).",

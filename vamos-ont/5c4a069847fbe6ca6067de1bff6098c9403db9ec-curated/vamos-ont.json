@@ -2,7 +2,7 @@
   "schema": "strhub-verified/1",
   "instrument": "curated",
   "mode": "publish",
-  "generated": "2026-12-17T22:05:02+00:00",
+  "generated": "2026-12-22T14:41:52+00:00",
   "tool": {
     "name": "vamos",
     "version": "v3.1.1",
@@ -150,7 +150,7 @@
       }
     ]
   },
-  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50168090022",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/51084165118",
   "i18n": {
     "es": {
       "plain_why": "vamos v3.1.1 compila desde el c\u00f3digo fuente y corre de punta a punta en los 20/20 loci CODIS (c\u00f3digo de salida 0), pero falla la validaci\u00f3n estricta de VCF (`Expected IO`) por un punto y coma al final de `INFO` y por emitir `GT=1/2` con un solo alelo en `ALT=<VNTR>` (`src/vcf.cpp`).",

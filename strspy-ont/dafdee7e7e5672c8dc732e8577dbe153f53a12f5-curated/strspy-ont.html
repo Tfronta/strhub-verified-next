@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang='en'><head><meta charset='utf-8'><title>STRspy v2.0 · STRhub Manual Verification</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1f2937}pre{background:#111827;color:#f3f4f6;padding:1rem;border-radius:8px;overflow:auto;font-size:12px}.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:#eef2ff;color:#312e81;font-weight:600;font-size:12px}</style></head><body><span class='pill'>Manual Verification · fails</span><h1>STRspy v2.0</h1><p><strong>Commit:</strong> <code>dafdee7e7e5672c8dc732e8577dbe153f53a12f5</code></p><p>Even after creating the Conda environment, generating `config/UserToolsConfig.txt`, and supplying the `-i` and `-t` flags omitted by README line 120, the unmodified upstream wrapper `STRspy_run_v2.0_Args.sh` fails immediately with exit code 1: lines 180 and 193 check `if [[ -f &quot;STRspy_Normal_v2.0_Args.sh&quot; ]]` in the repository root even though the script lives under `src/STRspy_Normal_v2.0_Args.sh` (which line 199 then invokes). Because the file check and invocation path disagree, the wrapper exits with `please make sure you are in the same directory of STRspy` from any working directory.</p><h2>Recorded Terminal</h2><pre>$ bash ./STRspy_run_v2.0_Args.sh -i /tmp/InputConfig.txt -t /tmp/ToolsConfig.txt -j normal
+<html lang='en'><head><meta charset='utf-8'><title>STRspy v2.0 · STRhub Manual Verification</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1f2937}pre{background:#111827;color:#f3f4f6;padding:1rem;border-radius:8px;overflow:auto;font-size:12px}.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:#eef2ff;color:#312e81;font-weight:600;font-size:12px}</style></head><body><span class='pill'>Manual Verification · fails</span><h1>STRspy v2.0</h1><p><strong>Commit:</strong> <code>dafdee7e7e5672c8dc732e8577dbe153f53a12f5</code></p><p>The Conda environment was prepared by hand because `setup/STRspy_2.0_env.yml` resolves to samtools 1.5 on Linux, which needs the retired `libcrypto.so.1.0.0` and does not start. Even with working tools, tool paths written by the repository&#x27;s own `setup/GenerateToolConfig.sh`, a complete input configuration, and the `-i` and `-t` flags omitted by README line 120, the unmodified upstream wrapper `STRspy_run_v2.0_Args.sh` fails immediately with exit code 1: lines 180 and 193 check `if [[ -f &quot;STRspy_Normal_v2.0_Args.sh&quot; ]]` in the repository root even though the script lives under `src/STRspy_Normal_v2.0_Args.sh` (which line 199 then invokes). Because the file check and invocation path disagree, the wrapper exits with `please make sure you are in the same directory of STRspy` from any working directory.</p><h2>Recorded Terminal</h2><pre>$ bash ./STRspy_run_v2.0_Args.sh -i /tmp/InputConfig.txt -t /tmp/UserToolsConfig.txt -j normal
 
                                                       _____ _______ _____
                                                       / ____|__   __|  __ \
@@ -32,10 +32,10 @@
 
 
 #DIR OF LONG READS INPUT 	: /data/in
-#FILE TYPE BAM?			:
+#FILE TYPE BAM?			: yes
 #READ TYPE			: ont
-#DIR OF STR FASTA 		: db-v2/STRspy2.0-DB-fixed
-#DIR OF STR BED 		: db-v2/STRspy2.0-DB-fixed
+#DIR OF STR FASTA 		: /opt/strspy_db/STRspy2.0-DB
+#DIR OF STR BED 		: /opt/strspy_db/STRspy2.0-DB
 #GENOME FASTA 			:
 #FILE OF STR REGION BED 	: db-v2/STRspy_v2.DB.sort.bed
 #NORMALIZATION THRESHOLD 	: 0.4
@@ -49,7 +49,7 @@
 
 
 #BEDTOOLS			: /usr/local/bin/bedtools
-#MINIMAP			:
+#MINIMAP			: /usr/local/bin/minimap2
 #SAMTOOLS			: /usr/local/bin/samtools
 #XATLAS				: /usr/local/bin/xatlas
 #PARALLEL 			: /usr/local/bin/parallel

@@ -1,7 +1,47 @@
-$ export PATH=/work/bin:/opt/conda/envs/py27/bin:$PATH && select_STR_reads -n 3 -f 29 /data/in/sample.fastq > /data/out/reads.str.fq && merge_STR_reads --all 27 /data/out/reads.str.fq > /data/out/merged.reads.str.fq && extend_STR_reads 100000 27 /data/out/merged.reads.str.fq /data/in/sample.fastq > /data/out/contigs.str.fa
+$ export PATH=/work/bin:/opt/conda/envs/py27/bin:$PATH && split -l 10000 --additional-suffix=.fastq /data/in/sample.fastq /tmp/reads_ && select_STR_reads -n 3 -f 29 /tmp/reads_aa.fastq /tmp/reads_ab.fastq > /data/out/reads.str.fq && merge_STR_reads --all 27 /data/out/reads.str.fq > /data/out/merged.reads.str.fq && extend_STR_reads 100000 20 27 /data/out/merged.reads.str.fq /tmp/reads_aa.fastq /tmp/reads_ab.fastq > /data/out/contigs.str.fa
 
-Done processing /data/in/sample.fastq
+Done processing /tmp/reads_aa.fastq
+Done processing /tmp/reads_ab.fastq
 [0 s]	Processing read number 1: M03301:94:000000000-B5T8R:1:1101:10811:1767 1:N:0:5	TT	17	187	221	AA	17	130	164
 [1 s]	Processed 4997 reads.
+[0 s]	Expecting 590842 kmers in this dataset with haploid genome size 100000 bps.
 
-[exit 1]
+[0 s]	Bloom filter1:
+[0 s]		Number of expected entries: 590842
+[0 s]		False positive rate: 0.100000
+[0 s]		Number of bits used: 2831628
+[0 s]		Number of hash functions used: 3
+
+[extend_STR_reads.c:47] Memory used (in kB) : 4204
+[0 s]	1. Processing read number 1: Block1	TATC	11	253	297
+[0 s]	1. Done with all the sequences in /data/out/merged.reads.str.fq
+[0 s]	1. Counted 1238 different kmers
+[extend_STR_reads.c:120] Memory used (in kB) : 4644
+[0 s]	1. Processing read number 1: M03301:94:000000000-B5T8R:1:1101:10811:1767 1:N:0:5
+[0 s]	1. Done with all the sequences in /tmp/reads_aa.fastq
+[0 s]	1. Counted 36179 different kmers
+[extend_STR_reads.c:120] Memory used (in kB) : 5304
+[0 s]	1. Processing read number 1: M03301:94:000000000-B5T8R:1:1101:10308:5464 1:N:0:5
+[0 s]	1. Done with all the sequences in /tmp/reads_ab.fastq
+[0 s]	1. Counted 83353 different kmers
+[extend_STR_reads.c:120] Memory used (in kB) : 6188
+
+Bloom filter stats:
+	False positive rate: 0.100000
+	Number of bits used: 2831628
+	Number of bits set: 1541145(54.43%)
+	Number of hash functions used: 3
+
+[0 s]	2. Processing read number 1: Block1	TATC	11	253	297
+[0 s]	2. Done with all the sequences in /data/out/merged.reads.str.fq
+[extend_STR_reads.c:182] Memory used (in kB) : 5840
+[0 s]	2. Processing read number 1: M03301:94:000000000-B5T8R:1:1101:10811:1767 1:N:0:5
+[1 s]	2. Done with all the sequences in /tmp/reads_aa.fastq
+[extend_STR_reads.c:182] Memory used (in kB) : 5840
+[1 s]	2. Processing read number 1: M03301:94:000000000-B5T8R:1:1101:10308:5464 1:N:0:5
+[1 s]	2. Done with all the sequences in /tmp/reads_ab.fastq
+[extend_STR_reads.c:182] Memory used (in kB) : 5840
+[1 s]	Read 46106 kmers that are observed at least 2 times.
+[1 s]	Done with all extensions in /data/out/merged.reads.str.fq
+
+[exit 0]

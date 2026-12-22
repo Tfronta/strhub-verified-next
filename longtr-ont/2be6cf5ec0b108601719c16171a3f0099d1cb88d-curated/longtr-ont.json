@@ -2,7 +2,7 @@
   "schema": "strhub-verified/1",
   "instrument": "curated",
   "mode": "publish",
-  "generated": "2026-12-17T22:04:55+00:00",
+  "generated": "2026-12-22T14:41:24+00:00",
   "tool": {
     "name": "LongTR",
     "version": "v1.2",
@@ -317,7 +317,7 @@
       }
     ]
   },
-  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50168090022",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/51084165118",
   "i18n": {
     "es": {
       "plain_why": "La verificaci\u00f3n autom\u00e1tica fall\u00f3 al compilar porque `README.md` omite `autoconf` (`autoreconf`) y las librer\u00edas de desarrollo de HTSlib requeridas por `Makefile`, y `Makefile` clona `spoa` por SSH. En verificaci\u00f3n manual, tras preparar esos prerrequisitos de compilaci\u00f3n y compilar LongTR v1.2 sin modificar desde c\u00f3digo fuente (sin editar una sola l\u00ednea), LongTR corri\u00f3 de principio a fin sobre el recorte ONT R10 SUP de 1000 Genomes y genotip\u00f3 los 20/20 loci STR CODIS forenses (ver Secci\u00f3n 4 para los pasos exactos).",

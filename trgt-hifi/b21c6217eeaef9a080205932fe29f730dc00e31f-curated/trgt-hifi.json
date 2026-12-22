@@ -2,7 +2,7 @@
   "schema": "strhub-verified/1",
   "instrument": "curated",
   "mode": "publish",
-  "generated": "2026-12-17T22:03:12+00:00",
+  "generated": "2026-12-22T14:38:16+00:00",
   "tool": {
     "name": "TRGT",
     "version": "v5.1.0",
@@ -315,7 +315,7 @@
       }
     ]
   },
-  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50168090022",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/51084165118",
   "i18n": {
     "es": {
       "plain_why": "La verificaci\u00f3n autom\u00e1tica se detuvo antes de instalar porque `README.md` enlaza a GitHub Releases sin un comando copiable de instalaci\u00f3n. En verificaci\u00f3n manual, compilando TRGT v5.1.0 sin modificar desde c\u00f3digo fuente (`cargo build --release`) y ejecutando el comando documentado `trgt genotype`, la herramienta corri\u00f3 de principio a fin y genotip\u00f3 los 20/20 loci STR CODIS forenses sobre el recorte PacBio HiFi de GIAB HG002 (ver Secci\u00f3n 4 para los pasos exactos).",

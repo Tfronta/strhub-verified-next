@@ -1,9 +1,49 @@
 <!doctype html>
-<html lang='en'><head><meta charset='utf-8'><title>BaitSTR e0c75d4 · STRhub Manual Verification</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1f2937}pre{background:#111827;color:#f3f4f6;padding:1rem;border-radius:8px;overflow:auto;font-size:12px}.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:#eef2ff;color:#312e81;font-weight:600;font-size:12px}</style></head><body><span class='pill'>Manual Verification · fails</span><h1>BaitSTR e0c75d4</h1><p><strong>Commit:</strong> <code>e0c75d4f3554c69c4099048fdc13a775daeb1522</code></p><p>Compiled unmodified BaitSTR (`e0c75d4`) on Ubuntu 22.04 (Conda Python 2.7 + Cython 0.29, initialized `src/sparsehash` submodule, GCC 11). `select_STR_reads` and `merge_STR_reads` processed all 4,997 reads from `sample.fastq`, but `extend_STR_reads` exited with status 1 because `README.md` (lines 167 and 257: `extend_STR_reads gs klen str.reads.fq reads1.fq ...`) omits the mandatory positional `expected_coverage` argument (`argv[2]`) parsed by `src/extend_STR_reads.c` (lines 1055-1059), and line 1044 enforces `if (argc &lt; 7)` rejecting single-FASTQ inputs (`argc == 6`).</p><h2>Recorded Terminal</h2><pre>$ export PATH=/work/bin:/opt/conda/envs/py27/bin:$PATH &amp;&amp; select_STR_reads -n 3 -f 29 /data/in/sample.fastq &gt; /data/out/reads.str.fq &amp;&amp; merge_STR_reads --all 27 /data/out/reads.str.fq &gt; /data/out/merged.reads.str.fq &amp;&amp; extend_STR_reads 100000 27 /data/out/merged.reads.str.fq /data/in/sample.fastq &gt; /data/out/contigs.str.fa
+<html lang='en'><head><meta charset='utf-8'><title>BaitSTR e0c75d4 · STRhub Manual Verification</title><style>body{font:15px/1.6 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1f2937}pre{background:#111827;color:#f3f4f6;padding:1rem;border-radius:8px;overflow:auto;font-size:12px}.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:#eef2ff;color:#312e81;font-weight:600;font-size:12px}</style></head><body><span class='pill'>Manual Verification · runs</span><h1>BaitSTR e0c75d4</h1><p><strong>Commit:</strong> <code>e0c75d4f3554c69c4099048fdc13a775daeb1522</code></p><p>Built unmodified BaitSTR (`e0c75d4`) on Ubuntu 22.04 with its pinned `src/sparsehash` submodule, GCC 11 and a Conda Python 2.7 + Cython environment, then ran `select_STR_reads`, `merge_STR_reads` and `extend_STR_reads` on the NIST Illumina ForenSeq reads (`illumina-str-fastq`). Two manual adjustments to the documented command were needed: adding the positional `expected_coverage` argument that `README.md` (lines 167 and 276) omits, set to `20` as in the repository&#x27;s own `test_data/Makefile` (line 12), and splitting the same 5,000 reads into two FASTQ files, because `src/extend_STR_reads.c` (line 1044) rejects a single one. The run completed (exit 0) and wrote valid FASTA STR contigs (`4/5` gates: passes `Expected IO`, while `Plausible Output` requires named loci or genomic coordinates, which reference-free contigs do not carry).</p><h2>Recorded Terminal</h2><pre>$ export PATH=/work/bin:/opt/conda/envs/py27/bin:$PATH &amp;&amp; split -l 10000 --additional-suffix=.fastq /data/in/sample.fastq /tmp/reads_ &amp;&amp; select_STR_reads -n 3 -f 29 /tmp/reads_aa.fastq /tmp/reads_ab.fastq &gt; /data/out/reads.str.fq &amp;&amp; merge_STR_reads --all 27 /data/out/reads.str.fq &gt; /data/out/merged.reads.str.fq &amp;&amp; extend_STR_reads 100000 20 27 /data/out/merged.reads.str.fq /tmp/reads_aa.fastq /tmp/reads_ab.fastq &gt; /data/out/contigs.str.fa
 
-Done processing /data/in/sample.fastq
+Done processing /tmp/reads_aa.fastq
+Done processing /tmp/reads_ab.fastq
 [0 s]	Processing read number 1: M03301:94:000000000-B5T8R:1:1101:10811:1767 1:N:0:5	TT	17	187	221	AA	17	130	164
 [1 s]	Processed 4997 reads.
+[0 s]	Expecting 590842 kmers in this dataset with haploid genome size 100000 bps.
 
-[exit 1]
+[0 s]	Bloom filter1:
+[0 s]		Number of expected entries: 590842
+[0 s]		False positive rate: 0.100000
+[0 s]		Number of bits used: 2831628
+[0 s]		Number of hash functions used: 3
+
+[extend_STR_reads.c:47] Memory used (in kB) : 4204
+[0 s]	1. Processing read number 1: Block1	TATC	11	253	297
+[0 s]	1. Done with all the sequences in /data/out/merged.reads.str.fq
+[0 s]	1. Counted 1238 different kmers
+[extend_STR_reads.c:120] Memory used (in kB) : 4644
+[0 s]	1. Processing read number 1: M03301:94:000000000-B5T8R:1:1101:10811:1767 1:N:0:5
+[0 s]	1. Done with all the sequences in /tmp/reads_aa.fastq
+[0 s]	1. Counted 36179 different kmers
+[extend_STR_reads.c:120] Memory used (in kB) : 5304
+[0 s]	1. Processing read number 1: M03301:94:000000000-B5T8R:1:1101:10308:5464 1:N:0:5
+[0 s]	1. Done with all the sequences in /tmp/reads_ab.fastq
+[0 s]	1. Counted 83353 different kmers
+[extend_STR_reads.c:120] Memory used (in kB) : 6188
+
+Bloom filter stats:
+	False positive rate: 0.100000
+	Number of bits used: 2831628
+	Number of bits set: 1541145(54.43%)
+	Number of hash functions used: 3
+
+[0 s]	2. Processing read number 1: Block1	TATC	11	253	297
+[0 s]	2. Done with all the sequences in /data/out/merged.reads.str.fq
+[extend_STR_reads.c:182] Memory used (in kB) : 5840
+[0 s]	2. Processing read number 1: M03301:94:000000000-B5T8R:1:1101:10811:1767 1:N:0:5
+[1 s]	2. Done with all the sequences in /tmp/reads_aa.fastq
+[extend_STR_reads.c:182] Memory used (in kB) : 5840
+[1 s]	2. Processing read number 1: M03301:94:000000000-B5T8R:1:1101:10308:5464 1:N:0:5
+[1 s]	2. Done with all the sequences in /tmp/reads_ab.fastq
+[extend_STR_reads.c:182] Memory used (in kB) : 5840
+[1 s]	Read 46106 kmers that are observed at least 2 times.
+[1 s]	Done with all extensions in /data/out/merged.reads.str.fq
+
+[exit 0]
 </pre></body></html>

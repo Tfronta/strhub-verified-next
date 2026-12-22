@@ -2,7 +2,7 @@
   "schema": "strhub-verified/1",
   "instrument": "curated",
   "mode": "publish",
-  "generated": "2026-12-17T22:04:21+00:00",
+  "generated": "2026-12-22T14:39:10+00:00",
   "tool": {
     "name": "GangSTR",
     "version": "v2.5.0",
@@ -148,7 +148,7 @@
       }
     ]
   },
-  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50168090022",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/51084165118",
   "i18n": {
     "es": {
       "plain_why": "En Ubuntu 22.04 GangSTR v2.5.0 corri\u00f3 de punta a punta en los 24 loci STR forenses (exit 0), pero el VCF generado incumple el est\u00e1ndar GA4GH VCF porque `src/vcf_writer.cpp` declara `Number=1` en campos `FORMAT` que contienen comas.",

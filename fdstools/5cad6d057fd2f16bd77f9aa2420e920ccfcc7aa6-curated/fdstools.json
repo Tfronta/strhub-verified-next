@@ -2,7 +2,7 @@
   "schema": "strhub-verified/1",
   "instrument": "curated",
   "mode": "publish",
-  "generated": "2026-12-17T22:04:12+00:00",
+  "generated": "2026-12-22T14:38:53+00:00",
   "tool": {
     "name": "FDSTools",
     "version": "v2.2.1",
@@ -1121,7 +1121,7 @@
       }
     ]
   },
-  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50168090022",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/51084165118",
   "i18n": {
     "es": {
       "plain_why": "La verificaci\u00f3n autom\u00e1tica no pudo continuar porque `README.md` carece de bloques copiables de instalaci\u00f3n y uso y no especifica librer\u00eda de kit ni formato de salida. En verificaci\u00f3n manual, instalando FDSTools v2.2.1 sin modificar con `pip`, apuntando `strnaming` a `hg38.fa` local y ejecutando `fdstools tssv` con la librer\u00eda incluida `ForenSeqA`, corri\u00f3 de principio a fin sobre 60 loci STR forenses y 94 SNPs de identidad (5/5 compuertas; ver Secci\u00f3n 4 para los pasos exactos).",

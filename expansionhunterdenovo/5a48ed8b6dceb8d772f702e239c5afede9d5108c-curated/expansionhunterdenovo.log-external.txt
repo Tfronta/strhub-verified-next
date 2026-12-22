@@ -1,2 +1,2 @@
-[2026-12-17 22:03:34.381] [info] Starting ExpansionHunter Denovo v0.9.0 profile workflow
-[2026-12-17 22:03:34.381] [info] File with reads: /data/in/input.bam
+[2026-12-22 14:38:46.396] [info] Starting ExpansionHunter Denovo v0.9.0 profile workflow
+[2026-12-22 14:38:46.396] [info] File with reads: /data/in/input.bam

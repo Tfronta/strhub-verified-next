@@ -2,7 +2,7 @@
   "schema": "strhub-verified/1",
   "instrument": "curated",
   "mode": "publish",
-  "generated": "2026-12-17T22:04:56+00:00",
+  "generated": "2026-12-22T14:39:48+00:00",
   "tool": {
     "name": "ConSTRain",
     "version": "v1.1.0",
@@ -150,7 +150,7 @@
       }
     ]
   },
-  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/50168090022",
+  "ci_run": "https://github.com/Tfronta/strhub-verified-next/actions/runs/51084165118",
   "i18n": {
     "es": {
       "plain_why": "En Ubuntu 22.04 ConSTRain compil\u00f3 y ejecut\u00f3 de punta a punta (exit 0), pero el VCF generado incumple el est\u00e1ndar GA4GH VCF porque `src/utils/vcf.rs` declara `Number=1` en campos `FORMAT` que contienen comas.",
