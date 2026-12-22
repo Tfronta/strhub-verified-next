@@ -132,11 +132,14 @@ steps:
 - mamba create -y -n stretch_env -c conda-forge -c bioconda python=3.7 biopython=1.76 pandas=1.1.5 scipy=1.5.3 statsmodels=0.12.2
   scikit-learn=0.23.2 numpy=1.19.5 pysam pybedtools pyvcf bedtools htslib mosdepth goleft=0.1.8
 - python scripts/decoy_STR.py --length 2000 > STRdecoys.fasta
-- bpipe run -p input_regions=targets.bed pipelines/STRetch_exome_bam_pipeline.groovy input.bam
+- samtools faidx hg38.fa chr13 chr19 chr22 > sub_hg38.fa
+- samtools view -b input.bam chr13 chr19 chr22 -o sample.bam
+- bpipe run -y -p input_regions=targets.bed -p EXOME_TARGET=targets.bed pipelines/STRetch_exome_bam_pipeline.groovy
+  sample.bam
 cmd: /opt/src/tools/bin/bpipe run -y -p input_regions=/tmp/stretch_ref/targets.bed -p EXOME_TARGET=/tmp/stretch_ref/targets.bed
   /opt/src/pipelines/STRetch_exome_bam_pipeline.groovy /tmp/stretch_ref/sample.bam
-run_cmd: bpipe run -p input_regions=targets.bed -p EXOME_TARGET=targets.bed pipelines/STRetch_exome_bam_pipeline.groovy
-  /data/in/input.bam
+run_cmd: bpipe run -y -p input_regions=targets.bed -p EXOME_TARGET=targets.bed pipelines/STRetch_exome_bam_pipeline.groovy
+  sample.bam
 without_preparation: Automated verification stopped before installation because `README.md` delegates all instructions
   to the GitHub Wiki, `install.sh` downloads from the retired `repo.continuum.io` Miniconda host and leaves `environment.yml`
   unpinned (`python=3*` and `BioPython`, whereas `scripts/decoy_STR.py` imports `Bio.Alphabet`, removed in Biopython
@@ -144,7 +147,8 @@ without_preparation: Automated verification stopped before installation because 
 summary: Prepared Ubuntu 22.04 with OpenJDK 8, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9`, and a pinned Conda
   Python 3.7 + Biopython 1.76 environment, built the `hg38` STR decoy reference using STRetch's `decoy_STR.py` and
   `sort_fasta.py`, and executed unmodified `STRetch_exome_bam_pipeline.groovy` (`ce74895`) on the GIAB NA12878 medical
-  STR BAM slice.
+  STR BAM slice. To keep the BWA index small, the reference and the reads were limited to chr13, chr19 and chr22,
+  which covers 7 of the 51 loci in the clinical panel.
 plain_summary: Automated verification stopped because `README.md` links out to an external wiki, `install.sh` uses
   a retired Miniconda URL, and unpinned `environment.yml` breaks on modern Biopython (`Bio.Alphabet` removal). On
   Ubuntu 22.04 with Python 3.7, Biopython 1.76, Java 8, and a prepared `hg38` STR decoy reference, STRetch was evaluated
@@ -167,12 +171,14 @@ i18n:
     reason: 'En Ubuntu 22.04 con OpenJDK 8, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9`, Python 3.7 + Biopython
       1.76 y referencia `hg38` con decoys STR, `STRetch_exome_bam_pipeline.groovy` (`ce74895`) completó seis etapas
       (remapeando 19.140 lecturas con BWA), pero falló en la etapa final `estimate_size` (`scripts/estimateSTR.py`
-      línea 79: `ERROR: file sample.STRdecoy.locus_counts contained 0 loci`, exit 1) porque en un donante control
-      sin expansiones patogénicas (`NA12878`) ningún par mapea a los decoys `STR-*` de 2.000 pb y `estimateSTR.py`
-      aborta en vez de emitir un `STRs.tsv` vacío.'
+      línea 79: `ERROR: file sample.STRdecoy.locus_counts contained 0 loci`, exit 1). Ningún par de lecturas mapeó
+      a los decoys `STR-*` de 2.000 pb, y en ese caso `estimateSTR.py` aborta en vez de emitir un `STRs.tsv` vacío.
+      Es un resultado esperable en `NA12878`, un control sin expansiones patogénicas conocidas, pero no se probó
+      una muestra expandida para confirmar la causa. Para mantener chico el índice BWA, la referencia y las lecturas
+      se limitaron a chr13, chr19 y chr22, que cubren 7 de los 51 loci del panel clínico.'
     plain_why: En Ubuntu 22.04 STRetch ejecutó extracción, remapeo BWA a decoys y cobertura, pero su paso final
-      `estimateSTR.py` (línea 79) termina con error (exit 1) cuando una muestra sin expansiones patogénicas tiene
-      0 lecturas en los contigs decoy.
+      `estimateSTR.py` (línea 79) termina con error (exit 1) cuando ninguna lectura mapea a los contigs decoy. La
+      prueba cubrió 7 de los 51 loci clínicos (chr13, chr19 y chr22).
     recommendations:
     - En `scripts/estimateSTR.py` (líneas 78-80), emitir un `STRs.tsv` válido sin filas y terminar con código 0
       cuando `.locus_counts` tenga 0 loci expandidos en muestras control.
@@ -189,11 +195,14 @@ i18n:
     reason: 'No Ubuntu 22.04 com OpenJDK 8, `bpipe 0.9.9.5`, `bazam 1.0.1`, `picard 2.18.9`, Python 3.7 + Biopython
       1.76 e referência `hg38` com decoys STR, `STRetch_exome_bam_pipeline.groovy` (`ce74895`) concluiu seis etapas
       (remapeando 19.140 leituras com BWA), mas falhou na etapa final `estimate_size` (`scripts/estimateSTR.py`
-      linha 79: `ERROR: file sample.STRdecoy.locus_counts contained 0 loci`, exit 1) porque em uma amostra controle
-      sem expansões patogênicas (`NA12878`) nenhum par mapeia nos decoys `STR-*` de 2.000 pb e `estimateSTR.py`
-      aborta em vez de gerar um `STRs.tsv` vazio.'
+      linha 79: `ERROR: file sample.STRdecoy.locus_counts contained 0 loci`, exit 1). Nenhum par de leituras mapeou
+      nos decoys `STR-*` de 2.000 pb, e nesse caso `estimateSTR.py` aborta em vez de gerar um `STRs.tsv` vazio.
+      É um resultado plausível em `NA12878`, um controle sem expansões patogênicas conhecidas, mas nenhuma amostra
+      expandida foi testada para confirmar a causa. Para manter pequeno o índice BWA, a referência e as leituras
+      foram limitadas a chr13, chr19 e chr22, que cobrem 7 dos 51 loci do painel clínico.'
     plain_why: No Ubuntu 22.04 o STRetch concluiu extração, remapeamento BWA e cobertura, mas o passo final `estimateSTR.py`
-      (linha 79) encerra com erro (exit 1) quando uma amostra sem expansões tem 0 leituras nos contigs decoy.
+      (linha 79) encerra com erro (exit 1) quando nenhuma leitura mapeia nos contigs decoy. O teste cobriu 7 dos
+      51 loci clínicos (chr13, chr19 e chr22).
     recommendations:
     - Em `scripts/estimateSTR.py` (linhas 78-80), gravar um `STRs.tsv` válido apenas com cabeçalho e encerrar com
       código 0 quando `.locus_counts` tiver 0 loci expandidos.
@@ -204,8 +213,12 @@ failure_summary: 'Prepared Ubuntu 22.04 with OpenJDK 8, `bpipe 0.9.9.5`, `bazam 
   (`ce74895`) on GIAB NA12878 (`hg38`). All six upstream stages (`set_sample_info`, `mosdepth_region`, `align_bwa_bam`
   processing 19,140 reads, `index_bam`, `STR_coverage`, and `STR_locus_counts`) succeeded, but the final `estimate_size`
   stage (`scripts/estimateSTR.py` line 79) exited with status 1 (`ERROR: file sample.STRdecoy.locus_counts contained
-  0 loci`) because on an unexpanded reference donor (`NA12878`), zero read pairs map exclusively to the 2,000 bp
-  `STR-*` decoy contigs and `estimateSTR.py` aborts instead of writing an empty `STRs.tsv` report.'
+  0 loci`). No read pairs mapped to the 2,000 bp `STR-*` decoy contigs, and `estimateSTR.py` aborts in that case
+  instead of writing an empty `STRs.tsv` report. That is a plausible result for `NA12878`, a control without known
+  pathogenic expansions, but no expanded sample was tested to confirm the cause. To keep the BWA index small, the
+  reference and the reads were limited to chr13, chr19 and chr22, which covers 7 of the 51 loci in the clinical
+  panel.'
 failure_plain_summary: In manual verification on Ubuntu 22.04, STRetch completed read extraction, STR-decoy BWA
   remapping, and coverage stages, but exited with code 1 in its final `estimateSTR.py` step because `scripts/estimateSTR.py`
-  (line 79) aborts whenever a non-expanded sample produces zero decoy-mapped expansion loci.
+  (line 79) aborts when no reads map to the STR decoys. The test covered 7 of the 51 clinical loci (chr13, chr19
+  and chr22).

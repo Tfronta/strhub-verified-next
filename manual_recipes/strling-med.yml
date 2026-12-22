@@ -31,15 +31,15 @@ steps:
 cmd: strling extract -f /data/in/hg38.fa /data/in/input.bam /data/out/sample.bin && strling call -l data/hg38.STR_disease_loci.bed
   --min-support 1 --output-prefix /data/out/sample -f /data/in/hg38.fa /data/in/input.bam /data/out/sample.bin
 run_cmd: strling extract -f /data/in/hg38.fa /data/in/input.bam /data/out/sample.bin && strling call -l data/hg38.STR_disease_loci.bed
-  --output-prefix /data/out/sample -f /data/in/hg38.fa /data/in/input.bam /data/out/sample.bin
+  --min-support 1 --output-prefix /data/out/sample -f /data/in/hg38.fa /data/in/input.bam /data/out/sample.bin
 without_preparation: Automated verification stopped before installation because `README.md` delegates all instructions
   to ReadTheDocs (`docs/source/install.rst`), where source compilation pipes an external installer script (`curl
   https://nim-lang.org/choosenim/init.sh -sSf > init.sh && sh init.sh`) outside the automated profile, and single-sample
   genotyping requires chaining `strling extract` followed by `strling call`.
 summary: Installed STRling v0.6.0 (`35c542d`) on Ubuntu 22.04 via Bioconda (as documented in `docs/source/install.rst`)
-  and ran `strling extract` followed by `strling call -l data/hg38.STR_disease_loci.bed` (using the disease catalog
-  bundled in the repository) on the GIAB NA12878 medical STR slice (`hg38`), generating a valid genomic STR genotype
-  table (`sample-genotype.txt`).
+  and ran `strling extract` followed by `strling call -l data/hg38.STR_disease_loci.bed` with `--min-support 1`
+  instead of the default 5 (and the disease catalog bundled in the repository) on the GIAB NA12878 medical STR slice
+  (`hg38`), generating a valid genomic STR genotype table (`sample-genotype.txt`).
 plain_summary: Automated verification paused because `README.md` has no inline commands and `docs/source/install.rst`
   uses a remote `curl | sh` Nim bootstrap script. On Ubuntu 22.04 using the documented Bioconda package and bundled
   `data/hg38.STR_disease_loci.bed` catalog, `strling extract` and `strling call` ran end-to-end.
@@ -56,8 +56,8 @@ i18n:
       a `docs/source/install.rst`, donde la compilación desde fuente descarga un script remoto (`choosenim/init.sh`)
       fuera del perfil automático, y la ejecución exige encadenar `strling extract` y `strling call`.
     reason: Instalando STRling v0.6.0 (`35c542d`) en Ubuntu 22.04 mediante Bioconda y ejecutando `strling extract`
-      seguido de `strling call -l data/hg38.STR_disease_loci.bed` sobre el slice médico Illumina de GIAB NA12878
-      (`hg38`), generó una tabla válida de genotipos STR (`sample-genotype.txt`).
+      seguido de `strling call -l data/hg38.STR_disease_loci.bed` con `--min-support 1` en lugar del valor por defecto
+      5 sobre el slice médico Illumina de GIAB NA12878 (`hg38`), generó una tabla válida de genotipos STR (`sample-genotype.txt`).
     plain_why: La verificación automática frenó porque `README.md` no incluye comandos copiables y `install.rst`
       usa un instalador remoto `choosenim`. En Ubuntu 22.04 con Bioconda y el catálogo `data/hg38.STR_disease_loci.bed`
       incluido, corrió de principio a fin.
@@ -72,8 +72,8 @@ i18n:
       para `docs/source/install.rst`, onde a compilação usa um script remoto (`choosenim/init.sh`), e a execução
       requer encadear `strling extract` e `strling call`.
     reason: Instalando o STRling v0.6.0 (`35c542d`) no Ubuntu 22.04 via Bioconda e executando `strling extract`
-      seguido de `strling call -l data/hg38.STR_disease_loci.bed` no recorte médico Illumina GIAB NA12878 (`hg38`),
-      produziu uma tabela válida de genótipos STR (`sample-genotype.txt`).
+      seguido de `strling call -l data/hg38.STR_disease_loci.bed` com `--min-support 1` em vez do valor padrão 5
+      no recorte médico Illumina GIAB NA12878 (`hg38`), produziu uma tabela válida de genótipos STR (`sample-genotype.txt`).
     plain_why: A verificação automática pausou porque o `README.md` não traz comandos diretos e `install.rst` usa
       um instalador remoto `choosenim`. No Ubuntu 22.04 com Bioconda e `data/hg38.STR_disease_loci.bed`, rodou de
       ponta a ponta.

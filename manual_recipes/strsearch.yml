@@ -20,15 +20,7 @@ setup_script: 'apt-get update -qq
 
   apt-get install -y -qq --no-install-recommends python3 python3-numpy bwa samtools bedtools seqtk ca-certificates
 
-  sed -i ''s|YOUR PATH/bwa|/usr/bin/bwa|g'' /opt/src/conf.py
-
-  sed -i ''s|YOUR PATH/samtools|/usr/bin/samtools|g'' /opt/src/conf.py
-
-  sed -i ''s|YOUR PATH/bamToFastq|/usr/bin/bamToFastq|g'' /opt/src/conf.py
-
-  sed -i ''s|YOUR PATH/seqtk|/usr/bin/seqtk|g'' /opt/src/conf.py
-
-  sed -i ''s|YOUR PATH/usearch|/bin/true|g'' /opt/src/conf.py
+  sed -i -e ''s|YOUR PATH/usearch|/bin/true|g'' -e ''s|YOUR PATH|/usr/bin|g'' /opt/src/conf.py
 
   chmod +x /opt/src/pipeline.py
 
@@ -36,11 +28,12 @@ setup_script: 'apt-get update -qq
 steps:
 - apt-get update
 - apt-get install -y python3 python3-numpy bwa samtools bedtools seqtk
-- sed -i 's|YOUR PATH|/usr/bin|g' conf.py
+- sed -i -e 's|YOUR PATH/usearch|/bin/true|g' -e 's|YOUR PATH|/usr/bin|g' conf.py
 files:
 - path: conf.py
   replaces: replaces `YOUR PATH/*` placeholders under `[softwares]` with `/usr/bin/bwa`, `/usr/bin/samtools`, `/usr/bin/bamToFastq`,
-    and `/usr/bin/seqtk` as instructed by `README.md`
+    and `/usr/bin/seqtk` as instructed by `README.md`. The optional `usearch` entry points to `/bin/true`, because
+    the pipeline only calls it with `--assemble_pairs True`, which was not used
 cmd: python3 /opt/src/pipeline.py --num_threads 4 --num_processors 4 from_bam --working_path /data/out/work --sample
   NA12878 --sex female --bam /data/in/input.bam --ref_bed /data/in/strsearch.bed --genotypes /data/out/genotypes.txt
   --multiple_alleles /data/out/multiple_alleles.txt --qc_matrix /data/out/qc_matrix.txt
@@ -52,7 +45,8 @@ without_preparation: Automated verification stopped before installation because 
   be edited before running `pipeline.py`.
 summary: After installing `python3-numpy`, `bwa`, `samtools`, `bedtools` (`bamToFastq`), and `seqtk` on Ubuntu 22.04
   and filling in the tool paths in `conf.py` as instructed by `README.md`, `pipeline.py from_bam` ran end-to-end
-  on unmodified upstream Python code (`c70179b`) and typed forensic STR loci on GIAB NA12878 (`hg38`).
+  on unmodified upstream Python code (`c70179b`) and typed forensic STR loci on GIAB NA12878 (`hg38`). `usearch`
+  was not installed, since the pipeline only calls it with `--assemble_pairs True`.
 plain_summary: Automated verification paused because `README.md` omits copyable dependency installation commands
   and `conf.py` requires manual path editing. In manual verification on Ubuntu 22.04, configuring `conf.py` allowed
   unmodified STRsearch code to run end-to-end and call forensic STR alleles.
@@ -72,7 +66,8 @@ i18n:
       PATH/*` que deben editarse manualmente.
     reason: Tras instalar `python3-numpy`, `bwa`, `samtools`, `bedtools` (`bamToFastq`) y `seqtk` en Ubuntu 22.04
       y completar las rutas en `conf.py` según `README.md`, `pipeline.py from_bam` se ejecutó de principio a fin
-      sobre el código original (`c70179b`) y tipificó los loci STR forenses en GIAB NA12878 (`hg38`).
+      sobre el código original (`c70179b`) y tipificó los loci STR forenses en GIAB NA12878 (`hg38`). `usearch`
+      no se instaló, porque el pipeline solo lo llama con `--assemble_pairs True`.
     plain_why: La verificación automática frenó porque faltan comandos de instalación de dependencias y `conf.py`
       exige editar rutas locales. En Ubuntu 22.04, al configurar `conf.py`, STRsearch corrió de punta a punta sin
       tocar la lógica del código.
@@ -82,6 +77,11 @@ i18n:
     - Incluir en `README.md` un bloque bash copiable de instalación (`environment.yml` o `apt-get`) y un ejemplo
       completo de `python3 pipeline.py from_bam`.
     - Aclarar en `README.md` que `usearch` solo se usa cuando se activa `--assemble_pairs True`.
+    files:
+    - path: conf.py
+      replaces: reemplaza los marcadores `YOUR PATH/*` de `[softwares]` por `/usr/bin/bwa`, `/usr/bin/samtools`,
+        `/usr/bin/bamToFastq` y `/usr/bin/seqtk` según indica `README.md`. La entrada opcional `usearch` apunta
+        a `/bin/true`, porque el pipeline solo la llama con `--assemble_pairs True`, que no se usó
   pt:
     base: Ubuntu 22.04 LTS (x86_64) com `python3`, `python3-numpy`, `bwa`, `samtools`, `bedtools` (`bamToFastq`)
       e `seqtk`, preenchendo os caminhos `[softwares]` em `conf.py` conforme `README.md`
@@ -90,7 +90,8 @@ i18n:
       exigem edição manual.
     reason: Após instalar `python3-numpy`, `bwa`, `samtools`, `bedtools` (`bamToFastq`) e `seqtk` no Ubuntu 22.04
       e preencher `conf.py` conforme `README.md`, `pipeline.py from_bam` executou de ponta a ponta no código original
-      (`c70179b`) e genotipou os loci STR forenses em GIAB NA12878 (`hg38`).
+      (`c70179b`) e genotipou os loci STR forenses em GIAB NA12878 (`hg38`). O `usearch` não foi instalado, porque
+      o pipeline só o chama com `--assemble_pairs True`.
     plain_why: A verificação automática pausou por falta de comandos de instalação e pelos caminhos `YOUR PATH/*`
       em `conf.py`. No Ubuntu 22.04, após configurar `conf.py`, o STRsearch executou de ponta a ponta sem alterar
       a lógica do código.
@@ -100,3 +101,8 @@ i18n:
     - Adicionar no `README.md` um bloco bash copiável de instalação (`environment.yml` ou `apt-get`) e um exemplo
       completo de `python3 pipeline.py from_bam`.
     - Documentar no `README.md` que `usearch` só é necessário quando `--assemble_pairs True` é utilizado.
+    files:
+    - path: conf.py
+      replaces: substitui os marcadores `YOUR PATH/*` de `[softwares]` por `/usr/bin/bwa`, `/usr/bin/samtools`,
+        `/usr/bin/bamToFastq` e `/usr/bin/seqtk` conforme o `README.md`. A entrada opcional `usearch` aponta para
+        `/bin/true`, porque o pipeline só a chama com `--assemble_pairs True`, que não foi usado

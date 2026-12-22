@@ -26,7 +26,7 @@ setup_script: 'apt-get update -qq
 
   cd /opt/src
 
-  git clone -q --depth 1 https://github.com/sparsehash/sparsehash.git src/sparsehash
+  git submodule update --init --recursive
 
   make CFLAGS="-O3 -Wno-implicit-fallthrough -Wno-error" && make install
 
@@ -35,29 +35,35 @@ steps:
 - mamba create -y -n py27 -c conda-forge python=2.7 cython=0.29.14
 - conda activate py27
 - git submodule update --init --recursive
-- make
+- make CFLAGS="-O3 -Wno-implicit-fallthrough -Wno-error"
 - make install
-cmd: export PATH=/opt/src/bin:/opt/conda/envs/py27/bin:$PATH && select_STR_reads -n 3 -f 29 /data/in/sample.fastq
-  > /data/out/reads.str.fq && merge_STR_reads --all 27 /data/out/reads.str.fq > /data/out/merged.reads.str.fq &&
-  extend_STR_reads 100000 27 /data/out/merged.reads.str.fq /data/in/sample.fastq > /data/out/contigs.str.fa
-run_cmd: select_STR_reads -n 3 -f 29 /data/in/sample.fastq > /data/out/reads.str.fq && merge_STR_reads --all 27
-  /data/out/reads.str.fq > /data/out/merged.reads.str.fq && extend_STR_reads 100000 27 /data/out/merged.reads.str.fq
-  /data/in/sample.fastq > /data/out/contigs.str.fa
+cmd: export PATH=/opt/src/bin:/opt/conda/envs/py27/bin:$PATH && split -l 10000 --additional-suffix=.fastq /data/in/sample.fastq
+  /tmp/reads_ && select_STR_reads -n 3 -f 29 /tmp/reads_aa.fastq /tmp/reads_ab.fastq > /data/out/reads.str.fq &&
+  merge_STR_reads --all 27 /data/out/reads.str.fq > /data/out/merged.reads.str.fq && extend_STR_reads 100000 20
+  27 /data/out/merged.reads.str.fq /tmp/reads_aa.fastq /tmp/reads_ab.fastq > /data/out/contigs.str.fa
+run_cmd: split -l 10000 --additional-suffix=.fastq /data/in/sample.fastq /tmp/reads_ && select_STR_reads -n 3 -f
+  29 /tmp/reads_aa.fastq /tmp/reads_ab.fastq > /data/out/reads.str.fq && merge_STR_reads --all 27 /data/out/reads.str.fq
+  > /data/out/merged.reads.str.fq && extend_STR_reads 100000 20 27 /data/out/merged.reads.str.fq /tmp/reads_aa.fastq
+  /tmp/reads_ab.fastq > /data/out/contigs.str.fa
 without_preparation: Automated verification stopped because `BaitSTR` requires initializing the `src/sparsehash`
   Git submodule (`git clone --recursive`), compiling Cython extensions under legacy Python 2.7 (`select_STR_reads`
   uses Python 2 syntax), and chaining three separate executables (`select_STR_reads`, `merge_STR_reads`, `extend_STR_reads`).
-summary: Initialized the `src/sparsehash` submodule and built unmodified BaitSTR (`e0c75d4`) on Ubuntu 22.04 with
-  GCC 11 and a Conda Python 2.7 + Cython environment, then ran the 3-step `select_STR_reads` -> `merge_STR_reads`
-  -> `extend_STR_reads` discovery pipeline on NIST Illumina ForenSeq FASTQ reads (`illumina-str-fastq`), producing
-  valid FASTA STR mini-contigs (`4/5` gates; reference-free FASTA discovery contigs carry no genomic chromosome
-  coordinates or named forensic loci).
-plain_summary: Automated verification failed to build because BaitSTR depends on an uninitialized `sparsehash` submodule
-  and Python 2.7 Cython extensions. On Ubuntu 22.04 with Python 2.7 and `sparsehash` initialized, all three pipeline
-  stages compiled and produced valid FASTA STR contigs.
+summary: 'Built unmodified BaitSTR (`e0c75d4`) on Ubuntu 22.04 with its pinned `src/sparsehash` submodule, GCC 11
+  and a Conda Python 2.7 + Cython environment, then ran `select_STR_reads`, `merge_STR_reads` and `extend_STR_reads`
+  on the NIST Illumina ForenSeq reads (`illumina-str-fastq`). Two manual adjustments to the documented command were
+  needed: adding the positional `expected_coverage` argument that `README.md` (lines 167 and 276) omits, set to
+  `20` as in the repository''s own `test_data/Makefile` (line 12), and splitting the same 5,000 reads into two FASTQ
+  files, because `src/extend_STR_reads.c` (line 1044) rejects a single one. The run completed (exit 0) and wrote
+  valid FASTA STR contigs (`4/5` gates: passes `Expected IO`, while `Plausible Output` requires named loci or genomic
+  coordinates, which reference-free contigs do not carry).'
+plain_summary: 'BaitSTR runs from start to finish on Ubuntu 22.04 without source code changes, using Python 2.7
+  and its `sparsehash` submodule. The command written in `README.md` does not run as shown: it leaves out the expected
+  coverage value, and the last step needs at least two FASTQ files.'
 recommendations:
-- Align `README.md` (lines 167 and 257) with `src/extend_STR_reads.c` (lines 1044-1063) by documenting the required
-  positional `expected_coverage` argument (`extend_STR_reads <gs> <coverage> <klen> <merged.fq> <reads1.fq> ...`),
-  and relax `if (argc < 7)` to `if (argc < 6)` so single-FASTQ datasets are accepted just like `select_STR_reads`.
+- Align `README.md` (lines 167 and 276) with `src/extend_STR_reads.c` and `test_data/Makefile` (line 12) by documenting
+  the required positional `expected_coverage` argument (`extend_STR_reads <gs> <coverage> <klen> <merged.fq> <reads1.fq>
+  ...`), and relax `if (argc < 7)` (line 1044) to `if (argc < 6)` so single-FASTQ datasets are accepted just like
+  `select_STR_reads`.
 - Port `src/select_STR_reads` and `src/setup.py` from Python 2.7 (`distutils`) to Python 3, and annotate intentional
   switch fallthroughs in `src/murmur_hash.c` (lines 140-143) so `-Werror` builds pass under modern GCC.
 i18n:
@@ -67,17 +73,22 @@ i18n:
     without_preparation: La verificación automática se detuvo porque `BaitSTR` requiere inicializar el submódulo
       `src/sparsehash`, compilar extensiones Cython en Python 2.7 y encadenar tres binarios separados (`select_STR_reads`,
       `merge_STR_reads` y `extend_STR_reads`).
-    reason: Se compiló BaitSTR (`e0c75d4`) sin modificar código en Ubuntu 22.04 (Python 2.7 + Cython 0.29 y submódulo
-      `src/sparsehash`). `select_STR_reads` y `merge_STR_reads` procesaron las 4.997 lecturas de `sample.fastq`,
-      pero `extend_STR_reads` terminó con código 1 porque `README.md` (líneas 167 y 257) omite el argumento posicional
-      obligatorio `expected_coverage` (`argv[2]` en `src/extend_STR_reads.c` líneas 1055-1059) y la línea 1044 exige
-      `argc >= 7`, rechazando corridas de un solo archivo FASTQ.
-    plain_why: 'En Ubuntu 22.04 BaitSTR compiló y completó sus dos primeras etapas, pero `extend_STR_reads` falló
-      (exit 1) por una discrepancia entre documentación y código: `README.md` omite el argumento obligatorio `expected_coverage`
-      y `extend_STR_reads.c` rechaza entradas de un único archivo FASTQ (`argc < 7`).'
+    reason: 'Se compiló BaitSTR (`e0c75d4`) sin modificar el código en Ubuntu 22.04, con su submódulo `src/sparsehash`
+      fijado, GCC 11 y un entorno Conda Python 2.7 + Cython, y se ejecutaron `select_STR_reads`, `merge_STR_reads`
+      y `extend_STR_reads` sobre las lecturas Illumina ForenSeq del NIST (`illumina-str-fastq`). Hicieron falta
+      dos ajustes manuales al comando documentado: agregar el argumento posicional `expected_coverage` que `README.md`
+      (líneas 167 y 276) omite, con valor `20` como en el `test_data/Makefile` del propio repositorio (línea 12),
+      y repartir las mismas 5.000 lecturas en dos archivos FASTQ, porque `src/extend_STR_reads.c` (línea 1044) rechaza
+      uno solo. La corrida terminó (exit 0) y generó contigs STR válidos en FASTA (`4/5` compuertas: pasa `Expected
+      IO`, mientras que `Plausible Output` exige loci con nombre o coordenadas genómicas, que los contigs sin referencia
+      no llevan).'
+    plain_why: 'BaitSTR corre de principio a fin en Ubuntu 22.04 sin cambios en el código, con Python 2.7 y su submódulo
+      `sparsehash`. El comando escrito en `README.md` no corre tal como está: le falta el valor de cobertura esperada
+      y el último paso necesita al menos dos archivos FASTQ.'
     recommendations:
-    - Alinear `README.md` (líneas 167 y 257) con `src/extend_STR_reads.c` documentando `expected_coverage` y cambiando
-      `if (argc < 7)` a `if (argc < 6)` para admitir un solo archivo FASTQ igual que `select_STR_reads`.
+    - Alinear `README.md` (líneas 167 y 276) con `src/extend_STR_reads.c` y `test_data/Makefile` (línea 12) documentando
+      `expected_coverage`, y cambiar `if (argc < 7)` (línea 1044) a `if (argc < 6)` para admitir un solo archivo
+      FASTQ igual que `select_STR_reads`.
     - Migrar `src/select_STR_reads` de Python 2.7 a Python 3 y anotar los `fallthrough` de `src/murmur_hash.c` para
       GCC moderno.
   pt:
@@ -86,25 +97,20 @@ i18n:
     without_preparation: A verificação automática parou porque o `BaitSTR` exige inicializar o submódulo `src/sparsehash`,
       compilar extensões Cython em Python 2.7 e encadear três executáveis (`select_STR_reads`, `merge_STR_reads`
       e `extend_STR_reads`).
-    reason: O BaitSTR (`e0c75d4`) foi compilado sem alterações no Ubuntu 22.04 (Python 2.7 + Cython 0.29 e submódulo
-      `src/sparsehash`). `select_STR_reads` e `merge_STR_reads` processaram as 4.997 leituras de `sample.fastq`,
-      mas `extend_STR_reads` encerrou com código 1 porque o `README.md` (linhas 167 e 257) omite o argumento posicional
-      obrigatório `expected_coverage` (`argv[2]` em `src/extend_STR_reads.c` linhas 1055-1059) e a linha 1044 exige
-      `argc >= 7`, rejeitando entradas com um único FASTQ.
-    plain_why: 'No Ubuntu 22.04 o BaitSTR compilou e executou as duas primeiras etapas, mas `extend_STR_reads` falhou
-      (exit 1) por divergência entre documentação e código: `README.md` omite `expected_coverage` e `extend_STR_reads.c`
-      rejeita um único arquivo FASTQ (`argc < 7`).'
+    reason: 'O BaitSTR (`e0c75d4`) foi compilado sem modificar o código no Ubuntu 22.04, com seu submódulo `src/sparsehash`
+      fixado, GCC 11 e um ambiente Conda Python 2.7 + Cython, e foram executados `select_STR_reads`, `merge_STR_reads`
+      e `extend_STR_reads` sobre as leituras Illumina ForenSeq do NIST (`illumina-str-fastq`). Foram necessários
+      dois ajustes manuais no comando documentado: adicionar o argumento posicional `expected_coverage` que o `README.md`
+      (linhas 167 e 276) omite, com valor `20` como no `test_data/Makefile` do próprio repositório (linha 12), e
+      dividir as mesmas 5.000 leituras em dois arquivos FASTQ, porque `src/extend_STR_reads.c` (linha 1044) rejeita
+      um único. A execução terminou (exit 0) e gerou contigs STR válidos em FASTA (`4/5` gates: passa em `Expected
+      IO`, enquanto `Plausible Output` exige loci com nome ou coordenadas genômicas, que contigs sem referência
+      não trazem).'
+    plain_why: 'O BaitSTR executa do início ao fim no Ubuntu 22.04 sem alterações no código, com Python 2.7 e seu
+      submódulo `sparsehash`. O comando escrito no `README.md` não executa como está: falta o valor de cobertura
+      esperada e a última etapa precisa de pelo menos dois arquivos FASTQ.'
     recommendations:
-    - Alinhar o `README.md` (linhas 167 e 257) com `src/extend_STR_reads.c` documentando `expected_coverage` e ajustando
-      `if (argc < 7)` para `if (argc < 6)` para aceitar um único FASTQ.
+    - Alinhar o `README.md` (linhas 167 e 276) com `src/extend_STR_reads.c` e `test_data/Makefile` (linha 12) documentando
+      `expected_coverage`, e ajustar `if (argc < 7)` (linha 1044) para `if (argc < 6)` para aceitar um único FASTQ
+      como `select_STR_reads`.
     - Migrar `src/select_STR_reads` de Python 2.7 para Python 3 e anotar os `fallthrough` em `src/murmur_hash.c`.
-failure_summary: 'Compiled unmodified BaitSTR (`e0c75d4`) on Ubuntu 22.04 (Conda Python 2.7 + Cython 0.29, initialized
-  `src/sparsehash` submodule, GCC 11). `select_STR_reads` and `merge_STR_reads` processed all 4,997 reads from `sample.fastq`,
-  but `extend_STR_reads` exited with status 1 because `README.md` (lines 167 and 257: `extend_STR_reads gs klen
-  str.reads.fq reads1.fq ...`) omits the mandatory positional `expected_coverage` argument (`argv[2]`) parsed by
-  `src/extend_STR_reads.c` (lines 1055-1059), and line 1044 enforces `if (argc < 7)` rejecting single-FASTQ inputs
-  (`argc == 6`).'
-failure_plain_summary: 'In manual verification on Ubuntu 22.04, BaitSTR compiled cleanly and ran its first two stages,
-  but `extend_STR_reads` exited with code 1 due to an upstream documentation/code mismatch: `README.md` omits a
-  required positional `expected_coverage` argument and `src/extend_STR_reads.c` (`argc < 7`) rejects single-FASTQ
-  runs.'
